@@ -50,6 +50,7 @@ public class TenantDbContext : DbContext
     public DbSet<CatalogProduct> CatalogProducts => Set<CatalogProduct>();
     public DbSet<CatalogOptionGroup> CatalogOptionGroups => Set<CatalogOptionGroup>();
     public DbSet<CatalogOption> CatalogOptions => Set<CatalogOption>();
+    public DbSet<CatalogProductPhoto> CatalogProductPhotos => Set<CatalogProductPhoto>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -90,6 +91,7 @@ public class TenantDbContext : DbContext
         modelBuilder.ApplyConfiguration(new CatalogProductConfiguration());
         modelBuilder.ApplyConfiguration(new CatalogOptionGroupConfiguration());
         modelBuilder.ApplyConfiguration(new CatalogOptionConfiguration());
+        modelBuilder.ApplyConfiguration(new CatalogProductPhotoConfiguration());
     }
 
     /// <summary>

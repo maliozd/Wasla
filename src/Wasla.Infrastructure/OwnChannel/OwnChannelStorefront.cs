@@ -48,9 +48,10 @@ internal sealed class OwnChannelStorefront(
             .Select(c => c with { Products = c.Products.Where(p => !p.IsHidden).ToList() })
             .Where(c => c.Products.Count > 0)
             .ToList();
+        var photos = await ShownPhotos(db).Select(p => new StorefrontPhoto(p.Id, p.Version)).ToListAsync(ct).ConfigureAwait(false);
         var now = LocalNow();
         return new StorefrontView(
-            settings.OpeningHours.IsOpenAt(now), settings.OpeningHours.On(now.DayOfWeek), settings, menu, options.CurrentValue.CustomerPrivacyNoticeUrl!);
+            settings.OpeningHours.IsOpenAt(now), settings.OpeningHours.On(now.DayOfWeek), settings, menu, options.CurrentValue.CustomerPrivacyNoticeUrl!, photos);
     }
 
     public async Task<StorefrontOrderResult> PlaceOrderAsync(Guid tenantId, StorefrontOrderRequest request, CancellationToken ct)
@@ -127,6 +128,7 @@ internal sealed class OwnChannelStorefront(
             return null;
 
         var settings = await OwnChannelSettingsService.ReadAsync(db, ct).ConfigureAwait(false);
+        var lines = order.Items.OrderBy(i => i.Sequence).ToList();
         return new StorefrontOrderStatus(
             order.WaslaOrderNumber,
             DateTime.SpecifyKind(order.ReceivedAt, DateTimeKind.Utc),
@@ -140,9 +142,35 @@ internal sealed class OwnChannelStorefront(
             order.TotalAmount,
             settings?.ContactPhone,
             order.FulfillmentMode == OrderFulfillmentMode.CustomerPickup ? settings?.PickupAddress : null,
-            order.Items.OrderBy(i => i.Sequence)
+            lines
                 .Select(i => new StorefrontOrderStatusLine(i.ProductName, i.Quantity, i.TotalPrice, i.Options.OrderBy(o => o.Sequence).Select(o => o.Name).ToList()))
-                .ToList());
+                .ToList(),
+            await OrderedPhotosAsync(tenantId, db, lines, ct).ConfigureAwait(false));
+    }
+
+    public async Task<ProductPhotoContent?> ReadPhotoAsync(Guid tenantId, Guid productId, bool large, CancellationToken ct)
+    {
+        await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        return await PublishedSettingsAsync(tenantId, db, ct).ConfigureAwait(false) is null
+            ? null
+            : await ProductPhotoService.ReadAsync(
+                ShownPhotos(db).Where(p => p.Id == productId), large ? ProductPhotoPicture.Large : ProductPhotoPicture.Small, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>A photo is shown where its product is: not for one the restaurant hides.</summary>
+    private static IQueryable<CatalogProductPhoto> ShownPhotos(TenantDbContext db) =>
+        db.CatalogProductPhotos.AsNoTracking().Where(photo => db.CatalogProducts.Any(p => p.Id == photo.Id && !p.IsHidden));
+
+    private async Task<IReadOnlyList<StorefrontPhoto>> OrderedPhotosAsync(Guid tenantId, TenantDbContext db, List<OrderItem> lines, CancellationToken ct)
+    {
+        var ordered = lines.Select(i => i.CatalogProductId).OfType<Guid>().Distinct().ToList();
+        if (ordered.Count == 0 || await PublishedSettingsAsync(tenantId, db, ct).ConfigureAwait(false) is null)
+            return [];
+
+        var photos = await ShownPhotos(db).Where(p => ordered.Contains(p.Id))
+            .Select(p => new StorefrontPhoto(p.Id, p.Version))
+            .ToListAsync(ct).ConfigureAwait(false);
+        return photos.OrderBy(p => ordered.IndexOf(p.ProductId)).ToList();
     }
 
     /// <summary>The settings while the page takes part at all: released, with the right, and published.</summary>
@@ -201,6 +229,7 @@ internal sealed class OwnChannelStorefront(
                 TotalPrice = line.Total,
                 Notes = line.Note,
                 Sequence = place,
+                CatalogProductId = line.Product.Id,
                 Options = line.Options.Select((option, i) => new OrderItemOption { Name = option.Name, Price = option.ExtraPrice, Sequence = i }).ToList()
             }).ToList()
         };

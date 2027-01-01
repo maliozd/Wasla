@@ -54,4 +54,8 @@ public static class OwnChannelTexts
             OwnChannelLimits.Categories, OwnChannelLimits.Products, OwnChannelLimits.OptionGroups, OwnChannelLimits.OptionsPerGroup].Value,
         _ => localizer[$"OwnChannel.Catalog.Problem.{problem}"].Value
     };
+
+    public static string Text(this IStringLocalizer localizer, ProductPhotoProblem problem) => problem == ProductPhotoProblem.ProductGone
+        ? localizer.Text(CatalogProblem.NotFound)
+        : localizer[$"OwnChannel.Photo.Problem.{problem}", ProductPhotoRules.RestaurantMegabytes].Value;
 }

@@ -1,6 +1,7 @@
 @using System.Globalization
 @using Wasla.Application.Abstractions.OwnChannel
 @using Wasla.Application.Orders
+@using Wasla.Application.OwnChannel
 @using Wasla.Application.Time
 @using Wasla.Domain.Enums
 @using Wasla.Web.Models.OwnChannel
@@ -10,6 +11,16 @@
     string Time(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneHelper.ResolveTurkeyTimeZone()).ToString("t", CultureInfo.CurrentCulture);
     var delivery = Model.Mode == OrderFulfillmentMode.RestaurantCourier;
     var cancelled = Model.Status is OrderStatus.Cancelled or OrderStatus.Failed;
+}
+@if (Model.Photos.Count > 0)
+{
+    @* What was ordered, the first product largest. The names are in the list below, so the photos have no text. *@
+    <div class="sf-plates" aria-hidden="true">
+        @foreach (var photo in Model.Photos.Take(4))
+        {
+            <img src="@Url.StorefrontPhoto(photo, large: false)" alt="" width="@ProductPhotoRules.SmallSide" height="@ProductPhotoRules.SmallSide" decoding="async" />
+        }
+    </div>
 }
 <h1 data-state="@Model.Status" data-ended="@(StorefrontStatusText.HasEnded(Model.Status) ? "true" : "false")">@L[StorefrontStatusText.TitleKey(Model)]</h1>
 @if (Model.AnswerDueAtUtc is { } due)

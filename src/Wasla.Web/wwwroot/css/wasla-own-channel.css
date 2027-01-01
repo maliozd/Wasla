@@ -53,9 +53,13 @@ body.wasla-tenant.wasla-app .wasla-own-channel__check .form-check-input:checked 
 /* The menu. */
 .wasla-own-channel__category { margin-bottom: 1.25rem; padding: 1rem 1.5rem; }
 .wasla-own-channel :is(.wasla-own-channel__category, .wasla-own-channel__products > li) { scroll-margin-top: 25vh; }
-.wasla-own-channel__category-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.wasla-own-channel__category-head h2 { min-width: 0; overflow-wrap: anywhere; }
-.wasla-own-channel__category-head .wasla-own-channel__buttons { flex: none; }
+.wasla-own-channel__category-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; }
+.wasla-own-channel__category-title { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0 0.875rem; min-width: 0; min-height: 2.75rem; }
+.wasla-own-channel__category-name { min-width: 0; margin: 0; color: var(--wasla-text); font-size: 1.25rem; font-weight: 700; line-height: 1.75rem; overflow-wrap: anywhere; }
+.wasla-own-channel__count { color: var(--wasla-text-secondary); font-size: 0.875rem; }
+.wasla-own-channel__category-head .wasla-own-channel__buttons { flex: none; flex-wrap: nowrap; }
+/* Open, the form takes a row of its own under the name. */
+.wasla-own-channel__rename[open] { flex-basis: 100%; }
 .wasla-own-channel__icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid transparent; border-radius: 0.5rem; background: transparent; color: var(--wasla-text-secondary); font-size: 1rem; }
 .wasla-own-channel__icon:hover { background: var(--wasla-surface-muted); color: var(--wasla-text); }
 .wasla-own-channel__icon:focus-visible { outline: 2px solid var(--wasla-accent-hover); outline-offset: 2px; }
@@ -68,12 +72,28 @@ body.wasla-tenant.wasla-app .wasla-own-channel__check .form-check-input:checked 
 .wasla-own-channel__name-form .wasla-account-field__error { flex-basis: 100%; }
 .wasla-own-channel__empty { margin: 0.25rem 0; color: var(--wasla-text-secondary); font-size: 0.875rem; }
 
-.wasla-own-channel__products { margin: 0; padding: 0; border-block: 1px solid var(--wasla-border); list-style: none; }
-.wasla-own-channel__products > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding-block: 0.625rem; }
+.wasla-own-channel__products { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; margin: 0; padding: 0; border-block: 1px solid var(--wasla-border); list-style: none; }
+.wasla-own-channel__products > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; gap: 0.25rem 1rem; padding-block: 0.75rem; }
+.wasla-own-channel__products > li > .wasla-own-channel__buttons { flex-wrap: nowrap; }
+.wasla-own-channel__order { display: flex; flex: none; gap: 0.5rem; margin-inline-start: auto; }
 .wasla-own-channel__products > li + li { border-top: 1px solid var(--wasla-border); }
-.wasla-own-channel__product { display: flex; flex: 1 1 16rem; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; min-width: 0; overflow-wrap: anywhere; }
-.wasla-own-channel__price { color: var(--wasla-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wasla-own-channel__marks { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; }
+.wasla-own-channel__product { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.625rem; min-width: 0; overflow-wrap: anywhere; }
+.wasla-own-channel__product-name { margin: 0; color: var(--wasla-text); font-size: 1rem; font-weight: 600; line-height: 1.5rem; }
+.wasla-own-channel__line { flex-basis: 100%; margin: 0; overflow: hidden; color: var(--wasla-text-secondary); font-size: 0.8125rem; line-height: 1.25rem; text-overflow: ellipsis; white-space: nowrap; }
+.wasla-own-channel__price { color: var(--wasla-text); font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+.wasla-own-channel__marks { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+
+/* The same round crop as on the order page; the place of a missing photo leads to choosing one. */
+.wasla-own-channel__photo { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; overflow: hidden; border-radius: 50%; background: var(--wasla-surface-muted); }
+.wasla-own-channel__photo img { width: 100%; height: 100%; object-fit: cover; }
+body.wasla-tenant.wasla-app .wasla-own-channel__photo--none { padding: 0.5rem; border: 1px dashed var(--wasla-border-strong); background: transparent; color: var(--wasla-text-secondary); font-size: 0.75rem; font-weight: 500; line-height: 1rem; text-align: center; text-decoration: none; }
+body.wasla-tenant.wasla-app .wasla-own-channel__photo--none:hover { background: var(--wasla-surface-muted); color: var(--wasla-text); }
+.wasla-own-channel__photo:focus-visible { outline: 2px solid var(--wasla-accent-hover); outline-offset: 2px; }
+
+/* Sold out keeps its words and loses the photo's colour, as the customer sees it. Hidden is pale as a whole: no customer sees it. */
+.wasla-own-channel__products > li:is([data-state~="sold-out"], [data-state~="hidden"]) .wasla-own-channel__photo img { filter: grayscale(1); opacity: 0.6; }
+.wasla-own-channel__products > li[data-state~="hidden"] .wasla-own-channel__photo img { opacity: 0.3; }
+.wasla-own-channel__products > li[data-state~="hidden"] :is(.wasla-own-channel__product-name, .wasla-own-channel__price) { color: var(--wasla-text-secondary); font-weight: 500; }
 .wasla-own-channel__add { margin-block-start: 0.5rem; margin-inline-start: -1rem; }
 
 /* The product form. */
@@ -82,11 +102,26 @@ body.wasla-tenant.wasla-app .wasla-own-channel__check .form-check-input:checked 
 .wasla-own-channel__groups:empty { margin: 0; }
 .wasla-own-channel__group { display: grid; gap: 0.75rem; min-width: 0; margin: 0; padding: 1.25rem 1.5rem; }
 .wasla-own-channel__group .form-text { margin: 0; color: var(--wasla-text-secondary); font-size: 0.75rem; }
-.wasla-own-channel__group-fields { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 7rem; align-items: end; gap: 0.75rem; }
-.wasla-own-channel__options { display: grid; gap: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--wasla-border); }
-.wasla-own-channel__option { display: grid; grid-template-columns: minmax(0, 1fr) 9rem 2.75rem; align-items: end; gap: 0 0.75rem; }
+.wasla-own-channel__group-head { display: grid; grid-template-columns: minmax(0, 1fr) 2.75rem; align-items: end; gap: 0.75rem; }
+.wasla-own-channel__options { display: grid; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--wasla-border); }
+.wasla-own-channel__options-list { display: grid; gap: 0.5rem; }
+.wasla-own-channel__options .wasla-own-channel__add { justify-self: start; margin-block-start: 0; }
+.wasla-own-channel__options-head { color: var(--wasla-text); font-size: 0.8125rem; font-weight: 500; }
+.wasla-own-channel__options:not(:has([data-option])) .wasla-own-channel__options-head { display: none; }
+.wasla-own-channel__option,
+.wasla-own-channel__options-head { display: grid; grid-template-columns: minmax(0, 1fr) 9rem 2.75rem; align-items: center; gap: 0 0.75rem; }
 .wasla-own-channel__option > .wasla-account-field__error { grid-column: 1 / -1; padding-top: 0.375rem; }
 .wasla-own-channel .wasla-own-channel__group .wasla-account-field { max-width: none; }
+
+/* "Must the customer choose?" and, folded away, the two numbers behind it (choice-rule.js). */
+.wasla-choice-rule { display: grid; }
+.wasla-choice-rule__question { min-width: 0; margin: 0; padding: 0; border: 0; }
+.wasla-choice-rule__question > legend { margin: 0; padding: 0; }
+.wasla-choice-rule__answers { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
+.wasla-choice-rule__numbers > summary { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--wasla-text-secondary); font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.wasla-choice-rule__numbers > summary:focus-visible { outline: 2px solid var(--wasla-accent-hover); outline-offset: 2px; }
+.wasla-choice-rule__fields { display: grid; grid-template-columns: repeat(2, 7rem); gap: 0.75rem; }
+
 .wasla-own-channel__remove { margin-top: 2rem; }
 .wasla-own-channel__remove .wasla-settings-link { margin-inline-start: -1rem; }
 
@@ -100,7 +135,12 @@ body.wasla-tenant.wasla-app .wasla-own-channel__check .form-check-input:checked 
   .wasla-own-channel__times { grid-column: 1 / -1; padding-bottom: 0.625rem; }
   .wasla-own-channel__times .form-control { flex: 1 1 6.5rem; width: auto; }
   .wasla-own-channel__day-note:not(:empty) { flex-basis: 100%; }
-  .wasla-own-channel__group-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wasla-own-channel__group-fields > :first-child { grid-column: 1 / -1; }
-  .wasla-own-channel__option { grid-template-columns: minmax(0, 1fr) 6.5rem 2.75rem; gap: 0 0.5rem; }
+  .wasla-own-channel__option,
+  .wasla-own-channel__options-head { grid-template-columns: minmax(0, 1fr) 6.5rem 2.75rem; gap: 0 0.5rem; }
+  /* The row in three lines: photo and words, and under them the price with the buttons. */
+  .wasla-own-channel__products { grid-template-columns: auto minmax(0, 1fr); }
+  .wasla-own-channel__products > li > .wasla-own-channel__photo { grid-row: 1 / 3; }
+  .wasla-own-channel__products > li > .wasla-own-channel__price { grid-column: 2; text-align: start; }
+  /* A narrow phone moves the two arrows to a line of their own, never one of them. */
+  .wasla-own-channel__products > li > .wasla-own-channel__buttons { grid-column: 1 / -1; flex-wrap: wrap; margin-top: 0.25rem; }
 }

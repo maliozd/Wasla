@@ -6121,13 +6121,15 @@
   <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>نقل لأسفل: {0}</value></data>
   <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>إضافة منتج</value></data>
   <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>تعديل: {0}</value></data>
+  <data name="OwnChannel.Menu.Edit" xml:space="preserve"><value>تعديل</value></data>
   <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>حُفظ المنتج.</value></data>
   <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>حُذف المنتج.</value></data>
-  <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>نفد</value></data>
+  <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>إيقاف البيع</value></data>
   <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>إعادة إلى البيع</value></data>
   <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>نفد حاليًا</value></data>
-  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>مخفي</value></data>
-  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>مجموعات الخيارات: {0}</value></data>
+  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>مخفي عن العملاء</value></data>
+  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>الخيارات: {0}</value></data>
+  <data name="OwnChannel.Menu.ProductCount" xml:space="preserve"><value>المنتجات: {0}</value></data>
   <data name="OwnChannel.Catalog.Problem.NotFound" xml:space="preserve"><value>لم يعد هذا العنصر موجودًا. تحقق من القائمة.</value></data>
   <data name="OwnChannel.Catalog.Problem.NameRequired" xml:space="preserve"><value>اكتب اسمًا.</value></data>
   <data name="OwnChannel.Catalog.Problem.NameTooLong" xml:space="preserve"><value>الاسم طويل جدًا، اختصره.</value></data>
@@ -6139,6 +6141,30 @@
   <data name="OwnChannel.Catalog.Problem.CategoryNotEmpty" xml:space="preserve"><value>توجد منتجات في الفئة. احذفها أو انقلها إلى فئة أخرى أولًا.</value></data>
   <data name="OwnChannel.Catalog.Problem.TooMany" xml:space="preserve"><value>بلغت الحد الأقصى: {0} فئة و{1} منتج في القائمة، و{2} مجموعة خيارات في المنتج، و{3} خيار في المجموعة.</value></data>
   <data name="OwnChannel.Catalog.Problem.ChangedMeanwhile" xml:space="preserve"><value>تغيّرت القائمة في هذه الأثناء. أعد المحاولة.</value></data>
+  <data name="OwnChannel.Photo.Title" xml:space="preserve"><value>الصورة (اختياري)</value></data>
+  <data name="OwnChannel.Photo.Hint" xml:space="preserve"><value>تكفي صورة عادية بالهاتف. أي زاوية مناسبة، ويمكن أن تبقى الخلفية.</value></data>
+  <data name="OwnChannel.Photo.Alt" xml:space="preserve"><value>صورة المنتج</value></data>
+  <data name="OwnChannel.Photo.Add" xml:space="preserve"><value>إضافة صورة</value></data>
+  <data name="OwnChannel.Photo.Replace" xml:space="preserve"><value>اختيار صورة أخرى</value></data>
+  <data name="OwnChannel.Photo.Adjust" xml:space="preserve"><value>ضبط الموضع</value></data>
+  <data name="OwnChannel.Photo.Remove" xml:space="preserve"><value>إزالة</value></data>
+  <data name="OwnChannel.Photo.Undo" xml:space="preserve"><value>تراجع</value></data>
+  <data name="OwnChannel.Photo.Preparing" xml:space="preserve"><value>يجري تجهيز الصورة…</value></data>
+  <data name="OwnChannel.Photo.Pending" xml:space="preserve"><value>تُحفظ الصورة عند حفظ المنتج.</value></data>
+  <data name="OwnChannel.Photo.PendingRemoval" xml:space="preserve"><value>تُزال الصورة عند حفظ المنتج.</value></data>
+  <data name="OwnChannel.Photo.Editor.Title" xml:space="preserve"><value>ضع الصورة في مكانها</value></data>
+  <data name="OwnChannel.Photo.Editor.Hint" xml:space="preserve"><value>اسحب الصورة لتحريكها واستخدم شريط التمرير لتكبيرها. تُظهر القائمة ما بداخل الدائرة، ويُظهر المنتج عند فتحه المربع كله تقريبًا.</value></data>
+  <data name="OwnChannel.Photo.Editor.Place" xml:space="preserve"><value>موضع الصورة</value></data>
+  <data name="OwnChannel.Photo.Editor.Keys" xml:space="preserve"><value>من لوحة المفاتيح: تحرّك مفاتيح الأسهم الصورة، ويكبّرها + ويصغّرها −.</value></data>
+  <data name="OwnChannel.Photo.Editor.Zoom" xml:space="preserve"><value>التكبير</value></data>
+  <data name="OwnChannel.Photo.Editor.Use" xml:space="preserve"><value>استخدام الصورة</value></data>
+  <data name="OwnChannel.Photo.Problem.NotAPhoto" xml:space="preserve"><value>تعذّر فتح هذا الملف كصورة. اختر صورة بصيغة JPG أو PNG أو WebP.</value></data>
+  <data name="OwnChannel.Photo.Problem.TooLarge" xml:space="preserve"><value>الصورة كبيرة جدًا. اختر صورة لا تتجاوز {0} ميغابايت.</value></data>
+  <data name="OwnChannel.Photo.Problem.TooSmall" xml:space="preserve"><value>الصورة صغيرة جدًا أو ضيقة جدًا. اختر صورة لا يقل ضلعها الأقصر عن {0} بكسل.</value></data>
+  <data name="OwnChannel.Photo.Problem.WrongSize" xml:space="preserve"><value>حجم الصورة غير مناسب ولم تُحفظ. اختر الصورة من جديد.</value></data>
+  <data name="OwnChannel.Photo.Problem.NoRoom" xml:space="preserve"><value>ملأت صوركم المساحة المخصصة لها ({0} ميغابايت). أزل أولًا صورة لم تعد بحاجة إليها.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotStored" xml:space="preserve"><value>حُفظ المنتج، لكن لم يُحفظ التغيير في صورته. حاول مع الصورة مرة أخرى.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotLoaded" xml:space="preserve"><value>تعذّر تجهيز الصورة. تحقق من اتصالك وأعد المحاولة.</value></data>
   <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>منتج جديد</value></data>
   <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>تعديل المنتج</value></data>
   <data name="OwnChannel.Product.About" xml:space="preserve"><value>بيانات المنتج</value></data>
@@ -6148,7 +6174,9 @@
   <data name="OwnChannel.Product.Price" xml:space="preserve"><value>السعر (₺)</value></data>
   <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>السعر الذي يدفعه العميل شاملًا ضريبة القيمة المضافة.</value></data>
   <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>عدم الإظهار في صفحة الطلبات</value></data>
-  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>إذا نفد لفترة قصيرة فاضغط «نفد» في القائمة بدلًا من إخفائه.</value></data>
+  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>إذا نفد لفترة قصيرة فاضغط «إيقاف البيع» في القائمة بدلًا من إخفائه.</value></data>
+  <data name="OwnChannel.Product.Preview" xml:space="preserve"><value>هكذا سيراه العميل</value></data>
+  <data name="OwnChannel.Product.PreviewHidden" xml:space="preserve"><value>المنتج مخفي. لن يراه العملاء حتى تُظهره.</value></data>
   <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>غيّر شخص آخر هذا المنتج أثناء تعديلك له. لم يُحفظ تغييرك، وما كتبته ما زال أدناه. افتح النسخة الحالية وأجرِ تغييرك هناك ثم احفظه.</value></data>
   <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>فتح النسخة الحالية</value></data>
   <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>حذف المنتج</value></data>
@@ -6161,9 +6189,16 @@
   <data name="OwnChannel.Options.RemoveGroup" xml:space="preserve"><value>حذف المجموعة</value></data>
   <data name="OwnChannel.Options.GroupName" xml:space="preserve"><value>اسم المجموعة</value></data>
   <data name="OwnChannel.Options.GroupExample" xml:space="preserve"><value>مثلًا: الحجم</value></data>
-  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>أقل عدد خيارات</value></data>
-  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>أكثر عدد خيارات</value></data>
-  <data name="OwnChannel.Options.RuleHint" xml:space="preserve"><value>إذا كان الحد الأدنى 0 يمكن للعميل ألا يختار شيئًا. لاختيار واحد إلزامي اكتب 1 في الحقلين.</value></data>
+  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>الحد الأدنى</value></data>
+  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>الحد الأقصى</value></data>
+  <data name="OwnChannel.Options.MustChoose" xml:space="preserve"><value>هل يجب على العميل الاختيار؟</value></data>
+  <data name="OwnChannel.Options.MustChoose.One" xml:space="preserve"><value>نعم، خيارًا واحدًا</value></data>
+  <data name="OwnChannel.Options.MustChoose.Some" xml:space="preserve"><value>نعم، {0} على الأقل</value></data>
+  <data name="OwnChannel.Options.MustChoose.No" xml:space="preserve"><value>لا، الاختيار حر</value></data>
+  <data name="OwnChannel.Options.Count" xml:space="preserve"><value>عدد الخيارات</value></data>
+  <data name="OwnChannel.Options.Count.UpTo" xml:space="preserve"><value>عدد الخيارات: {0} على الأكثر</value></data>
+  <data name="OwnChannel.Options.Count.Exactly" xml:space="preserve"><value>عدد الخيارات: {0}</value></data>
+  <data name="OwnChannel.Options.Count.Between" xml:space="preserve"><value>عدد الخيارات: من {0} إلى {1}</value></data>
   <data name="OwnChannel.Options.OptionName" xml:space="preserve"><value>الخيار</value></data>
   <data name="OwnChannel.Options.OptionExample" xml:space="preserve"><value>مثلًا: كبير</value></data>
   <data name="OwnChannel.Options.ExtraPrice" xml:space="preserve"><value>سعر إضافي (₺)</value></data>

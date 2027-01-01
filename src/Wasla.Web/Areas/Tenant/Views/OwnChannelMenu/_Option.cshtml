@@ -9,12 +9,12 @@
     <input type="hidden" name="Groups[@Model.GroupKey].Options.Index" value="@Model.Key" />
     <input type="hidden" name="@(name).Id" value="@Model.Option.Id" />
     <div class="wasla-account-field">
-        <label class="wasla-account-field__label" for="@(id)-name">@L["OwnChannel.Options.OptionName"]</label>
+        <label class="visually-hidden" for="@(id)-name">@L["OwnChannel.Options.OptionName"]</label>
         <input type="text" class="form-control wasla-account-input" id="@(id)-name" name="@(name).Name" value="@Model.Option.Name" maxlength="@OwnChannelLimits.OptionName" required autocomplete="off"
                placeholder="@L["OwnChannel.Options.OptionExample"]" aria-invalid="@invalid" aria-describedby="@(id)-error" data-option-name />
     </div>
     <div class="wasla-account-field">
-        <label class="wasla-account-field__label" for="@(id)-price">@L["OwnChannel.Options.ExtraPrice"]</label>
+        <label class="visually-hidden" for="@(id)-price">@L["OwnChannel.Options.ExtraPrice"]</label>
         <input type="text" class="form-control wasla-account-input" id="@(id)-price" name="@(name).ExtraPrice" value="@Model.Option.ExtraPrice" inputmode="decimal" autocomplete="off" dir="ltr" maxlength="12"
                placeholder="@Wasla.Web.OwnChannel.OwnChannelAmount.Format(0m)" aria-invalid="@invalid" aria-describedby="@(id)-error" />
     </div>
