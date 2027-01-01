@@ -1056,6 +1056,74 @@ public sealed class OrderSettingsBrowserTests
     }
 
     /// <summary>
+    /// Beside the editor, the preview stays in the window while the editor scrolls, and its last line can be reached where
+    /// the window is lower than the preview. It ends with the editor, above the next section. On a phone it is a part of
+    /// the page under the editor, as tall as it is.
+    /// </summary>
+    [Theory]
+    [InlineData("en-US", 1366, 768)]
+    [InlineData("ar-SA", 1920, 1000)]
+    [InlineData("ru-RU", 390, 844)]
+    public async Task TheReceiptPreview_StaysBesideTheEditor_WhileThePageScrolls_AndEndsWithIt(string culture, int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, culture, width, height, "dark", ct, path: "/settings/receipt-printer");
+        Assert.True(await browser.WaitForAsync(
+            "!!document.querySelector('#receiptPreOrderPreview .wasla-receipt-preview-paper') && !document.querySelector('.wasla-receipt-editor-layout').inert", Wait, ct),
+            $"The preview did not render. {host.ServerErrors}");
+
+        var shown = await browser.EvaluateAsync<JsonElement>("""
+            (async () => {
+              // Every group of the editor open, so that the editor is much taller than the preview.
+              document.querySelectorAll('.wasla-receipt-editor-card .accordion-collapse').forEach(group => group.classList.add('show'));
+              const row = document.querySelector('.wasla-receipt-editor-layout');
+              const editor = row.querySelector('.wasla-receipt-editor-card');
+              const card = row.querySelector('.wasla-receipt-preview-card');
+              const box = el => el.getBoundingClientRect();
+              const scrollTo = async top => {
+                window.scrollTo({ top, behavior: 'instant' });
+                await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+              };
+              const read = () => ({ top: box(card).top, bottom: box(card).bottom, editorTop: box(editor).top, editorBottom: box(editor).bottom, next: box(row.nextElementSibling).top });
+
+              await scrollTo(window.scrollY + box(row).top + 500);
+              const middle = read();
+              const besideEnd = document.documentElement.dir === 'rtl' ? box(card).right <= box(editor).left : box(card).left >= box(editor).right;
+              const hidden = card.scrollHeight - card.clientHeight;
+              card.scrollTop = card.scrollHeight;
+              const lastPaperBottom = box(document.querySelector('#receiptPreOrderPreview .wasla-receipt-preview-paper')).bottom;
+              card.scrollTop = 0;
+              await scrollTo(window.scrollY + box(row).bottom - window.innerHeight / 2);
+              return { window: window.innerHeight, middle, besideEnd, hidden, lastPaperBottom, end: read(), pageFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth };
+            })()
+            """, ct);
+
+        var middle = shown.GetProperty("middle");
+        var end = shown.GetProperty("end");
+        Assert.True(Number(middle, "editorTop") < 0, shown.GetRawText());
+        Assert.True(shown.GetProperty("pageFits").GetBoolean(), "The page scrolls sideways.");
+        if (width < 992)
+        {
+            Assert.True(Number(middle, "top") >= Number(middle, "editorBottom"), shown.GetRawText());
+            Assert.Equal(0, Number(shown, "hidden"));
+        }
+        else
+        {
+            Assert.True(shown.GetProperty("besideEnd").GetBoolean(), shown.GetRawText());
+            Assert.True(Number(middle, "top") >= 0 && Number(middle, "bottom") <= Number(shown, "window"), shown.GetRawText());
+            Assert.True(Number(shown, "lastPaperBottom") <= Number(middle, "bottom"), shown.GetRawText());
+            Assert.Equal(Number(end, "editorBottom"), Number(end, "bottom"), tolerance: 1.0);
+        }
+
+        Assert.True(Number(end, "bottom") <= Number(end, "next"), shown.GetRawText());
+        await SaveScreenshotAsync(browser, $"receipt-preview-scrolled-{culture}-{width}", ct);
+        Assert.Null(host.ServerErrors);
+
+        static double Number(JsonElement read, string name) => read.GetProperty(name).GetDouble();
+    }
+
+    /// <summary>
     /// The preview shows the order note above the products, the address directions under the address and the call code under
     /// the number to call, as Print Bridge prints them, and the page's own switches hide them: the phone switch the call code,
     /// the address switch the directions, the notes switch the order note with the products' notes.
