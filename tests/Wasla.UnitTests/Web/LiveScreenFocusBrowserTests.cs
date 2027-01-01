@@ -422,12 +422,13 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         await using var browser = await BrowserAsync("tr-TR", 1440, 900, theme, ct);
         if (reducedMotion) await browser.SetReducedMotionAsync("reduce", ct);
         await LoadAsync(browser, ct);
+        // The lines can be there before the saved settings are, which would then replace the ones set below.
+        Assert.True(await browser.WaitForAsync("!!WaslaOrders.state.notificationSettings", Wait, ct), $"The page did not read the notification settings. {_host.ServerErrors}");
         foreach (var (colour, behaviour, ring) in new[] { ("orange", "pulse", "255, 107, 53"), ("green", "border-glow", "16, 185, 129"), ("#7c3aed", "blink", "124, 58, 237") })
         {
             var lines = await browser.EvaluateAsync<JsonElement>($$"""
                 (async () => {
-                  const settings = WaslaOrders.state.notificationSettings || (WaslaOrders.state.notificationSettings = {});
-                  Object.assign(settings, { newOrderHighlightColor: '{{colour}}', newOrderHighlightBehavior: '{{behaviour}}', newOrderHighlightDurationSeconds: 30 });
+                  Object.assign(WaslaOrders.state.notificationSettings, { newOrderHighlightColor: '{{colour}}', newOrderHighlightBehavior: '{{behaviour}}', newOrderHighlightDurationSeconds: 30 });
                   WaslaOrders.table.markOrdersAsRecentlyNew(['{{LiveScreenFocusSeed.PreOrderId}}', '{{LiveScreenFocusSeed.PlainNewId}}']);
                   WaslaOrders.table.applyNewOrderVisualState();
                   await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
