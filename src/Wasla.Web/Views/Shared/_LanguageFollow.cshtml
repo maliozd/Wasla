@@ -1,0 +1,8 @@
+@* This page follows when the language is changed in another tab (wasla-language.js, docs/frontend/architecture.md). Loaded by
+   the panel's, the Live Screen's and Central Admin's layout and by the sign-in pages, before every page script. A page that
+   answers a sent form does not follow: loading its address again would lose the form. Signup, checkout and the public pages
+   do not load it. *@
+@if (HttpMethods.IsGet(Context.Request.Method))
+{
+    <script src="~/js/wasla-language.js" asp-append-version="true"></script>
+}

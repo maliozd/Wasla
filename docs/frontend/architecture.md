@@ -68,6 +68,7 @@ Other pages may use other option bags; Orders/Live Screen are the densest exampl
 | `orders-order-settings.js` | Order settings screen, and the receipt timing and copy count of Receipt settings. A save sends only the changed setting; one without a clear answer reads the saved settings and says what is true, or that it is not known |
 | `settings/receipt-printer-settings-page.js` | Receipt settings: content, language, text size, texts and preview. Closed until the saved settings are loaded (a failed load offers to try again); a save sends only what was changed and keeps what is typed meanwhile |
 | `orders-live-view.js` | Board/List/Focus selection |
+| `orders-live-language.js` | The Live Screen's rules for following a language change, and what it hands to its next page (WAS-405) |
 | `orders-live-store.js` | Snapshot coordinator + incremental render |
 | `orders-live-detail-modal.js` | Lazy detail fetch, the one detail client of the Live Screen and the side window |
 | `orders-courier-arrival.js` | The line about the platform courier's expected arrival (WAS-357), on the Live Screen and in an order's details: its words and its countdown on the server's time |
@@ -114,6 +115,26 @@ Pass strings from Razor into a config object (`messages: { … }`). JS never emb
 - A region rebuilt from polled markup is replaced only when its markup changed, and not while the user is selecting text in it or would lose the focused control; see the Print Bridge Devices page in [../integrations/print-bridge.md](../integrations/print-bridge.md#devices-page-presence-web-panel).
 - `prefers-reduced-motion`: Live view transitions and several theme animations disable/simplify when reduce is set.
 
+### Other open tabs follow a language change (WAS-405)
+
+The language is one cookie per browser and address (`CultureCookie`, set by `/culture/set`), not a setting of the account. It is changed in the panel's sidebar and Account settings, in Central Admin's sidebar and on the public pages. The texts come from the server, so a tab follows by loading its own address again (`wwwroot/js/wasla-language.js`). There is no server message: the page that opens in the new language writes it to `localStorage` (`Wasla.language`), whose `storage` event reaches the other tabs of the same address and nothing else. Another computer, another browser and another restaurant's address keep their language.
+
+**Which pages follow.** Every page of the panel (`_TenantLayout`), the Live Screen (`_OrdersDisplayLayout`), Central Admin (`_AdminLayout`), and the two sign-in pages and the forgotten-password page, through `_LanguageFollow`. Not: a page that answers a sent form, the Print Bridge setup (its element has `data-language-stays`), the reset-password, logout and error pages, signup, checkout, the registration status pages and the public site. Such a page shows the new language when it is next opened.
+
+**When.** At once, also in a hidden tab, unless something would be lost. Then the page looks again every second:
+
+- an open dialog, side window, menu or phone navigation, or a message that is still showing (`OPEN` in the script);
+- a control the user changed that no longer shows what the page brought. `data-saves-itself` marks controls whose change is saved at once;
+- a request that changes something is on its way (the script sees every `fetch` other than GET), a press is held, or either ended less than 3 seconds ago;
+- the page is already leaving, for example because a sent form is being answered;
+- the page's own reason, given with `WaslaLanguage.holdWhile`. `WaslaLanguage.beforeReload` runs right before the page goes.
+
+**It asks first.** The page reads its own address and loads again only when the answer is a page in the new language. Without a connection it asks again every 30 seconds; an ended session, an error or an address that no longer opens leaves the page as it is.
+
+**No loop.** A page acts only on another tab's change or when it is shown again, never because it was loaded.
+
+The Live Screen has rules of its own: [../orders/live-screen.md](../orders/live-screen.md#following-a-language-change-was-405).
+
 ### Browser-local vs server settings
 
 | Concern | Storage |
@@ -121,6 +142,7 @@ Pass strings from Razor into a config object (`messages: { … }`). JS never emb
 | Notification sound enabled, sound name, volume, browser notification flag, highlight prefs | Server (notification settings endpoints) |
 | Confirm before Approve and Mark ready | Server (`/order-action-preference`, per employee and tenant) |
 | Live view mode | `localStorage` (`Wasla.liveScreen.viewMode`) |
+| UI language | Cookie (`.AspNetCore.Culture`); `localStorage` (`Wasla.language`) only tells the other tabs; see [above](#other-open-tabs-follow-a-language-change-was-405) |
 | Tenant app light/dark choice | `localStorage` (`Wasla.tenant.theme`); see [Theme](#theme) |
 | Central Admin light/dark choice | `localStorage` (`Wasla.theme`); see [Theme](#theme) |
 | Sound unlock flag write | `localStorage` (`Wasla.soundUnlocked`) — written; not restored on load today |
@@ -169,3 +191,4 @@ Not themed: every other page that does not use one of the three layouts above ha
 | Signup page (steps over the registration draft API) | `Views/Signup/Index.cshtml`, `Views/Shared/_Signup*.cshtml`, `wwwroot/js/signup/*.js` (`signup-flow.js` drives the steps, `signup-api.js` calls the API, `signup-draft.js` reads the draft, `signup-phone-step.js` the phone step); see [design-system.md](design-system.md#signup-page) and [../architecture/signup-registration.md](../architecture/signup-registration.md) |
 | Report page | `Areas/Tenant/Views/Reports/*`, `wwwroot/js/reports/reports-page.js`, `wwwroot/css/wasla-reports.css`; see [design-system.md](design-system.md#report-page) |
 | Localization | `Wasla.Web/Resources/SharedResource*.resx` |
+| Tabs that follow a language change | `wwwroot/js/wasla-language.js`, `Views/Shared/_LanguageFollow.cshtml`, `wwwroot/js/orders/orders-live-language.js` |

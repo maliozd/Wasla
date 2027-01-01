@@ -81,7 +81,7 @@ Authorization: Live Screen actions use `CanViewLiveScreen` where applied on thos
 - A read is aborted after `liveDataTimeoutMs` (15 s). A timeout that fires more than 1 s after it was due waited behind a long task on the page, not for the network: the read gets its time back once instead of being discarded (WAS-5)
 - **No order to show** (WAS-291): one empty state in every view. When the snapshot's `sync.state` is `NotConnected` it says that no platform is connected, with the link to Platform connections only for whom that page admits (`connectPlatformUrl`); in every other case, an unread status included, it says only that there are no orders to show.
 - **First load fails** (WAS-129): until a snapshot has been accepted there is no earlier screen to keep, so a failed read replaces "Loading…" in the orders region with one recovery state (`[data-live-load-error]`, `role="alert"`, written only when its kind changes): "Orders could not be loaded" (`Orders.LiveScreen.LoadFailed`), that the screen keeps trying (`…LoadFailedDescription`) and a "Try again" button (`Orders.LiveScreen.DetailRetry`) that reads at once through the same coordinator. The backoff below keeps retrying meanwhile; the next accepted snapshot replaces the state like any empty state, and focus on Try again moves to the orders region. A signed-out first read (`session`) shows `Orders.LiveScreen.SessionExpired` with a "Reload page" link (`Orders.LiveScreen.ReloadPage`) to the same page instead, and reading stops as before. The header's "showing the last update" line (`Orders.LiveScreen.ConnectionStale`) is used only once something was shown, and the active and cancelled counts show `…` until the first accepted snapshot (like the automation indicators), so a failed first read never claims 0 active orders. Today's count is rendered by the server with the page
-- First successful snapshot is the **notification baseline** (no sound/notify for pre-existing IDs).
+- First successful snapshot is the **notification baseline** (no sound/notify for pre-existing IDs), except after the page loaded itself again for a language change: then it goes on from the orders the page before had shown ([below](#following-a-language-change-was-405)).
 - Later polls detect new order IDs, then notify **after** render acceptance (notify failure does not roll back the snapshot)
 
 ### Incremental DOM reuse
@@ -380,6 +380,18 @@ Added in WAS-340. A kitchen that works from paper does not see an order whose re
 - The page is "connected" only after the hub's `tenantEventsReady` (sent once the groups are joined), so the read on (re)connect cannot miss a change made just before the join.
 - Nothing in the notification is rendered.
 
+### Following a language change (WAS-405)
+
+When the language is changed in another tab, the Live Screen loads itself again like the panel's pages ([../frontend/architecture.md](../frontend/architecture.md#other-open-tabs-follow-a-language-change-was-405)), with rules of its own in `orders-live-language.js`, because it has to go on ringing:
+
+- **Hidden: it waits until it is shown**, while the new-order sound is on. Chrome plays no sound in a tab that was loaded in the background until the tab is shown. The page that is already open goes on ringing in the old language.
+- **Only in Chrome and Edge** while the sound is on. There a page that loads itself again keeps the permission to play sound that a click gave it. Firefox takes the permission back, so a Live Screen in Firefox, or in a browser that is not known to keep it, stays in its language until somebody loads it. With the sound off it follows in every browser.
+- **It waits** while a sound is ringing and, on a phone, while an order fills the screen, besides everything the other pages wait for (an open dialog or menu, an approval or print on its way).
+- **It keeps its place**: the view, the order selected in Focus and the scroll position (`sessionStorage` `Wasla.liveScreen.handover`, read once and only within a minute).
+- **No order is missed.** The page hands over the orders it knows. The first snapshot of the next page goes on from them instead of being a silent baseline, so an order that arrived in between rings and is marked as new.
+
+Measured on 2027-01-01 with a sound played without a click: Chrome 159 and Firefox 158, both without a window and with an empty profile. Not measured: Safari and phones.
+
 ### Responsive / RTL / motion
 
 - Live layout: `_OrdersDisplayLayout` sets `lang` / `dir` (Arabic → RTL) and loads `rtl.css`
@@ -427,6 +439,7 @@ Added in WAS-340. A kitchen that works from paper does not see an order whose re
 | Coordinator + render | `wwwroot/js/orders/orders-live-store.js` |
 | Live invalidation | `wwwroot/js/orders/orders-live-realtime.js`, `Views/Orders/_LiveConnectionScripts.cshtml` |
 | View mode | `wwwroot/js/orders/orders-live-view.js` |
+| Language change | `wwwroot/js/orders/orders-live-language.js`, `wwwroot/js/wasla-language.js` |
 | Detail modal | `wwwroot/js/orders/orders-live-detail-modal.js`, `wwwroot/js/orders/orders-detail-sheet.js` |
 | Page init | `wwwroot/js/orders/orders-live-display-page.js` |
 | Audio / notifications | `wwwroot/js/orders/orders-audio.js` |

@@ -366,6 +366,30 @@ public sealed class LiveScreenRealtimeBrowserTests
         Assert.Equal(1, await browser.EvaluateAsync<int>("window.__connectionsBuilt", ct));
     }
 
+    [Fact]
+    public async Task AfterALanguageChangeInAnotherTab_ItOpensInTheNewLanguage_AtTheSamePlace_AndAnnouncesWhatArrivedMeanwhile()
+    {
+        // WAS-405. Another tab's change is the cookie and, for a tab that hears of it late, being shown again. The order is
+        // stored without a notice, so the page that leaves does not know it (its next poll is 30 seconds away).
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await StartHostAsync();
+        await using var browser = await OpenLiveScreenAsync(host, "en-US", signInAs: null, ct, moreInstrumentation: AnnouncementLog);
+        await WaitForReadsToSettleAsync(browser, host, ct);
+        await browser.EvaluateAsync<bool>("(window.WaslaOrders.liveView.setView('focus'), window.WaslaOrders.liveStore.selectOrder('" + TenantVisualWebHost.DetailOrderId + "'), true)", ct);
+        var arrived = await InsertNewOrderAsync(host, "RT-LANGUAGE-1", ct);
+
+        await browser.EvaluateAsync<bool>("(document.cookie = '.AspNetCore.Culture=' + encodeURIComponent('c=ar-SA|uic=ar-SA') + '; path=/', document.dispatchEvent(new Event('visibilitychange')), true)", ct);
+
+        Assert.True(await browser.WaitForAsync("document.documentElement.lang === 'ar-SA' && document.documentElement.dir === 'rtl'", TimeSpan.FromSeconds(15), ct),
+            $"The Live Screen did not follow the language. {host.ServerErrors}");
+        Assert.True(await browser.WaitForAsync(CardShown(arrived), TimeSpan.FromSeconds(15), ct), $"The new order is not shown. {host.ServerErrors}");
+        Assert.True(await browser.WaitForAsync("sessionStorage.getItem('__announced') !== null", Push, ct), "The order that arrived meanwhile was not announced.");
+        Assert.Equal($"[\"{arrived}\"]", await browser.EvaluateAsync<string>("sessionStorage.getItem('__announced')", ct));
+        Assert.Equal("focus", await browser.EvaluateAsync<string>("window.WaslaOrders.liveView.getView()", ct));
+        Assert.Equal(TenantVisualWebHost.DetailOrderId.ToString(), await browser.EvaluateAsync<string>("window.WaslaOrders.liveStore.getSelectedOrderId()", ct));
+        Assert.Null(host.ServerErrors);
+    }
+
     // The header's active count as a number (en-US digits).
     private const string WaitingCount = "Number(document.getElementById('ordersLiveDisplayActiveCount').textContent.replace(/[^0-9]/g, ''))";
 
