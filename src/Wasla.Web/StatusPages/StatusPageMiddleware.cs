@@ -23,7 +23,7 @@ namespace Wasla.Web.StatusPages;
 /// </para>
 /// <para>
 /// On the public site an unknown address and a page that is still closed get the same page: it does not say which one it
-/// was. It sets no cookie there, so a drawing may come twice in a row.
+/// was.
 /// </para>
 /// <para>
 /// It wraps tenant resolution, so it also covers the 404 answered there. The page is rendered here, without running the
@@ -35,11 +35,6 @@ public sealed class StatusPageMiddleware
 {
     public const string ViewPath = "~/Views/Error/StatusPage.cshtml";
     public const string PublicViewPath = "~/Views/Error/PublicStatusPage.cshtml";
-
-    /// <summary>
-    /// The drawing this browser saw last in the panel, so the next one differs. A session cookie; it says nothing else.
-    /// </summary>
-    public const string LastSceneCookie = ".Wasla.StatusPage";
 
     private const string OrderDetailsPath = "/orders/details";
     private const string SignInPath = "/auth/login";
@@ -157,12 +152,6 @@ public sealed class StatusPageMiddleware
 
     private static async Task RenderAsync(HttpContext context, StatusPageSite site, StatusPageKind kind, StatusPageScenePicker scenes)
     {
-        var last = site == StatusPageSite.Panel
-            && Enum.TryParse<StatusPageScene>(context.Request.Cookies[LastSceneCookie], ignoreCase: false, out var seen)
-            ? seen
-            : (StatusPageScene?)null;
-        var scene = scenes.Pick(kind, last);
-
         var showLiveScreen = false;
         if (kind == StatusPageKind.OrderNotFound)
         {
@@ -172,17 +161,7 @@ public sealed class StatusPageMiddleware
 
         context.Response.ContentLength = null;
         context.Response.Headers.CacheControl = "no-store";
-        if (site == StatusPageSite.Panel)
-        {
-            context.Response.Cookies.Append(LastSceneCookie, scene.ToString(), new CookieOptions
-            {
-                HttpOnly = true,
-                IsEssential = true,
-                SameSite = SameSiteMode.Lax,
-                Secure = context.Request.IsHttps
-            });
-        }
-        else
+        if (site == StatusPageSite.Marketing)
         {
             // The public site is the only one in search results; its not-found page never is (SearchIndexingMiddleware).
             context.Response.Headers[SearchIndexingMiddleware.HeaderName] = SearchIndexingMiddleware.NoIndex;
@@ -200,7 +179,7 @@ public sealed class StatusPageMiddleware
                 context.RequestServices.GetRequiredService<IModelMetadataProvider>(),
                 new ModelStateDictionary())
             {
-                Model = new StatusPageViewModel(site, kind, scene, showLiveScreen)
+                Model = new StatusPageViewModel(site, kind, scenes.Pick(kind), showLiveScreen)
             }
         };
         await page.ExecuteResultAsync(new ActionContext(context, context.GetRouteData(), new ActionDescriptor()));

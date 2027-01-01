@@ -116,6 +116,8 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Infrastructure.DependencyInjection.OrderCustomerDataServiceCollectionExtensions.AddOrderCustomerDataRun",
         "Wasla.Infrastructure.DependencyInjection.OrderCustomerDataServiceCollectionExtensions.AddOrderCustomerDataWorker",
         "Wasla.Infrastructure.Persistence.Tenant.Migrations.AddOrderCustomerDataRemovedAt",
+        // WAS-314: the step behind the 30 days that the legal texts promise for the order customer's data.
+        "Wasla.Web.Legal.LegalTextConfirmations.OrderCustomerData30Days",
         "Wasla.Web.Models.Dashboard.DashboardViewModel+RecentOrderRow.CustomerDataRemoved",
         "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerDataRemoved",
         // WAS-200: a cancellation not from the restaurant may be the order's customer, the courier or the provider.

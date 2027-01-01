@@ -3234,16 +3234,14 @@
   <data name="Marketing.Pos.TablesPoint4" xml:space="preserve"><value>Bill and payment flow</value></data>
   <data name="Marketing.Pos.TouchTitle" xml:space="preserve"><value>Fast ordering by touch.</value></data>
   <data name="Marketing.PrivacyNotice.ApplyHeading" xml:space="preserve"><value>How to apply</value></data>
-  <data name="Marketing.PrivacyNotice.ApplyTextAfter" xml:space="preserve"><value>. Depending on its nature, your request is concluded free of charge within 30 days at the latest.</value></data>
-  <data name="Marketing.PrivacyNotice.ApplyTextBefore" xml:space="preserve"><value>You can send requests about these rights by e-mail to</value></data>
   <data name="Marketing.PrivacyNotice.ControllerHeading" xml:space="preserve"><value>1. Data controller</value></data>
-  <data name="Marketing.PrivacyNotice.ControllerText" xml:space="preserve"><value>Your personal data is processed by Wasla as the data controller.</value></data>
+  <data name="Marketing.PrivacyNotice.ControllerText" xml:space="preserve"><value>The data controller is {0}, who runs Wasla (“Wasla”). You can reach Wasla at {1}. The full address and phone number are on the {2} page.</value></data>
   <data name="Marketing.PrivacyNotice.DataHeading" xml:space="preserve"><value>2. Which personal data we process</value></data>
   <data name="Marketing.PrivacyNotice.DataText" xml:space="preserve"><value>The name, restaurant name, e-mail address, phone number (if you gave one), the topic you chose and the content of your message that you share in the contact form.</value></data>
   <data name="Marketing.PrivacyNotice.Eyebrow" xml:space="preserve"><value>Legal</value></data>
   <data name="Marketing.PrivacyNotice.Intro" xml:space="preserve"><value>This notice is prepared under Article 10 of Law No. 6698 on the Protection of Personal Data (“KVKK”) to explain how the personal data you share with us through the wasla.tr contact form is processed.</value></data>
   <data name="Marketing.PrivacyNotice.LegalBasisHeading" xml:space="preserve"><value>4. How we collect data and the legal basis</value></data>
-  <data name="Marketing.PrivacyNotice.LegalBasisText" xml:space="preserve"><value>Your data is collected electronically through the contact form on wasla.tr. It is processed on the legal grounds in Article 5(2) of the KVKK: that it is directly related to the conclusion or performance of a contract (item c), and the data controller’s legitimate interest, provided that your fundamental rights and freedoms are not harmed (item f).</value></data>
+  <data name="Marketing.PrivacyNotice.LegalBasisText" xml:space="preserve"><value>Your data is collected with this form, partly by automatic means. If you write to us in order to use Wasla, the legal basis is that it is directly related to making the contract (Law Art. 5/2-c). For other messages the legal basis is our interest in answering you (Art. 5/2-f).</value></data>
   <data name="Marketing.PrivacyNotice.MetaDescription" xml:space="preserve"><value>How Wasla processes the personal data you share through its contact form, under Türkiye’s personal data protection law (KVKK).</value></data>
   <data name="Marketing.PrivacyNotice.MetaTitle" xml:space="preserve"><value>Privacy Notice — Wasla</value></data>
   <data name="Marketing.PrivacyNotice.Purpose1" xml:space="preserve"><value>To receive and answer your request and get back to you</value></data>
@@ -3251,18 +3249,12 @@
   <data name="Marketing.PrivacyNotice.Purpose3" xml:space="preserve"><value>To keep a record of the correspondence about your request</value></data>
   <data name="Marketing.PrivacyNotice.PurposesHeading" xml:space="preserve"><value>3. Why we process your data</value></data>
   <data name="Marketing.PrivacyNotice.RetentionHeading" xml:space="preserve"><value>6. How long we keep your data</value></data>
-  <data name="Marketing.PrivacyNotice.RetentionText" xml:space="preserve"><value>Your data is kept for as long as needed to answer your request and for the periods required by the applicable legislation; at the end of these periods it is deleted, destroyed or anonymised.</value></data>
-  <data name="Marketing.PrivacyNotice.Right1" xml:space="preserve"><value>To learn whether your personal data is processed and, if so, to request information about it</value></data>
-  <data name="Marketing.PrivacyNotice.Right2" xml:space="preserve"><value>To learn the purpose of processing and whether the data is used for that purpose</value></data>
-  <data name="Marketing.PrivacyNotice.Right3" xml:space="preserve"><value>To know the third parties in Türkiye or abroad to whom the data is transferred</value></data>
-  <data name="Marketing.PrivacyNotice.Right4" xml:space="preserve"><value>To ask for incomplete or incorrect data to be corrected, for data to be deleted or destroyed under the conditions in Article 7 of the KVKK, and for these actions to be notified to the third parties the data was transferred to</value></data>
-  <data name="Marketing.PrivacyNotice.Right5" xml:space="preserve"><value>To object to a result against you that arises solely from analysis by automated systems</value></data>
-  <data name="Marketing.PrivacyNotice.Right6" xml:space="preserve"><value>To claim compensation if you suffer damage because of unlawful processing</value></data>
+  <data name="Marketing.PrivacyNotice.RetentionText" xml:space="preserve"><value>We delete your message 90 days after our last correspondence. It may stay in backups for at most 30 more days. If you start using Wasla, the Privacy Notice for users applies.</value></data>
   <data name="Marketing.PrivacyNotice.RightsHeading" xml:space="preserve"><value>7. Your rights under Article 11 of the KVKK</value></data>
   <data name="Marketing.PrivacyNotice.Subtitle" xml:space="preserve"><value>About the personal data you share through the contact form</value></data>
   <data name="Marketing.PrivacyNotice.Title" xml:space="preserve"><value>Privacy Notice</value></data>
   <data name="Marketing.PrivacyNotice.TransfersHeading" xml:space="preserve"><value>5. Who we share your data with</value></data>
-  <data name="Marketing.PrivacyNotice.TransfersText" xml:space="preserve"><value>Your data may be shared, to the extent needed to answer your request, with providers we use for services such as e-mail and hosting. If these providers’ servers are outside Türkiye, the transfer is carried out in line with Article 9 of the KVKK. It may also be transferred to public authorities that are legally entitled to request it.</value></data>
+  <data name="Marketing.PrivacyNotice.TransfersText" xml:space="preserve"><value>Your message is held by our server company ({0}, Türkiye) and in our mailbox at Google. Google’s servers are abroad; the transfer is made under the standard contract of Article 9 of the Law. If the law requires it, we share it with public authorities.</value></data>
   <data name="Marketing.PrivacyNotice.Updated" xml:space="preserve"><value>Last updated · {0}</value></data>
   <data name="Marketing.Pos.TouchLead" xml:space="preserve"><value>Large touch targets, clear categories and options on one screen. Even at rush hour an order takes a few taps.</value></data>
   <data name="Marketing.Pos.TouchPoint1" xml:space="preserve"><value>Menu categories</value></data>
@@ -3586,14 +3578,8 @@
     <value>+{0} more</value>
   </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>Contact | Wasla</value></data>
-  <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>Write to us about Wasla Orders, Wasla POS or setup. Fill in the form or reach us by email, phone or Instagram.</value></data>
-  <data name="Marketing.Contact.Eyebrow" xml:space="preserve"><value>Contact</value></data>
-  <data name="Marketing.Contact.Title" xml:space="preserve"><value>Let’s talk about your restaurant.</value></data>
+  <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>How to reach Wasla: contact details for questions, support and formal requests.</value></data>
   <data name="Marketing.Contact.Lead" xml:space="preserve"><value>Do you have a question about Wasla Orders, Wasla POS or setup? Fill in the form; we will read your message and get back to you by email or phone.</value></data>
-  <data name="Marketing.Contact.ChannelsTitle" xml:space="preserve"><value>Or reach us directly</value></data>
-  <data name="Marketing.Contact.ChannelEmail" xml:space="preserve"><value>Email</value></data>
-  <data name="Marketing.Contact.ChannelPhone" xml:space="preserve"><value>Phone</value></data>
-  <data name="Marketing.Contact.ChannelInstagram" xml:space="preserve"><value>Instagram</value></data>
   <data name="Contact.Form.Title" xml:space="preserve"><value>Send a message</value></data>
   <data name="Contact.Form.RequiredHint" xml:space="preserve"><value>Fields marked with an asterisk (*) are required.</value></data>
   <data name="Contact.Form.FullName" xml:space="preserve"><value>Full name *</value></data>
@@ -4581,6 +4567,7 @@
   <data name="PilotPrivacy.ControllerHeading" xml:space="preserve"><value>1. Data controller</value></data>
   <data name="PilotPrivacy.ControllerName" xml:space="preserve"><value>Legal name</value></data>
   <data name="PilotPrivacy.ControllerAddress" xml:space="preserve"><value>Address</value></data>
+  <data name="PilotPrivacy.AddressOnContactPage" xml:space="preserve"><value>On the {0} page</value></data>
   <data name="PilotPrivacy.ControllerContact" xml:space="preserve"><value>Contact</value></data>
   <data name="PilotPrivacy.DataHeading" xml:space="preserve"><value>2. Which personal data we process</value></data>
   <data name="PilotPrivacy.DataText" xml:space="preserve"><value>The business name and city, the contact person’s full name, phone number and email address, and your optional note, as you enter them in the pilot application form. The date of the application and the language of the form are also recorded.</value></data>
@@ -4652,7 +4639,7 @@
   <data name="Admin.Pilot.FindLink" xml:space="preserve"><value>Find a person’s application</value></data>
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Save</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>The retention period of your application ends {0} days after our last meaningful contact with you or the last change of its status; the application is then deleted by the next scheduled cleanup. If your business takes part in the pilot, the data needed from then on is handled under the separate customer process and its own retention rules.</value></data>
+  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>We delete your application in the first scheduled cleanup after {0} days from the day we received it. If we talk in that time or the application’s status changes, the period starts again from that day. If you join the pilot, the Privacy Notice for users applies.</value></data>
   <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>Another operation is running on this branch. Try again shortly.</value></data>
   <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>This platform connection is inactive; no change was sent.</value></data>
   <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla does not offer this operation for this platform yet.</value></data>
@@ -6505,4 +6492,263 @@
   <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>The receipt was sent to the customer again</value></data>
   <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>There was no product note, or it could not be followed</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Close and don't show again</value></data>
+  <data name="Legal.Version" xml:space="preserve"><value>Version {0}, {1}</value></data>
+  <data name="Legal.BindingNote" xml:space="preserve"><value>This is a translation. The Turkish text is the binding one.</value></data>
+  <data name="Legal.OpenTurkish" xml:space="preserve"><value>Open the Turkish text</value></data>
+  <data name="Legal.DraftTitle" xml:space="preserve"><value>Draft text</value></data>
+  <data name="Legal.DraftBody" xml:space="preserve"><value>This page is shown only in the local development environment. Every other environment answers 404 until these settings are complete:</value></data>
+  <data name="Legal.Fact.Email" xml:space="preserve"><value>E-mail</value></data>
+  <data name="Legal.Fact.Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="Legal.Fact.PublishedOn" xml:space="preserve"><value>Publication date</value></data>
+  <data name="Legal.Links.Label" xml:space="preserve"><value>Legal texts</value></data>
+  <data name="Legal.Print" xml:space="preserve"><value>Print or save as PDF</value></data>
+  <data name="Legal.Frame.Menu" xml:space="preserve"><value>Contact and legal texts</value></data>
+  <data name="Legal.Frame.Sections" xml:space="preserve"><value>Sections</value></data>
+  <data name="Legal.Contact.Subtitle" xml:space="preserve"><value>For questions, support and formal requests</value></data>
+  <data name="Legal.Contact.Provider" xml:space="preserve"><value>Service provider</value></data>
+  <data name="Legal.Contact.Address" xml:space="preserve"><value>Address</value></data>
+  <data name="Legal.Contact.Hosting" xml:space="preserve"><value>Hosting provider</value></data>
+  <data name="Legal.Contact.HostingValue" xml:space="preserve"><value>{0}, Türkiye</value></data>
+  <data name="Legal.Contact.RequestNote" xml:space="preserve"><value>How to apply about your personal data is explained in {0}.</value></data>
+  <data name="Legal.Contact.RequestNoteLink" xml:space="preserve"><value>section 6 of the Privacy Notice</value></data>
+  <data name="Legal.Notice.Title" xml:space="preserve"><value>Privacy Notice</value></data>
+  <data name="Legal.Notice.MetaDescription" xml:space="preserve"><value>Which of your data we use in Wasla, why, and for how long.</value></data>
+  <data name="Legal.Notice.Subtitle" xml:space="preserve"><value>For the owners and staff of businesses that use Wasla</value></data>
+  <data name="Legal.Notice.Intro" xml:space="preserve"><value>This text informs the owners and staff of businesses that use Wasla about the processing of their personal data. It was prepared under Article 10 of the Turkish Personal Data Protection Law No. 6698 (“the Law”). It is not a contract and does not require consent.</value></data>
+  <data name="Legal.Notice.S1.Heading" xml:space="preserve"><value>Data Controller</value></data>
+  <data name="Legal.Notice.S1.Text" xml:space="preserve"><value>The data controller of your personal data is {0}, who runs Wasla (“Wasla”). You can reach Wasla at {1}. The full address and phone number are on the {2} page.</value></data>
+  <data name="Legal.Notice.S2.Heading" xml:space="preserve"><value>Personal Data Processed, Purposes and Legal Bases</value></data>
+  <data name="Legal.Notice.S2.Column1" xml:space="preserve"><value>Personal data</value></data>
+  <data name="Legal.Notice.S2.Column2" xml:space="preserve"><value>Purpose of processing</value></data>
+  <data name="Legal.Notice.S2.Column3" xml:space="preserve"><value>Legal basis</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell1" xml:space="preserve"><value>The business owner’s name, e-mail address and mobile phone number; the business’s name, type, address, map link, phone number and e-mail address</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell2" xml:space="preserve"><value>Taking the registration, setting up the panel, communication about the service</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell3" xml:space="preserve"><value>Making and performing the contract (Art. 5/2-c). If the party to the contract is a company, the legitimate interest in providing the service (Art. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell1" xml:space="preserve"><value>The user’s name, e-mail address, role, language and e-mail preferences; a summary of the password that cannot be read back</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell2" xml:space="preserve"><value>Signing in to the panel, showing the screens the role allows, password reset, sending the report e-mails you turned on</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell3" xml:space="preserve"><value>For the business owner, the contract (Art. 5/2-c); for staff, the legitimate interest in serving the business (Art. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell1" xml:space="preserve"><value>Sign-in and sign-out times, IP address, some actions in the panel (for example a price change)</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell2" xml:space="preserve"><value>Protecting the account, finding faults, showing who made a change</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell3" xml:space="preserve"><value>The legitimate interest in the security of the service (Art. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell1" xml:space="preserve"><value>The name of the computer connected to the printer, the printer’s name, the time of the last connection and the IP address</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell2" xml:space="preserve"><value>Printing receipts, finding faults</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell3" xml:space="preserve"><value>The legitimate interest in serving the business (Art. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell1" xml:space="preserve"><value>The e-mails you send to Wasla</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell2" xml:space="preserve"><value>Answering, solving the problem</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell3" xml:space="preserve"><value>For the business owner, the contract (Art. 5/2-c); for staff, the legitimate interest in answering the request (Art. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell1" xml:space="preserve"><value>The name, e-mail address and business of the person who accepted the Terms of Use; the date of acceptance and the version of the text</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell2" xml:space="preserve"><value>Proving the acceptance</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell3" xml:space="preserve"><value>Establishing, exercising or protecting a right (Art. 5/2-e)</value></data>
+  <data name="Legal.Notice.S2.Text" xml:space="preserve"><value>Your personal data is not used for advertising and is not sold. Wasla cannot see your password either.</value></data>
+  <data name="Legal.Notice.S3.Heading" xml:space="preserve"><value>Transfer of Personal Data</value></data>
+  <data name="Legal.Notice.S3.Text" xml:space="preserve"><value>Your personal data is transferred only to the following recipients:</value></data>
+  <data name="Legal.Notice.S3.Item1" xml:space="preserve"><value>Your data is stored on the server in Türkiye of {0}, the company that provides the hosting.</value></data>
+  <data name="Legal.Notice.S3.Item2" xml:space="preserve"><value>The e-mail service is provided by Google. The e-mails sent to you and received from you are kept in this service. Google’s servers are abroad; the transfer is made under the standard contract of Article 9 of the Law.</value></data>
+  <data name="Legal.Notice.S3.Item3" xml:space="preserve"><value>Public authorities are given information only when the law requires it (Art. 5/2-ç).</value></data>
+  <data name="Legal.Notice.S4.Heading" xml:space="preserve"><value>How Data Is Collected, and Cookies</value></data>
+  <data name="Legal.Notice.S4.Text1" xml:space="preserve"><value>Your personal data is collected through the signup or invitation form, the panel, the receipt printing app and e-mail. The sign-in time, the IP address and the computer and printer details are recorded automatically; you enter the other information yourself. A staff account is opened by an authorised person of the business, who enters your name and e-mail address.</value></data>
+  <data name="Legal.Notice.S4.Text2" xml:space="preserve"><value>The cookies used and the preferences stored in your browser are explained in the {0}. No advertising or tracking cookies are used.</value></data>
+  <data name="Legal.Notice.S5.Heading" xml:space="preserve"><value>Retention Periods</value></data>
+  <data name="Legal.Notice.S5.Column1" xml:space="preserve"><value>Personal data</value></data>
+  <data name="Legal.Notice.S5.Column2" xml:space="preserve"><value>Retention period</value></data>
+  <data name="Legal.Notice.S5.Row1.Cell1" xml:space="preserve"><value>Account information</value></data>
+  <data name="Legal.Notice.S5.Row1.Cell2" xml:space="preserve"><value>Kept for as long as the business uses Wasla.</value></data>
+  <data name="Legal.Notice.S5.Row2.Cell1" xml:space="preserve"><value>Deleted user account</value></data>
+  <data name="Legal.Notice.S5.Row2.Cell2" xml:space="preserve"><value>The account is deleted at once. The record of the user’s actions is kept until the business leaves.</value></data>
+  <data name="Legal.Notice.S5.Row3.Cell1" xml:space="preserve"><value>A form that was not sent</value></data>
+  <data name="Legal.Notice.S5.Row3.Cell2" xml:space="preserve"><value>Kept for at most 3 days.</value></data>
+  <data name="Legal.Notice.S5.Row4.Cell1" xml:space="preserve"><value>Server logs</value></data>
+  <data name="Legal.Notice.S5.Row4.Cell2" xml:space="preserve"><value>Kept for at most 90 days.</value></data>
+  <data name="Legal.Notice.S5.Row5.Cell1" xml:space="preserve"><value>E-mail correspondence</value></data>
+  <data name="Legal.Notice.S5.Row5.Cell2" xml:space="preserve"><value>Kept for at most 1 year after the business leaves.</value></data>
+  <data name="Legal.Notice.S5.Row6.Cell1" xml:space="preserve"><value>The record of accepting the Terms of Use</value></data>
+  <data name="Legal.Notice.S5.Row6.Cell2" xml:space="preserve"><value>Kept for 10 years after the business leaves, the legal period for claims.</value></data>
+  <data name="Legal.Notice.S5.Row7.Cell1" xml:space="preserve"><value>Other data</value></data>
+  <data name="Legal.Notice.S5.Row7.Cell2" xml:space="preserve"><value>Deleted within 30 days after the business leaves.</value></data>
+  <data name="Legal.Notice.S5.Text" xml:space="preserve"><value>Deleted data may stay in backups for at most 30 more days.</value></data>
+  <data name="Legal.Notice.S6.Heading" xml:space="preserve"><value>Your Rights and How to Apply</value></data>
+  <data name="Legal.Notice.S6.Text1" xml:space="preserve"><value>To use your rights under Article 11 of the Law, you can write from your registered e-mail address to {0}. You can also send your request in writing to the address on the {1} page. Your request is answered within 30 days at the latest, free of charge. If you do not find the answer sufficient, you can complain to the Turkish Personal Data Protection Board.</value></data>
+  <data name="Legal.Notice.S6.Text2" xml:space="preserve"><value>The data controller of the personal data of customers who order is the restaurant that receives the order. This data is processed under the {0}.</value></data>
+  <data name="Legal.Cookies.Title" xml:space="preserve"><value>Cookie Policy</value></data>
+  <data name="Legal.Cookies.MetaDescription" xml:space="preserve"><value>The cookies that wasla.tr and the Wasla panel use, the preferences kept in the browser, and for how long.</value></data>
+  <data name="Legal.Cookies.Subtitle" xml:space="preserve"><value>For everyone who visits wasla.tr or uses the Wasla panel</value></data>
+  <data name="Legal.Cookies.S1.Heading" xml:space="preserve"><value>General Information</value></data>
+  <data name="Legal.Cookies.S1.Text1" xml:space="preserve"><value>A cookie is a small text file that a website saves in your browser. Wasla uses cookies and similar browser records to keep you signed in, to protect forms and to remember your choices, such as the language.</value></data>
+  <data name="Legal.Cookies.S1.Text2" xml:space="preserve"><value>None of these records is used for advertising, for measurement or to follow you on other sites. All of them are set by Wasla’s own sites; there are no cookies of another company. For this reason you are not asked for separate cookie consent.</value></data>
+  <data name="Legal.Cookies.S1.Text3" xml:space="preserve"><value>The data controller is {0}, who runs Wasla (“Wasla”). The contact details are on the {1} page.</value></data>
+  <data name="Legal.Cookies.S2.Heading" xml:space="preserve"><value>Cookies Used</value></data>
+  <data name="Legal.Cookies.S2.Column1" xml:space="preserve"><value>Cookie</value></data>
+  <data name="Legal.Cookies.S2.Column2" xml:space="preserve"><value>Purpose</value></data>
+  <data name="Legal.Cookies.S2.Column3" xml:space="preserve"><value>Duration</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell1" xml:space="preserve"><value>Session</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell2" xml:space="preserve"><value>Recognises that you are signed in to the panel. Without this cookie you would have to sign in again on every page.</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell3" xml:space="preserve"><value>Deleted when the browser closes. If “Remember me” is chosen, it stays for at most 14 days after the last use.</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell1" xml:space="preserve"><value>Form security</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell2" xml:space="preserve"><value>Stops another site from sending a form in your name. It is used in the panel and on pages with a form.</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell3" xml:space="preserve"><value>Deleted when the browser closes.</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell1" xml:space="preserve"><value>Language</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell2" xml:space="preserve"><value>Remembers the language you chose. The language in which you filled in the signup form is carried over to the panel.</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell3" xml:space="preserve"><value>1 year</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell1" xml:space="preserve"><value>Signup draft</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell2" xml:space="preserve"><value>Keeps what you typed in the signup or invitation form from being lost.</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell3" xml:space="preserve"><value>At most 3 days</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell1" xml:space="preserve"><value>Signup owner</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell2" xml:space="preserve"><value>Recognises the browser that sent the registration and opens the payment step only to it.</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell3" xml:space="preserve"><value>7 days</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell1" xml:space="preserve"><value>One-time message</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell2" xml:space="preserve"><value>Shows a message such as “Saved” once on the next page.</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell3" xml:space="preserve"><value>Deleted once the message is shown.</value></data>
+  <data name="Legal.Cookies.S3.Heading" xml:space="preserve"><value>Preferences Stored in the Browser</value></data>
+  <data name="Legal.Cookies.S3.Text" xml:space="preserve"><value>The panel keeps the following choices in your browser’s own storage instead of in cookies. These records hold no customer name, phone number or address.</value></data>
+  <data name="Legal.Cookies.S3.Column1" xml:space="preserve"><value>Record</value></data>
+  <data name="Legal.Cookies.S3.Column2" xml:space="preserve"><value>Purpose</value></data>
+  <data name="Legal.Cookies.S3.Column3" xml:space="preserve"><value>Duration</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell1" xml:space="preserve"><value>Appearance</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell2" xml:space="preserve"><value>Remembers the theme you chose and whether the side menu is open or closed.</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell3" xml:space="preserve"><value>Until you delete it</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell1" xml:space="preserve"><value>Live Screen layout</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell2" xml:space="preserve"><value>Remembers the view you chose and the sections you left open.</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell3" xml:space="preserve"><value>Until you delete it</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell1" xml:space="preserve"><value>Language change</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell2" xml:space="preserve"><value>Makes the other open tabs switch to the same language when you change it.</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell3" xml:space="preserve"><value>Until you delete it</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell1" xml:space="preserve"><value>Order alerts</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Stops an alert that has rung from ringing again and a notice you closed from opening again.</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Deleted when the tab closes.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Last state of the page</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Opens the same order when the page is reloaded, and the same date range in the reports.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Deleted when the tab closes.</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Printer setup</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Lets an unfinished printer setup continue from where it stopped.</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell3" xml:space="preserve"><value>Deleted when the setup is finished or the tab closes.</value></data>
+  <data name="Legal.Cookies.S4.Heading" xml:space="preserve"><value>Visit Logs</value></data>
+  <data name="Legal.Cookies.S4.Text" xml:space="preserve"><value>When you open a page, the server records your IP address, the type of your browser, the page you opened, the page you came from and the time. These logs are used for the security of the site and for finding faults. They are kept for at most 90 days on the server of {0} in Türkiye.</value></data>
+  <data name="Legal.Cookies.S5.Heading" xml:space="preserve"><value>Legal Basis and Your Rights</value></data>
+  <data name="Legal.Cookies.S5.Text1" xml:space="preserve"><value>The legal basis for the personal data processed through cookies and visit logs is the legitimate interest in the operation and security of the service (Turkish Law No. 6698, Art. 5/2-f).</value></data>
+  <data name="Legal.Cookies.S5.Text2" xml:space="preserve"><value>For your rights under Article 11 of the Law, you can apply in writing to the address on the {0} page. If your e-mail address is registered with Wasla, you can also write to {1}. Your request is answered within 30 days at the latest, free of charge. Details for users of the panel are in the {2}.</value></data>
+  <data name="Legal.Cookies.S6.Heading" xml:space="preserve"><value>Deleting and Blocking Cookies</value></data>
+  <data name="Legal.Cookies.S6.Text" xml:space="preserve"><value>You can delete or block cookies and stored preferences in your browser’s settings. If the session and form security cookies are blocked, you cannot sign in to the panel and forms cannot be sent.</value></data>
+  <data name="Legal.Terms.Title" xml:space="preserve"><value>Terms of Use</value></data>
+  <data name="Legal.Terms.MetaDescription" xml:space="preserve"><value>The terms between Wasla and your business, and the data processing rules for customer data.</value></data>
+  <data name="Legal.Terms.AnnexNote" xml:space="preserve"><value>The annex to these terms: {0}. When you print, both come out together.</value></data>
+  <data name="Legal.Terms.Subtitle" xml:space="preserve"><value>For the free pilot and for paid use</value></data>
+  <data name="Legal.Terms.S1.Heading" xml:space="preserve"><value>Parties and Acceptance</value></data>
+  <data name="Legal.Terms.S1.Text1" xml:space="preserve"><value>These Terms of Use (“the Agreement”) are made between {0}, who runs Wasla (“Wasla”), and the business that uses Wasla (“the Business”). The Agreement takes effect when the Business accepts it electronically or by signature. Wasla can be reached at {1}; its full address and phone number are on the {2} page.</value></data>
+  <data name="Legal.Terms.S1.Text2" xml:space="preserve"><value>The person who accepts declares that they are at least 18 years old and authorised to act for the Business. Wasla is for commercial and professional use only.</value></data>
+  <data name="Legal.Terms.S1.Text3" xml:space="preserve"><value>The {0} are part of the Agreement. The Business can save and print the Agreement. On request, the version it accepted is sent to it.</value></data>
+  <data name="Legal.Terms.S2.Heading" xml:space="preserve"><value>Definitions</value></data>
+  <data name="Legal.Terms.S2.Text" xml:space="preserve"><value>The terms used in the Agreement have these meanings:</value></data>
+  <data name="Legal.Terms.S2.Item1.Lead" xml:space="preserve"><value>Service:</value></data>
+  <data name="Legal.Terms.S2.Item1" xml:space="preserve"><value>the panel that Wasla offers over the internet and the receipt printing app connected to it.</value></data>
+  <data name="Legal.Terms.S2.Item2.Lead" xml:space="preserve"><value>Platform:</value></data>
+  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>a food ordering platform that the Business connects to the Service; for example Trendyol Go by Uber Eats or Yemeksepeti.</value></data>
+  <data name="Legal.Terms.S2.Item3.Lead" xml:space="preserve"><value>Customer:</value></data>
+  <data name="Legal.Terms.S2.Item3" xml:space="preserve"><value>the person who orders from the Business through a Platform.</value></data>
+  <data name="Legal.Terms.S3.Heading" xml:space="preserve"><value>Scope of the Service</value></data>
+  <data name="Legal.Terms.S3.Text" xml:space="preserve"><value>The Service brings the orders from the Platforms together in one panel, passes the Business’s answer to the Platform, sends the order receipt to the Business’s printer and offers sales reports. The panel shows which features are available.</value></data>
+  <data name="Legal.Terms.S4.Heading" xml:space="preserve"><value>Free Pilot Use</value></data>
+  <data name="Legal.Terms.S4.Item1" xml:space="preserve"><value>Pilot use is free of charge. No card details are asked for, and the pilot does not turn into paid use by itself.</value></data>
+  <data name="Legal.Terms.S4.Item2" xml:space="preserve"><value>The Service keeps being developed during the pilot. In this time screens and features may change and errors may appear.</value></data>
+  <data name="Legal.Terms.S4.Item3" xml:space="preserve"><value>The Business can leave the pilot on any day. Wasla can end the pilot by giving at least 14 days’ notice.</value></data>
+  <data name="Legal.Terms.S5.Heading" xml:space="preserve"><value>Fees and Payment</value></data>
+  <data name="Legal.Terms.S5.Item1" xml:space="preserve"><value>For paid use, the fee, VAT and the payment period are shown to the Business beforehand. No fee is charged before the Business approves.</value></data>
+  <data name="Legal.Terms.S5.Item2" xml:space="preserve"><value>A change of the fee is announced at least 30 days beforehand. If the Business approves, the new fee applies in the next period. If it does not approve, the Service ends at the end of the paid period.</value></data>
+  <data name="Legal.Terms.S6.Heading" xml:space="preserve"><value>Obligations of the Business</value></data>
+  <data name="Legal.Terms.S6.Item1" xml:space="preserve"><value>The Business is responsible for its contracts with the Platforms, its menu, its prices and for answering orders in time.</value></data>
+  <data name="Legal.Terms.S6.Item2" xml:space="preserve"><value>The Business connects only its own store to the Service. It protects its Platform details and passwords.</value></data>
+  <data name="Legal.Terms.S6.Item3" xml:space="preserve"><value>The Business opens a separate account for each member of staff and deletes the account of anyone who leaves.</value></data>
+  <data name="Legal.Terms.S6.Item4" xml:space="preserve"><value>The Business uses the Service lawfully. It does nothing that would harm the security or operation of the Service.</value></data>
+  <data name="Legal.Terms.S6.Item5" xml:space="preserve"><value>When the Business cannot reach the Service, it follows its orders on the Platform’s own screen.</value></data>
+  <data name="Legal.Terms.S6.Text" xml:space="preserve"><value>If auto approval is on, orders are accepted in the name of the Business. The Wasla receipt is for the kitchen and delivery; it does not replace an invoice, a fiscal receipt or a legal record.</value></data>
+  <data name="Legal.Terms.S7.Heading" xml:space="preserve"><value>Limits of the Service</value></data>
+  <data name="Legal.Terms.S7.Item1" xml:space="preserve"><value>The Service may be interrupted or delayed. Wasla works to fix the problem as soon as possible, but does not commit to a specific time.</value></data>
+  <data name="Legal.Terms.S7.Item2" xml:space="preserve"><value>The Platforms are independent of Wasla. A Platform can change its rules, cut the connection, pass an order on late or cancel it.</value></data>
+  <data name="Legal.Terms.S7.Item3" xml:space="preserve"><value>“Sent to printer” in the panel shows that the receipt was taken into the Windows print queue. It does not prove that the receipt was printed on paper; the printer may be off, or its paper or ink may have run out.</value></data>
+  <data name="Legal.Terms.S7.Item4" xml:space="preserve"><value>The reports are for information. For settling accounts with a Platform and for tax, the Platform’s records prevail.</value></data>
+  <data name="Legal.Terms.S8.Heading" xml:space="preserve"><value>Limitation of Liability</value></data>
+  <data name="Legal.Terms.S8.Item1" xml:space="preserve"><value>Wasla is liable without limit for damage it causes intentionally or by gross negligence. This includes missed orders.</value></data>
+  <data name="Legal.Terms.S8.Item2" xml:space="preserve"><value>In the case of slight negligence Wasla is not liable for losses such as a missed order, a Platform penalty or lost profit. For other damage its total liability is limited to the fees the Business paid in the last 12 months.</value></data>
+  <data name="Legal.Terms.S8.Item3" xml:space="preserve"><value>This section also applies to failures caused by the company that provides Wasla’s hosting.</value></data>
+  <data name="Legal.Terms.S8.Item4" xml:space="preserve"><value>In free pilot use Wasla is not liable for damage caused by its slight negligence.</value></data>
+  <data name="Legal.Terms.S8.Item5" xml:space="preserve"><value>Rights that the law does not allow to be limited are reserved.</value></data>
+  <data name="Legal.Terms.S9.Heading" xml:space="preserve"><value>Force Majeure</value></data>
+  <data name="Legal.Terms.S9.Text1" xml:space="preserve"><value>In events beyond the parties’ control, such as an earthquake, fire, epidemic, war, a general power or internet outage or a decision of an authority, the affected party is not liable for an obligation it cannot perform while the event lasts. It informs the other party without delay.</value></data>
+  <data name="Legal.Terms.S9.Text2" xml:space="preserve"><value>If the event lasts longer than 30 days, either party can terminate the Agreement. In this case the fee for the remaining time is paid back.</value></data>
+  <data name="Legal.Terms.S10.Heading" xml:space="preserve"><value>Confidentiality and Personal Data</value></data>
+  <data name="Legal.Terms.S10.Text1" xml:space="preserve"><value>Wasla keeps the Business’s turnover, sales and report information confidential and does not share it with other businesses. The server and e-mail services used to run the Service and the requests of legally authorised authorities are excepted.</value></data>
+  <data name="Legal.Terms.S10.Text2" xml:space="preserve"><value>The {0} gives information about the personal data of the business owner and staff. The {1} apply to the personal data of Customers.</value></data>
+  <data name="Legal.Terms.S11.Heading" xml:space="preserve"><value>Intellectual Property</value></data>
+  <data name="Legal.Terms.S11.Text" xml:space="preserve"><value>The software of the Service and the Wasla brand belong to Wasla. The Business has the right to use the Service for the duration of the Agreement. It may not copy the software or let others use the Service. The menu, order and report information belongs to the Business.</value></data>
+  <data name="Legal.Terms.S12.Heading" xml:space="preserve"><value>Suspension and Termination</value></data>
+  <data name="Legal.Terms.S12.Item1" xml:space="preserve"><value>Wasla can suspend the account in the case of a serious breach of an obligation, a security danger or non-payment. Except in urgent cases it gives notice first and allows 7 days to put it right. If the breach is not put right, Wasla can terminate the Agreement.</value></data>
+  <data name="Legal.Terms.S12.Item2" xml:space="preserve"><value>The Business can end the Agreement at any time. In paid use the Service continues until the end of the paid period.</value></data>
+  <data name="Legal.Terms.S12.Item3" xml:space="preserve"><value>In paid use Wasla can end the Agreement at the end of the paid period by giving at least 30 days’ notice. Section 4 applies to pilot use.</value></data>
+  <data name="Legal.Terms.S12.Item4" xml:space="preserve"><value>When the Agreement ends, the Business’s data is deleted within 30 days. The periods stated separately in the Privacy Notice are reserved. Until the data is deleted, the Business can ask for its reports as PDF or Excel.</value></data>
+  <data name="Legal.Terms.S12.Item5" xml:space="preserve"><value>The Business itself keeps the records that must be kept by law. The Service does not replace an archive.</value></data>
+  <data name="Legal.Terms.S13.Heading" xml:space="preserve"><value>Changes and Assignment</value></data>
+  <data name="Legal.Terms.S13.Item1" xml:space="preserve"><value>Wasla informs the Business of the new version of the Agreement and of the sections that changed. A change to its disadvantage does not apply to the Business unless it accepts it.</value></data>
+  <data name="Legal.Terms.S13.Item2" xml:space="preserve"><value>The Business cannot assign the Agreement without Wasla’s approval.</value></data>
+  <data name="Legal.Terms.S13.Item3" xml:space="preserve"><value>If Wasla turns its activity into a company or transfers it, it can assign the Agreement to the new operator on the same terms. The Business permits this assignment in advance. The assignment is announced at least 30 days beforehand.</value></data>
+  <data name="Legal.Terms.S13.Item4" xml:space="preserve"><value>A Business that does not accept the change or the assignment can terminate the Agreement. In this case the fee for the remaining time is paid back.</value></data>
+  <data name="Legal.Terms.S14.Heading" xml:space="preserve"><value>Notices</value></data>
+  <data name="Legal.Terms.S14.Text" xml:space="preserve"><value>Notices are given by e-mail. Wasla writes to the e-mail address registered in the Business’s account; the Business writes to {0}. The Business keeps its registered e-mail address up to date. Notices for which the law requires a special form are given in that form.</value></data>
+  <data name="Legal.Terms.S15.Heading" xml:space="preserve"><value>Governing Law and Jurisdiction</value></data>
+  <data name="Legal.Terms.S15.Text" xml:space="preserve"><value>Turkish law applies. The competent court is determined by law. If there is a difference between a translation and the Turkish text, the Turkish text prevails.</value></data>
+  <data name="Legal.Annex.Title" xml:space="preserve"><value>Data Processing Terms</value></data>
+  <data name="Legal.Annex.Tag" xml:space="preserve"><value>Annex 1</value></data>
+  <data name="Legal.Annex.Reference" xml:space="preserve"><value>Data Processing Terms (Annex 1)</value></data>
+  <data name="Legal.Annex.MetaDescription" xml:space="preserve"><value>How Wasla processes the personal data of a restaurant’s customers and couriers.</value></data>
+  <data name="Legal.Annex.Subtitle" xml:space="preserve"><value>The annex to the Terms of Use (Annex 1). For the personal data of customers and couriers</value></data>
+  <data name="Legal.Annex.S1.Heading" xml:space="preserve"><value>Roles of the Parties and Instructions</value></data>
+  <data name="Legal.Annex.S1.Text1" xml:space="preserve"><value>These terms apply to the personal data that Wasla processes on behalf of the Business, for the duration of the Agreement and until this data is deleted.</value></data>
+  <data name="Legal.Annex.S1.Text2" xml:space="preserve"><value>For the personal data of Customers and couriers, the Business is the data controller and Wasla is the data processor. Wasla processes this data only on behalf of the Business and on its instructions. These terms and the choices the Business makes in the panel count as instructions. Wasla informs the Business of an instruction it finds unlawful.</value></data>
+  <data name="Legal.Annex.S2.Heading" xml:space="preserve"><value>Personal Data Processed</value></data>
+  <data name="Legal.Annex.S2.Column1" xml:space="preserve"><value>Data subject</value></data>
+  <data name="Legal.Annex.S2.Column2" xml:space="preserve"><value>Personal data</value></data>
+  <data name="Legal.Annex.S2.Row1.Cell1" xml:space="preserve"><value>Customer</value></data>
+  <data name="Legal.Annex.S2.Row1.Cell2" xml:space="preserve"><value>Name, phone number and call code, address, location, directions, order note, pickup code, the content and amount of the order, a refund note and photo link if there is one, the message received from the Platform</value></data>
+  <data name="Legal.Annex.S2.Row2.Cell1" xml:space="preserve"><value>Courier (if this feature is on)</value></data>
+  <data name="Legal.Annex.S2.Row2.Cell2" xml:space="preserve"><value>Name, phone number, deliveries and their times</value></data>
+  <data name="Legal.Annex.S2.Text" xml:space="preserve"><value>An order note may contain health information such as an allergy. The note is shown only for the preparation of the order.</value></data>
+  <data name="Legal.Annex.S3.Heading" xml:space="preserve"><value>Purpose of Processing</value></data>
+  <data name="Legal.Annex.S3.Text" xml:space="preserve"><value>Personal data is processed to show the order, follow its preparation and delivery, print the receipt, answer the Platform, prepare reports and find faults in the Platform connection. It is not used for any other purpose or for advertising, and it is not sold. Wasla does not send messages to Customers on its own behalf.</value></data>
+  <data name="Legal.Annex.S4.Heading" xml:space="preserve"><value>Transfer and Sub-processor</value></data>
+  <data name="Legal.Annex.S4.Item1" xml:space="preserve"><value>The data is received from the Platform the order came from. The status of the order and the answer of the Business are passed to the same Platform. The Platforms are separate data controllers in their own work.</value></data>
+  <data name="Legal.Annex.S4.Item2" xml:space="preserve"><value>At Wasla only a person whose task requires it accesses this data, to give support or to fix a fault.</value></data>
+  <data name="Legal.Annex.S4.Item3" xml:space="preserve"><value>The only sub-processor is {0}, whose server is in Türkiye. The protection duties in these terms are imposed on it too. A new sub-processor is announced at least 14 days beforehand; a Business that does not accept it can terminate the Agreement.</value></data>
+  <data name="Legal.Annex.S4.Item4" xml:space="preserve"><value>Customer data is not sent by e-mail. Apart from the answer passed to the Platform, it is not transferred abroad without the instruction of the Business.</value></data>
+  <data name="Legal.Annex.S5.Heading" xml:space="preserve"><value>Retention and Deletion</value></data>
+  <data name="Legal.Annex.S5.Column1" xml:space="preserve"><value>Personal data</value></data>
+  <data name="Legal.Annex.S5.Column2" xml:space="preserve"><value>Retention period</value></data>
+  <data name="Legal.Annex.S5.Row1.Cell1" xml:space="preserve"><value>The Customer’s name, phone number, address, location and notes</value></data>
+  <data name="Legal.Annex.S5.Row1.Cell2" xml:space="preserve"><value>Deleted 30 days after the order ends. Products, amounts and times stay for the reports.</value></data>
+  <data name="Legal.Annex.S5.Row2.Cell1" xml:space="preserve"><value>The data of an order that is not closed</value></data>
+  <data name="Legal.Annex.S5.Row2.Cell2" xml:space="preserve"><value>Kept until the order is closed.</value></data>
+  <data name="Legal.Annex.S5.Row3.Cell1" xml:space="preserve"><value>Records of the messages exchanged with the Platform</value></data>
+  <data name="Legal.Annex.S5.Row3.Cell2" xml:space="preserve"><value>Kept for at most 30 days, to find faults.</value></data>
+  <data name="Legal.Annex.S5.Row4.Cell1" xml:space="preserve"><value>The data of a deleted courier</value></data>
+  <data name="Legal.Annex.S5.Row4.Cell2" xml:space="preserve"><value>The phone number is deleted at once. The name stays on past deliveries.</value></data>
+  <data name="Legal.Annex.S5.Row5.Cell1" xml:space="preserve"><value>All data when the Agreement ends</value></data>
+  <data name="Legal.Annex.S5.Row5.Cell2" xml:space="preserve"><value>Deleted within 30 days.</value></data>
+  <data name="Legal.Annex.S5.Text" xml:space="preserve"><value>Deleted data may stay in backups for at most 30 more days. If a backup is restored, the deletion is done again.</value></data>
+  <data name="Legal.Annex.S6.Heading" xml:space="preserve"><value>Data Security and Confidentiality</value></data>
+  <data name="Legal.Annex.S6.Text" xml:space="preserve"><value>Each business’s data is kept in a separate database and the connection is encrypted (HTTPS). Platform keys are stored encrypted; user passwords cannot be read back. Each user can open only the screens they are authorised for. The data is backed up every day. Wasla keeps Customer data confidential; this obligation continues after the Agreement ends.</value></data>
+  <data name="Legal.Annex.S7.Heading" xml:space="preserve"><value>Notice of a Data Breach</value></data>
+  <data name="Legal.Annex.S7.Text1" xml:space="preserve"><value>If Customer data comes into the hands of an unauthorised person, Wasla informs the Business without delay and at the latest within 48 hours of learning of it. The notice states what happened, who is affected and the measures taken.</value></data>
+  <data name="Legal.Annex.S7.Text2" xml:space="preserve"><value>Notifying the Turkish Personal Data Protection Board and the Customers is the obligation of the Business; Wasla gives the information needed. The time limit for notifying the Board is 72 hours from when the Business learns of the breach.</value></data>
+  <data name="Legal.Annex.S8.Heading" xml:space="preserve"><value>Requests and Audit</value></data>
+  <data name="Legal.Annex.S8.Text" xml:space="preserve"><value>Wasla passes a Customer’s request it receives on to the Business and does not answer in its place. It helps to find, correct or delete the data. To show that it keeps to these terms, it answers the Business’s questions in writing; if necessary, it allows an audit on a day agreed beforehand.</value></data>
+  <data name="Legal.Annex.S9.Heading" xml:space="preserve"><value>Obligations of the Business</value></data>
+  <data name="Legal.Annex.S9.Item1" xml:space="preserve"><value>The Business informs its customers and couriers about the processing of their personal data.</value></data>
+  <data name="Legal.Annex.S9.Item2" xml:space="preserve"><value>The Business uses Customer data only for the order. It does not send Customers advertising without permission.</value></data>
+  <data name="Legal.Annex.S9.Item3" xml:space="preserve"><value>The Business protects printed receipts and destroys those it no longer needs.</value></data>
+  <data name="Signup.Terms.Accept" xml:space="preserve"><value>I have read the {0} and the {1} annexed to them, and accept them for my business.</value></data>
+  <data name="Signup.Terms.NoticeLine" xml:space="preserve"><value>How we use your data: {0}</value></data>
+  <data name="Signup.Terms.Required" xml:space="preserve"><value>Accept the Terms of Use to continue.</value></data>
+  <data name="Signup.Terms.NotAccepted" xml:space="preserve"><value>The Terms of Use were not accepted, or they changed meanwhile. Reload the page and try again.</value></data>
+  <data name="Settings.LegalTexts.Description" xml:space="preserve"><value>The terms between us and your business, and how we use your data.</value></data>
+  <data name="Settings.LegalTexts.TermsHint" xml:space="preserve"><value>Annex 1 on customer data is here too.</value></data>
+  <data name="Settings.LegalTexts.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Marketing.PrivacyNotice.RightsText" xml:space="preserve"><value>For your rights under Article 11 of the Law you can apply to us.</value></data>
+  <data name="Marketing.PrivacyNotice.ApplyText" xml:space="preserve"><value>You can send your request from the e-mail address you wrote to us from to {0}, or in writing to the address on the {1} page. We answer within 30 days at the latest, free of charge.</value></data>
 </root>
