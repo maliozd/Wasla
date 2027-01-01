@@ -170,7 +170,7 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
     [Theory]
     [InlineData("throttled", "too many requests")]
     [InlineData("unauthorized", "did not accept the connection")]
-    [InlineData("empty", "Your Trendyol Go menu has no products.")]
+    [InlineData("empty", "Your Trendyol Go by Uber Eats menu has no products.")]
     [InlineData("huge", "too large to copy at once")]
     public async Task AMenuThatCannotBeCopied_LeadsBackWithItsReason(string what, string sentence)
     {
@@ -348,7 +348,7 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
             form = new RenderedForm(page, "data-import-review");
             Assert.Equal(["180.00", "135.00", "108.00"], Enumerable.Range(0, 3).Select(p => form[$"p{p}.price"]));
             Assert.Equal(("down", "10.00", "-10"), (form["direction"], form["percent"], form["applied"]));
-            Assert.Contains("Price on Trendyol Go: ₺200.00", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
+            Assert.Contains("Price on the platform: ₺200.00", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
         }
 
         // The option prices follow as well, those without a field too.

@@ -6145,8 +6145,8 @@
   <data name="OwnChannel.Import.WaysLabel" xml:space="preserve"><value>طرق أخرى لإضافة المنتجات</value></data>
   <data name="OwnChannel.Import.StartTitle" xml:space="preserve"><value>كيف تريد إنشاء قائمتك؟</value></data>
   <data name="OwnChannel.Import.StartText" xml:space="preserve"><value>اختر إحداها. بعد ذلك يمكنك تعديل كل المنتجات وإضافة منتجات أو حذفها.</value></data>
-  <data name="OwnChannel.Import.Way.Copy" xml:space="preserve"><value>النسخ من Trendyol Go</value></data>
-  <data name="OwnChannel.Import.Way.Copy.Text" xml:space="preserve"><value>تأتي قائمتك على Trendyol Go في جدول تراجعه ثم توافق عليه. لا يتغير أي شيء على Trendyol Go.</value></data>
+  <data name="OwnChannel.Import.Way.Copy" xml:space="preserve"><value>النسخ من Trendyol Go by Uber Eats</value></data>
+  <data name="OwnChannel.Import.Way.Copy.Text" xml:space="preserve"><value>تأتي قائمتك على Trendyol Go by Uber Eats في جدول تراجعه ثم توافق عليه. لا يتغير أي شيء على Trendyol Go by Uber Eats.</value></data>
   <data name="OwnChannel.Import.Way.Copy.Action" xml:space="preserve"><value>جلب القائمة</value></data>
   <data name="OwnChannel.Import.Way.Excel" xml:space="preserve"><value>الرفع من Excel</value></data>
   <data name="OwnChannel.Import.Way.Excel.Text" xml:space="preserve"><value>نزّل القالب الجاهز واملأه ثم ارفعه. بعدها تراجع القائمة وتوافق عليها.</value></data>
@@ -6171,8 +6171,8 @@
   <data name="OwnChannel.Import.File.WrongLayout" xml:space="preserve"><value>لا توجد في الملف عناوين القالب. يجب أن يحتوي صفه الأول على الفئة واسم المنتج والسعر. نزّل القالب واملأه.</value></data>
   <data name="OwnChannel.Import.File.NoProducts" xml:space="preserve"><value>لا توجد منتجات في ورقة المنتجات. ما يُكتب في ورقة المثال لا يُقرأ.</value></data>
   <data name="OwnChannel.Import.File.TooManyRows" xml:space="preserve"><value>في الملف صفوف كثيرة جدًا. يتسع الملف الواحد لـ {0} منتج و{1} خيار كحد أقصى.</value></data>
-  <data name="OwnChannel.Import.Copy.Empty" xml:space="preserve"><value>لا توجد منتجات في قائمتك على Trendyol Go.</value></data>
-  <data name="OwnChannel.Import.Copy.TooLarge" xml:space="preserve"><value>قائمتك على Trendyol Go أكبر من أن تُنسخ دفعة واحدة. ارفعها من Excel أو أدخل المنتجات واحدًا واحدًا.</value></data>
+  <data name="OwnChannel.Import.Copy.Empty" xml:space="preserve"><value>لا توجد منتجات في قائمتك على Trendyol Go by Uber Eats.</value></data>
+  <data name="OwnChannel.Import.Copy.TooLarge" xml:space="preserve"><value>قائمتك على Trendyol Go by Uber Eats أكبر من أن تُنسخ دفعة واحدة. ارفعها من Excel أو أدخل المنتجات واحدًا واحدًا.</value></data>
   <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>لم تعد القائمة مفتوحة ولم يُضف أي شيء إلى قائمتك. ابدأ من جديد.</value></data>
   <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>تُضاف الآن قائمة أخرى إلى قائمتك. وافق مرة أخرى بعد قليل.</value></data>
   <data name="OwnChannel.Import.Added" xml:space="preserve"><value>أُضيف {0} منتج إلى قائمتك.</value></data>
@@ -6182,7 +6182,7 @@
   <data name="OwnChannel.Import.ToCorrect" xml:space="preserve"><value>{0} منتج يحتاج إلى تصحيح. صحّحه أو ألغِ تحديده.</value></data>
   <data name="OwnChannel.Import.NamesTaken" xml:space="preserve"><value>{0} منتج له اسم موجود بالفعل. حدّد من جديد ما تريد إضافته رغم ذلك.</value></data>
   <data name="OwnChannel.Import.ReviewTitle" xml:space="preserve"><value>راجع القائمة</value></data>
-  <data name="OwnChannel.Import.ReadFromPlatform" xml:space="preserve"><value>قُرئت من Trendyol Go: ‏{0}.</value></data>
+  <data name="OwnChannel.Import.ReadFromPlatform" xml:space="preserve"><value>قُرئت من Trendyol Go by Uber Eats: ‏{0}.</value></data>
   <data name="OwnChannel.Import.ReadFromFile" xml:space="preserve"><value>قُرئت من الملف: {0}.</value></data>
   <data name="OwnChannel.Import.CopyIsOnce" xml:space="preserve"><value>هذه نسخة لمرة واحدة. التغييرات اللاحقة لا تنتقل تلقائيًا بين القائمتين. لا تُنسخ الصور ولا قوائم المكونات.</value></data>
   <data name="OwnChannel.Import.LookAgain" xml:space="preserve"><value>إعادة مراجعة القائمة</value></data>
@@ -6211,14 +6211,14 @@
   <data name="OwnChannel.Import.Selected" xml:space="preserve"><value>{0} منتج محدد</value></data>
   <data name="OwnChannel.Import.Approve" xml:space="preserve"><value>إضافة إلى القائمة</value></data>
   <data name="OwnChannel.Import.AddProduct" xml:space="preserve"><value>إضافة إلى القائمة: {0}</value></data>
-  <data name="OwnChannel.Import.Note.SoldOut" xml:space="preserve"><value>غير معروض للبيع على Trendyol Go؛ يأتي إلى قائمتك على أنه نفد.</value></data>
-  <data name="OwnChannel.Import.Note.SaleStatusUnknown" xml:space="preserve"><value>لم يوضح Trendyol Go ما إذا كان معروضًا للبيع؛ يأتي إلى قائمتك على أنه معروض للبيع.</value></data>
-  <data name="OwnChannel.Import.Note.OnlyAnOption" xml:space="preserve"><value>ليس في أي فئة على Trendyol Go، بل هو خيار لمنتجات أخرى فقط. حدّده إذا أردت بيعه منفردًا.</value></data>
+  <data name="OwnChannel.Import.Note.SoldOut" xml:space="preserve"><value>غير معروض للبيع على المنصة؛ يأتي إلى قائمتك على أنه نفد.</value></data>
+  <data name="OwnChannel.Import.Note.SaleStatusUnknown" xml:space="preserve"><value>لم توضح المنصة ما إذا كان معروضًا للبيع؛ يأتي إلى قائمتك على أنه معروض للبيع.</value></data>
+  <data name="OwnChannel.Import.Note.OnlyAnOption" xml:space="preserve"><value>ليس في أي فئة على المنصة، بل هو خيار لمنتجات أخرى فقط. حدّده إذا أردت بيعه منفردًا.</value></data>
   <data name="OwnChannel.Import.Note.Lowered" xml:space="preserve"><value>كان الحد الأقصى للاختيار {0}؛ جُعل {1} لأن عدد الخيارات {1}.</value></data>
-  <data name="OwnChannel.Import.Note.GroupOffSale" xml:space="preserve"><value>المجموعة غير معروضة للبيع على Trendyol Go. حدّدها إذا أردت إضافتها.</value></data>
-  <data name="OwnChannel.Import.Note.Option.NotOnSale" xml:space="preserve"><value>غير معروض للبيع على Trendyol Go. حدّده إذا أردت إضافته.</value></data>
-  <data name="OwnChannel.Import.Note.Option.SaleStatusUnknown" xml:space="preserve"><value>لم يوضح Trendyol Go ما إذا كان معروضًا للبيع.</value></data>
-  <data name="OwnChannel.Import.PriceOnPlatform" xml:space="preserve"><value>السعر على Trendyol Go: ‏{0}</value></data>
+  <data name="OwnChannel.Import.Note.GroupOffSale" xml:space="preserve"><value>المجموعة غير معروضة للبيع على المنصة. حدّدها إذا أردت إضافتها.</value></data>
+  <data name="OwnChannel.Import.Note.Option.NotOnSale" xml:space="preserve"><value>غير معروض للبيع على المنصة. حدّده إذا أردت إضافته.</value></data>
+  <data name="OwnChannel.Import.Note.Option.SaleStatusUnknown" xml:space="preserve"><value>لم توضح المنصة ما إذا كان معروضًا للبيع.</value></data>
+  <data name="OwnChannel.Import.PriceOnPlatform" xml:space="preserve"><value>السعر على المنصة: ‏{0}</value></data>
   <data name="OwnChannel.Import.PriceInFile" xml:space="preserve"><value>السعر في الملف: {0}</value></data>
   <data name="OwnChannel.Import.KeepGroup" xml:space="preserve"><value>إضافة هذه المجموعة</value></data>
   <data name="OwnChannel.Import.UsedBy" xml:space="preserve"><value>تستخدمها: {0}</value></data>

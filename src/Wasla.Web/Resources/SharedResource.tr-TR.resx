@@ -6145,8 +6145,8 @@
   <data name="OwnChannel.Import.WaysLabel" xml:space="preserve"><value>Menüye ürün eklemenin başka yolları</value></data>
   <data name="OwnChannel.Import.StartTitle" xml:space="preserve"><value>Menünüzü nasıl oluşturmak istersiniz?</value></data>
   <data name="OwnChannel.Import.StartText" xml:space="preserve"><value>Birini seçin. Sonra bütün ürünleri düzenleyebilir, ürün ekleyip çıkarabilirsiniz.</value></data>
-  <data name="OwnChannel.Import.Way.Copy" xml:space="preserve"><value>Trendyol Go'dan kopyala</value></data>
-  <data name="OwnChannel.Import.Way.Copy.Text" xml:space="preserve"><value>Trendyol Go'daki menünüz bir listeye gelir. Listeyi kontrol edip onaylarsınız. Trendyol Go'da hiçbir şey değişmez.</value></data>
+  <data name="OwnChannel.Import.Way.Copy" xml:space="preserve"><value>Trendyol Go by Uber Eats'ten kopyala</value></data>
+  <data name="OwnChannel.Import.Way.Copy.Text" xml:space="preserve"><value>Trendyol Go by Uber Eats'teki menünüz bir listeye gelir. Listeyi kontrol edip onaylarsınız. Trendyol Go by Uber Eats'te hiçbir şey değişmez.</value></data>
   <data name="OwnChannel.Import.Way.Copy.Action" xml:space="preserve"><value>Menüyü getir</value></data>
   <data name="OwnChannel.Import.Way.Excel" xml:space="preserve"><value>Excel'den yükle</value></data>
   <data name="OwnChannel.Import.Way.Excel.Text" xml:space="preserve"><value>Hazır şablonu indirip doldurun, sonra yükleyin. Listeyi kontrol edip onaylarsınız.</value></data>
@@ -6171,8 +6171,8 @@
   <data name="OwnChannel.Import.File.WrongLayout" xml:space="preserve"><value>Dosyada şablonun başlıkları yok. İlk satırında Kategori, Ürün adı ve Fiyat başlıkları olmalı. Şablonu indirip onu doldurun.</value></data>
   <data name="OwnChannel.Import.File.NoProducts" xml:space="preserve"><value>Dosyanın ürün sayfasında hiç ürün yok. Örnek sayfasına yazılanlar okunmaz.</value></data>
   <data name="OwnChannel.Import.File.TooManyRows" xml:space="preserve"><value>Dosyada çok fazla satır var. Bir dosyada en fazla {0} ürün ve {1} seçenek olabilir.</value></data>
-  <data name="OwnChannel.Import.Copy.Empty" xml:space="preserve"><value>Trendyol Go menünüzde ürün yok.</value></data>
-  <data name="OwnChannel.Import.Copy.TooLarge" xml:space="preserve"><value>Trendyol Go menünüz tek seferde kopyalanamayacak kadar büyük. Excel'den yükleyin ya da tek tek girin.</value></data>
+  <data name="OwnChannel.Import.Copy.Empty" xml:space="preserve"><value>Trendyol Go by Uber Eats menünüzde ürün yok.</value></data>
+  <data name="OwnChannel.Import.Copy.TooLarge" xml:space="preserve"><value>Trendyol Go by Uber Eats menünüz tek seferde kopyalanamayacak kadar büyük. Excel'den yükleyin ya da tek tek girin.</value></data>
   <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>Liste artık açık değil ve menünüze hiçbir şey eklenmedi. Yeniden başlayın.</value></data>
   <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>Menünüze şu anda başka bir liste ekleniyor. Biraz sonra yeniden onaylayın.</value></data>
   <data name="OwnChannel.Import.Added" xml:space="preserve"><value>{0} ürün menünüze eklendi.</value></data>
@@ -6182,7 +6182,7 @@
   <data name="OwnChannel.Import.ToCorrect" xml:space="preserve"><value>{0} üründe düzeltilecek yer var. Düzeltin ya da ürünün işaretini kaldırın.</value></data>
   <data name="OwnChannel.Import.NamesTaken" xml:space="preserve"><value>{0} ürünün adı zaten var. Yine de eklemek istediklerinizi yeniden işaretleyin.</value></data>
   <data name="OwnChannel.Import.ReviewTitle" xml:space="preserve"><value>Listeyi kontrol edin</value></data>
-  <data name="OwnChannel.Import.ReadFromPlatform" xml:space="preserve"><value>Trendyol Go'dan okundu: {0}.</value></data>
+  <data name="OwnChannel.Import.ReadFromPlatform" xml:space="preserve"><value>Trendyol Go by Uber Eats'ten okundu: {0}.</value></data>
   <data name="OwnChannel.Import.ReadFromFile" xml:space="preserve"><value>Dosyadan okundu: {0}.</value></data>
   <data name="OwnChannel.Import.CopyIsOnce" xml:space="preserve"><value>Bu tek seferlik bir kopyadır. Sonraki değişiklikler iki menü arasında kendiliğinden geçmez. Fotoğraflar ve malzeme listeleri kopyalanmaz.</value></data>
   <data name="OwnChannel.Import.LookAgain" xml:space="preserve"><value>Listeyi yeniden kontrol et</value></data>
@@ -6211,14 +6211,14 @@
   <data name="OwnChannel.Import.Selected" xml:space="preserve"><value>{0} ürün seçili</value></data>
   <data name="OwnChannel.Import.Approve" xml:space="preserve"><value>Menüye ekle</value></data>
   <data name="OwnChannel.Import.AddProduct" xml:space="preserve"><value>Menüye ekle: {0}</value></data>
-  <data name="OwnChannel.Import.Note.SoldOut" xml:space="preserve"><value>Trendyol Go'da satışa kapalı; menünüze “Tükendi” olarak gelir.</value></data>
-  <data name="OwnChannel.Import.Note.SaleStatusUnknown" xml:space="preserve"><value>Trendyol Go satışta olup olmadığını bildirmedi; menünüze satışta olarak gelir.</value></data>
-  <data name="OwnChannel.Import.Note.OnlyAnOption" xml:space="preserve"><value>Trendyol Go'da hiçbir kategoride değil, yalnızca başka ürünlerin seçeneği. Ayrı satmak isterseniz işaretleyin.</value></data>
+  <data name="OwnChannel.Import.Note.SoldOut" xml:space="preserve"><value>Platformda satışa kapalı; menünüze “Tükendi” olarak gelir.</value></data>
+  <data name="OwnChannel.Import.Note.SaleStatusUnknown" xml:space="preserve"><value>Platform satışta olup olmadığını bildirmedi; menünüze satışta olarak gelir.</value></data>
+  <data name="OwnChannel.Import.Note.OnlyAnOption" xml:space="preserve"><value>Platformda hiçbir kategoride değil, yalnızca başka ürünlerin seçeneği. Ayrı satmak isterseniz işaretleyin.</value></data>
   <data name="OwnChannel.Import.Note.Lowered" xml:space="preserve"><value>En çok seçim {0} yazıyordu; {1} seçenek olduğu için {1} yapıldı.</value></data>
-  <data name="OwnChannel.Import.Note.GroupOffSale" xml:space="preserve"><value>Grup Trendyol Go'da satışa kapalı. Eklemek isterseniz işaretleyin.</value></data>
-  <data name="OwnChannel.Import.Note.Option.NotOnSale" xml:space="preserve"><value>Trendyol Go'da satışa kapalı. Eklemek isterseniz işaretleyin.</value></data>
-  <data name="OwnChannel.Import.Note.Option.SaleStatusUnknown" xml:space="preserve"><value>Trendyol Go satışta olup olmadığını bildirmedi.</value></data>
-  <data name="OwnChannel.Import.PriceOnPlatform" xml:space="preserve"><value>Trendyol Go'daki fiyat: {0}</value></data>
+  <data name="OwnChannel.Import.Note.GroupOffSale" xml:space="preserve"><value>Grup platformda satışa kapalı. Eklemek isterseniz işaretleyin.</value></data>
+  <data name="OwnChannel.Import.Note.Option.NotOnSale" xml:space="preserve"><value>Platformda satışa kapalı. Eklemek isterseniz işaretleyin.</value></data>
+  <data name="OwnChannel.Import.Note.Option.SaleStatusUnknown" xml:space="preserve"><value>Platform satışta olup olmadığını bildirmedi.</value></data>
+  <data name="OwnChannel.Import.PriceOnPlatform" xml:space="preserve"><value>Platformdaki fiyat: {0}</value></data>
   <data name="OwnChannel.Import.PriceInFile" xml:space="preserve"><value>Dosyadaki fiyat: {0}</value></data>
   <data name="OwnChannel.Import.KeepGroup" xml:space="preserve"><value>Bu grubu ekle</value></data>
   <data name="OwnChannel.Import.UsedBy" xml:space="preserve"><value>Kullanan ürünler: {0}</value></data>
