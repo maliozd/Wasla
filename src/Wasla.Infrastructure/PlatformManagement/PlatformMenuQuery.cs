@@ -398,6 +398,7 @@ internal static class PlatformMenuOverviewBuilder
         var warnings = RequiredFreeOptionGroups(menu);
         var products = new Dictionary<string, PlatformMenuProductOverview>(StringComparer.Ordinal);
         var order = new List<string>();
+        var optionIds = menu.ModifierGroups.SelectMany(g => g.Options).Select(o => ProviderIdentifier.Canonical(o.Id)).ToHashSet(StringComparer.Ordinal);
         foreach (var product in menu.Products)
         {
             var key = ProviderIdentifier.Canonical(product.Id);
@@ -418,7 +419,9 @@ internal static class PlatformMenuOverviewBuilder
                 row?.Request)
             {
                 StatusReadAt = newer?.ObservedAt,
-                PriceRequest = priceRequests?.GetValueOrDefault(key)
+                PriceRequest = priceRequests?.GetValueOrDefault(key),
+                OptionGroupIds = product.ModifierGroupIds.Select(ProviderIdentifier.Canonical).ToList(),
+                IsOption = optionIds.Contains(key)
             };
             order.Add(key);
         }
@@ -440,11 +443,24 @@ internal static class PlatformMenuOverviewBuilder
             }
 
             if (sectionProducts.Count > 0)
-                sections.Add(new PlatformMenuSectionOverview(section.Id, section.Name, sectionProducts));
+                sections.Add(new PlatformMenuSectionOverview(section.Id, section.Name, sectionProducts) { IsOffSale = section.Status == PlatformSaleStatus.Passive });
         }
 
         var unsectioned = order.Where(key => !listed.Contains(key)).Select(key => products[key]).ToList();
-        return new PlatformMenuOverview(readAt, fromCache, sections, unsectioned) { ProductCount = products.Count };
+        return new PlatformMenuOverview(readAt, fromCache, sections, unsectioned)
+        {
+            ProductCount = products.Count,
+            OptionGroups = menu.ModifierGroups
+                .DistinctBy(g => ProviderIdentifier.Canonical(g.Id), StringComparer.Ordinal)
+                .Select(g => new PlatformMenuOptionGroupOverview(
+                    ProviderIdentifier.Canonical(g.Id),
+                    g.Name,
+                    PlatformTargetReader.ToTargetStatus(g.Status),
+                    g.Min,
+                    g.Max,
+                    g.Options.Select(o => new PlatformMenuOptionOverview(o.Name, PlatformTargetReader.ToTargetStatus(o.Status), o.Price)).ToList()))
+                .ToList()
+        };
     }
 
     /// <summary>

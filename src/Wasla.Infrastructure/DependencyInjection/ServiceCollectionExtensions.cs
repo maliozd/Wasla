@@ -179,6 +179,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOwnChannelRightService, OwnChannelRightService>();
         services.AddScoped<IOwnChannelSettingsService, OwnChannelSettingsService>();
         services.AddScoped<ICatalogService, CatalogService>();
+        services.AddOwnChannelMenuImport(configuration);
         services.AddScoped<IProductPhotoService, ProductPhotoService>();
         services.AddSingleton(_ => OwnChannelOrderKeys.FromMasterKey());
         services.AddScoped<IOwnChannelStorefront, OwnChannelStorefront>();

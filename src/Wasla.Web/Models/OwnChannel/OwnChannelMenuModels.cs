@@ -9,6 +9,9 @@ public sealed record OwnChannelMenuViewModel(IReadOnlyList<CatalogCategoryView> 
 {
     /// <summary>The version of each product's photo; a product without one is not in it.</summary>
     public required IReadOnlyDictionary<Guid, string> Photos { get; init; }
+
+    /// <summary>Whether the copy from Trendyol Go is offered (WAS-425).</summary>
+    public bool CanCopyFromTrendyolGo { get; init; }
 }
 
 /// <param name="CategoryId">The category to rename; null for a new one.</param>
