@@ -21,8 +21,6 @@
   const PRE_ORDER_MINUTES = 30;
   // The products a line names; "+N" stands for the others.
   const PRODUCTS = 2;
-  // How many characters of time and marks a phone's first row holds beside the number and the logo.
-  const ROOM_FOR_MARKS = 17;
 
   /** An accepted pre-order shows its requested time. A New one waits to be accepted, like every New order. */
   function showsRequestedTime(order) {
@@ -346,9 +344,6 @@
       if (number.textContent !== codes.main) number.textContent = codes.main;
       // An order without a number of the restaurant's own shows the platform's, which is much longer.
       number.classList.toggle("is-platform", !codes.platform);
-      // A phone gives the marks a line of their own when they do not fit beside the time and the number.
-      const taken = line.querySelector(".wasla-live-line__wait").textContent.length + marks.join(" ").length + (codes.platform ? 0 : 6);
-      line.querySelector(".wasla-live-line__marks").classList.toggle("is-long", taken > ROOM_FOR_MARKS);
       const unconfirmed = kit.isUnconfirmed(order) ? kit.message("ordersAutoApproveUnconfirmedTitle") : "";
       const sentence = [codes.main, kit.platformName(order), time].concat(products, marks, unconfirmed, kit.message("viewDetails")).filter(Boolean).join(", ");
       const open = line.querySelector(".wasla-live-line__open");

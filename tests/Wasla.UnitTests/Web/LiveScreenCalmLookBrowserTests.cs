@@ -35,7 +35,7 @@ public sealed class LiveScreenCalmLookBrowserTests : IAsyncLifetime
             for (let n = e; n; n = n.parentElement) {
               chain.unshift(getComputedStyle(n).backgroundColor);
               const tint = getComputedStyle(n, '::before');
-              if (n.matches('.wasla-live-screen-card, .wasla-live-line__button') && tint.content !== 'none') chain.splice(1, 0, tint.backgroundColor);
+              if (n.matches('.wasla-live-screen-card, .wasla-live-line, .wasla-live-line__button') && tint.content !== 'none') chain.splice(1, 0, tint.backgroundColor);
             }
             for (const c of chain) behind = over(c, behind);
             const [a, b] = [lum(over(getComputedStyle(e).color, behind)), lum(behind)].sort((p, q) => q - p);

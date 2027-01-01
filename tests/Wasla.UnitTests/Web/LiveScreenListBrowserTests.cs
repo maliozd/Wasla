@@ -11,8 +11,8 @@ namespace Wasla.UnitTests.Web;
 /// <summary>
 /// The Live Screen's List, "Tabela" on the screen (owner, 2026-12-31), in a real headless browser against
 /// <see cref="TenantVisualWebHost"/> with the 15 orders of the approved drawing (<see cref="LiveScreenListSeed"/>): one line
-/// per order, all of them on 1440 x 900, the steps on the same edges and as high as their line, nothing over anything else
-/// in every language and width, a click on a line opens the order's details, and the band of new orders in the user's own
+/// per order, all of them on 1440 x 900 under the day's counts, the steps on the same edges and as high as their line, nothing
+/// over anything else in every language and width, New a card that touches neither the bar nor the screen's edge, a click on a line opens the order's details, and the band of new orders in the user's own
 /// colour. The warning before a cancellation is in <see cref="LiveScreenAcceptDeadlineBrowserTests"/>, presses while lines
 /// move in <see cref="LiveScreenPressGuardBrowserTests"/>. With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens
 /// are saved as PNG files. Same browser and CDN prerequisites as the other headless-browser tests.
@@ -27,7 +27,7 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
 
     // Parts of a line that lie over each other or outside it, and words that are cut although they must not be.
     private const string Faults = """
-        const parts = l => [...l.children].map(c => c.matches('.wasla-live-line__time') ? c.firstElementChild : c.matches('.wasla-live-line__open') ? c.firstElementChild : c)
+        const parts = l => [...l.children].map(c => c.matches('.wasla-live-line__time') ? c.firstElementChild : c.matches('.wasla-live-line__open, .wasla-live-line__platform') ? c.firstElementChild : c)
           .flatMap(c => c.matches('.wasla-live-line__marks') ? [...c.children] : [c]).filter(c => c.checkVisibility() && c.textContent.trim() + c.querySelectorAll('img').length !== '0');
         const at = e => e.className.split(' ').pop() + ' "' + e.textContent.trim().slice(0, 40) + '"';
         const faults = l => {
@@ -42,6 +42,16 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
           return found.map(f => l.querySelector('.wasla-live-line__number').textContent + ': ' + f);
         };
         const lines = [...document.querySelectorAll('#ordersLiveScreenHost .wasla-live-line')];
+        // Between the bar and the first section stand the day's counts and a little room, and nothing hard.
+        const edge = () => {
+          const bar = document.querySelector('.wasla-live-display-header'), box = e => e.getBoundingClientRect(), found = [];
+          const counts = box(document.querySelector('.wasla-live-display-summary')), first = [...document.querySelectorAll('.wasla-live-lines__group')].find(g => g.checkVisibility());
+          if (parseFloat(getComputedStyle(bar).borderBlockEndWidth) > 0) found.push('the bar ends in a line');
+          const words = [...document.querySelectorAll('.wasla-live-summary__value, .wasla-live-summary__label')];
+          if (words.length !== 6 || words.some(w => !w.checkVisibility() || box(w).top < box(bar).bottom || box(w).bottom > box(first).top - 8 || box(w).left < 0 || box(w).right > innerWidth)) found.push('a count is hidden or too near to the bar, the first section or the side');
+          if (Math.abs(box(first).top - counts.bottom - 10) > 2.5) found.push('the room under the counts is ' + (box(first).top - counts.bottom));
+          return found;
+        };
         """;
 
     private TenantVisualWebHost _host = null!;
@@ -74,6 +84,7 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
         var state = await browser.EvaluateAsync<JsonElement>($$"""
             (() => {
               {{Faults}}
+              const card = document.querySelector('.wasla-live-lines__group[data-board-column="new"]'), around = card.getBoundingClientRect(), red = lines[0].getBoundingClientRect(), inset = getComputedStyle(lines[0], '::before');
               const steps = [...document.querySelectorAll('.wasla-live-line__button')].map(b => ({ b: b.getBoundingClientRect(), l: b.closest('.wasla-live-line').getBoundingClientRect() }));
               return {
                 order: lines.map(l => Number(l.querySelector('.wasla-live-line__number').textContent)),
@@ -82,7 +93,11 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
                 // The button fills its line but for the line's own border.
                 lowest: Math.min(...steps.map(s => s.b.height)), short: Math.max(...steps.map(s => s.l.height - s.b.height)),
                 faults: lines.flatMap(faults), sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-                counts: getComputedStyle(document.querySelector('.wasla-live-display-summary')).display
+                edge: edge(), card: [around.left >= 5, around.right <= document.documentElement.clientWidth - 5, parseFloat(getComputedStyle(card).borderStartStartRadius) >= 12].every(Boolean),
+                // The red of an order about to be cancelled stays inside its line.
+                red: lines[0].dataset.acceptPhase !== 'urgent' || inset.content !== 'none' && ['top', 'right', 'bottom', 'left'].every(s => parseFloat(inset[s]) >= 4) && red.top >= around.top,
+                // The columns of New stand under the others' although it is a card.
+                numbers: innerWidth < 768 ? 1 : new Set(lines.map(l => { const r = l.querySelector('.wasla-live-line__open').getBoundingClientRect(); return Math.round(r.left) + '-' + Math.round(r.right); })).size
               };
             })()
             """, ct);
@@ -93,7 +108,30 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
         Assert.True(state.GetProperty("steps").GetInt32() == 13 && state.GetProperty("edges").GetInt32() == 1, where);
         Assert.True(state.GetProperty("lowest").GetDouble() >= 43 && state.GetProperty("short").GetDouble() <= 1.5, where);
         Assert.True(state.GetProperty("faults").GetArrayLength() == 0, where);
-        Assert.True(state.GetProperty("sideways").GetInt32() <= 0 && state.GetProperty("counts").GetString() == "none", where);
+        Assert.True(state.GetProperty("sideways").GetInt32() <= 0 && state.GetProperty("edge").GetArrayLength() == 0, where);
+        Assert.True(state.GetProperty("card").GetBoolean() && state.GetProperty("red").GetBoolean() && state.GetProperty("numbers").GetInt32() == 1, where);
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>Without a new order the counts stay, and the next section follows with the same room.</summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, "light")]
+    [InlineData("ar-SA", 390, "dark")]
+    public async Task WithoutANewOrder_TheCountsAndTheRoomUnderThemStay(string culture, int width, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using (var db = await DbAsync(ct))
+        {
+            foreach (var order in await db.Orders.Where(o => o.InternalStatus == OrderStatus.New).ToListAsync(ct))
+                order.InternalStatus = OrderStatus.Preparing;
+            await db.SaveChangesAsync(ct);
+        }
+
+        await using var browser = await OpenAsync(culture, width, 844, theme, ct);
+        var state = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => { {{Faults}} return { edge: edge(), first: [...document.querySelectorAll('.wasla-live-lines__group')].find(g => g.checkVisibility()).dataset.boardColumn }; })()
+            """, ct);
+        Assert.True(state.GetProperty("edge").GetArrayLength() == 0 && state.GetProperty("first").GetString() == "preparing", $"{culture} {width}: {state}");
         Assert.Null(_host.ServerErrors);
     }
 
@@ -150,7 +188,7 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// The band of new orders is in the highlight colour the user chose, in both themes, and every word on it keeps 4.5:1. An
+    /// The card of new orders is in the highlight colour the user chose, in both themes, and every word on it keeps 4.5:1. An
     /// order that arrives already approved stands in that colour under Preparing for the highlight's time.
     /// </summary>
     [Theory]
@@ -178,12 +216,15 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
               WaslaOrders.liveStore.applyNewOrderTones(WaslaOrders.state.notificationSettings);
               await WaslaOrders.liveStore.requestRefresh();
               await new Promise(r => setTimeout(r, 300));
-              const ground = e => getComputedStyle(e).backgroundColor, arrived = document.querySelector('{{Line(LiveScreenListSeed.Id(250))}}');
+              const ground = (e, part) => getComputedStyle(e, part).backgroundColor, arrived = document.querySelector('{{Line(LiveScreenListSeed.Id(250))}}');
               const probe = document.createElement('i'); probe.style.background = 'var(--lv-new-band)'; document.querySelector('.wasla-live-lines').append(probe);
               const band = ground(probe); probe.remove();
               // The step's box is drawn behind its words, where the audit does not see it.
               const steps = [...document.querySelectorAll('.wasla-live-line[data-order-status="New"] .wasla-live-line__button')].map(b => { const box = getComputedStyle(b, '::before'); return ratio(parse(getComputedStyle(b).color), parse(box.backgroundColor)); });
-              return { band, group: ground(document.querySelector('.wasla-live-lines__group[data-board-column="new"]')), arrived: ground(arrived), section: arrived.closest('section').dataset.boardColumn,
+              const bar = ground(arrived, '::before');
+              // The same with a line's own ground: a bar drawn behind it.
+              for (const l of document.querySelectorAll('.wasla-live-line')) if (getComputedStyle(l, '::before').content !== 'none') l.style.background = ground(l, '::before');
+              return { band, group: ground(document.querySelector('.wasla-live-lines__group[data-board-column="new"]')), arrived: bar, section: arrived.closest('section').dataset.boardColumn,
                        low: audit('#ordersLiveScreenHost').lowContrast.filter(t => !t.includes('wasla-live-line__button')), step: Math.min(...steps), number: document.querySelector('{{Line(New)}} .wasla-live-line__number').textContent };
             })()
             """, ct);

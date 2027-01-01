@@ -680,8 +680,8 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
                 ownEdge: edges(card).every((colour, i) => colour !== plain[i]),
                 // The List marks an order only from its warning on.
                 phase: card.dataset.acceptPhase || (list ? 'waiting' : ''), text: text.trim(),
-                // The List's line has no edge of its own, but from two minutes on it is red itself.
-                look: mark ? [list ? getComputedStyle(card).backgroundColor : getComputedStyle(card).borderBlockEndColor, getComputedStyle(line && !focus ? line : mark).backgroundColor, getComputedStyle(mark).color].join(' ') : '',
+                // The List's line has no edge of its own, but from two minutes on a red bar.
+                look: mark ? [list ? getComputedStyle(card, '::before').backgroundColor : getComputedStyle(card).borderBlockEndColor, getComputedStyle(line && !focus ? line : mark).backgroundColor, getComputedStyle(mark).color].join(' ') : '',
                 boxes: parts.map(box).join(' '), contrast: Math.min(mark ? ratio(mark) : 21, worst),
                 bar: [bar, ...bar.querySelectorAll('h1, #ordersLiveDisplaySyncStatus, .wasla-live-screen-view-switch__option, #ordersLiveDisplaySettingsToggle, .wasla-live-display-brand')].map(at).join(' ') + ' ' + Math.round(top + scrollY),
                 toast: shown ? ['code', 'platform', 'more'].map(n => toast.querySelector(`[data-accept-toast-${n}]`).textContent).filter(Boolean).join(' ') + ' | ' + toast.querySelector('[data-accept-toast-left]').textContent : '',
