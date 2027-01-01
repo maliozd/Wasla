@@ -114,16 +114,6 @@ public static class MenuImportRules
     }
 
     /// <summary>
-    /// Whether the review screen shows the group's fields: something must be corrected, or the platform has the group or one
-    /// of its options off sale and the restaurant decides. Asked of the list as it was read, so the fields stay after a
-    /// correction.
-    /// </summary>
-    public static bool NeedsDecision(MenuImportGroup asRead) =>
-        asRead.Note != MenuImportNote.None
-        || asRead.Options.Any(o => o.Note != MenuImportNote.None)
-        || GroupProblems(asRead, 0).Any();
-
-    /// <summary>
     /// A maximum above the number of options means the same as that number, because a customer takes each option once. It is
     /// lowered, and the screen says so.
     /// </summary>

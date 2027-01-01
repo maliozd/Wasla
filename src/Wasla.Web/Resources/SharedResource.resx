@@ -4624,73 +4624,105 @@
   <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>Liste artık açık değil ve menünüze hiçbir şey eklenmedi. Yeniden başlayın.</value></data>
   <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>Menünüze şu anda başka bir liste ekleniyor. Biraz sonra yeniden onaylayın.</value></data>
   <data name="OwnChannel.Import.Added" xml:space="preserve"><value>{0} ürün menünüze eklendi.</value></data>
-  <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>{0} ürün menünüze eklendi. İşaretli olmayan {1} ürün eklenmedi.</value></data>
+  <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>{0} ürün menünüze eklendi. Çıkarılan {1} ürün eklenmedi.</value></data>
   <data name="OwnChannel.Import.AlreadyAdded" xml:space="preserve"><value>Bu liste menünüze daha önce eklendi. İkinci kez eklenmedi.</value></data>
   <data name="OwnChannel.Import.NothingAdded" xml:space="preserve"><value>Hiçbir şey eklenmedi.</value></data>
-  <data name="OwnChannel.Import.ToCorrect" xml:space="preserve"><value>{0} üründe düzeltilecek yer var. Düzeltin ya da ürünün işaretini kaldırın.</value></data>
-  <data name="OwnChannel.Import.NamesTaken" xml:space="preserve"><value>{0} ürünün adı zaten var. Yine de eklemek istediklerinizi yeniden işaretleyin.</value></data>
-  <data name="OwnChannel.Import.ReviewTitle" xml:space="preserve"><value>Listeyi kontrol edin</value></data>
+  <data name="OwnChannel.Import.NamesTaken" xml:space="preserve"><value>{0} ürünün adı menünüzde zaten var. Yine de istiyorsanız yanındaki “Ekle”ye basın.</value></data>
+  <data name="OwnChannel.Import.ReviewTitle" xml:space="preserve"><value>Menünüzü kontrol edin</value></data>
   <data name="OwnChannel.Import.ReadFromPlatform" xml:space="preserve"><value>Trendyol Go by Uber Eats'ten okundu: {0}.</value></data>
   <data name="OwnChannel.Import.ReadFromFile" xml:space="preserve"><value>Dosyadan okundu: {0}.</value></data>
-  <data name="OwnChannel.Import.CopyIsOnce" xml:space="preserve"><value>Bu tek seferlik bir kopyadır. Sonraki değişiklikler iki menü arasında kendiliğinden geçmez. Fotoğraflar ve malzeme listeleri kopyalanmaz.</value></data>
+  <data name="OwnChannel.Import.CopyIsOnce" xml:space="preserve"><value>Fotoğraflar ve malzeme listeleri gelmez. İki menüden birini sonra değiştirirseniz öteki değişmez.</value></data>
   <data name="OwnChannel.Import.LookAgain" xml:space="preserve"><value>Listeyi yeniden kontrol et</value></data>
   <data name="OwnChannel.Import.AndMore" xml:space="preserve"><value>ve {0} tane daha</value></data>
-  <data name="OwnChannel.Import.LeaveOut" xml:space="preserve"><value>Düzeltilecek ürünlerin işaretini kaldır</value></data>
+  <data name="OwnChannel.Import.LeaveOut" xml:space="preserve"><value>Eksiği olan ürünleri çıkar</value></data>
+  <data name="OwnChannel.Import.Ask.Title" xml:space="preserve"><value>Eksik {0} bilgi var</value></data>
+  <data name="OwnChannel.Import.Ask.Done" xml:space="preserve"><value>Eksik bir şey kalmadı.</value></data>
+  <data name="OwnChannel.Import.Ask.Show" xml:space="preserve"><value>Cevapları göster</value></data>
+  <data name="OwnChannel.Import.Ask.More" xml:space="preserve"><value>Kalanları göster ({0})</value></data>
+  <data name="OwnChannel.Import.Ask.First" xml:space="preserve"><value>Önce eksik bilgileri tamamlayın.</value></data>
+  <data name="OwnChannel.Import.Ask.Category" xml:space="preserve"><value>Bu ürünler hangi kategoride olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryOf" xml:space="preserve"><value>{0} hangi kategoride olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryLong" xml:space="preserve"><value>Bu kategorinin adı çok uzun. Kısası ne olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryExample" xml:space="preserve"><value>Örneğin: İçecekler</value></data>
+  <data name="OwnChannel.Import.Ask.Product" xml:space="preserve"><value>Bu ürünün adı ne?</value></data>
+  <data name="OwnChannel.Import.Ask.ProductLong" xml:space="preserve"><value>Bu ürünün adı çok uzun. Kısası ne olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.Price" xml:space="preserve"><value>{0} ne kadar?</value></data>
+  <data name="OwnChannel.Import.Ask.PriceUnclear" xml:space="preserve"><value>“{0}” yazıyor, fiyat anlaşılmadı. Şöyle yazın: {1}</value></data>
+  <data name="OwnChannel.Import.Ask.Description" xml:space="preserve"><value>{0}: açıklaması çok uzun. Kısaltın.</value></data>
+  <data name="OwnChannel.Import.Ask.AtMost" xml:space="preserve"><value>En çok {0} karakter olabilir.</value></data>
+  <data name="OwnChannel.Import.Ask.Groups" xml:space="preserve"><value>{0}: çok fazla seçeneği var, buradan eklenemez. Bir üründe en çok {1} seçenek grubu olabilir.</value></data>
+  <data name="OwnChannel.Import.Ask.GroupEmpty" xml:space="preserve"><value>Bir seçenek grubunun içi boş. Eklenemez.</value></data>
+  <data name="OwnChannel.Import.Ask.GroupName" xml:space="preserve"><value>Bu seçeneklerin başlığı ne olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.GroupNameLong" xml:space="preserve"><value>Bu seçeneklerin başlığı çok uzun. Kısası ne olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.Rule" xml:space="preserve"><value>Müşteri “{0}” seçmek zorunda mı?</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.One" xml:space="preserve"><value>Evet, birini seçsin</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.Optional" xml:space="preserve"><value>İsteğe bağlı</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.OptionalHint" xml:space="preserve"><value>Hiç seçmeyebilir, birkaçını da seçebilir.</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.More" xml:space="preserve"><value>Başka türlü</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.Other" xml:space="preserve"><value>Kaç tane seçeceğini ben yazayım</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.min" xml:space="preserve"><value>En az kaç tane?</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.max" xml:space="preserve"><value>En çok kaç tane?</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.Invalid" xml:space="preserve"><value>Bu iki sayı birbirine uymuyor. Listede {0} seçenek var.</value></data>
+  <data name="OwnChannel.Import.Ask.NoOptions" xml:space="preserve"><value>“{0}” için satışta olan seçenek yok. Hangilerini ekleyelim?</value></data>
+  <data name="OwnChannel.Import.Ask.TooManyOptions" xml:space="preserve"><value>“{0}” için çok fazla seçenek var. En çok {1} tanesi eklenebilir, hangilerini çıkaralım?</value></data>
+  <data name="OwnChannel.Import.Ask.PickOptions" xml:space="preserve"><value>Seçenekleri göster</value></data>
+  <data name="OwnChannel.Import.Ask.OptionNames" xml:space="preserve"><value>“{0}” içindeki bu seçeneklerin adı ne olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.OptionNumber" xml:space="preserve"><value>{0}. seçenek</value></data>
+  <data name="OwnChannel.Import.Ask.Extras" xml:space="preserve"><value>“{0}” seçilince fiyata ne kadar eklensin?</value></data>
+  <data name="OwnChannel.Import.Ask.FreeIsZero" xml:space="preserve"><value>Ücretsizse 0 yazın.</value></data>
+  <data name="OwnChannel.Import.Ask.Options" xml:space="preserve"><value>Seçenekler: {0}</value></data>
+  <data name="OwnChannel.Import.Ask.LeaveProduct" xml:space="preserve"><value>Bu ürünü çıkar</value></data>
+  <data name="OwnChannel.Import.Ask.LeaveGroup" xml:space="preserve"><value>Bu seçenekleri çıkar</value></data>
+  <data name="OwnChannel.Import.Row" xml:space="preserve"><value>Dosyada {0}. satır</value></data>
+  <data name="OwnChannel.Import.OptionRow" xml:space="preserve"><value>Seçenekler sayfasında {0}. satır</value></data>
+  <data name="OwnChannel.Import.List.Title" xml:space="preserve"><value>Menünüze eklenecek ürünler</value></data>
+  <data name="OwnChannel.Import.List.Text" xml:space="preserve"><value>Değiştirmek istediğiniz ürüne basın.</value></data>
+  <data name="OwnChannel.Import.List.Out" xml:space="preserve"><value>Soluk görünen {0} ürün eklenmeyecek.</value></data>
+  <data name="OwnChannel.Import.RemoveAll" xml:space="preserve"><value>Hepsini çıkar</value></data>
+  <data name="OwnChannel.Import.AddAll" xml:space="preserve"><value>Hepsini ekle</value></data>
+  <data name="OwnChannel.Import.Item.NoPrice" xml:space="preserve"><value>Fiyatı eksik</value></data>
+  <data name="OwnChannel.Import.Item.Remove" xml:space="preserve"><value>Çıkar</value></data>
+  <data name="OwnChannel.Import.Item.Add" xml:space="preserve"><value>Ekle</value></data>
+  <data name="OwnChannel.Import.Item.Out" xml:space="preserve"><value>Eklenmeyecek</value></data>
+  <data name="OwnChannel.Import.Item.Taken" xml:space="preserve"><value>Bu adda bir ürün zaten var, bu eklenmeyecek.</value></data>
+  <data name="OwnChannel.Import.Item.TakenTwice" xml:space="preserve"><value>Bu adda bir ürün zaten var, bu da ikinci olarak eklenecek.</value></data>
+  <data name="OwnChannel.Import.OnlyOptions.Title" xml:space="preserve"><value>Yalnızca seçenek olarak satılanlar: {0}</value></data>
+  <data name="OwnChannel.Import.OnlyOptions.Text" xml:space="preserve"><value>Bunları ayrı ürün olarak eklemiyoruz. Ayrı da satmak istediğinizin yanında “Ekle”ye basın.</value></data>
+  <data name="OwnChannel.Import.Options.Title" xml:space="preserve"><value>Eklenmeyecek seçenekler: {0}</value></data>
+  <data name="OwnChannel.Import.Options.Text" xml:space="preserve"><value>Satışta değiller ya da siz çıkardınız; listede üstleri çizili. Eklemek istediğinizi işaretleyin.</value></data>
+  <data name="OwnChannel.Import.Choice.One" xml:space="preserve"><value>müşteri birini seçer.</value></data>
+  <data name="OwnChannel.Import.Choice.Optional" xml:space="preserve"><value>isteğe bağlı.</value></data>
+  <data name="OwnChannel.Import.Choice.OptionalUpTo" xml:space="preserve"><value>isteğe bağlı, en çok {0} tane.</value></data>
+  <data name="OwnChannel.Import.Choice.Exactly" xml:space="preserve"><value>müşteri {0} tane seçer.</value></data>
+  <data name="OwnChannel.Import.Choice.Range" xml:space="preserve"><value>müşteri {0} ile {1} arasında seçer.</value></data>
   <data name="OwnChannel.Import.NoName" xml:space="preserve"><value>Adsız</value></data>
-  <data name="OwnChannel.Import.GroupNamed" xml:space="preserve"><value>Seçenek grubu: {0}</value></data>
-  <data name="OwnChannel.Import.GroupToCorrect" xml:space="preserve"><value>Düzeltilecek yer var.</value></data>
-  <data name="OwnChannel.Import.UnmatchedTitle" xml:space="preserve"><value>Ürünü bulunamayan seçenek satırı: {0}</value></data>
+  <data name="OwnChannel.Import.UnmatchedTitle" xml:space="preserve"><value>Dosyada ürünü bulunamayan seçenek: {0}</value></data>
   <data name="OwnChannel.Import.UnmatchedText" xml:space="preserve"><value>Bu satırlar eklenmez. Gerekiyorsa dosyada ürün adını düzeltip yeniden yükleyin.</value></data>
   <data name="OwnChannel.Import.Unmatched.NoProduct" xml:space="preserve"><value>Ürün adı yok.</value></data>
   <data name="OwnChannel.Import.Unmatched.UnknownProduct" xml:space="preserve"><value>“{0}” adlı ürün ürünler sayfasında yok.</value></data>
   <data name="OwnChannel.Import.Percent.Title" xml:space="preserve"><value>Bütün fiyatları yüzdeyle değiştir</value></data>
-  <data name="OwnChannel.Import.Percent.Text" xml:space="preserve"><value>Seçeneklerin ek fiyatları da değişir. Hesap her zaman ilk okunan fiyattan yapılır; 0 yazarsanız ilk fiyatlar geri gelir. Okunan fiyatın yerine yazdıklarınız da yeniden hesaplanır.</value></data>
+  <data name="OwnChannel.Import.Percent.Text" xml:space="preserve"><value>Seçeneklerin fiyatları da değişir. 0 yazarsanız ilk fiyatlar geri gelir. Elle yazdığınız fiyatlar yeniden hesaplanır.</value></data>
   <data name="OwnChannel.Import.Percent.Direction" xml:space="preserve"><value>Artır ya da azalt</value></data>
   <data name="OwnChannel.Import.Percent.Lower" xml:space="preserve"><value>Azalt</value></data>
   <data name="OwnChannel.Import.Percent.Raise" xml:space="preserve"><value>Artır</value></data>
   <data name="OwnChannel.Import.Percent.Label" xml:space="preserve"><value>Yüzde</value></data>
   <data name="OwnChannel.Import.Percent.Action" xml:space="preserve"><value>Fiyatları değiştir</value></data>
   <data name="OwnChannel.Import.Percent.Invalid" xml:space="preserve"><value>0 ile {0} arasında bir sayı yazın.</value></data>
-  <data name="OwnChannel.Import.GroupsTitle" xml:space="preserve"><value>Karar vereceğiniz seçenek grupları</value></data>
-  <data name="OwnChannel.Import.GroupsText" xml:space="preserve"><value>Bu gruplarda eksik ya da satışa kapalı bir şey var. Burada yaptığınız, grubu kullanan bütün ürünlere uygulanır.</value></data>
-  <data name="OwnChannel.Import.SelectCategory" xml:space="preserve"><value>Kategorideki bütün ürünleri seç</value></data>
   <data name="OwnChannel.Import.CategoryExists" xml:space="preserve"><value>Bu kategori menünüzde var; ürünler ona eklenir.</value></data>
-  <data name="OwnChannel.Import.CategoryUnnamed" xml:space="preserve"><value>Bu ürünlerin kategorisi yok. Eklemek istediklerinizi işaretleyip buraya bir kategori adı yazın.</value></data>
-  <data name="OwnChannel.Import.Selected" xml:space="preserve"><value>{0} ürün seçili</value></data>
-  <data name="OwnChannel.Import.Approve" xml:space="preserve"><value>Menüye ekle</value></data>
+  <data name="OwnChannel.Import.CategoryUnnamed" xml:space="preserve"><value>Kategorisi yok</value></data>
+  <data name="OwnChannel.Import.Approve" xml:space="preserve"><value>{0} ürünü menüye ekle</value></data>
   <data name="OwnChannel.Import.AddProduct" xml:space="preserve"><value>Menüye ekle: {0}</value></data>
   <data name="OwnChannel.Import.Note.SoldOut" xml:space="preserve"><value>Platformda satışa kapalı; menünüze “Tükendi” olarak gelir.</value></data>
   <data name="OwnChannel.Import.Note.SaleStatusUnknown" xml:space="preserve"><value>Platform satışta olup olmadığını bildirmedi; menünüze satışta olarak gelir.</value></data>
-  <data name="OwnChannel.Import.Note.OnlyAnOption" xml:space="preserve"><value>Platformda hiçbir kategoride değil, yalnızca başka ürünlerin seçeneği. Ayrı satmak isterseniz işaretleyin.</value></data>
-  <data name="OwnChannel.Import.Note.Lowered" xml:space="preserve"><value>En çok seçim {0} yazıyordu; {1} seçenek olduğu için {1} yapıldı.</value></data>
-  <data name="OwnChannel.Import.Note.GroupOffSale" xml:space="preserve"><value>Grup platformda satışa kapalı. Eklemek isterseniz işaretleyin.</value></data>
-  <data name="OwnChannel.Import.Note.Option.NotOnSale" xml:space="preserve"><value>Platformda satışa kapalı. Eklemek isterseniz işaretleyin.</value></data>
-  <data name="OwnChannel.Import.Note.Option.SaleStatusUnknown" xml:space="preserve"><value>Platform satışta olup olmadığını bildirmedi.</value></data>
+  <data name="OwnChannel.Import.Note.Lowered" xml:space="preserve"><value>En çok {0} yazıyordu, {1} seçenek olduğu için {1} yaptık.</value></data>
   <data name="OwnChannel.Import.PriceOnPlatform" xml:space="preserve"><value>Platformdaki fiyat: {0}</value></data>
   <data name="OwnChannel.Import.PriceInFile" xml:space="preserve"><value>Dosyadaki fiyat: {0}</value></data>
-  <data name="OwnChannel.Import.KeepGroup" xml:space="preserve"><value>Bu grubu ekle</value></data>
-  <data name="OwnChannel.Import.UsedBy" xml:space="preserve"><value>Kullanan ürünler: {0}</value></data>
-  <data name="OwnChannel.Import.AddOption" xml:space="preserve"><value>Seçeneği ekle: {0}</value></data>
-  <data name="OwnChannel.Import.AtRow" xml:space="preserve"><value>{0}. satır: {1}</value></data>
-  <data name="OwnChannel.Import.AtOptionRow" xml:space="preserve"><value>Seçenekler sayfası, {0}. satır: {1}</value></data>
-  <data name="OwnChannel.Import.GroupLine" xml:space="preserve"><value>{0} (en az {1}, en çok {2}): {3}</value></data>
-  <data name="OwnChannel.Import.Problem.NameMissing" xml:space="preserve"><value>Ad yok, yazın.</value></data>
-  <data name="OwnChannel.Import.Problem.NameTooLong" xml:space="preserve"><value>Ad çok uzun, kısaltın.</value></data>
-  <data name="OwnChannel.Import.Problem.DescriptionTooLong" xml:space="preserve"><value>Açıklama en fazla {0} karakter olabilir.</value></data>
-  <data name="OwnChannel.Import.Problem.PriceMissing" xml:space="preserve"><value>Fiyat yok, yazın.</value></data>
-  <data name="OwnChannel.Import.Problem.PriceInvalid" xml:space="preserve"><value>Fiyat anlaşılmadı. 0'dan büyük, en fazla {0} bir fiyat yazın. Örnek: {1}</value></data>
-  <data name="OwnChannel.Import.Problem.ExtraMissing" xml:space="preserve"><value>Ek fiyat yok. Ücretsizse 0 yazın.</value></data>
-  <data name="OwnChannel.Import.Problem.ExtraInvalid" xml:space="preserve"><value>Ek fiyat anlaşılmadı. 0 ile {0} arasında bir tutar yazın. Örnek: {1}</value></data>
-  <data name="OwnChannel.Import.Problem.TooManyGroups" xml:space="preserve"><value>Bir üründe en fazla {0} seçenek grubu olabilir. İşaretini kaldırın ve ürünü elle girin.</value></data>
-  <data name="OwnChannel.Import.Problem.NoOptions" xml:space="preserve"><value>Grupta seçili seçenek yok. En az birini işaretleyin ya da grubu eklemeyin.</value></data>
-  <data name="OwnChannel.Import.Problem.TooManyOptions" xml:space="preserve"><value>Bir grupta en fazla {0} seçenek olabilir. Fazlasının işaretini kaldırın.</value></data>
-  <data name="OwnChannel.Import.Problem.ChoicesMissing" xml:space="preserve"><value>En az ve en çok kaç seçim yapılacağı belli değil, yazın.</value></data>
-  <data name="OwnChannel.Import.Problem.ChoicesInvalid" xml:space="preserve"><value>Seçim sayıları uyuşmuyor: en çok seçim en az 1 olmalı, en az seçimden küçük ve işaretli seçenek sayısından büyük olmamalı.</value></data>
-  <data name="OwnChannel.Import.Problem.SameName" xml:space="preserve"><value>Aynı adlı bir ürün zaten var. Bunu da eklemek için işaretleyin; var olan ürün değişmez.</value></data>
+  <data name="OwnChannel.Import.KeepGroup" xml:space="preserve"><value>Hepsini ekle</value></data>
+  <data name="OwnChannel.Import.UsedBy" xml:space="preserve"><value>Ürünler: {0}</value></data>
   <data name="OwnChannel.Import.Problem.TooManyCategories" xml:space="preserve"><value>Menüde en fazla {0} kategori olabilir; şu anda {1} kategori var.</value></data>
-  <data name="OwnChannel.Import.Problem.TooManyProducts" xml:space="preserve"><value>Menüde en fazla {0} ürün olabilir; şu anda {1} ürün var, {2} ürün seçtiniz.</value></data>
-  <data name="OwnChannel.Import.Problem.TooManyStoredOptions" xml:space="preserve"><value>Seçtiğiniz ürünlerin toplam seçenek sayısı {0} sınırını aşıyor. Daha az ürün seçin.</value></data>
-  <data name="OwnChannel.Import.Problem.NothingSelected" xml:space="preserve"><value>Hiç ürün seçmediniz.</value></data>
+  <data name="OwnChannel.Import.Problem.TooManyProducts" xml:space="preserve"><value>Menüde en fazla {0} ürün olabilir; şu anda {1} ürün var, listede {2} ürün var.</value></data>
+  <data name="OwnChannel.Import.Problem.TooManyStoredOptions" xml:space="preserve"><value>Bu ürünlerin toplam seçenek sayısı {0} sınırını aşıyor. Bazı ürünleri çıkarın.</value></data>
+  <data name="OwnChannel.Import.Problem.NothingSelected" xml:space="preserve"><value>Listede eklenecek ürün kalmadı.</value></data>
   <data name="OwnChannel.Import.Column.Category" xml:space="preserve"><value>Kategori</value></data>
   <data name="OwnChannel.Import.Column.Product" xml:space="preserve"><value>Ürün adı</value></data>
   <data name="OwnChannel.Import.Column.Description" xml:space="preserve"><value>Açıklama</value></data>

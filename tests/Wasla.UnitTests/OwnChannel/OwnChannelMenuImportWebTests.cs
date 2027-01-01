@@ -108,21 +108,23 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         Assert.Equal(["Karışık Pizza", "200.00", "Künefe", "120.00"], new[] { form["p0.name"], form["p0.price"], form["p2.name"], form["p2.price"] });
         // The mere option starts cleared, and so does the option that is off sale.
         Assert.Equal([true, true, true, false], Enumerable.Range(0, 4).Select(p => form.Has($"p{p}.add")));
-        Assert.Equal([true, false], [form.Has("g1.0.add"), form.Has("g1.1.add")]);
-        // Nothing is wrong with the size group, so it has no fields, only its line.
-        Assert.False(form.Has("g0.name"));
-        Assert.Contains("Boy (at least 1, at most 1): Küçük, Büyük +₺50.00", Regex.Replace(WebUtility.HtmlDecode(page), "\u00a0", ""), StringComparison.Ordinal);
+        // Nothing is missing, so nothing is asked. The option that is off sale can be taken in, and nothing else of a group has a field.
+        Assert.Empty(Questions(page));
+        Assert.False(form.Has("g1.1.add"));
+        Assert.DoesNotContain("name=\"g0.", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"c0\"", page, StringComparison.Ordinal);
+        Assert.Contains("Boy: the customer takes one.", PlainText(page), StringComparison.Ordinal);
+        Assert.Contains("Add to the menu (3)", page, StringComparison.Ordinal);
 
-        form["c0"] = "Pizza çeşitleri";
         form["p0.name"] = "Karışık Pizza (30 cm)";
         form["p0.price"] = "219,90";
         form.Clear("p1.add");
         Assert.Equal(Menu, await PressAsync(form, "approve"));
-        Assert.Contains("2 products were added to your menu. 2 products that were not selected were left out.", await PageAsync(Menu), StringComparison.Ordinal);
+        Assert.Contains("2 products were added to your menu. 2 products were left out of the list and not added.", await PageAsync(Menu), StringComparison.Ordinal);
 
         Assert.Equal(
             [
-                "Pizza çeşitleri: Karışık Pizza (30 cm) 219.9 [Boy 1-1: Küçük 0, Büyük 50] [Sos 0-1: Acı 0]",
+                "Pizzalar: Karışık Pizza (30 cm) 219.9 [Boy 1-1: Küçük 0, Büyük 50] [Sos 0-1: Acı 0]",
                 "Tatlılar: Künefe 120 (sold out)"
             ],
             (await CatalogAsync()).Select(Describe));
@@ -136,7 +138,7 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         Assert.StartsWith(Menu, await PostAsync(pizza, edit.Press("save", "1")), StringComparison.Ordinal);
         Assert.Contains("230 [Boy 1-1: Küçük 0, Büyük 60]", Describe((await CatalogAsync())[0]), StringComparison.Ordinal);
         await PostAsync($"{pizza}/remove", [new("__RequestVerificationToken", edit["__RequestVerificationToken"])]);
-        Assert.Equal(["Pizza çeşitleri: ", "Tatlılar: Künefe 120 (sold out)"], (await CatalogAsync()).Select(Describe));
+        Assert.Equal(["Pizzalar: ", "Tatlılar: Künefe 120 (sold out)"], (await CatalogAsync()).Select(Describe));
 
         // Trendyol Go was read and never written.
         Assert.Equal((1, 0), (_provider.Reads, _provider.Writes));
@@ -190,7 +192,7 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
 
     // ---- The review page ---------------------------------------------------------------------------------------------
 
-    /// <summary>Every mistake stands at its place with its row, and one of them keeps everything out. Corrected, all of it comes in.</summary>
+    /// <summary>Everything that is missing is a question with its row, and one of them keeps everything out. Answered, all of it comes in.</summary>
     [Fact]
     public async Task AListWithMistakes_AddsNothing_UntilTheyAreCorrected()
     {
@@ -210,33 +212,122 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
                 ["Lahmacun", "Boy", "Tek", 0]
             ]));
 
-        Assert.Equal(["ChoicesInvalid", "PriceInvalid", "PriceInvalid", "DescriptionTooLong", "Group"], Problems(page));
+        Assert.Equal(["CategoryName", "ProductPrice", "ProductDescription", "GroupRule", "OptionPrices"], Questions(page));
         var text = WebUtility.HtmlDecode(page);
-        foreach (var sentence in new[] { "Row 2: The price is not clear.", "Row 4: The description can have at most 1000", "Options sheet, row 2: The numbers of choices", "Options sheet, row 2: The extra price is not clear.", "Options sheet, row 4:", "4 products need a correction" })
+        foreach (var sentence in new[] { "Still missing: 5", "How much is Margarita?", "It says “1.250”", "Row 2 of the file", "Şalgam: the description is too long", "Row 4 of the file", "Must the customer choose “Boy”?", "How much does each “Boy” option add", "Row 2 of the options sheet", "Row 4 of the options sheet" })
             Assert.Contains(sentence, text, StringComparison.Ordinal);
-        // What was written is still in the field, and every link of the summary has a target.
+        // What was written is still in the field of its question, and only there. A rule that cannot be followed is no answer.
         var form = new RenderedForm(page, "data-import-review");
         Assert.Equal(("1.250", "x"), (form["p0.price"], form["g0.0.extra"]));
-        var links = Regex.Matches(page, "<li><a href=\"#([a-z0-9]+)\"").Select(m => m.Groups[1].Value).ToList();
-        Assert.Equal(["g0", "c1", "p0", "p2"], links);
-        Assert.All(links, id => Assert.Contains($" id=\"{id}\"", page, StringComparison.Ordinal));
+        Assert.False(form.Has("g0.rule"));
 
         var refused = await ReviewAsync(form, "approve");
-        Assert.Contains("Nothing was added. 4 products need a correction.", refused, StringComparison.Ordinal);
+        Assert.Contains("Nothing was added. Fill in what is missing first.", refused, StringComparison.Ordinal);
         Assert.Contains("data-form-refused=\"true\"", refused, StringComparison.Ordinal);
         Assert.Empty(await CatalogAsync());
 
         form = new RenderedForm(refused, "data-import-review");
-        (form["p0.price"], form["c1"], form["p2.description"], form["g0.min"], form["g0.0.extra"]) = ("125", "İçecekler", "Acılı", "1", "0");
+        (form["p0.price"], form["c1"], form["p2.description"], form["g0.0.extra"]) = ("125", "İçecekler", "Acılı", "0");
+        form.Choose("g0.rule", "one");
         // A look again stores nothing and has nothing left to say.
         var good = await ReviewAsync(form, "check");
-        Assert.Empty(Problems(good));
+        Assert.Empty(Questions(good));
+        Assert.Contains("Nothing is missing.", good, StringComparison.Ordinal);
         Assert.Empty(await CatalogAsync());
         Assert.Equal(Menu, await PressAsync(new RenderedForm(good, "data-import-review"), "approve"));
         // The two categories of one name are one.
         Assert.Equal(
             ["Pizzalar: Margarita 125", "İçecekler: Ayran 40; Şalgam 30; Kola 50 [Boy 1-1: Küçük 0, Büyük 10]"],
             (await CatalogAsync()).Select(Describe));
+    }
+
+    /// <summary>Each answer about the choice is a rule the customer can follow; the numbers are for who wants others.</summary>
+    [Theory]
+    [InlineData("one", null, null, "1-1")]
+    [InlineData("optional", null, null, "0-2")]
+    [InlineData("other", "1", "2", "1-2")]
+    [InlineData("other", "2", "1", null)]
+    [InlineData("other", "", "", null)]
+    [InlineData("other", "1", "3", null)]
+    public async Task TheAnswerAboutTheChoice_BecomesTheRule(string answer, string? min, string? max, string? rule)
+    {
+        await StartAsync();
+        _provider.OnRead = _ => Task.FromResult(PlatformCallResult<PlatformMenu>.Success(new PlatformMenu(
+            [new("s1", "Pizzalar", PlatformSaleStatus.Active, ["1", "2"])],
+            [new("1", "Margarita", PlatformSaleStatus.Active, [], ["g1"], null, 150m), new("2", "Karışık", PlatformSaleStatus.Active, [], ["g1"], null, 200m)],
+            [],
+            [new("g1", "Boy", PlatformSaleStatus.Active, [new("5", "Küçük", PlatformSaleStatus.Active, 0m), new("6", "Büyük", PlatformSaleStatus.Active, 50m), new("7", "Dev", PlatformSaleStatus.Passive, 90m)])])));
+
+        var page = await PageAsync(Copy);
+        // One question for both products, in words, with the two numbers out of the way.
+        Assert.Equal(["GroupRule"], Questions(page));
+        Assert.Contains("Products: Margarita, Karışık", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
+        var form = new RenderedForm(page, "data-import-review");
+        form.Choose("g0.rule", answer);
+        (form["g0.min"], form["g0.max"]) = (min ?? "", max ?? "");
+
+        var answered = await ReviewAsync(form, "check");
+        Assert.Equal(rule is null ? ["GroupRule"] : [], Questions(answered));
+        form = new RenderedForm(answered, "data-import-review");
+        Assert.Equal(answer, form["g0.rule"]);
+        if (rule is null)
+        {
+            Assert.Contains("These two numbers do not fit.", answered, StringComparison.Ordinal);
+            return;
+        }
+
+        await PressAsync(form, "approve");
+        Assert.Equal([$"Pizzalar: Margarita 150 [Boy {rule}: Küçük 0, Büyük 50]; Karışık 200 [Boy {rule}: Küçük 0, Büyük 50]"], (await CatalogAsync()).Select(Describe));
+    }
+
+    /// <summary>What is off sale is named, stays out, and comes in with one tick. What was lowered for it is raised again.</summary>
+    [Fact]
+    public async Task OptionsOffSale_StayOut_UntilTheRestaurantTakesThemIn()
+    {
+        await StartAsync();
+        _provider.OnRead = _ => Task.FromResult(PlatformCallResult<PlatformMenu>.Success(new PlatformMenu(
+            [new("s1", "Pizzalar", PlatformSaleStatus.Active, ["1"])],
+            [new("1", "Margarita", PlatformSaleStatus.Active, [], ["g1", "g2", "g3", "g4"], null, 150m)],
+            [],
+            [
+                new("g1", "Ek", PlatformSaleStatus.Active, [new("5", "Peynir", PlatformSaleStatus.Active, 20m), new("6", "Mısır", PlatformSaleStatus.Passive, 10m)], 0, 2),
+                new("g2", "Sos", PlatformSaleStatus.Passive, [new("7", "Acı", PlatformSaleStatus.Active, 0m)], 0, 1),
+                new("g3", "Kenar", PlatformSaleStatus.Active, [new("8", "İnce", PlatformSaleStatus.Passive, 0m), new("9", "Dolgulu", PlatformSaleStatus.Passive, 30m)])
+            ])));
+
+        var page = await PageAsync(Copy);
+        Assert.Contains("Options that will not be added: 4", page, StringComparison.Ordinal);
+        // No option of the third group is on sale, and the menu does not describe the fourth one: each is asked about.
+        Assert.Equal(["GroupOptions", "GroupRule", "GroupEmpty"], Questions(page));
+        var form = new RenderedForm(page, "data-import-review");
+        form.Clear("g3.add");
+        form.Check("g0.1.add");
+        form.Check("g1.add");
+        form.Check("g2.1.add");
+        form.Choose("g2.rule", "optional");
+        await PressAsync(form, "approve");
+        Assert.Equal(["Pizzalar: Margarita 150 [Ek 0-2: Peynir 20, Mısır 10] [Sos 0-1: Acı 0] [Kenar 0-1: Dolgulu 30]"], (await CatalogAsync()).Select(Describe));
+    }
+
+    /// <summary>A question of a product that is left out waits hidden with its field, and is back when the product is taken back.</summary>
+    [Fact]
+    public async Task AProductThatIsLeftOut_StaysInTheList_AndItsQuestionWaits()
+    {
+        await StartAsync();
+        var form = new RenderedForm(await UploadAsync(MenuWorkbookTestFiles.Workbook([MenuWorkbookTestFiles.ProductHeadings, ["A", "Çorba", null, null], ["A", "Pilav", null, 80]])), "data-import-review");
+        form.Clear("p0.add");
+
+        var without = await ReviewAsync(form, "check");
+        Assert.Empty(Questions(without));
+        Assert.Matches("<details[^>]* hidden[^>]* data-questions", Regex.Replace(without, "hidden=\"hidden\"", "hidden"));
+        Assert.Contains("id=\"p0\"", without, StringComparison.Ordinal);
+        form = new RenderedForm(without, "data-import-review");
+        form.Check("p0.add");
+        var back = await ReviewAsync(form, "check");
+        Assert.Equal(["ProductPrice"], Questions(back));
+        form = new RenderedForm(back, "data-import-review") { ["p0.price"] = "60" };
+        await PressAsync(form, "approve");
+        Assert.Equal(["A: Çorba 60; Pilav 80"], (await CatalogAsync()).Select(Describe));
     }
 
     /// <summary>One press clears what has a mistake; it is the restaurant's press, never Wasla's.</summary>
@@ -261,7 +352,7 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         async Task<string> NothingSelectedAsync(RenderedForm empty)
         {
             var answer = await ReviewAsync(empty, "approve");
-            Assert.Contains("Nothing was added. You did not select any product.", answer, StringComparison.Ordinal);
+            Assert.Contains("Nothing was added. There is no product left to add.", answer, StringComparison.Ordinal);
             return answer;
         }
     }
@@ -288,7 +379,7 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         form.Check("p2.add");
         form["p2.name"] = "Karışık Pizza";
         var asked = await ReviewAsync(form, "approve");
-        Assert.Contains("1 products have a name that is already taken", asked, StringComparison.Ordinal);
+        Assert.Contains("1 products have a name that is already in your menu", asked, StringComparison.Ordinal);
         form = new RenderedForm(asked, "data-import-review");
         Assert.Equal([true, false, false], Enumerable.Range(0, 3).Select(p => form.Has($"p{p}.add")));
         await PressAsync(form, "approve");
@@ -374,8 +465,14 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         var form = new RenderedForm(await PageAsync(Copy), "data-import-review");
         var whole = form.Press("action", "approve");
 
-        foreach (var missing in new[] { "p2.name", "p3.price", "c1", "g1.min", "g1.1.extra" })
+        foreach (var missing in new[] { "p2.name", "p3.price" })
             Assert.Equal(HttpStatusCode.BadRequest, (await _owner.PostFormAsync(Review, whole.Where(f => f.Key != missing))).StatusCode);
+        var asked = new RenderedForm(await UploadAsync(MenuWorkbookTestFiles.Workbook(
+            [MenuWorkbookTestFiles.ProductHeadings, [null, "Kola", new string('a', 1001), null]],
+            [MenuWorkbookTestFiles.OptionHeadings, ["Kola", "Boy", "", "x", 2, 1]])), "data-import-review").Press("action", "check");
+        Assert.Equal(HttpStatusCode.OK, (await _owner.PostFormAsync(Review, asked)).StatusCode);
+        foreach (var missing in new[] { "c0", "p0.price", "p0.description", "g0.min", "g0.max", "g0.0.name", "g0.0.extra" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await _owner.PostFormAsync(Review, asked.Where(f => f.Key != missing))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await _owner.PostFormAsync(Review, form.Press("action", "something"))).StatusCode);
 
         var list = form["list"];
@@ -426,7 +523,7 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         // The menu is full now: one more product, and one more category, are refused with the numbers.
         form = new RenderedForm(await UploadAsync(MenuWorkbookTestFiles.Workbook([MenuWorkbookTestFiles.ProductHeadings, ["Yeni", "Bir fazla", null, 5]])), "data-import-review");
         var refused = WebUtility.HtmlDecode(await ReviewAsync(form, "approve"));
-        Assert.Contains("The menu can have at most 500 products; it has 500 now and you selected 1.", refused, StringComparison.Ordinal);
+        Assert.Contains("The menu can have at most 500 products; it has 500 now and the list has 1.", refused, StringComparison.Ordinal);
         Assert.Contains("The menu can have at most 50 categories; it has 50 now.", refused, StringComparison.Ordinal);
         Assert.Equal(500, (await CatalogAsync()).Sum(c => c.Products.Count));
     }
@@ -436,16 +533,16 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
     public async Task TheLargestFile_CanBeSentBack()
     {
         await StartAsync();
-        var groups = Enumerable.Range(0, 100).SelectMany(g => Enumerable.Range(0, 50).Select(o => new object?[] { $"Ürün {g}", "Ek", $"Seçenek {o}", null, "x" }));
+        var groups = Enumerable.Range(0, 100).SelectMany(g => Enumerable.Range(0, 50).Select(o => new object?[] { $"Ürün {g}", "Ek", $"Seçenek {o}", "x" }));
         var page = await UploadAsync(MenuWorkbookTestFiles.Workbook(
             [MenuWorkbookTestFiles.ProductHeadings, .. Enumerable.Range(0, 1000).Select(i => new object?[] { $"Kategori {i % 20}", $"Ürün {i}", new string('a', 300), 10 + i })],
             [MenuWorkbookTestFiles.OptionHeadings, .. groups]));
 
         var form = new RenderedForm(page, "data-import-review");
-        Assert.InRange(form.Count, 1000 * 3 + 5000 * 3, int.MaxValue);
+        Assert.InRange(form.Count, 1000 * 3 + 5000 * 2, int.MaxValue);
         var answer = WebUtility.HtmlDecode(await ReviewAsync(form, "approve"));
-        Assert.Contains("The menu can have at most 500 products; it has 0 now and you selected 1000.", answer, StringComparison.Ordinal);
-        Assert.Contains("100 products need a correction", answer, StringComparison.Ordinal);
+        Assert.Contains("The menu can have at most 500 products; it has 0 now and the list has 1000.", answer, StringComparison.Ordinal);
+        Assert.Equal(Enumerable.Repeat("OptionPrices", 100), Questions(answer));
         Assert.Empty(await CatalogAsync());
     }
 
@@ -550,6 +647,11 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
     private static string Describe(CatalogCategoryView category) => $"{category.Name}: " + string.Join("; ", category.Products.Select(p =>
         string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{p.Name} {p.Price:0.##}{(p.IsSoldOut ? " (sold out)" : "")}") + string.Concat(p.OptionGroups.Select(g =>
             $" [{g.Name} {g.MinChoices}-{g.MaxChoices}: {string.Join(", ", g.Options.Select(o => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{o.Name} {o.ExtraPrice:0.##}")))}]"))));
+
+    /// <summary>The questions that wait for an answer.</summary>
+    private static List<string> Questions(string page) => Regex.Matches(page, "data-question=\"([A-Za-z]+)\"[^>]* data-open=\"true\"").Select(m => m.Groups[1].Value).ToList();
+
+    private static string PlainText(string page) => Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(page, "<[^>]+>", "")), "\\s+", " ");
 
     private static List<string> Problems(string page) => Regex.Matches(page, "data-problem=\"([A-Za-z]+)\"").Select(m => m.Groups[1].Value).ToList();
 

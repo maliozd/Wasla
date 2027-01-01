@@ -63,6 +63,22 @@ public sealed record MenuImportGroup(string Name, int? Min, int? Max, IReadOnlyL
 
     /// <summary>The maximum the source gave, when it was above the number of options and was lowered to it.</summary>
     public int? LoweredFrom { get; init; }
+
+    /// <summary>What the restaurant answered when it was asked how the customer chooses; null while it was not.</summary>
+    public MenuImportRule? Rule { get; init; }
+}
+
+/// <summary>How a customer chooses from a group, as the review screen asks it: in words, not in numbers.</summary>
+public enum MenuImportRule
+{
+    /// <summary>The customer must take exactly one.</summary>
+    One = 1,
+
+    /// <summary>The customer may take none, one, or several.</summary>
+    Optional = 2,
+
+    /// <summary>The restaurant writes the two numbers itself.</summary>
+    Other = 3
 }
 
 public sealed record MenuImportOption(string Name, MenuImportAmount ExtraPrice, int? Row = null)

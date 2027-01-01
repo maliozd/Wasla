@@ -1,0 +1,169 @@
+@model Wasla.Web.Models.OwnChannel.MenuImportQuestionRow
+@using System.Globalization
+@using Wasla.Application.OwnChannel
+@using Wasla.Application.OwnChannel.MenuImport
+@using Wasla.Web.Models.OwnChannel
+@using Wasla.Web.OwnChannel
+@using Wasla.Web.OwnChannel.MenuImport
+@* One question above the list, with the field of its answer. One that waits for nothing now (its product is left out) is hidden and still sent. *@
+@{
+    const int namedProducts = 3;
+    var (page, question) = (Model.Page, Model.Question);
+    var (kind, place, id) = (question.Kind, question.Place, question.Id);
+    var ofGroup = kind >= MenuImportQuestionKind.GroupEmpty;
+    var ofProduct = !ofGroup && kind != MenuImportQuestionKind.CategoryName;
+    var product = ofProduct ? page.List.Products[place] : null;
+    var group = ofGroup ? page.List.Groups[place] : null;
+    var readGroup = ofGroup ? page.AsRead.Groups[place] : null;
+    var fields = ofGroup ? page.Fields[place] : null;
+    var invalid = question.IsOpen && page.Refused is not null ? "true" : null;
+    string Name(string? name) => string.IsNullOrWhiteSpace(name) ? L["OwnChannel.Import.NoName"].Value : name;
+    string Key(string key) => $"OwnChannel.Import.Ask.{key}";
+
+    var names = question.Products.Select(p => page.List.Products[p].Name).Where(n => n.Length > 0).Distinct().ToList();
+    var users = string.Join(", ", names.Take(namedProducts)) + (names.Count > namedProducts ? " " + L["OwnChannel.Import.AndMore", names.Count - namedProducts].Value : "");
+
+    var title = kind switch
+    {
+        MenuImportQuestionKind.CategoryName when string.IsNullOrWhiteSpace(page.AsRead.Categories[place].Name) && names.Count == 1 => L[Key("CategoryOf"), names[0]].Value,
+        MenuImportQuestionKind.CategoryName => L[Key(string.IsNullOrWhiteSpace(page.AsRead.Categories[place].Name) ? "Category" : "CategoryLong")].Value,
+        MenuImportQuestionKind.ProductName => L[Key(product!.Name.Length == 0 ? "Product" : "ProductLong")].Value,
+        MenuImportQuestionKind.ProductPrice => L[Key("Price"), Name(product!.Name)].Value,
+        MenuImportQuestionKind.ProductDescription => L[Key("Description"), Name(product!.Name)].Value,
+        MenuImportQuestionKind.ProductGroups => L[Key("Groups"), Name(product!.Name), OwnChannelLimits.OptionGroups].Value,
+        MenuImportQuestionKind.GroupEmpty => L[Key("GroupEmpty")].Value,
+        MenuImportQuestionKind.GroupName => L[Key(readGroup!.Name.Length == 0 ? "GroupName" : "GroupNameLong")].Value,
+        MenuImportQuestionKind.GroupOptions => readGroup!.Options.Count(o => o.Add) == 0 ? L[Key("NoOptions"), Name(group!.Name)].Value : L[Key("TooManyOptions"), Name(group!.Name), OwnChannelLimits.OptionsPerGroup].Value,
+        MenuImportQuestionKind.GroupRule => L[Key("Rule"), Name(group!.Name)].Value,
+        MenuImportQuestionKind.OptionNames => L[Key("OptionNames"), Name(group!.Name)].Value,
+        _ => L[Key("Extras"), Name(group!.Name)].Value
+    };
+
+    // Where the thing is, so that it is found again in the menu or in the file.
+    var row = ofProduct ? page.AsRead.Products[place].Row : ofGroup ? readGroup!.Row : null;
+    var hints = new List<string>();
+    if (kind == MenuImportQuestionKind.ProductPrice && product!.Price is { IsMissing: false } typed)
+    {
+        hints.Add(L[Key("PriceUnclear"), typed.Text ?? OwnChannelAmount.Format(typed.Value!.Value), OwnChannelAmount.Format(129.90m)].Value);
+    }
+    if (kind == MenuImportQuestionKind.ProductDescription)
+    {
+        hints.Add(L[Key("AtMost"), OwnChannelLimits.ProductDescription].Value);
+    }
+    if (kind == MenuImportQuestionKind.OptionPrices)
+    {
+        hints.Add(L[Key("FreeIsZero")].Value);
+    }
+    if (kind is MenuImportQuestionKind.GroupName or MenuImportQuestionKind.GroupRule)
+    {
+        hints.Add(L[Key("Options"), string.Join(", ", group!.Options.Where(o => o.Add && o.Name.Length > 0).Take(6).Select(o => o.Name))].Value);
+    }
+    if (ofGroup || (kind == MenuImportQuestionKind.CategoryName && names.Count > 1))
+    {
+        hints.Add(L["OwnChannel.Import.UsedBy", users].Value);
+    }
+    if (kind == MenuImportQuestionKind.ProductName && product!.Price.Value is { } price)
+    {
+        hints.Add(OrderUiHelper.FormatMoney(price));
+    }
+    if (kind == MenuImportQuestionKind.ProductName && !string.IsNullOrWhiteSpace(product!.Description))
+    {
+        hints.Add(product.Description!);
+    }
+    if (row is not null)
+    {
+        hints.Add(L[ofGroup ? "OwnChannel.Import.OptionRow" : "OwnChannel.Import.Row", row].Value);
+    }
+
+    static string? Amount(MenuImportAmount amount) => amount.Text ?? (amount.Value is { } value ? OwnChannelAmount.Format(value) : null);
+    static string? Number(int? value) => value?.ToString(CultureInfo.InvariantCulture);
+    var single = kind is MenuImportQuestionKind.CategoryName or MenuImportQuestionKind.ProductName or MenuImportQuestionKind.ProductPrice or MenuImportQuestionKind.ProductDescription or MenuImportQuestionKind.GroupName;
+}
+<li class="wasla-own-channel__ask" id="@id" role="group" aria-labelledby="@(id)-title" hidden="@(!question.IsActive)"
+    data-question="@kind" data-products="@string.Join(' ', question.Products)" data-group="@(ofGroup ? place : null)" data-open="@(question.IsOpen ? "true" : null)" data-answered="@(question.IsActive && !question.IsOpen ? "true" : null)">
+    <div class="wasla-own-channel__ask-text">
+        @if (single)
+        {
+            <label class="wasla-own-channel__ask-title" id="@(id)-title" for="@(id)-field"><bdi>@title</bdi></label>
+        }
+        else
+        {
+            <p class="wasla-own-channel__ask-title" id="@(id)-title"><bdi>@title</bdi></p>
+        }
+        @if (hints.Count > 0)
+        {
+            <p class="wasla-own-channel__ask-hint" id="@(id)-hint">@foreach (var hint in hints)
+            {<span><bdi>@hint</bdi></span>}</p>
+        }
+    </div>
+    <div class="wasla-own-channel__ask-answer">
+        @switch (kind)
+        {
+            case MenuImportQuestionKind.CategoryName:
+                <input type="text" class="form-control wasla-account-input" id="@(id)-field" name="@MenuImportForm.Category(place)" value="@(page.List.Categories[place].Name)" maxlength="@Math.Max(OwnChannelLimits.CategoryName, page.AsRead.Categories[place].Name.Length)" autocomplete="off"
+                       placeholder="@L[Key("CategoryExample")]" aria-invalid="@invalid" aria-describedby="@(id)-hint" data-answer="text" data-max="@OwnChannelLimits.CategoryName" />
+                break;
+            case MenuImportQuestionKind.ProductName:
+                <input type="text" class="form-control wasla-account-input" id="@(id)-field" name="@MenuImportForm.Product(place, "name")" value="@product!.Name" maxlength="@Math.Max(OwnChannelLimits.ProductName, page.AsRead.Products[place].Name.Length)" autocomplete="off"
+                       aria-invalid="@invalid" aria-describedby="@(id)-hint" data-answer="text" data-max="@OwnChannelLimits.ProductName" />
+                break;
+            case MenuImportQuestionKind.ProductPrice:
+                <span class="wasla-own-channel__money"><input type="text" class="form-control wasla-account-input" id="@(id)-field" name="@MenuImportForm.Product(place, "price")" value="@Amount(product!.Price)" inputmode="decimal" dir="ltr" maxlength="40" autocomplete="off"
+                       aria-invalid="@invalid" aria-describedby="@(id)-hint" data-answer="price" /><span aria-hidden="true">₺</span></span>
+                break;
+            case MenuImportQuestionKind.ProductDescription:
+                <textarea class="form-control wasla-account-input" id="@(id)-field" name="@MenuImportForm.Product(place, "description")" rows="4" aria-invalid="@invalid" aria-describedby="@(id)-hint" data-answer="text" data-max="@OwnChannelLimits.ProductDescription">@product!.Description</textarea>
+                break;
+            case MenuImportQuestionKind.GroupName:
+                <input type="text" class="form-control wasla-account-input" id="@(id)-field" name="@MenuImportForm.Group(place, "name")" value="@group!.Name" maxlength="@Math.Max(OwnChannelLimits.OptionName, readGroup!.Name.Length)" autocomplete="off"
+                       placeholder="@L["OwnChannel.Options.GroupExample"]" aria-invalid="@invalid" aria-describedby="@(id)-hint" data-answer="text" data-max="@OwnChannelLimits.OptionName" />
+                break;
+            case MenuImportQuestionKind.GroupOptions:
+                <a class="wasla-settings-action" href="#options" data-show-options>@L[Key("PickOptions")]</a>
+                break;
+            case MenuImportQuestionKind.GroupRule:
+                // A rule of the source that cannot be fulfilled is no answer, so nothing is chosen for it.
+                <div class="wasla-own-channel__choices" data-rule>
+                    <label class="wasla-own-channel__choice"><input type="radio" class="form-check-input" name="@MenuImportForm.Group(place, "rule")" value="one" checked="@(group!.Rule == MenuImportRule.One)" /><span>@L[Key("Rule.One")]</span></label>
+                    <label class="wasla-own-channel__choice"><input type="radio" class="form-check-input" name="@MenuImportForm.Group(place, "rule")" value="optional" checked="@(group.Rule == MenuImportRule.Optional)" /><span>@L[Key("Rule.Optional")]<small>@L[Key("Rule.OptionalHint")]</small></span></label>
+                    <details class="wasla-own-channel__other" open="@(group.Rule == MenuImportRule.Other)">
+                        <summary>@L[Key("Rule.More")]</summary>
+                        <label class="wasla-own-channel__choice"><input type="radio" class="form-check-input" name="@MenuImportForm.Group(place, "rule")" value="other" checked="@(group.Rule == MenuImportRule.Other)" /><span>@L[Key("Rule.Other")]</span></label>
+                        <div class="wasla-own-channel__numbers">
+                            @foreach (var (end, value) in new[] { ("min", group.Rule == MenuImportRule.Other ? group.Min : null), ("max", group.Rule == MenuImportRule.Other ? group.Max : null) })
+                            {
+                                <label>@L[Key($"Rule.{end}")]<input type="text" class="form-control wasla-account-input" id="@(id)-@end" name="@MenuImportForm.Group(place, end)" value="@Number(value)" inputmode="numeric" maxlength="3" autocomplete="off" dir="ltr" aria-invalid="@(group.Rule == MenuImportRule.Other ? invalid : null)" data-rule-number="@end" /></label>
+                            }
+                        </div>
+                        @if (group.Rule == MenuImportRule.Other && question.IsOpen)
+                        {
+                            <p class="wasla-settings-row__error wasla-account-field__error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>@L[Key("Rule.Invalid"), group.Options.Count(o => o.Add)]</span></p>
+                        }
+                    </details>
+                </div>
+                break;
+            case MenuImportQuestionKind.OptionNames:
+            case MenuImportQuestionKind.OptionPrices:
+                @for (var o = 0; o < group!.Options.Count; o++)
+                {
+                    var option = group.Options[o];
+                    if (kind == MenuImportQuestionKind.OptionNames && fields!.Options[o].Name)
+                    {
+                        <label class="wasla-own-channel__ask-option" data-option="@MenuImportForm.Option(place, o, "add")"><span>@L[Key("OptionNumber"), o + 1]</span><input type="text" class="form-control wasla-account-input" name="@MenuImportForm.Option(place, o, "name")" value="@option.Name" maxlength="@Math.Max(OwnChannelLimits.OptionName, readGroup!.Options[o].Name.Length)" autocomplete="off"
+                               aria-invalid="@(option.Name.Length is 0 or > OwnChannelLimits.OptionName ? invalid : null)" data-answer="text" data-max="@OwnChannelLimits.OptionName" /></label>
+                    }
+                    else if (kind == MenuImportQuestionKind.OptionPrices && fields!.Options[o].Extra)
+                    {
+                        <label class="wasla-own-channel__ask-option" data-option="@MenuImportForm.Option(place, o, "add")"><bdi>@(option.Name.Length > 0 ? option.Name : L[Key("OptionNumber"), o + 1].Value)</bdi><span class="wasla-own-channel__money"><input type="text" class="form-control wasla-account-input" name="@MenuImportForm.Option(place, o, "extra")" value="@Amount(option.ExtraPrice)" inputmode="decimal" dir="ltr" maxlength="40" autocomplete="off"
+                               aria-invalid="@(option.ExtraPrice.Value is null ? invalid : null)" data-answer="extra" /><span aria-hidden="true">₺</span></span></label>
+                    }
+                }
+                break;
+        }
+        @if (ofProduct || ofGroup)
+        {
+            <button type="button" class="wasla-own-channel__quiet" data-live="true" data-leave="@(ofProduct ? MenuImportForm.Product(place, "add") : MenuImportForm.Group(place, "add"))">@L[Key(ofProduct ? "LeaveProduct" : "LeaveGroup")]<span class="visually-hidden">: @Name(ofProduct ? product!.Name : group!.Name)</span></button>
+        }
+    </div>
+    <i class="bi bi-check-circle-fill wasla-own-channel__tick" aria-hidden="true"></i>
+</li>

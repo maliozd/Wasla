@@ -151,14 +151,14 @@ public sealed class OwnChannelMenuImportController(
         }
     }
 
-    /// <summary>Everything that kept the list out, in one place above it. The reasons are at their products as well.</summary>
+    /// <summary>Everything that kept the list out, in one place above it. The questions are under it.</summary>
     private string RefusedText(MenuImportList list, MenuImportCheck check)
     {
         var sentences = new List<string> { localizer["OwnChannel.Import.NothingAdded"].Value };
         var selected = list.Products.Count(p => p.Add);
         sentences.AddRange(check.Issues.Where(i => i.Blocks && i.Place == default).Select(i => localizer.Text(i.Problem, check, selected)));
-        if (MenuImportReview.ProductsWithProblems(list, check).Count is var wrong and > 0)
-            sentences.Add(localizer["OwnChannel.Import.ToCorrect", wrong].Value);
+        if (MenuImportReview.ProductsWithProblems(list, check).Count > 0)
+            sentences.Add(localizer["OwnChannel.Import.Ask.First"].Value);
         if (check.Issues.Count(i => i.Blocks && i.Problem == MenuImportProblem.SameName) is var taken and > 0)
             sentences.Add(localizer["OwnChannel.Import.NamesTaken", taken].Value);
         return string.Join(' ', sentences);

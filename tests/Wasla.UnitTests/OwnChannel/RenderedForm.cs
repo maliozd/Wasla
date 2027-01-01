@@ -7,6 +7,7 @@ namespace Wasla.UnitTests.OwnChannel;
 internal sealed partial class RenderedForm
 {
     private readonly List<(string Name, string Value)> _fields = [];
+    private readonly HashSet<(string Name, string Value)> _choices = [];
     private readonly Dictionary<string, string> _unchecked = new(StringComparer.Ordinal);
 
     public RenderedForm(string page, string marker)
@@ -27,6 +28,10 @@ internal sealed partial class RenderedForm
             {
                 var options = Regex.Matches(field.Groups["options"].Value, "<option[^>]*>").Select(o => o.Value).ToList();
                 _fields.Add((name, Attribute(options.FirstOrDefault(o => o.Contains(" selected", StringComparison.Ordinal)) ?? options[0], "value")!));
+            }
+            else if (Attribute(tag, "type") is "radio" && !tag.Contains(" checked", StringComparison.Ordinal))
+            {
+                _choices.Add((name, Attribute(tag, "value")!));
             }
             else if (Attribute(tag, "type") is "checkbox" && !tag.Contains(" checked", StringComparison.Ordinal))
             {
@@ -53,6 +58,14 @@ internal sealed partial class RenderedForm
     {
         Assert.True(_unchecked.Remove(name, out var value), $"{name} is no cleared checkbox of the form.");
         _fields.Add((name, value!));
+    }
+
+    /// <summary>Selects a radio button that is on the page and not selected yet.</summary>
+    public void Choose(string name, string value)
+    {
+        Assert.Contains((name, value), _choices);
+        _fields.RemoveAll(f => f.Name == name);
+        _fields.Add((name, value));
     }
 
     public void Clear(string name)

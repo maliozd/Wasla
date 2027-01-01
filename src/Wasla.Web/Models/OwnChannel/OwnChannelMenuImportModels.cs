@@ -32,19 +32,22 @@ public sealed record MenuImportReviewViewModel(
 
     public IEnumerable<MenuImportProblem> ProblemsAt(MenuImportPlace place) => _problems[place];
 
-    public bool HasProblem(int group) =>
-        Check.Issues.Any(i => i.Place.Group == group);
+    /// <summary>What the page can ask about each group.</summary>
+    public IReadOnlyList<MenuImportGroupFields> Fields { get; } = AsRead.Groups.Select(MenuImportGroupFields.Of).ToList();
 
-    /// <summary>The groups whose fields are on the page.</summary>
-    public IReadOnlyList<int> GroupsToDecide { get; } =
-        Enumerable.Range(0, AsRead.Groups.Count)
-            .Where(g => MenuImportRules.NeedsDecision(AsRead.Groups[g]))
-            .ToList();
+    private IReadOnlyList<MenuImportQuestion>? _questions;
+
+    public IReadOnlyList<MenuImportQuestion> Questions => _questions ??= MenuImportQuestion.Of(AsRead, List, Check, Fields);
+
+    public int Open => Questions.Count(q => q.IsOpen);
+
+    private IReadOnlySet<(MenuImportQuestionKind, int)>? _asked;
+
+    /// <summary>Whether a question above the list holds this field. The product's row then only mirrors it.</summary>
+    public bool Asks(MenuImportQuestionKind kind, int place) =>
+        (_asked ??= Questions.Select(q => (q.Kind, q.Place)).ToHashSet()).Contains((kind, place));
 
     public int Selected => List.Products.Count(p => p.Add);
-
-    /// <summary>Products that cannot be added as they are, a wrong group of theirs included. A taken name is a question and does not count.</summary>
-    public int ProductsToCorrect { get; } = MenuImportReview.ProductsWithProblems(List, Check).Count;
 }
 
 /// <summary>What the review page does with a check.</summary>
@@ -89,36 +92,30 @@ public static class MenuImportReview
 /// <summary>One product row of the review page.</summary>
 public sealed record MenuImportProductRow(MenuImportReviewViewModel Page, int Place);
 
-/// <summary>One group with its fields.</summary>
-public sealed record MenuImportGroupFields(MenuImportReviewViewModel Page, int Place);
+/// <summary>One question above the list.</summary>
+public sealed record MenuImportQuestionRow(MenuImportReviewViewModel Page, MenuImportQuestion Question);
 
 /// <summary>The sentences of the review page.</summary>
 public static class MenuImportTexts
 {
     public static string Text(this IStringLocalizer localizer, MenuImportProblem problem, MenuImportCheck check, int selected) => problem switch
     {
-        MenuImportProblem.DescriptionTooLong => localizer[Key(problem), OwnChannelLimits.ProductDescription].Value,
-        MenuImportProblem.PriceInvalid => localizer[Key(problem), OrderUiHelper.FormatMoney(OwnChannelLimits.MaxPrice), OwnChannelAmount.Format(129.90m)].Value,
-        MenuImportProblem.TooManyGroups => localizer[Key(problem), OwnChannelLimits.OptionGroups].Value,
-        MenuImportProblem.TooManyOptions => localizer[Key(problem), OwnChannelLimits.OptionsPerGroup].Value,
         MenuImportProblem.TooManyCategories => localizer[Key(problem), OwnChannelLimits.Categories, check.MenuCategories].Value,
         MenuImportProblem.TooManyProducts => localizer[Key(problem), OwnChannelLimits.Products, check.MenuProducts, selected].Value,
         MenuImportProblem.TooManyStoredOptions => localizer[Key(problem), MenuImportLimits.StoredOptions].Value,
         _ => localizer[Key(problem)].Value
     };
 
-    /// <summary>The sentence with the row of the file in front of it: "Row 14: No price."</summary>
-    public static string AtRow(this IStringLocalizer localizer, int? row, string text, bool options = false) =>
-        row is null ? text : localizer[options ? "OwnChannel.Import.AtOptionRow" : "OwnChannel.Import.AtRow", row, text].Value;
-
-    /// <summary>A group in one line: "Size (1-1): Small, Large +50.00".</summary>
-    public static string Line(this IStringLocalizer localizer, MenuImportGroup group) => localizer[
-        "OwnChannel.Import.GroupLine",
-        group.Name,
-        group.Min ?? 0,
-        group.Max ?? 0,
-        string.Join(", ", group.Options.Where(o => o.Add).Select(o =>
-            o.ExtraPrice.Value is > 0m ? $"{o.Name} +{OrderUiHelper.FormatMoney(o.ExtraPrice.Value.Value)}" : o.Name))].Value;
+    /// <summary>How the customer chooses from a group, in words; null while that is not settled.</summary>
+    public static string? RuleText(this IStringLocalizer localizer, MenuImportGroup group) => (group.Min, group.Max) switch
+    {
+        (1, 1) => localizer["OwnChannel.Import.Choice.One"].Value,
+        (0, { } max) when max >= group.Options.Count(o => o.Add) => localizer["OwnChannel.Import.Choice.Optional"].Value,
+        (0, { } max) => localizer["OwnChannel.Import.Choice.OptionalUpTo", max].Value,
+        ({ } min, { } max) when min == max => localizer["OwnChannel.Import.Choice.Exactly", min].Value,
+        ({ } min, { } max) => localizer["OwnChannel.Import.Choice.Range", min, max].Value,
+        _ => null
+    };
 
     private static string Key(MenuImportProblem problem) => $"OwnChannel.Import.Problem.{problem}";
 }

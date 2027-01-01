@@ -6552,73 +6552,105 @@
   <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>Список больше не открыт, в меню ничего не добавлено. Начните заново.</value></data>
   <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>Сейчас в ваше меню добавляется другой список. Подтвердите ещё раз чуть позже.</value></data>
   <data name="OwnChannel.Import.Added" xml:space="preserve"><value>Добавлено в меню товаров: {0}.</value></data>
-  <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>Добавлено в меню товаров: {0}. Не отмечено и не добавлено: {1}.</value></data>
+  <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>Добавлено в меню товаров: {0}. Убрано из списка и не добавлено: {1}.</value></data>
   <data name="OwnChannel.Import.AlreadyAdded" xml:space="preserve"><value>Этот список уже был добавлен в меню. Второй раз он не добавлен.</value></data>
   <data name="OwnChannel.Import.NothingAdded" xml:space="preserve"><value>Ничего не добавлено.</value></data>
-  <data name="OwnChannel.Import.ToCorrect" xml:space="preserve"><value>Товаров, которые нужно исправить: {0}. Исправьте их или снимите отметку.</value></data>
-  <data name="OwnChannel.Import.NamesTaken" xml:space="preserve"><value>Товаров с уже занятым названием: {0}. Отметьте снова те, которые всё равно хотите добавить.</value></data>
-  <data name="OwnChannel.Import.ReviewTitle" xml:space="preserve"><value>Проверьте список</value></data>
+  <data name="OwnChannel.Import.NamesTaken" xml:space="preserve"><value>Товаров с названием, которое уже есть в меню: {0}. Если они всё же нужны, нажмите рядом «Добавить».</value></data>
+  <data name="OwnChannel.Import.ReviewTitle" xml:space="preserve"><value>Проверьте меню</value></data>
   <data name="OwnChannel.Import.ReadFromPlatform" xml:space="preserve"><value>Прочитано из Trendyol Go by Uber Eats: {0}.</value></data>
   <data name="OwnChannel.Import.ReadFromFile" xml:space="preserve"><value>Прочитано из файла: {0}.</value></data>
-  <data name="OwnChannel.Import.CopyIsOnce" xml:space="preserve"><value>Это разовая копия. Дальнейшие изменения сами не переходят из одного меню в другое. Фотографии и списки ингредиентов не копируются.</value></data>
+  <data name="OwnChannel.Import.CopyIsOnce" xml:space="preserve"><value>Фотографии и списки ингредиентов не переносятся. Если потом изменить одно меню, второе останется прежним.</value></data>
   <data name="OwnChannel.Import.LookAgain" xml:space="preserve"><value>Проверить список снова</value></data>
   <data name="OwnChannel.Import.AndMore" xml:space="preserve"><value>и ещё {0}</value></data>
-  <data name="OwnChannel.Import.LeaveOut" xml:space="preserve"><value>Снять отметку с товаров, которые нужно исправить</value></data>
+  <data name="OwnChannel.Import.LeaveOut" xml:space="preserve"><value>Не добавлять товары, где чего-то не хватает</value></data>
+  <data name="OwnChannel.Import.Ask.Title" xml:space="preserve"><value>Не хватает сведений: {0}</value></data>
+  <data name="OwnChannel.Import.Ask.Done" xml:space="preserve"><value>Всё заполнено.</value></data>
+  <data name="OwnChannel.Import.Ask.Show" xml:space="preserve"><value>Показать ответы</value></data>
+  <data name="OwnChannel.Import.Ask.More" xml:space="preserve"><value>Показать остальные ({0})</value></data>
+  <data name="OwnChannel.Import.Ask.First" xml:space="preserve"><value>Сначала заполните недостающее.</value></data>
+  <data name="OwnChannel.Import.Ask.Category" xml:space="preserve"><value>В какой категории эти товары?</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryOf" xml:space="preserve"><value>В какой категории {0}?</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryLong" xml:space="preserve"><value>Название категории слишком длинное. Как назвать короче?</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryExample" xml:space="preserve"><value>Например: Напитки</value></data>
+  <data name="OwnChannel.Import.Ask.Product" xml:space="preserve"><value>Как называется этот товар?</value></data>
+  <data name="OwnChannel.Import.Ask.ProductLong" xml:space="preserve"><value>Название товара слишком длинное. Как назвать короче?</value></data>
+  <data name="OwnChannel.Import.Ask.Price" xml:space="preserve"><value>Сколько стоит {0}?</value></data>
+  <data name="OwnChannel.Import.Ask.PriceUnclear" xml:space="preserve"><value>Написано «{0}», цена непонятна. Напишите так: {1}</value></data>
+  <data name="OwnChannel.Import.Ask.Description" xml:space="preserve"><value>{0}: описание слишком длинное. Сократите его.</value></data>
+  <data name="OwnChannel.Import.Ask.AtMost" xml:space="preserve"><value>Не больше {0} символов.</value></data>
+  <data name="OwnChannel.Import.Ask.Groups" xml:space="preserve"><value>{0}: слишком много вариантов, отсюда добавить нельзя. У товара может быть не больше {1} групп вариантов.</value></data>
+  <data name="OwnChannel.Import.Ask.GroupEmpty" xml:space="preserve"><value>Одна группа вариантов пустая. Добавить её нельзя.</value></data>
+  <data name="OwnChannel.Import.Ask.GroupName" xml:space="preserve"><value>Как назвать эти варианты?</value></data>
+  <data name="OwnChannel.Import.Ask.GroupNameLong" xml:space="preserve"><value>Название этих вариантов слишком длинное. Как назвать короче?</value></data>
+  <data name="OwnChannel.Import.Ask.Rule" xml:space="preserve"><value>Клиент обязан выбрать «{0}»?</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.One" xml:space="preserve"><value>Да, один вариант</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.Optional" xml:space="preserve"><value>Нет, по желанию</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.OptionalHint" xml:space="preserve"><value>Можно не выбирать ничего или выбрать несколько.</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.More" xml:space="preserve"><value>По-другому</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.Other" xml:space="preserve"><value>Напишу, сколько</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.min" xml:space="preserve"><value>Не меньше скольких?</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.max" xml:space="preserve"><value>Не больше скольких?</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.Invalid" xml:space="preserve"><value>Эти два числа не сходятся. Всего вариантов: {0}.</value></data>
+  <data name="OwnChannel.Import.Ask.NoOptions" xml:space="preserve"><value>В группе «{0}» ничего нет в продаже. Какие варианты добавить?</value></data>
+  <data name="OwnChannel.Import.Ask.TooManyOptions" xml:space="preserve"><value>В группе «{0}» слишком много вариантов. Можно добавить не больше {1}. Какие убрать?</value></data>
+  <data name="OwnChannel.Import.Ask.PickOptions" xml:space="preserve"><value>Показать варианты</value></data>
+  <data name="OwnChannel.Import.Ask.OptionNames" xml:space="preserve"><value>Как называются эти варианты в группе «{0}»?</value></data>
+  <data name="OwnChannel.Import.Ask.OptionNumber" xml:space="preserve"><value>Вариант {0}</value></data>
+  <data name="OwnChannel.Import.Ask.Extras" xml:space="preserve"><value>Сколько добавляет к цене каждый вариант «{0}»?</value></data>
+  <data name="OwnChannel.Import.Ask.FreeIsZero" xml:space="preserve"><value>Если бесплатно, впишите 0.</value></data>
+  <data name="OwnChannel.Import.Ask.Options" xml:space="preserve"><value>Варианты: {0}</value></data>
+  <data name="OwnChannel.Import.Ask.LeaveProduct" xml:space="preserve"><value>Не добавлять этот товар</value></data>
+  <data name="OwnChannel.Import.Ask.LeaveGroup" xml:space="preserve"><value>Не добавлять эти варианты</value></data>
+  <data name="OwnChannel.Import.Row" xml:space="preserve"><value>Строка {0} в файле</value></data>
+  <data name="OwnChannel.Import.OptionRow" xml:space="preserve"><value>Строка {0} на листе вариантов</value></data>
+  <data name="OwnChannel.Import.List.Title" xml:space="preserve"><value>Товары, которые попадут в меню</value></data>
+  <data name="OwnChannel.Import.List.Text" xml:space="preserve"><value>Нажмите на товар, чтобы изменить его.</value></data>
+  <data name="OwnChannel.Import.List.Out" xml:space="preserve"><value>Бледные товары не добавятся: {0}.</value></data>
+  <data name="OwnChannel.Import.RemoveAll" xml:space="preserve"><value>Убрать все</value></data>
+  <data name="OwnChannel.Import.AddAll" xml:space="preserve"><value>Добавить все</value></data>
+  <data name="OwnChannel.Import.Item.NoPrice" xml:space="preserve"><value>Нет цены</value></data>
+  <data name="OwnChannel.Import.Item.Remove" xml:space="preserve"><value>Убрать</value></data>
+  <data name="OwnChannel.Import.Item.Add" xml:space="preserve"><value>Добавить</value></data>
+  <data name="OwnChannel.Import.Item.Out" xml:space="preserve"><value>Не добавится</value></data>
+  <data name="OwnChannel.Import.Item.Taken" xml:space="preserve"><value>Товар с таким названием уже есть, этот не добавится.</value></data>
+  <data name="OwnChannel.Import.Item.TakenTwice" xml:space="preserve"><value>Товар с таким названием уже есть. Этот добавится вторым.</value></data>
+  <data name="OwnChannel.Import.OnlyOptions.Title" xml:space="preserve"><value>Продаются только как вариант: {0}</value></data>
+  <data name="OwnChannel.Import.OnlyOptions.Text" xml:space="preserve"><value>Отдельными товарами они не добавляются. Нажмите «Добавить» рядом с тем, что продаёте и отдельно.</value></data>
+  <data name="OwnChannel.Import.Options.Title" xml:space="preserve"><value>Варианты, которые не добавятся: {0}</value></data>
+  <data name="OwnChannel.Import.Options.Text" xml:space="preserve"><value>Их нет в продаже или вы их убрали; в списке они зачёркнуты. Отметьте те, что хотите добавить.</value></data>
+  <data name="OwnChannel.Import.Choice.One" xml:space="preserve"><value>клиент выбирает один.</value></data>
+  <data name="OwnChannel.Import.Choice.Optional" xml:space="preserve"><value>по желанию.</value></data>
+  <data name="OwnChannel.Import.Choice.OptionalUpTo" xml:space="preserve"><value>по желанию, не больше {0}.</value></data>
+  <data name="OwnChannel.Import.Choice.Exactly" xml:space="preserve"><value>клиент выбирает {0}.</value></data>
+  <data name="OwnChannel.Import.Choice.Range" xml:space="preserve"><value>клиент выбирает от {0} до {1}.</value></data>
   <data name="OwnChannel.Import.NoName" xml:space="preserve"><value>Без названия</value></data>
-  <data name="OwnChannel.Import.GroupNamed" xml:space="preserve"><value>Группа вариантов: {0}</value></data>
-  <data name="OwnChannel.Import.GroupToCorrect" xml:space="preserve"><value>Нужно исправить.</value></data>
-  <data name="OwnChannel.Import.UnmatchedTitle" xml:space="preserve"><value>Строк вариантов без товара: {0}</value></data>
+  <data name="OwnChannel.Import.UnmatchedTitle" xml:space="preserve"><value>Варианты в файле без товара: {0}</value></data>
   <data name="OwnChannel.Import.UnmatchedText" xml:space="preserve"><value>Эти строки не добавляются. Если они нужны, исправьте название товара в файле и загрузите его снова.</value></data>
   <data name="OwnChannel.Import.Unmatched.NoProduct" xml:space="preserve"><value>Нет названия товара.</value></data>
   <data name="OwnChannel.Import.Unmatched.UnknownProduct" xml:space="preserve"><value>Товара «{0}» нет на листе товаров.</value></data>
   <data name="OwnChannel.Import.Percent.Title" xml:space="preserve"><value>Изменить все цены на процент</value></data>
-  <data name="OwnChannel.Import.Percent.Text" xml:space="preserve"><value>Доплаты за варианты тоже меняются. Расчёт всегда идёт от первой прочитанной цены; 0 возвращает первые цены. То, что вы вписали вместо прочитанной цены, тоже пересчитывается.</value></data>
+  <data name="OwnChannel.Import.Percent.Text" xml:space="preserve"><value>Цены вариантов тоже меняются. 0 возвращает первые цены. Цены, исправленные вручную, пересчитываются.</value></data>
   <data name="OwnChannel.Import.Percent.Direction" xml:space="preserve"><value>Повысить или понизить</value></data>
   <data name="OwnChannel.Import.Percent.Lower" xml:space="preserve"><value>Понизить</value></data>
   <data name="OwnChannel.Import.Percent.Raise" xml:space="preserve"><value>Повысить</value></data>
   <data name="OwnChannel.Import.Percent.Label" xml:space="preserve"><value>Процент</value></data>
   <data name="OwnChannel.Import.Percent.Action" xml:space="preserve"><value>Изменить цены</value></data>
   <data name="OwnChannel.Import.Percent.Invalid" xml:space="preserve"><value>Введите число от 0 до {0}.</value></data>
-  <data name="OwnChannel.Import.GroupsTitle" xml:space="preserve"><value>Группы вариантов, по которым нужно решить</value></data>
-  <data name="OwnChannel.Import.GroupsText" xml:space="preserve"><value>В этих группах чего-то не хватает или что-то снято с продажи. Изменения здесь действуют для всех товаров с этой группой.</value></data>
-  <data name="OwnChannel.Import.SelectCategory" xml:space="preserve"><value>Отметить все товары категории</value></data>
   <data name="OwnChannel.Import.CategoryExists" xml:space="preserve"><value>Эта категория уже есть в меню; товары добавятся в неё.</value></data>
-  <data name="OwnChannel.Import.CategoryUnnamed" xml:space="preserve"><value>У этих товаров нет категории. Отметьте нужные и впишите сюда название категории.</value></data>
-  <data name="OwnChannel.Import.Selected" xml:space="preserve"><value>Выбрано товаров: {0}</value></data>
-  <data name="OwnChannel.Import.Approve" xml:space="preserve"><value>Добавить в меню</value></data>
+  <data name="OwnChannel.Import.CategoryUnnamed" xml:space="preserve"><value>Без категории</value></data>
+  <data name="OwnChannel.Import.Approve" xml:space="preserve"><value>Добавить в меню ({0})</value></data>
   <data name="OwnChannel.Import.AddProduct" xml:space="preserve"><value>Добавить в меню: {0}</value></data>
   <data name="OwnChannel.Import.Note.SoldOut" xml:space="preserve"><value>Снят с продажи на платформе; в меню появится как «Закончился».</value></data>
   <data name="OwnChannel.Import.Note.SaleStatusUnknown" xml:space="preserve"><value>Платформа не сообщила, продаётся ли товар; в меню он появится как доступный.</value></data>
-  <data name="OwnChannel.Import.Note.OnlyAnOption" xml:space="preserve"><value>На платформе его нет ни в одной категории, это только вариант других товаров. Отметьте, если хотите продавать его отдельно.</value></data>
-  <data name="OwnChannel.Import.Note.Lowered" xml:space="preserve"><value>Максимум был {0}; он заменён на {1}, потому что вариантов всего {1}.</value></data>
-  <data name="OwnChannel.Import.Note.GroupOffSale" xml:space="preserve"><value>Группа снята с продажи на платформе. Отметьте её, если хотите добавить.</value></data>
-  <data name="OwnChannel.Import.Note.Option.NotOnSale" xml:space="preserve"><value>Снят с продажи на платформе. Отметьте, если хотите добавить.</value></data>
-  <data name="OwnChannel.Import.Note.Option.SaleStatusUnknown" xml:space="preserve"><value>Платформа не сообщила, продаётся ли он.</value></data>
+  <data name="OwnChannel.Import.Note.Lowered" xml:space="preserve"><value>Было не больше {0}; мы поставили {1}, потому что вариантов {1}.</value></data>
   <data name="OwnChannel.Import.PriceOnPlatform" xml:space="preserve"><value>Цена на платформе: {0}</value></data>
   <data name="OwnChannel.Import.PriceInFile" xml:space="preserve"><value>Цена в файле: {0}</value></data>
-  <data name="OwnChannel.Import.KeepGroup" xml:space="preserve"><value>Добавить эту группу</value></data>
-  <data name="OwnChannel.Import.UsedBy" xml:space="preserve"><value>Используют: {0}</value></data>
-  <data name="OwnChannel.Import.AddOption" xml:space="preserve"><value>Добавить вариант: {0}</value></data>
-  <data name="OwnChannel.Import.AtRow" xml:space="preserve"><value>Строка {0}: {1}</value></data>
-  <data name="OwnChannel.Import.AtOptionRow" xml:space="preserve"><value>Лист вариантов, строка {0}: {1}</value></data>
-  <data name="OwnChannel.Import.GroupLine" xml:space="preserve"><value>{0} (не меньше {1}, не больше {2}): {3}</value></data>
-  <data name="OwnChannel.Import.Problem.NameMissing" xml:space="preserve"><value>Нет названия, впишите его.</value></data>
-  <data name="OwnChannel.Import.Problem.NameTooLong" xml:space="preserve"><value>Название слишком длинное, сократите его.</value></data>
-  <data name="OwnChannel.Import.Problem.DescriptionTooLong" xml:space="preserve"><value>Описание может содержать не больше {0} символов.</value></data>
-  <data name="OwnChannel.Import.Problem.PriceMissing" xml:space="preserve"><value>Нет цены, впишите её.</value></data>
-  <data name="OwnChannel.Import.Problem.PriceInvalid" xml:space="preserve"><value>Цена непонятна. Впишите цену больше 0 и не больше {0}. Пример: {1}</value></data>
-  <data name="OwnChannel.Import.Problem.ExtraMissing" xml:space="preserve"><value>Нет доплаты. Если бесплатно, впишите 0.</value></data>
-  <data name="OwnChannel.Import.Problem.ExtraInvalid" xml:space="preserve"><value>Доплата непонятна. Впишите сумму от 0 до {0}. Пример: {1}</value></data>
-  <data name="OwnChannel.Import.Problem.TooManyGroups" xml:space="preserve"><value>У товара может быть не больше {0} групп вариантов. Снимите отметку и введите товар вручную.</value></data>
-  <data name="OwnChannel.Import.Problem.NoOptions" xml:space="preserve"><value>В группе не отмечен ни один вариант. Отметьте хотя бы один или не добавляйте группу.</value></data>
-  <data name="OwnChannel.Import.Problem.TooManyOptions" xml:space="preserve"><value>В группе может быть не больше {0} вариантов. Снимите отметку с лишних.</value></data>
-  <data name="OwnChannel.Import.Problem.ChoicesMissing" xml:space="preserve"><value>Неясно, сколько вариантов нужно выбрать как минимум и как максимум. Впишите.</value></data>
-  <data name="OwnChannel.Import.Problem.ChoicesInvalid" xml:space="preserve"><value>Числа выбора не сходятся: максимум должен быть не меньше 1, не меньше минимума и не больше числа отмеченных вариантов.</value></data>
-  <data name="OwnChannel.Import.Problem.SameName" xml:space="preserve"><value>Товар с таким названием уже есть. Отметьте, чтобы добавить и этот; существующий товар не изменится.</value></data>
+  <data name="OwnChannel.Import.KeepGroup" xml:space="preserve"><value>Добавить группу</value></data>
+  <data name="OwnChannel.Import.UsedBy" xml:space="preserve"><value>Товары: {0}</value></data>
   <data name="OwnChannel.Import.Problem.TooManyCategories" xml:space="preserve"><value>В меню может быть не больше {0} категорий; сейчас их {1}.</value></data>
-  <data name="OwnChannel.Import.Problem.TooManyProducts" xml:space="preserve"><value>В меню может быть не больше {0} товаров; сейчас их {1}, вы отметили {2}.</value></data>
-  <data name="OwnChannel.Import.Problem.TooManyStoredOptions" xml:space="preserve"><value>У выбранных товаров в сумме больше {0} вариантов. Выберите меньше товаров.</value></data>
-  <data name="OwnChannel.Import.Problem.NothingSelected" xml:space="preserve"><value>Вы не выбрали ни одного товара.</value></data>
+  <data name="OwnChannel.Import.Problem.TooManyProducts" xml:space="preserve"><value>В меню может быть не больше {0} товаров; сейчас их {1}, в списке {2}.</value></data>
+  <data name="OwnChannel.Import.Problem.TooManyStoredOptions" xml:space="preserve"><value>У этих товаров в сумме больше {0} вариантов. Уберите некоторые.</value></data>
+  <data name="OwnChannel.Import.Problem.NothingSelected" xml:space="preserve"><value>Не осталось товаров для добавления.</value></data>
   <data name="OwnChannel.Import.Column.Category" xml:space="preserve"><value>Категория</value></data>
   <data name="OwnChannel.Import.Column.Product" xml:space="preserve"><value>Название товара</value></data>
   <data name="OwnChannel.Import.Column.Description" xml:space="preserve"><value>Описание</value></data>

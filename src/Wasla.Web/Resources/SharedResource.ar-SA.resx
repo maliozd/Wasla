@@ -6176,73 +6176,105 @@
   <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>لم تعد القائمة مفتوحة ولم يُضف أي شيء إلى قائمتك. ابدأ من جديد.</value></data>
   <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>تُضاف الآن قائمة أخرى إلى قائمتك. وافق مرة أخرى بعد قليل.</value></data>
   <data name="OwnChannel.Import.Added" xml:space="preserve"><value>أُضيف {0} منتج إلى قائمتك.</value></data>
-  <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>أُضيف {0} منتج إلى قائمتك. لم يُضف {1} منتج غير محدد.</value></data>
+  <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>أُضيف {0} منتج إلى قائمتك. {1} منتج مستبعد من القائمة ولم يُضف.</value></data>
   <data name="OwnChannel.Import.AlreadyAdded" xml:space="preserve"><value>سبق أن أُضيفت هذه القائمة إلى قائمتك. لم تُضف مرة ثانية.</value></data>
   <data name="OwnChannel.Import.NothingAdded" xml:space="preserve"><value>لم يُضف أي شيء.</value></data>
-  <data name="OwnChannel.Import.ToCorrect" xml:space="preserve"><value>{0} منتج يحتاج إلى تصحيح. صحّحه أو ألغِ تحديده.</value></data>
-  <data name="OwnChannel.Import.NamesTaken" xml:space="preserve"><value>{0} منتج له اسم موجود بالفعل. حدّد من جديد ما تريد إضافته رغم ذلك.</value></data>
-  <data name="OwnChannel.Import.ReviewTitle" xml:space="preserve"><value>راجع القائمة</value></data>
+  <data name="OwnChannel.Import.NamesTaken" xml:space="preserve"><value>{0} منتج له اسم موجود بالفعل في قائمتك. إذا كنت ما زلت تريده فاضغط «إضافة» بجانبه.</value></data>
+  <data name="OwnChannel.Import.ReviewTitle" xml:space="preserve"><value>راجع قائمتك</value></data>
   <data name="OwnChannel.Import.ReadFromPlatform" xml:space="preserve"><value>قُرئت من Trendyol Go by Uber Eats: ‏{0}.</value></data>
   <data name="OwnChannel.Import.ReadFromFile" xml:space="preserve"><value>قُرئت من الملف: {0}.</value></data>
-  <data name="OwnChannel.Import.CopyIsOnce" xml:space="preserve"><value>هذه نسخة لمرة واحدة. التغييرات اللاحقة لا تنتقل تلقائيًا بين القائمتين. لا تُنسخ الصور ولا قوائم المكونات.</value></data>
+  <data name="OwnChannel.Import.CopyIsOnce" xml:space="preserve"><value>لا تأتي الصور ولا قوائم المكونات. إذا غيّرت إحدى القائمتين لاحقًا فلن تتغير الأخرى.</value></data>
   <data name="OwnChannel.Import.LookAgain" xml:space="preserve"><value>إعادة مراجعة القائمة</value></data>
   <data name="OwnChannel.Import.AndMore" xml:space="preserve"><value>و{0} أخرى</value></data>
-  <data name="OwnChannel.Import.LeaveOut" xml:space="preserve"><value>إلغاء تحديد المنتجات التي تحتاج إلى تصحيح</value></data>
+  <data name="OwnChannel.Import.LeaveOut" xml:space="preserve"><value>عدم إضافة المنتجات الناقصة</value></data>
+  <data name="OwnChannel.Import.Ask.Title" xml:space="preserve"><value>معلومات ناقصة: {0}</value></data>
+  <data name="OwnChannel.Import.Ask.Done" xml:space="preserve"><value>لا ينقص شيء.</value></data>
+  <data name="OwnChannel.Import.Ask.Show" xml:space="preserve"><value>عرض الإجابات</value></data>
+  <data name="OwnChannel.Import.Ask.More" xml:space="preserve"><value>عرض الباقي ({0})</value></data>
+  <data name="OwnChannel.Import.Ask.First" xml:space="preserve"><value>أكمل المعلومات الناقصة أولًا.</value></data>
+  <data name="OwnChannel.Import.Ask.Category" xml:space="preserve"><value>في أي فئة تكون هذه المنتجات؟</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryOf" xml:space="preserve"><value>في أي فئة يكون {0}؟</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryLong" xml:space="preserve"><value>اسم هذه الفئة طويل جدًا. ما الاسم الأقصر؟</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryExample" xml:space="preserve"><value>مثلًا: مشروبات</value></data>
+  <data name="OwnChannel.Import.Ask.Product" xml:space="preserve"><value>ما اسم هذا المنتج؟</value></data>
+  <data name="OwnChannel.Import.Ask.ProductLong" xml:space="preserve"><value>اسم هذا المنتج طويل جدًا. ما الاسم الأقصر؟</value></data>
+  <data name="OwnChannel.Import.Ask.Price" xml:space="preserve"><value>كم سعر {0}؟</value></data>
+  <data name="OwnChannel.Import.Ask.PriceUnclear" xml:space="preserve"><value>مكتوب «{0}» والسعر غير واضح. اكتبه هكذا: {1}</value></data>
+  <data name="OwnChannel.Import.Ask.Description" xml:space="preserve"><value>{0}: الوصف طويل جدًا. اختصره.</value></data>
+  <data name="OwnChannel.Import.Ask.AtMost" xml:space="preserve"><value>الحد الأقصى {0} حرف.</value></data>
+  <data name="OwnChannel.Import.Ask.Groups" xml:space="preserve"><value>{0}: خياراته كثيرة جدًا ولا يمكن إضافته من هنا. يتسع المنتج لـ {1} مجموعة خيارات كحد أقصى.</value></data>
+  <data name="OwnChannel.Import.Ask.GroupEmpty" xml:space="preserve"><value>إحدى مجموعات الخيارات فارغة. لا يمكن إضافتها.</value></data>
+  <data name="OwnChannel.Import.Ask.GroupName" xml:space="preserve"><value>ما عنوان هذه الخيارات؟</value></data>
+  <data name="OwnChannel.Import.Ask.GroupNameLong" xml:space="preserve"><value>عنوان هذه الخيارات طويل جدًا. ما العنوان الأقصر؟</value></data>
+  <data name="OwnChannel.Import.Ask.Rule" xml:space="preserve"><value>هل يجب على العميل اختيار «{0}»؟</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.One" xml:space="preserve"><value>نعم، خيارًا واحدًا</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.Optional" xml:space="preserve"><value>لا، الاختيار حر</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.OptionalHint" xml:space="preserve"><value>يمكنه ألا يختار شيئًا أو أن يختار عدة خيارات.</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.More" xml:space="preserve"><value>طريقة أخرى</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.Other" xml:space="preserve"><value>أكتب العدد بنفسي</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.min" xml:space="preserve"><value>كم على الأقل؟</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.max" xml:space="preserve"><value>كم على الأكثر؟</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.Invalid" xml:space="preserve"><value>هذان الرقمان غير متوافقين. عدد الخيارات {0}.</value></data>
+  <data name="OwnChannel.Import.Ask.NoOptions" xml:space="preserve"><value>لا يوجد خيار معروض للبيع في «{0}». أيها نضيف؟</value></data>
+  <data name="OwnChannel.Import.Ask.TooManyOptions" xml:space="preserve"><value>خيارات «{0}» كثيرة جدًا. يمكن إضافة {1} كحد أقصى. أيها نستبعد؟</value></data>
+  <data name="OwnChannel.Import.Ask.PickOptions" xml:space="preserve"><value>عرض الخيارات</value></data>
+  <data name="OwnChannel.Import.Ask.OptionNames" xml:space="preserve"><value>ما أسماء هذه الخيارات في «{0}»؟</value></data>
+  <data name="OwnChannel.Import.Ask.OptionNumber" xml:space="preserve"><value>الخيار {0}</value></data>
+  <data name="OwnChannel.Import.Ask.Extras" xml:space="preserve"><value>كم يضيف كل خيار من «{0}» إلى السعر؟</value></data>
+  <data name="OwnChannel.Import.Ask.FreeIsZero" xml:space="preserve"><value>اكتب 0 إذا كان مجانيًا.</value></data>
+  <data name="OwnChannel.Import.Ask.Options" xml:space="preserve"><value>الخيارات: {0}</value></data>
+  <data name="OwnChannel.Import.Ask.LeaveProduct" xml:space="preserve"><value>عدم إضافة هذا المنتج</value></data>
+  <data name="OwnChannel.Import.Ask.LeaveGroup" xml:space="preserve"><value>عدم إضافة هذه الخيارات</value></data>
+  <data name="OwnChannel.Import.Row" xml:space="preserve"><value>الصف {0} في الملف</value></data>
+  <data name="OwnChannel.Import.OptionRow" xml:space="preserve"><value>الصف {0} في ورقة الخيارات</value></data>
+  <data name="OwnChannel.Import.List.Title" xml:space="preserve"><value>المنتجات التي ستُضاف إلى قائمتك</value></data>
+  <data name="OwnChannel.Import.List.Text" xml:space="preserve"><value>اضغط على المنتج الذي تريد تغييره.</value></data>
+  <data name="OwnChannel.Import.List.Out" xml:space="preserve"><value>لن تُضاف المنتجات الباهتة وعددها {0}.</value></data>
+  <data name="OwnChannel.Import.RemoveAll" xml:space="preserve"><value>استبعاد الكل</value></data>
+  <data name="OwnChannel.Import.AddAll" xml:space="preserve"><value>إضافة الكل</value></data>
+  <data name="OwnChannel.Import.Item.NoPrice" xml:space="preserve"><value>السعر ناقص</value></data>
+  <data name="OwnChannel.Import.Item.Remove" xml:space="preserve"><value>استبعاد</value></data>
+  <data name="OwnChannel.Import.Item.Add" xml:space="preserve"><value>إضافة</value></data>
+  <data name="OwnChannel.Import.Item.Out" xml:space="preserve"><value>لن يُضاف</value></data>
+  <data name="OwnChannel.Import.Item.Taken" xml:space="preserve"><value>يوجد بالفعل منتج بهذا الاسم، لذلك لن يُضاف هذا.</value></data>
+  <data name="OwnChannel.Import.Item.TakenTwice" xml:space="preserve"><value>يوجد بالفعل منتج بهذا الاسم. سيُضاف هذا كمنتج ثانٍ.</value></data>
+  <data name="OwnChannel.Import.OnlyOptions.Title" xml:space="preserve"><value>تُباع كخيار فقط: {0}</value></data>
+  <data name="OwnChannel.Import.OnlyOptions.Text" xml:space="preserve"><value>لا تُضاف هذه كمنتجات مستقلة. اضغط «إضافة» بجانب ما تبيعه منفردًا أيضًا.</value></data>
+  <data name="OwnChannel.Import.Options.Title" xml:space="preserve"><value>خيارات لن تُضاف: {0}</value></data>
+  <data name="OwnChannel.Import.Options.Text" xml:space="preserve"><value>غير معروضة للبيع أو استبعدتها أنت، وتظهر مشطوبة في القائمة. حدّد ما تريد إضافته.</value></data>
+  <data name="OwnChannel.Import.Choice.One" xml:space="preserve"><value>يختار العميل واحدًا.</value></data>
+  <data name="OwnChannel.Import.Choice.Optional" xml:space="preserve"><value>اختياري.</value></data>
+  <data name="OwnChannel.Import.Choice.OptionalUpTo" xml:space="preserve"><value>اختياري، {0} كحد أقصى.</value></data>
+  <data name="OwnChannel.Import.Choice.Exactly" xml:space="preserve"><value>يختار العميل {0}.</value></data>
+  <data name="OwnChannel.Import.Choice.Range" xml:space="preserve"><value>يختار العميل من {0} إلى {1}.</value></data>
   <data name="OwnChannel.Import.NoName" xml:space="preserve"><value>بلا اسم</value></data>
-  <data name="OwnChannel.Import.GroupNamed" xml:space="preserve"><value>مجموعة الخيارات: {0}</value></data>
-  <data name="OwnChannel.Import.GroupToCorrect" xml:space="preserve"><value>تحتاج إلى تصحيح.</value></data>
-  <data name="OwnChannel.Import.UnmatchedTitle" xml:space="preserve"><value>صفوف خيارات بلا منتج: {0}</value></data>
+  <data name="OwnChannel.Import.UnmatchedTitle" xml:space="preserve"><value>خيارات في الملف بلا منتج: {0}</value></data>
   <data name="OwnChannel.Import.UnmatchedText" xml:space="preserve"><value>لن تُضاف هذه الصفوف. إذا كنت تحتاج إليها فصحّح اسم المنتج في الملف وارفعه من جديد.</value></data>
   <data name="OwnChannel.Import.Unmatched.NoProduct" xml:space="preserve"><value>لا يوجد اسم منتج.</value></data>
   <data name="OwnChannel.Import.Unmatched.UnknownProduct" xml:space="preserve"><value>المنتج «{0}» غير موجود في ورقة المنتجات.</value></data>
   <data name="OwnChannel.Import.Percent.Title" xml:space="preserve"><value>تغيير كل الأسعار بنسبة مئوية</value></data>
-  <data name="OwnChannel.Import.Percent.Text" xml:space="preserve"><value>تتغير أيضًا الأسعار الإضافية للخيارات. يبدأ الحساب دائمًا من السعر الذي قُرئ أولًا؛ كتابة 0 تعيد الأسعار الأولى. ويُعاد أيضًا حساب ما كتبته بدلًا من سعر مقروء.</value></data>
+  <data name="OwnChannel.Import.Percent.Text" xml:space="preserve"><value>تتغير أسعار الخيارات أيضًا. كتابة 0 تعيد الأسعار الأولى. ويُعاد حساب الأسعار التي عدّلتها بيدك.</value></data>
   <data name="OwnChannel.Import.Percent.Direction" xml:space="preserve"><value>زيادة أو خفض</value></data>
   <data name="OwnChannel.Import.Percent.Lower" xml:space="preserve"><value>خفض</value></data>
   <data name="OwnChannel.Import.Percent.Raise" xml:space="preserve"><value>زيادة</value></data>
   <data name="OwnChannel.Import.Percent.Label" xml:space="preserve"><value>النسبة المئوية</value></data>
   <data name="OwnChannel.Import.Percent.Action" xml:space="preserve"><value>تغيير الأسعار</value></data>
   <data name="OwnChannel.Import.Percent.Invalid" xml:space="preserve"><value>اكتب رقمًا من 0 إلى {0}.</value></data>
-  <data name="OwnChannel.Import.GroupsTitle" xml:space="preserve"><value>مجموعات خيارات تحتاج إلى قرارك</value></data>
-  <data name="OwnChannel.Import.GroupsText" xml:space="preserve"><value>في هذه المجموعات شيء ناقص أو غير معروض للبيع. ما تفعله هنا يُطبَّق على كل المنتجات التي تستخدم المجموعة.</value></data>
-  <data name="OwnChannel.Import.SelectCategory" xml:space="preserve"><value>تحديد كل منتجات الفئة</value></data>
   <data name="OwnChannel.Import.CategoryExists" xml:space="preserve"><value>هذه الفئة موجودة في قائمتك؛ ستُضاف المنتجات إليها.</value></data>
-  <data name="OwnChannel.Import.CategoryUnnamed" xml:space="preserve"><value>ليست لهذه المنتجات فئة. حدّد ما تريد إضافته واكتب هنا اسم فئة.</value></data>
-  <data name="OwnChannel.Import.Selected" xml:space="preserve"><value>{0} منتج محدد</value></data>
-  <data name="OwnChannel.Import.Approve" xml:space="preserve"><value>إضافة إلى القائمة</value></data>
+  <data name="OwnChannel.Import.CategoryUnnamed" xml:space="preserve"><value>بلا فئة</value></data>
+  <data name="OwnChannel.Import.Approve" xml:space="preserve"><value>إضافة إلى القائمة ({0})</value></data>
   <data name="OwnChannel.Import.AddProduct" xml:space="preserve"><value>إضافة إلى القائمة: {0}</value></data>
   <data name="OwnChannel.Import.Note.SoldOut" xml:space="preserve"><value>غير معروض للبيع على المنصة؛ يأتي إلى قائمتك على أنه نفد.</value></data>
   <data name="OwnChannel.Import.Note.SaleStatusUnknown" xml:space="preserve"><value>لم توضح المنصة ما إذا كان معروضًا للبيع؛ يأتي إلى قائمتك على أنه معروض للبيع.</value></data>
-  <data name="OwnChannel.Import.Note.OnlyAnOption" xml:space="preserve"><value>ليس في أي فئة على المنصة، بل هو خيار لمنتجات أخرى فقط. حدّده إذا أردت بيعه منفردًا.</value></data>
-  <data name="OwnChannel.Import.Note.Lowered" xml:space="preserve"><value>كان الحد الأقصى للاختيار {0}؛ جُعل {1} لأن عدد الخيارات {1}.</value></data>
-  <data name="OwnChannel.Import.Note.GroupOffSale" xml:space="preserve"><value>المجموعة غير معروضة للبيع على المنصة. حدّدها إذا أردت إضافتها.</value></data>
-  <data name="OwnChannel.Import.Note.Option.NotOnSale" xml:space="preserve"><value>غير معروض للبيع على المنصة. حدّده إذا أردت إضافته.</value></data>
-  <data name="OwnChannel.Import.Note.Option.SaleStatusUnknown" xml:space="preserve"><value>لم توضح المنصة ما إذا كان معروضًا للبيع.</value></data>
+  <data name="OwnChannel.Import.Note.Lowered" xml:space="preserve"><value>كان الحد الأقصى {0}، فجعلناه {1} لأن عدد الخيارات {1}.</value></data>
   <data name="OwnChannel.Import.PriceOnPlatform" xml:space="preserve"><value>السعر على المنصة: ‏{0}</value></data>
   <data name="OwnChannel.Import.PriceInFile" xml:space="preserve"><value>السعر في الملف: {0}</value></data>
-  <data name="OwnChannel.Import.KeepGroup" xml:space="preserve"><value>إضافة هذه المجموعة</value></data>
-  <data name="OwnChannel.Import.UsedBy" xml:space="preserve"><value>تستخدمها: {0}</value></data>
-  <data name="OwnChannel.Import.AddOption" xml:space="preserve"><value>إضافة الخيار: {0}</value></data>
-  <data name="OwnChannel.Import.AtRow" xml:space="preserve"><value>الصف {0}: {1}</value></data>
-  <data name="OwnChannel.Import.AtOptionRow" xml:space="preserve"><value>ورقة الخيارات، الصف {0}: {1}</value></data>
-  <data name="OwnChannel.Import.GroupLine" xml:space="preserve"><value>{0} (على الأقل {1}، على الأكثر {2}): {3}</value></data>
-  <data name="OwnChannel.Import.Problem.NameMissing" xml:space="preserve"><value>لا يوجد اسم، اكتبه.</value></data>
-  <data name="OwnChannel.Import.Problem.NameTooLong" xml:space="preserve"><value>الاسم طويل جدًا، اختصره.</value></data>
-  <data name="OwnChannel.Import.Problem.DescriptionTooLong" xml:space="preserve"><value>يمكن أن يتكون الوصف من {0} حرف كحد أقصى.</value></data>
-  <data name="OwnChannel.Import.Problem.PriceMissing" xml:space="preserve"><value>لا يوجد سعر، اكتبه.</value></data>
-  <data name="OwnChannel.Import.Problem.PriceInvalid" xml:space="preserve"><value>السعر غير مفهوم. اكتب سعرًا أكبر من 0 ولا يزيد على {0}. مثال: {1}</value></data>
-  <data name="OwnChannel.Import.Problem.ExtraMissing" xml:space="preserve"><value>لا يوجد سعر إضافي. اكتب 0 إذا كان مجانيًا.</value></data>
-  <data name="OwnChannel.Import.Problem.ExtraInvalid" xml:space="preserve"><value>السعر الإضافي غير مفهوم. اكتب مبلغًا من 0 إلى {0}. مثال: {1}</value></data>
-  <data name="OwnChannel.Import.Problem.TooManyGroups" xml:space="preserve"><value>يمكن أن يحتوي المنتج على {0} مجموعة خيارات كحد أقصى. ألغِ تحديده وأدخله يدويًا.</value></data>
-  <data name="OwnChannel.Import.Problem.NoOptions" xml:space="preserve"><value>لا يوجد خيار محدد في المجموعة. حدّد واحدًا على الأقل أو لا تضف المجموعة.</value></data>
-  <data name="OwnChannel.Import.Problem.TooManyOptions" xml:space="preserve"><value>يمكن أن تحتوي المجموعة على {0} خيار كحد أقصى. ألغِ تحديد الزائد.</value></data>
-  <data name="OwnChannel.Import.Problem.ChoicesMissing" xml:space="preserve"><value>الحد الأدنى والأقصى للاختيار غير واضحين، اكتبهما.</value></data>
-  <data name="OwnChannel.Import.Problem.ChoicesInvalid" xml:space="preserve"><value>أعداد الاختيار غير متوافقة: يجب أن يكون الحد الأقصى 1 على الأقل، وألا يقل عن الحد الأدنى ولا يزيد على عدد الخيارات المحددة.</value></data>
-  <data name="OwnChannel.Import.Problem.SameName" xml:space="preserve"><value>يوجد بالفعل منتج بهذا الاسم. حدّد هذا لإضافته أيضًا؛ لن يتغير المنتج الموجود.</value></data>
+  <data name="OwnChannel.Import.KeepGroup" xml:space="preserve"><value>إضافة المجموعة</value></data>
+  <data name="OwnChannel.Import.UsedBy" xml:space="preserve"><value>المنتجات: {0}</value></data>
   <data name="OwnChannel.Import.Problem.TooManyCategories" xml:space="preserve"><value>يمكن أن تحتوي القائمة على {0} فئة كحد أقصى؛ فيها الآن {1}.</value></data>
-  <data name="OwnChannel.Import.Problem.TooManyProducts" xml:space="preserve"><value>يمكن أن تحتوي القائمة على {0} منتج كحد أقصى؛ فيها الآن {1} وقد حددت {2}.</value></data>
-  <data name="OwnChannel.Import.Problem.TooManyStoredOptions" xml:space="preserve"><value>يزيد مجموع خيارات المنتجات المحددة على {0}. حدّد منتجات أقل.</value></data>
-  <data name="OwnChannel.Import.Problem.NothingSelected" xml:space="preserve"><value>لم تحدد أي منتج.</value></data>
+  <data name="OwnChannel.Import.Problem.TooManyProducts" xml:space="preserve"><value>يمكن أن تحتوي القائمة على {0} منتج كحد أقصى؛ فيها الآن {1} وفي هذه القائمة {2}.</value></data>
+  <data name="OwnChannel.Import.Problem.TooManyStoredOptions" xml:space="preserve"><value>يزيد مجموع خيارات هذه المنتجات على {0}. استبعد بعضها.</value></data>
+  <data name="OwnChannel.Import.Problem.NothingSelected" xml:space="preserve"><value>لم يبقَ أي منتج لإضافته.</value></data>
   <data name="OwnChannel.Import.Column.Category" xml:space="preserve"><value>الفئة</value></data>
   <data name="OwnChannel.Import.Column.Product" xml:space="preserve"><value>اسم المنتج</value></data>
   <data name="OwnChannel.Import.Column.Description" xml:space="preserve"><value>الوصف</value></data>

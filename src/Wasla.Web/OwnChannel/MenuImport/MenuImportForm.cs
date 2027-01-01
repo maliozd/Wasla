@@ -22,8 +22,8 @@ public static class MenuImportForm
     public const string LeaveOutProblems = "without-problems";
     public const string LookAgain = "check";
 
-    /// <summary>The most fields a page sends: up to five of a product, four of a group with its options' three, and the rest.</summary>
-    public const int MaxFields = MenuImportLimits.Products * 6 + MenuImportLimits.Options * 7 + 100;
+    /// <summary>The most fields a page sends: up to five of a product, five of a group, three of an option, and the rest.</summary>
+    public const int MaxFields = MenuImportLimits.Products * 6 + MenuImportLimits.Options * 8 + 100;
 
     public static string Category(int category) => $"c{category}";
     public static string Product(int product, string field) => $"p{product}.{field}";
@@ -48,7 +48,7 @@ public static class MenuImportForm
         bool Chosen(string name) => form.ContainsKey(name);
         int? Count(string name) => OwnChannelAmount.TryParse(Typed(name), out var number) && decimal.Truncate(number) == number ? (int)number : null;
 
-        var categories = asRead.Categories.Select((_, c) => new MenuImportCategory(Typed(Category(c)).Trim())).ToList();
+        var categories = asRead.Categories.Select((category, c) => MenuImportQuestion.AsksCategory(category) ? new MenuImportCategory(Typed(Category(c)).Trim()) : category).ToList();
         var products = asRead.Products.Select((product, p) => product with
         {
             Add = Chosen(Product(p, "add")),
@@ -57,23 +57,35 @@ public static class MenuImportForm
             Description = HasDescriptionField(product) ? Typed(Product(p, "description")) : product.Description,
             AskedName = form[Product(p, "asked")].ToString() is { Length: > 0 } asked ? asked : null
         }).ToList();
-        var groups = asRead.Groups.Select((group, g) => !MenuImportRules.NeedsDecision(group)
-            ? WithPercent(group, appliedPercent)
-            : group with
+        var groups = asRead.Groups.Select((group, g) =>
+        {
+            var fields = MenuImportGroupFields.Of(group);
+            var typed = group with
             {
-                Add = Chosen(Group(g, "add")),
-                Name = Typed(Group(g, "name")).Trim(),
-                Min = Count(Group(g, "min")),
-                Max = Count(Group(g, "max")),
+                Add = fields.CanBeLeftOut ? Chosen(Group(g, "add")) : group.Add,
+                Name = fields.AsksName ? Typed(Group(g, "name")).Trim() : group.Name,
                 Options = group.Options.Select((option, o) => option with
                 {
-                    Add = Chosen(Option(g, o, "add")),
-                    Name = Typed(Option(g, o, "name")).Trim(),
-                    ExtraPrice = Amount(Typed(Option(g, o, "extra")))
+                    Add = fields.Options[o].Pick ? Chosen(Option(g, o, "add")) : option.Add,
+                    Name = fields.Options[o].Name ? Typed(Option(g, o, "name")).Trim() : option.Name,
+                    ExtraPrice = fields.Options[o].Extra ? Amount(Typed(Option(g, o, "extra"))) : WithPercent(option.ExtraPrice, option.ExtraPrice, appliedPercent)
                 }).ToList()
-            }).ToList();
+            };
+            return fields.AsksRule
+                ? WithRule(typed, form[Group(g, "rule")].ToString(), Count(Group(g, "min")), Count(Group(g, "max")))
+                // An option that was taken in or left out changes how many there are to choose from.
+                : MenuImportRules.LowerMaximum(typed with { Max = group.LoweredFrom ?? group.Max, LoweredFrom = null });
+        }).ToList();
 
         return complete ? asRead with { Categories = categories, Products = products, Groups = groups } : null;
+
+        static MenuImportGroup WithRule(MenuImportGroup group, string answer, int? min, int? max) => answer switch
+        {
+            "one" => group with { Rule = MenuImportRule.One, Min = 1, Max = 1 },
+            "optional" => group with { Rule = MenuImportRule.Optional, Min = 0, Max = Math.Max(1, group.Options.Count(o => o.Add)) },
+            "other" => group with { Rule = MenuImportRule.Other, Min = min, Max = max },
+            _ => group with { Min = null, Max = null }
+        };
     }
 
     /// <summary>
@@ -109,9 +121,6 @@ public static class MenuImportForm
     public static decimal ReadAppliedPercent(IFormCollection form) =>
         decimal.TryParse(form[AppliedPercent].ToString(), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var percent)
         && Math.Abs(percent) <= MenuImportPercent.Max ? percent : 0m;
-
-    private static MenuImportGroup WithPercent(MenuImportGroup group, decimal percent) =>
-        percent == 0m ? group : group with { Options = group.Options.Select(o => o with { ExtraPrice = WithPercent(o.ExtraPrice, o.ExtraPrice, percent) }).ToList() };
 
     private static MenuImportAmount WithPercent(MenuImportAmount typed, MenuImportAmount asRead, decimal percent) =>
         asRead.Value is { } read ? new MenuImportAmount(MenuImportPercent.Apply(read, percent)) : typed;

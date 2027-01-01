@@ -43,7 +43,6 @@ public sealed class MenuImportRulesTests
         Assert.Equal([("Küçük", 0m), ("Büyük", 50m)], list.Groups[0].Options.Select(o => (o.Name, o.ExtraPrice.Value!.Value)));
         Assert.All(list.Products, p => Assert.Equal((true, false, MenuImportNote.None, (int?)null), (p.Add, p.IsSoldOut, p.Note, p.Row)));
         Assert.Empty(MenuImportRules.Check(list, new HashSet<string>()));
-        Assert.All(list.Groups, g => Assert.False(MenuImportRules.NeedsDecision(g)));
     }
 
     /// <summary>What the platform did not report stays missing. It never becomes 0 or a rule of Wasla's.</summary>
@@ -71,7 +70,6 @@ public sealed class MenuImportRulesTests
                 (MenuImportProblem.PriceMissing, new MenuImportPlace(Product: 0))
             ],
             MenuImportRules.Check(list, new HashSet<string>()).Select(i => (i.Problem, i.Place)));
-        Assert.All(list.Groups, g => Assert.True(MenuImportRules.NeedsDecision(g)));
     }
 
     /// <summary>
@@ -103,7 +101,6 @@ public sealed class MenuImportRulesTests
         // Three choices of the two that are left cannot be made; the maximum is lowered and the screen says so.
         Assert.Equal((2, (int?)3), (list.Groups[0].Max!.Value, list.Groups[0].LoweredFrom));
         Assert.Equal((false, MenuImportNote.NotOnSale), (list.Groups[1].Add, list.Groups[1].Note));
-        Assert.All(list.Groups, g => Assert.True(MenuImportRules.NeedsDecision(g)));
         Assert.Empty(MenuImportRules.Check(list, new HashSet<string>()));
     }
 

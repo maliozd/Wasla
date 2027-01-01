@@ -11,7 +11,7 @@ namespace Wasla.UnitTests.OwnChannel;
 
 /// <summary>
 /// WAS-425 and WAS-426 in a real headless Chromium browser against <see cref="TenantVisualWebHost"/>: an empty menu offers its
-/// three ways, a copy with mistakes is corrected and approved with real clicks and keys, and a file that is too large is not
+/// three ways, what a copy misses is answered and approved with real clicks and keys, and a file that is too large is not
 /// sent. Turkish and (dark, right to left) Arabic at 390 px, Russian, whose words are the longest, on the smallest phone, and
 /// English at desktop width. The menu is invented and comes from a scripted client. Skips only when no Chromium browser is
 /// installed or Bootstrap cannot be loaded from its CDN.
@@ -43,32 +43,46 @@ public sealed class OwnChannelMenuImportBrowserTests
         await True("location.hash === '#ownChannelCategoryName'", "typing in does not lead to its field.");
 
         await ClickAsync(browser, "[data-menu-start] [data-import-copy]", ct);
-        await True("document.readyState === 'complete' && !!document.querySelector('[data-import-review]') && !document.querySelector('[data-import-all]').hidden", "the list is not there.");
+        await True("document.readyState === 'complete' && !!document.querySelector('[data-import-review].is-live')", "the list is not there.");
         await AssertFitsAsync(browser, label, ct);
+        const string open = "[...document.querySelectorAll('[data-question]')].filter(q => !q.hidden && q.dataset.open === 'true').map(q => q.dataset.question).join()";
+        const string approve = "document.querySelector('[data-import-approve]').textContent";
+        await True($"{open} === 'ProductPrice,GroupRule' && /4/.test({approve})", "the questions are wrong.");
 
-        // The box of a category clears and selects its products, and the count follows.
-        const string add = "#c0 [data-import-add]";
-        await True("/3/.test(document.querySelector('[data-import-count]').textContent)", "the count is wrong.");
-        await ClickAsync(browser, "#c0 [data-import-all] input", ct);
-        await True($"[...document.querySelectorAll('{add}')].every(b => !b.checked) && /1/.test(document.querySelector('[data-import-count]').textContent)", "the category was not cleared.");
-        await ClickAsync(browser, $"#p0 [data-import-add]", ct);
-        await True("document.querySelector('#c0 [data-import-all] input').indeterminate", "the category's box does not show that only some are selected.");
-        await ClickAsync(browser, "#c0 [data-import-all] input", ct);
-        await True($"[...document.querySelectorAll('{add}')].every(b => b.checked)", "the category was not selected.");
+        // The list has no fields until a product is pressed. What is typed there is in the line at once.
+        await True("[...document.querySelectorAll('[data-item] input[type=\"text\"]')].every(i => i.getClientRects().length === 0)", "the list shows fields.");
+        await ClickAsync(browser, "#p2 summary", ct);
+        await TypeAsync(browser, "[name='p2.name']", "Yayık Ayranı", ct);
+        await True("document.querySelector('#p2 [data-show-name]').textContent === 'Yayık Ayranı'", "the line does not show the new name.");
+        await AssertFitsAsync(browser, label, ct);
+        await ClickAsync(browser, "#p2 summary", ct);
+        await True("document.querySelector('[name=\"p2.name\"]').getClientRects().length === 0", "a second press does not close the product.");
 
-        // An approval with mistakes stores nothing. The focus is on what is wrong, and its links lead to the places.
+        // A product that is left out stays in the list, takes its question with it, and comes back with it.
+        await ClickAsync(browser, "#p1 [data-toggle]", ct);
+        await True($"{open} === 'GroupRule' && /3/.test({approve}) && document.querySelector('#p1').getClientRects().length > 0", "leaving a product out is wrong.");
+        await ClickAsync(browser, "#p1 [data-toggle]", ct);
+        await True($"{open} === 'ProductPrice,GroupRule' && /4/.test({approve})", "taking it back is wrong.");
+        await ClickAsync(browser, "#c0 [data-import-all]", ct);
+        await True($"{open} === '' && /1/.test({approve})", "the category was not left out.");
+        await ClickAsync(browser, "#c0 [data-import-all]", ct);
+        await True($"{open} === 'ProductPrice,GroupRule' && /4/.test({approve})", "the category was not taken back.");
+
+        // An approval with open questions stores nothing, and the focus is on the reason.
         await ClickAsync(browser, "[data-import-approve]", ct);
         await True("document.readyState === 'complete' && !!document.querySelector('[data-form-refused]') && document.activeElement === document.querySelector('[data-form-refused]')", "the refusal does not have the focus.");
         await AssertFitsAsync(browser, label, ct);
         Assert.Empty(await CatalogAsync(host, ct));
-        await ClickAsync(browser, "[data-import-summary] a[href='#g0']", ct);
-        await True("location.hash === '#g0'", "the link does not lead to the group.");
-        await TypeAsync(browser, "#g0-min", "1", ct);
-        await TypeAsync(browser, "#g0-max", "1", ct);
-        // Enter in a field only looks at the list again.
+
+        // Enter goes on to the next question. The last answer closes the block, and it can be opened again.
         await TypeAsync(browser, "[name='p1.price']", "150", ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
-        await True("document.readyState === 'complete' && !document.querySelector('[data-import-summary]') && !!document.querySelector('[data-import-review]')", "the corrected list still has a mistake.");
+        await True($"{open} === 'GroupRule' && document.activeElement.name === 'g0.rule'", "Enter does not lead to the next question.");
+        await ClickAsync(browser, "[name='g0.rule'][value='one']", ct);
+        await True("!document.querySelector('[data-questions]').open && document.querySelector('[data-questions]').dataset.state === 'done'", "the answered questions stay open.");
+        await ClickAsync(browser, "[data-questions] > summary", ct);
+        await True("document.querySelector('[name=\"p1.price\"]').getClientRects().length > 0", "the answers cannot be seen again.");
+        await AssertFitsAsync(browser, label, ct);
         Assert.Empty(await CatalogAsync(host, ct));
 
         // Enter in the percentage changes the prices. Amounts are written left to right in every language.
@@ -76,6 +90,7 @@ public sealed class OwnChannelMenuImportBrowserTests
         await TypeAsync(browser, "[data-import-percent]", "10", ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
         await True("document.readyState === 'complete' && document.querySelector('[name=\"p0.price\"]')?.value === '180.00'", "the prices did not change.");
+        await ClickAsync(browser, "#p0 summary", ct);
         Assert.Equal("ltr", await browser.EvaluateAsync<string>("getComputedStyle(document.querySelector('[name=\"p0.price\"]')).direction", ct));
         Assert.Equal(culture == "ar-SA" ? "rtl" : "ltr", await browser.EvaluateAsync<string>("getComputedStyle(document.querySelector('[data-import-review]')).direction", ct));
         await AssertFitsAsync(browser, label, ct);
