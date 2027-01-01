@@ -9,13 +9,17 @@
     // A question can hold many option rows and a list many questions; this many are shown at once, the rest with one press.
     const int shownQuestions = 8;
     const int bulkFrom = 4;
+    const int namedOptions = 3;
     var list = Model.List;
     var fromPlatform = list.Source == MenuImportSource.TrendyolGo;
     var readAt = UtcTimestampPresentation.ToTurkeyDisplay(list.ReadAt);
     var products = Enumerable.Range(0, list.Products.Count).ToLookup(p => list.Products[p].Category);
     var leftOut = list.Products.Count - Model.Selected;
     var picks = Enumerable.Range(0, list.Groups.Count).Where(g => Model.Fields[g].Any).ToList();
-    var optionsOut = picks.Sum(g => list.Groups[g].Add ? list.Groups[g].Options.Count(o => !o.Add) : 1);
+    var users = Enumerable.Range(0, list.Products.Count).SelectMany(p => list.Products[p].Groups.Distinct().Select(g => (Group: g, Product: p))).ToLookup(x => x.Group, x => x.Product);
+    var offSale = Model.OffSaleLeftOut();
+    string OptionGroup(int g) => list.Groups[g].Name.Length > 0 ? list.Groups[g].Name : L["OwnChannel.Import.NoName"].Value;
+    string Named(IReadOnlyList<string> names) => string.Join(", ", names.Take(namedOptions)) + (names.Count > namedOptions ? " " + L["OwnChannel.Import.AndMore", names.Count - namedOptions].Value : "");
     var anyActive = Model.Questions.Any(q => q.IsActive);
     var messages = new
     {
@@ -24,7 +28,11 @@
         more = L["OwnChannel.Import.Ask.More"].Value,
         approve = L["OwnChannel.Import.Approve"].Value,
         leftOut = L["OwnChannel.Import.List.Out"].Value,
-        optionsOut = L["OwnChannel.Import.Options.Title"].Value,
+        offSale = L["OwnChannel.Import.Options.OffSale"].Value,
+        offSaleAdded = L["OwnChannel.Import.Options.OffSaleAdded"].Value,
+        addAnyway = L["OwnChannel.Import.Options.AddAnyway"].Value,
+        undo = L["OwnChannel.Import.Options.Undo"].Value,
+        andMore = L["OwnChannel.Import.AndMore"].Value,
         noName = L["OwnChannel.Import.NoName"].Value,
         noPrice = L["OwnChannel.Import.Item.NoPrice"].Value,
         noCategory = L["OwnChannel.Import.CategoryUnnamed"].Value,
@@ -99,30 +107,37 @@
 
             @if (picks.Count > 0)
             {
-                <details class="wasla-own-channel__fold" id="options" data-options>
-                    <summary data-options-title>@L["OwnChannel.Import.Options.Title", optionsOut]</summary>
-                    <p>@L["OwnChannel.Import.Options.Text"]</p>
-                    @foreach (var g in picks)
+                @* Why something the menu had is not in the list, in words and once. The boxes behind it are what is sent. *@
+                <div class="wasla-own-channel__notes" id="options" data-options>
+                    <p data-off-sale hidden="@(offSale.Count == 0)"><span data-off-sale-text>@(offSale.Count == 0 ? "" : L["OwnChannel.Import.Options.OffSale", Named(offSale)])</span> <button type="button" class="wasla-own-channel__quiet" data-live="true" data-off-sale-add>@L["OwnChannel.Import.Options.AddAnyway"]</button></p>
+                    @foreach (var g in picks.Where(g => Model.Fields[g].CanBeLeftOut && Model.AsRead.Groups[g].Note != MenuImportNote.NotOnSale))
                     {
-                        var (group, fields) = (list.Groups[g], Model.Fields[g]);
-                        var name = group.Name.Length > 0 ? group.Name : L["OwnChannel.Import.NoName"].Value;
-                        var always = Enumerable.Range(0, group.Options.Count).Count(o => !fields.Options[o].Pick && group.Options[o].Add);
-                        <fieldset class="wasla-own-channel__picks" data-pick-group="@g" data-fixed="@always">
-                            <legend><bdi>@name</bdi></legend>
-                            @if (fields.CanBeLeftOut)
-                            {
-                                <label class="wasla-own-channel__check" data-stays="@(Model.AsRead.Groups[g].Note == MenuImportNote.NotOnSale ? "true" : null)"><input type="checkbox" class="form-check-input" name="@MenuImportForm.Group(g, "add")" value="1" checked="@group.Add" data-pick-box="group" /><span>@L["OwnChannel.Import.KeepGroup"]</span></label>
-                            }
-                            @for (var o = 0; o < group.Options.Count; o++)
-                            {
-                                if (fields.Options[o].Pick)
-                                {
-                                    <label class="wasla-own-channel__check" data-stays="@(Model.AsRead.Groups[g].Options[o].Note == MenuImportNote.NotOnSale || fields.AsksOptions ? "true" : null)"><input type="checkbox" class="form-check-input" name="@MenuImportForm.Option(g, o, "add")" value="1" checked="@group.Options[o].Add" data-pick-box="option" /><span><bdi>@(group.Options[o].Name.Length > 0 ? group.Options[o].Name : L["OwnChannel.Import.Ask.OptionNumber", o + 1].Value)</bdi></span></label>
-                                }
-                            }
-                        </fieldset>
+                        <p data-left-group="@g" hidden="@list.Groups[g].Add"><span><bdi>@L["OwnChannel.Import.Options.LeftOut", OptionGroup(g)]</bdi></span> <button type="button" class="wasla-own-channel__quiet" data-live="true" data-toggle="@MenuImportForm.Group(g, "add")">@L["OwnChannel.Import.Options.Undo"]<span class="visually-hidden">: @OptionGroup(g)</span></button></p>
                     }
-                </details>
+                    <div class="wasla-own-channel__picks" tabindex="-1" role="group" aria-labelledby="optionsWhich" data-picks>
+                        <p id="optionsWhich">@L["OwnChannel.Import.Options.Which"]</p>
+                        @foreach (var g in picks)
+                        {
+                            var (group, fields) = (list.Groups[g], Model.Fields[g]);
+                            var always = Enumerable.Range(0, group.Options.Count).Count(o => !fields.Options[o].Pick && group.Options[o].Add);
+                            <fieldset data-pick-group="@g" data-fixed="@always" data-asked="@(fields.AsksOptions ? "true" : null)" data-products="@string.Join(' ', users[g])">
+                                <legend><bdi>@OptionGroup(g)</bdi></legend>
+                                @if (fields.CanBeLeftOut)
+                                {
+                                    <label class="wasla-own-channel__check" data-off="@(Model.AsRead.Groups[g].Note == MenuImportNote.NotOnSale ? "true" : null)" data-name="@OptionGroup(g)"><input type="checkbox" class="form-check-input" name="@MenuImportForm.Group(g, "add")" value="1" checked="@group.Add" data-pick-box="group" /><span>@L["OwnChannel.Import.KeepGroup"]</span></label>
+                                }
+                                @for (var o = 0; o < group.Options.Count; o++)
+                                {
+                                    if (fields.Options[o].Pick)
+                                    {
+                                        var option = group.Options[o].Name.Length > 0 ? group.Options[o].Name : L["OwnChannel.Import.Ask.OptionNumber", o + 1].Value;
+                                        <label class="wasla-own-channel__check" data-off="@(Model.AsRead.Groups[g].Options[o].Note == MenuImportNote.NotOnSale ? "true" : null)" data-name="@option"><input type="checkbox" class="form-check-input" name="@MenuImportForm.Option(g, o, "add")" value="1" checked="@group.Options[o].Add" data-pick-box="option" /><span><bdi>@option</bdi></span></label>
+                                    }
+                                }
+                            </fieldset>
+                        }
+                    </div>
+                </div>
             }
 
             @if (list.Unmatched.Count > 0)

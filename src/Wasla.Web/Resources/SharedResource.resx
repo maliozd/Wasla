@@ -4688,8 +4688,12 @@
   <data name="OwnChannel.Import.Item.TakenTwice" xml:space="preserve"><value>Bu adda bir ürün zaten var, bu da ikinci olarak eklenecek.</value></data>
   <data name="OwnChannel.Import.OnlyOptions.Title" xml:space="preserve"><value>Yalnızca seçenek olarak satılanlar: {0}</value></data>
   <data name="OwnChannel.Import.OnlyOptions.Text" xml:space="preserve"><value>Bunları ayrı ürün olarak eklemiyoruz. Ayrı da satmak istediğinizin yanında “Ekle”ye basın.</value></data>
-  <data name="OwnChannel.Import.Options.Title" xml:space="preserve"><value>Eklenmeyecek seçenekler: {0}</value></data>
-  <data name="OwnChannel.Import.Options.Text" xml:space="preserve"><value>Satışta değiller ya da siz çıkardınız; listede üstleri çizili. Eklemek istediğinizi işaretleyin.</value></data>
+  <data name="OwnChannel.Import.Options.OffSale" xml:space="preserve"><value>{0}, Trendyol Go by Uber Eats'te satışa kapalı, bu yüzden eklenmeyecek.</value></data>
+  <data name="OwnChannel.Import.Options.OffSaleAdded" xml:space="preserve"><value>{0}, Trendyol Go by Uber Eats'te satışa kapalı ama menünüze eklenecek.</value></data>
+  <data name="OwnChannel.Import.Options.LeftOut" xml:space="preserve"><value>“{0}” seçeneklerini çıkardınız, eklenmeyecek.</value></data>
+  <data name="OwnChannel.Import.Options.AddAnyway" xml:space="preserve"><value>Yine de ekle</value></data>
+  <data name="OwnChannel.Import.Options.Undo" xml:space="preserve"><value>Geri al</value></data>
+  <data name="OwnChannel.Import.Options.Which" xml:space="preserve"><value>Eklemek istediklerinizi işaretleyin.</value></data>
   <data name="OwnChannel.Import.Choice.One" xml:space="preserve"><value>müşteri birini seçer.</value></data>
   <data name="OwnChannel.Import.Choice.Optional" xml:space="preserve"><value>isteğe bağlı.</value></data>
   <data name="OwnChannel.Import.Choice.OptionalUpTo" xml:space="preserve"><value>isteğe bağlı, en çok {0} tane.</value></data>

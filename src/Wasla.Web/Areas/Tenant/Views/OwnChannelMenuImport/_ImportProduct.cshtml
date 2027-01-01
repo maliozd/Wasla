@@ -18,7 +18,8 @@
     var priceText = product.Price.Text ?? (product.Price.Value is { } value ? OwnChannelAmount.Format(value) : null);
 
     // The pieces of a group in the quiet line. Only what the restaurant can still take in or leave out needs a mark for the script.
-    string Option(MenuImportOption option) => option.ExtraPrice.Value is > 0m ? $"{option.Name} +{OrderUiHelper.FormatMoney(option.ExtraPrice.Value.Value)}" : option.Name;
+    // The word joiner keeps the plus sign and its amount on one line.
+    string Option(MenuImportOption option) => option.ExtraPrice.Value is > 0m ? $"{option.Name} +\u2060{OrderUiHelper.FormatMoney(option.ExtraPrice.Value.Value)}" : option.Name;
 }
 <li class="wasla-own-channel__item" id="p@(p)" data-item>
     <details>

@@ -6240,8 +6240,12 @@
   <data name="OwnChannel.Import.Item.TakenTwice" xml:space="preserve"><value>There is already a product with this name. This one will be added as a second.</value></data>
   <data name="OwnChannel.Import.OnlyOptions.Title" xml:space="preserve"><value>Sold only as an option: {0}</value></data>
   <data name="OwnChannel.Import.OnlyOptions.Text" xml:space="preserve"><value>These are not added as products of their own. Press “Add” beside one that you also sell on its own.</value></data>
-  <data name="OwnChannel.Import.Options.Title" xml:space="preserve"><value>Options that will not be added: {0}</value></data>
-  <data name="OwnChannel.Import.Options.Text" xml:space="preserve"><value>They are off sale or you left them out; the list shows them crossed out. Tick the ones you want to add.</value></data>
+  <data name="OwnChannel.Import.Options.OffSale" xml:space="preserve"><value>{0}: off sale on Trendyol Go by Uber Eats, so not added to your menu.</value></data>
+  <data name="OwnChannel.Import.Options.OffSaleAdded" xml:space="preserve"><value>{0}: off sale on Trendyol Go by Uber Eats, but added to your menu.</value></data>
+  <data name="OwnChannel.Import.Options.LeftOut" xml:space="preserve"><value>You left out the options “{0}”. They will not be added.</value></data>
+  <data name="OwnChannel.Import.Options.AddAnyway" xml:space="preserve"><value>Add anyway</value></data>
+  <data name="OwnChannel.Import.Options.Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="OwnChannel.Import.Options.Which" xml:space="preserve"><value>Tick the ones you want to add.</value></data>
   <data name="OwnChannel.Import.Choice.One" xml:space="preserve"><value>the customer takes one.</value></data>
   <data name="OwnChannel.Import.Choice.Optional" xml:space="preserve"><value>optional.</value></data>
   <data name="OwnChannel.Import.Choice.OptionalUpTo" xml:space="preserve"><value>optional, at most {0}.</value></data>

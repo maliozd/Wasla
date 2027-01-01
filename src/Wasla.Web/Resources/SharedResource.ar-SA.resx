@@ -6240,8 +6240,12 @@
   <data name="OwnChannel.Import.Item.TakenTwice" xml:space="preserve"><value>يوجد بالفعل منتج بهذا الاسم. سيُضاف هذا كمنتج ثانٍ.</value></data>
   <data name="OwnChannel.Import.OnlyOptions.Title" xml:space="preserve"><value>تُباع كخيار فقط: {0}</value></data>
   <data name="OwnChannel.Import.OnlyOptions.Text" xml:space="preserve"><value>لا تُضاف هذه كمنتجات مستقلة. اضغط «إضافة» بجانب ما تبيعه منفردًا أيضًا.</value></data>
-  <data name="OwnChannel.Import.Options.Title" xml:space="preserve"><value>خيارات لن تُضاف: {0}</value></data>
-  <data name="OwnChannel.Import.Options.Text" xml:space="preserve"><value>غير معروضة للبيع أو استبعدتها أنت، وتظهر مشطوبة في القائمة. حدّد ما تريد إضافته.</value></data>
+  <data name="OwnChannel.Import.Options.OffSale" xml:space="preserve"><value>{0}: غير معروض للبيع على Trendyol Go by Uber Eats، لذلك لن يُضاف إلى قائمتك.</value></data>
+  <data name="OwnChannel.Import.Options.OffSaleAdded" xml:space="preserve"><value>{0}: غير معروض للبيع على Trendyol Go by Uber Eats، لكنه سيُضاف إلى قائمتك.</value></data>
+  <data name="OwnChannel.Import.Options.LeftOut" xml:space="preserve"><value>استبعدت خيارات «{0}»، ولن تُضاف.</value></data>
+  <data name="OwnChannel.Import.Options.AddAnyway" xml:space="preserve"><value>إضافة رغم ذلك</value></data>
+  <data name="OwnChannel.Import.Options.Undo" xml:space="preserve"><value>تراجع</value></data>
+  <data name="OwnChannel.Import.Options.Which" xml:space="preserve"><value>حدّد ما تريد إضافته.</value></data>
   <data name="OwnChannel.Import.Choice.One" xml:space="preserve"><value>يختار العميل واحدًا.</value></data>
   <data name="OwnChannel.Import.Choice.Optional" xml:space="preserve"><value>اختياري.</value></data>
   <data name="OwnChannel.Import.Choice.OptionalUpTo" xml:space="preserve"><value>اختياري، {0} كحد أقصى.</value></data>

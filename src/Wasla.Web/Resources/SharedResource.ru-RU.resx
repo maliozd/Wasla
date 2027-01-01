@@ -6616,8 +6616,12 @@
   <data name="OwnChannel.Import.Item.TakenTwice" xml:space="preserve"><value>Товар с таким названием уже есть. Этот добавится вторым.</value></data>
   <data name="OwnChannel.Import.OnlyOptions.Title" xml:space="preserve"><value>Продаются только как вариант: {0}</value></data>
   <data name="OwnChannel.Import.OnlyOptions.Text" xml:space="preserve"><value>Отдельными товарами они не добавляются. Нажмите «Добавить» рядом с тем, что продаёте и отдельно.</value></data>
-  <data name="OwnChannel.Import.Options.Title" xml:space="preserve"><value>Варианты, которые не добавятся: {0}</value></data>
-  <data name="OwnChannel.Import.Options.Text" xml:space="preserve"><value>Их нет в продаже или вы их убрали; в списке они зачёркнуты. Отметьте те, что хотите добавить.</value></data>
+  <data name="OwnChannel.Import.Options.OffSale" xml:space="preserve"><value>{0}: снято с продажи на Trendyol Go by Uber Eats, поэтому в меню не добавится.</value></data>
+  <data name="OwnChannel.Import.Options.OffSaleAdded" xml:space="preserve"><value>{0}: снято с продажи на Trendyol Go by Uber Eats, но в меню добавится.</value></data>
+  <data name="OwnChannel.Import.Options.LeftOut" xml:space="preserve"><value>Вы убрали варианты «{0}», они не добавятся.</value></data>
+  <data name="OwnChannel.Import.Options.AddAnyway" xml:space="preserve"><value>Всё равно добавить</value></data>
+  <data name="OwnChannel.Import.Options.Undo" xml:space="preserve"><value>Отменить</value></data>
+  <data name="OwnChannel.Import.Options.Which" xml:space="preserve"><value>Отметьте то, что хотите добавить.</value></data>
   <data name="OwnChannel.Import.Choice.One" xml:space="preserve"><value>клиент выбирает один.</value></data>
   <data name="OwnChannel.Import.Choice.Optional" xml:space="preserve"><value>по желанию.</value></data>
   <data name="OwnChannel.Import.Choice.OptionalUpTo" xml:space="preserve"><value>по желанию, не больше {0}.</value></data>

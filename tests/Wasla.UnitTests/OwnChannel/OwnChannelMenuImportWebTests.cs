@@ -296,7 +296,8 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
             ])));
 
         var page = await PageAsync(Copy);
-        Assert.Contains("Options that will not be added: 4", page, StringComparison.Ordinal);
+        // Said once, in words. The third group's options are not among them, because its question is about them.
+        Assert.Contains("Mısır, Sos: off sale on Trendyol Go by Uber Eats, so not added to your menu.", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
         // No option of the third group is on sale, and the menu does not describe the fourth one: each is asked about.
         Assert.Equal(["GroupOptions", "GroupRule", "GroupEmpty"], Questions(page));
         var form = new RenderedForm(page, "data-import-review");

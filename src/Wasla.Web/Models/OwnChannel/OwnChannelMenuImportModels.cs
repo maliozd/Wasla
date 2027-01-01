@@ -48,6 +48,26 @@ public sealed record MenuImportReviewViewModel(
         (_asked ??= Questions.Select(q => (q.Kind, q.Place)).ToHashSet()).Contains((kind, place));
 
     public int Selected => List.Products.Count(p => p.Add);
+
+    /// <summary>
+    /// The names of the option groups and options that products of the list would have, and that are left out because the
+    /// platform has them off sale. A group whose options are asked about is not among them: its question says it.
+    /// </summary>
+    public IReadOnlyList<string> OffSaleLeftOut()
+    {
+        var used = List.Products.Where(p => p.Add).SelectMany(p => p.Groups).ToHashSet();
+        return Enumerable.Range(0, List.Groups.Count)
+            .Where(g => used.Contains(g) && !Fields[g].AsksOptions)
+            .SelectMany(g => (AsRead.Groups[g].Note == MenuImportNote.NotOnSale, List.Groups[g].Add) switch
+            {
+                (true, false) => [List.Groups[g].Name],
+                (_, true) => List.Groups[g].Options.Where(o => o.Note == MenuImportNote.NotOnSale && !o.Add).Select(o => o.Name),
+                _ => []
+            })
+            .Where(name => name.Length > 0)
+            .Distinct()
+            .ToList();
+    }
 }
 
 /// <summary>What the review page does with a check.</summary>

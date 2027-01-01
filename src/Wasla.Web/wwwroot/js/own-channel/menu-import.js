@@ -63,7 +63,7 @@
     const isAdded = function (name) { const box = field(name); return !box || box.checked; };
 
     const block = form.querySelector("[data-questions]");
-    const optionsFold = form.querySelector("[data-options]");
+    const options = form.querySelector("[data-options]");
     const categories = all("[data-import-category]").map(function (section) { return { section: section, boxes: all("[data-import-add]", section) }; });
     const boxes = all("[data-import-add]");
     const mirrors = all("[data-mirror]:not([data-mirror=''])");
@@ -148,26 +148,64 @@
       }
     }
 
-    function showPicks() {
-      if (!optionsFold) return;
-      let out = 0;
-      all("[data-pick-group]", optionsFold).forEach(function (picks) {
+    /** What is off sale, by name: what stays out and what was taken in. Only what an added product would offer counts. */
+    function offSale() {
+      const found = { out: [], added: [], boxes: [] };
+      all("[data-pick-group]", options).forEach(function (picks) {
+        if (marked(picks, "data-asked") || !picks.getAttribute("data-products").split(" ").some(function (p) { return isAdded("p" + p + ".add"); })) return;
         const group = picks.querySelector("[data-pick-box='group']");
-        const whole = !group || group.checked;
-        let any = false;
-        all("[data-pick-box]", picks).forEach(function (box) {
-          const label = box.closest("label");
-          const isGroup = box === group;
-          if (!box.checked && (isGroup || whole)) out += 1;
-          // What is off sale stays to be picked; the rest is here only while it is left out.
-          label.hidden = !(isGroup ? marked(label, "data-stays") || !box.checked : whole && (marked(label, "data-stays") || !box.checked));
-          any = any || !label.hidden;
+        all("[data-off='true'] [data-pick-box]", picks).forEach(function (box) {
+          if (box !== group && group && !group.checked) return;
+          const name = box.closest("label").getAttribute("data-name");
+          const names = box.checked ? found.added : found.out;
+          if (!names.includes(name)) names.push(name);
+          found.boxes.push(box);
         });
-        picks.hidden = !any;
       });
-      optionsFold.querySelector("[data-options-title]").textContent = text("optionsOut", out);
-      optionsFold.hidden = !all("[data-pick-group]", optionsFold).some(function (picks) { return !picks.hidden; });
+      return found;
+    }
+
+    function showPicks() {
+      if (!options) return;
+      const list = options.querySelector("[data-picks]");
+      const off = offSale();
+      all("[data-pick-group]", options).forEach(function (picks) {
+        const group = picks.querySelector("[data-pick-box='group']");
+        all("[data-pick-box]", picks).forEach(function (box) {
+          box.closest("label").hidden = !(off.boxes.includes(box) || (box !== group && marked(picks, "data-asked") && (!group || group.checked)));
+        });
+        picks.hidden = all("label", picks).every(function (label) { return label.hidden; });
+      });
+      if (all("[data-pick-group]", options).every(function (picks) { return picks.hidden; })) mark(list, "data-open", false);
+
+      const line = options.querySelector("[data-off-sale]");
+      const names = off.out.length > 0 ? off.out : off.added;
+      const named = names.slice(0, 3).join(", ") + (names.length > 3 ? " " + text("andMore", names.length - 3) : "");
+      line.hidden = names.length === 0;
+      line.querySelector("[data-off-sale-text]").textContent = text(off.out.length > 0 ? "offSale" : "offSaleAdded", named);
+      const button = line.querySelector("[data-off-sale-add]");
+      button.textContent = messages()[off.out.length > 0 ? "addAnyway" : "undo"];
+      button.hidden = marked(list, "data-open");
+      all("[data-left-group]", options).forEach(function (left) { left.hidden = isAdded("g" + left.getAttribute("data-left-group") + ".add"); });
       all("[data-pick]:not([data-pick=''])").forEach(function (piece) { mark(piece, "data-out", !isAdded(piece.getAttribute("data-pick"))); });
+    }
+
+    /** One name needs no list: the press takes it in, or out again. With several the restaurant ticks the ones it wants. */
+    function addOffSale() {
+      const off = offSale();
+      const several = new Set(off.out.concat(off.added)).size > 1;
+      if (several) openPicks();
+      else {
+        off.boxes.forEach(function (box) { box.checked = off.out.length > 0; });
+        show(true);
+      }
+    }
+
+    function openPicks() {
+      const list = options.querySelector("[data-picks]");
+      mark(list, "data-open", true);
+      show(true);
+      list.focus();
     }
 
     function showCounts() {
@@ -239,7 +277,11 @@
         shown = questions.length;
         showQuestions(false);
         focusNext(questions[first - 1].element);
-      } else if (button.hasAttribute("data-show-options")) optionsFold.open = true;
+      } else if (button.hasAttribute("data-show-options")) {
+        event.preventDefault();
+        openPicks();
+        options.scrollIntoView({ block: "center" });
+      } else if (button.hasAttribute("data-off-sale-add")) addOffSale();
       else if (button.hasAttribute("data-import-status")) block.open = true;
     });
 
