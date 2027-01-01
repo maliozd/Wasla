@@ -665,8 +665,7 @@ function attachBrowser(O, global, api) {
     clearTimeout: function (id) { global.clearTimeout(id); },
     refresh: function () { return ensureCoordinator().requestRefresh(); },
     ring: playOrderSound,
-    // Not while an action is being sent: the refresh after it draws the orders, and gives the keyboard focus back.
-    changed: function () { if (renderedSnapshot && !(coordinator && coordinator.isMutating())) renderSnapshot(renderedSnapshot); },
+    changed: drawAgain,
     announce: announceDeadlines,
     storage: sessionStore()
   }) : null;
@@ -681,6 +680,17 @@ function attachBrowser(O, global, api) {
       if (host) host.focus({ preventScroll: true });
     }
   }) : null;
+  // A press never reaches another order than the one the user aimed at (orders-live-press-guard.js). Focus is left out:
+  // the next step there belongs to the one selected order, and a press on a line only selects.
+  const pressGuard = O.createPressGuard ? O.createPressGuard({
+    document: document,
+    now: function () { return global.performance.now(); },
+    orders: movingOrders,
+    settleMs: function () { return O.opts.livePressSettleMs; }
+  }) : null;
+  const pressHold = pressGuard && global.WaslaPressHold ? global.WaslaPressHold.on(function () {
+    return currentLayout() === "focus" ? null : document.getElementById(hostId);
+  }) : null;
   const lastTimings = {
     payloadBytes: 0,
     parseMs: 0,
@@ -692,6 +702,24 @@ function attachBrowser(O, global, api) {
     unchangedCards: 0,
     movedCards: 0
   };
+
+  function movingOrders() {
+    const host = currentLayout() === "focus" ? null : document.getElementById(hostId);
+    return host ? Array.from(host.querySelectorAll(".wasla-live-screen-card, .wasla-live-summary-row")) : [];
+  }
+
+  /** Draws orders that nobody asked to move: a new snapshot, or one whose time to be accepted runs out. */
+  function drawMoving(snapshot) {
+    return pressGuard ? pressGuard.around(function () { return renderSnapshot(snapshot); }) : renderSnapshot(snapshot);
+  }
+
+  /** The same orders again, because a deadline came closer. */
+  function drawAgain() {
+    // Not while an action is being sent: the refresh after it draws the orders, and gives the keyboard focus back.
+    const draw = function () { if (renderedSnapshot && !(coordinator && coordinator.isMutating())) drawMoving(renderedSnapshot); };
+    if (pressHold) pressHold.ended().then(draw);
+    else draw();
+  }
 
   function orderTimeLabel(order) {
     return message(api.hasPlacedTime(order) ? "ordersFullscreenOrderTime" : "ordersFullscreenReceived");
@@ -3683,6 +3711,9 @@ function attachBrowser(O, global, api) {
       classified.parseMs = parseMs;
       classified.fetchMs = parseStarted - started;
     }
+    // While an order is being pressed the orders stay where they are. The coordinator looks after this whether the answer
+    // still counts: the press may have started an action.
+    if (pressHold) await pressHold.ended();
     return classified;
   }
 
@@ -3690,7 +3721,7 @@ function attachBrowser(O, global, api) {
     const renderStarted = (global.performance && performance.now) ? performance.now() : Date.now();
     let diff;
     try {
-      diff = renderSnapshot(snapshot);
+      diff = drawMoving(snapshot);
     } catch (error) {
       if (typeof O.debugWarn === "function") O.debugWarn("renderSnapshot", error);
       return { accepted: false };
@@ -3877,6 +3908,7 @@ function attachBrowser(O, global, api) {
       if (snapshot) renderSnapshot(snapshot);
     },
     selectOrder: selectOrder,
+    pressGuard: pressGuard,
     goToOrder: goToOrder,
     closeAcceptToast: function () { if (toast) toast.close(); },
     showMoreInGroup: showMoreInGroup,

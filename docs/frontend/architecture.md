@@ -70,11 +70,12 @@ Other pages may use other option bags; Orders/Live Screen are the densest exampl
 | `orders-live-view.js` | Board/List/Focus selection |
 | `orders-live-language.js` | The Live Screen's rules for following a language change, and what it hands to its next page (WAS-405) |
 | `orders-live-store.js` | Snapshot coordinator + incremental render |
+| `orders-live-press-guard.js` | A press on the Live Screen counts only for the order that stood there before the orders moved ([../orders/lifecycle.md](../orders/lifecycle.md#confirmations-was-119)) |
 | `orders-live-detail-modal.js` | Lazy detail fetch, the one detail client of the Live Screen and the side window |
 | `orders-courier-arrival.js` | The line about the platform courier's expected arrival (WAS-357), on the Live Screen and in an order's details: its words and its countdown on the server's time |
 | `orders-detail-view.js` | What the side window and the order-path page share: the history filter, the elapsed minutes, noticing a newer receipt, and restoring the focused control after a fresh read |
 | `orders-delivery.js` | The courier steps in an order's details, on the order page and in the side window: take back, leave again, not delivered, close ([../orders/couriers.md](../orders/couriers.md#without-a-courier-app)) |
-| `wasla-press-hold.js` | Waits for the end of a press before a script replaces the part of the page under it: the Orders list (WAS-383), Deliveries → Assignment (WAS-384) and an order that waited for an answer (WAS-399) |
+| `wasla-press-hold.js` | Waits for the end of a press before a script replaces the part of the page under it: the Orders list (WAS-383), Deliveries → Assignment (WAS-384), an order that waited for an answer (WAS-399) and the Live Screen's Board and List |
 | `deliveries/deliveries-page.js` | Deliveries → Assignment: the choice, giving and taking back, reading the board again, the courier sheet on a phone. It sets `O.table.refreshOrdersTable`, so the order's window and its actions read the board again |
 | `orders-item-answer.js` | Lets the side window and the order-path page learn the platform's late answer to a removal, or that none came (WAS-399): it looks only while the order waits, shows nothing itself, and has the screen read its order again |
 | `orders-window.js` | The side window of the Orders list and of Deliveries (`_OrderWindow`): opening and closing, the address and Back, focus, and its re-read after an action (`O.orderWindow`) |

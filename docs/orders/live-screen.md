@@ -139,7 +139,7 @@ The dialog shows the sheet of the Orders list's side window, one content for bot
 
 ### Lifecycle actions on Live Screen
 
-Same `orders-actions.js` POST + antiforgery path as Orders. A New order whose automatic acceptance has an unknown result (`autoApproveUnconfirmed` in the snapshot, WAS-178) shows a note to check the order on the platform's panel instead of Approve and Reject, on the card, in the detail and in the Orders table (`_OrderLifecycleActions.cshtml`, `fillActions` in `orders-live-store.js`); the server refuses both for it ([lifecycle.md](lifecycle.md#operator-transitions-orderactionservice)). On Live Screen, `liveStore.beginMutation` pauses/invalidates polling until the action completes, then refreshes. Event `wasla:order-action-completed` refreshes open detail UIs. Confirmations and the employee's preference are described in [lifecycle.md](lifecycle.md#confirmations-was-119). The preference is the “Sipariş işlemleri” group of the settings menu, shown to roles with `CanManageOrders`; it saves as it is toggled and shows only stored values.
+Same `orders-actions.js` POST + antiforgery path as Orders. A press never reaches another order than the one it was aimed at, although orders move ([lifecycle.md](lifecycle.md#confirmations-was-119), "Orders that move"). A New order whose automatic acceptance has an unknown result (`autoApproveUnconfirmed` in the snapshot, WAS-178) shows a note to check the order on the platform's panel instead of Approve and Reject, on the card, in the detail and in the Orders table (`_OrderLifecycleActions.cshtml`, `fillActions` in `orders-live-store.js`); the server refuses both for it ([lifecycle.md](lifecycle.md#operator-transitions-orderactionservice)). On Live Screen, `liveStore.beginMutation` pauses/invalidates polling until the action completes, then refreshes. Event `wasla:order-action-completed` refreshes open detail UIs. Confirmations and the employee's preference are described in [lifecycle.md](lifecycle.md#confirmations-was-119). The preference is the “Sipariş işlemleri” group of the settings menu, shown to roles with `CanManageOrders`; it saves as it is toggled and shows only stored values.
 
 **The steps after Ready (WAS-320, WAS-319).** The server decides them for each order (`OrderDeliveryPolicy`) and sends the answer in the snapshot; the page only shows it, and a card draws its action again when the answer changes.
 
@@ -436,6 +436,7 @@ Measured on 2027-01-01 with a sound played without a click: Chrome 159 and Firef
 | Routes / comments | `src/Wasla.Web/Areas/Tenant/Controllers/OrdersController.cs` |
 | Live page | `…/Views/Orders/LiveDisplay.cshtml`, `_OrdersDisplayLayout.cshtml` |
 | Snapshot | `src/Wasla.Infrastructure/Services/OrderReadService.cs` |
+| Presses while orders move | `wwwroot/js/orders/orders-live-press-guard.js`, `wwwroot/js/wasla-press-hold.js` |
 | Coordinator + render | `wwwroot/js/orders/orders-live-store.js` |
 | Live invalidation | `wwwroot/js/orders/orders-live-realtime.js`, `Views/Orders/_LiveConnectionScripts.cshtml` |
 | View mode | `wwwroot/js/orders/orders-live-view.js` |
