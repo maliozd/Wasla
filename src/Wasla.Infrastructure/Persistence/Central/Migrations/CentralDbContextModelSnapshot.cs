@@ -916,6 +916,33 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     b.ToTable("Neighborhoods", (string)null);
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.Central.OwnChannelRightChange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("AdminUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Granted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Id");
+
+                    b.ToTable("OwnChannelRightChanges", (string)null);
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.Central.PendingRegistration", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1724,6 +1751,11 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
 
                     b.Property<int>("EncryptionKeyVersion")
                         .HasColumnType("int");
+
+                    b.Property<bool>("HasOwnChannel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");

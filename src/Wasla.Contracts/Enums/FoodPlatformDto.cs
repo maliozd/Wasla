@@ -3,6 +3,7 @@
 public enum FoodPlatformDto
 {
     Yemeksepeti = 1,
-    TrendyolYemek = 3
+    TrendyolYemek = 3,
+    OwnChannel = 4
 }
 

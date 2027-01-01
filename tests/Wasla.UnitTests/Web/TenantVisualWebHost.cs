@@ -229,6 +229,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         // The account backoff key Web and Api derive from ENCRYPTION_MASTER_KEY, which CI does not have.
         Wasla.UnitTests.Auth.BackoffTestKey.Use(services);
         Wasla.UnitTests.Couriers.CourierTestKit.UseTestKey(services);
+        Wasla.UnitTests.OwnChannel.OwnChannelTestKit.UseTestKey(services);
         // The forgot-password queue the tenant AuthController takes (WAS-99), as Web Program.cs registers it.
         services.AddWaslaPasswordResetRequests();
         // The panel's 404 and outdated-form pages (WAS-118), as in Web Program.cs.

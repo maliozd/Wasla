@@ -165,7 +165,7 @@ public sealed class PlatformConnectionsController : BaseController
 
         var model = new CreatePlatformConnectionViewModel();
         await PopulateConfiguredPlatformsAsync(model, ct);
-        if (platform is { } chosen && Enum.IsDefined(chosen) && !model.ConfiguredPlatforms.Contains(chosen))
+        if (platform is { } chosen && FoodPlatforms.WithProvider.Contains(chosen) && !model.ConfiguredPlatforms.Contains(chosen))
             model.Platform = chosen;
         return View(model);
     }

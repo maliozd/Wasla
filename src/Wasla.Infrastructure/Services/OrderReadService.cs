@@ -293,6 +293,7 @@ public sealed class OrderReadService : IOrderReadService
             AcceptedAtUtc = order.AcceptedAt,
             DeliveredAtUtc = order.DeliveredAt,
             CancelledAtUtc = order.CancelledAt,
+            CancellationOrigin = order.CancellationOrigin,
             Items = order.Items.Select((i, line) => new OrderDetailResult.ItemResult(
                 i.Id,
                 i.ProductName,

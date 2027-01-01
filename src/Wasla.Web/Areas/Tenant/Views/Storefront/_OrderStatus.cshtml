@@ -1,0 +1,75 @@
+@using System.Globalization
+@using Wasla.Application.Abstractions.OwnChannel
+@using Wasla.Application.Orders
+@using Wasla.Application.Time
+@using Wasla.Domain.Enums
+@using Wasla.Web.Models.OwnChannel
+@model StorefrontOrderStatus
+@{
+    string T(string key) => L["OwnChannel.Store." + key].Value;
+    string Time(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneHelper.ResolveTurkeyTimeZone()).ToString("t", CultureInfo.CurrentCulture);
+    var delivery = Model.Mode == OrderFulfillmentMode.RestaurantCourier;
+    var cancelled = Model.Status is OrderStatus.Cancelled or OrderStatus.Failed;
+}
+<h1 data-state="@Model.Status" data-ended="@(StorefrontStatusText.HasEnded(Model.Status) ? "true" : "false")">@L[StorefrontStatusText.TitleKey(Model)]</h1>
+@if (Model.AnswerDueAtUtc is { } due)
+{
+    <p>@L["OwnChannel.Store.Status.AnswerDue", Time(due)]</p>
+}
+@if (cancelled)
+{
+    if (OrderRejectReasons.CustomerTextKey(Model.CancellationOrigin, Model.CancellationReasonCode) is { } reason)
+    {
+        <p>@L[reason]</p>
+    }
+    <p>@T("Status.Cancelled.Text")</p>
+}
+else
+{
+    <ol class="sf-progress@(delivery ? " sf-progress--long" : null)">
+        @foreach (var step in StorefrontStatusText.Steps(Model))
+        {
+            <li class="@(step <= Model.Status ? "sf-progress__done" : null)" aria-current="@(step == Model.Status ? "step" : null)">@L[StorefrontStatusText.StepKey(step, Model)]</li>
+        }
+    </ol>
+}
+<section class="sf-card sf-order">
+    <div class="sf-order__head">
+        <h2>@(Model.Number is { } number ? L["OwnChannel.Store.Status.Number", number] : L["OwnChannel.Store.Status.Title"])</h2>
+        <p class="sf-hint">@L["OwnChannel.Store.Status.PlacedAt", Time(Model.PlacedAtUtc)]</p>
+    </div>
+    <ul class="sf-lines">
+        @foreach (var line in Model.Lines)
+        {
+            <li class="sf-line">
+                <div class="sf-line__words">
+                    <strong><bdi>@line.Quantity × @line.Name</bdi></strong>
+                    @if (line.Options.Count > 0)
+                    {
+                        <span class="sf-line__options"><bdi>@string.Join(", ", line.Options)</bdi></span>
+                    }
+                </div>
+                <span class="sf-line__price">@OrderUiHelper.FormatMoney(line.Total)</span>
+            </li>
+        }
+    </ul>
+    <dl class="sf-sums">
+        @if (delivery)
+        {
+            <div><dt>@T("DeliveryFee")</dt><dd>@OrderUiHelper.FormatMoney(Model.DeliveryFee)</dd></div>
+        }
+        <div class="sf-sums__total"><dt>@T("Total")</dt><dd>@OrderUiHelper.FormatMoney(Model.Total)</dd></div>
+    </dl>
+    @if (!cancelled)
+    {
+        <p class="sf-hint">@T(Model.Payment == PaymentMethod.Cash ? "Payment.Cash" : "Payment.Card") · @T("Payment.Hint")</p>
+    }
+</section>
+@if (!string.IsNullOrEmpty(Model.PickupAddress) && !cancelled)
+{
+    <p>@T("PickupAddress"): <span dir="auto">@Model.PickupAddress</span></p>
+}
+@if (!string.IsNullOrEmpty(Model.RestaurantPhone))
+{
+    <a class="sf-button sf-button--quiet sf-button--wide" href="tel:@(new string(Model.RestaurantPhone.Where(c => char.IsAsciiDigit(c) || c == '+').ToArray()))"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.7l1.5 4.2-2 1.5a12 12 0 0 0 6 6l1.5-2 4.2 1.5v2.7a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" /></svg><span class="sf-hidden">@T("Phone"):</span> <bdi dir="ltr">@Model.RestaurantPhone</bdi></a>
+}

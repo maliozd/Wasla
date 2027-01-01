@@ -75,6 +75,22 @@ public sealed class DeliveryServiceTests : IDisposable
         Assert.Equal(["left"], _kit.Yemeksepeti.CallsFor(orderId));
     }
 
+    /// <summary>An order of the restaurant's own channel (WAS-420) tells nobody, and its record still names the courier.</summary>
+    [Fact]
+    public async Task AnOwnChannelOrder_TellsNoPlatform_AndRecordsTheCourier()
+    {
+        var courier = await _kit.CourierAsync();
+        var orderId = await _kit.OrderAsync(FoodPlatform.OwnChannel);
+        var deliveryId = await _kit.AssignAsync(courier, orderId);
+        await _kit.LeaveAsync(courier, deliveryId);
+
+        Assert.Equal(DeliveryOutcome.Done, await CompleteAsync(courier, deliveryId));
+
+        Assert.Equal(OrderStatus.Delivered, (await _kit.ReadOrderAsync(orderId)).InternalStatus);
+        Assert.Equal(["Assigned by Restaurant user", "Departed by Courier courier", "Delivered by Courier courier"], await _kit.HistoryAsync(deliveryId));
+        Assert.Empty(_kit.Yemeksepeti.CallsFor(orderId));
+    }
+
     /// <summary>Only the marked packages go. The trip ends with its last package.</summary>
     [Fact]
     public async Task PackagesTheCourierDidNotMark_StayAtTheRestaurant()

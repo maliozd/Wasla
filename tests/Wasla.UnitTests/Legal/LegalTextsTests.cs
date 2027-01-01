@@ -129,10 +129,14 @@ public sealed partial class LegalTextsTests
     {
         // The theme of Central Admin, which only the Wasla team uses, and a debugging switch that is read but never written.
         string[] notForVisitors = ["Wasla.theme", "Wasla.ordersDebug"];
+        // Kept for the customers of a restaurant's own order page, who read another text: the customer privacy notice
+        // (docs/orders/own-channel.md names these three for it).
+        string[] forOrderCustomers = ["Wasla.order.cart", "Wasla.order.last", "Wasla.order.draft"];
         var scripts = TenantOperationsRulesTests.RepoFile("src", "Wasla.Web", "wwwroot", "js");
         var kept = Directory.EnumerateFiles(scripts, "*.js", SearchOption.AllDirectories)
             .SelectMany(file => StorageKey().Matches(File.ReadAllText(file)).Select(m => m.Groups[1].Value))
             .Except(notForVisitors)
+            .Except(forOrderCustomers)
             .Order(StringComparer.Ordinal);
 
         var named = Document("cookies").Sections[2].Blocks.OfType<LegalBlock.Table>().Single().Rows.SelectMany(row => row[0].Names);

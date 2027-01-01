@@ -15,7 +15,7 @@ public sealed class OrderDeliveryPolicyTests
     public static TheoryData<FoodPlatform, OrderFulfillmentMode?> EveryPlatformAndMode()
     {
         var data = new TheoryData<FoodPlatform, OrderFulfillmentMode?>();
-        foreach (var platform in Enum.GetValues<FoodPlatform>())
+        foreach (var platform in FoodPlatforms.WithProvider)
         {
             data.Add(platform, null);
             foreach (var mode in Enum.GetValues<OrderFulfillmentMode>())
@@ -58,4 +58,23 @@ public sealed class OrderDeliveryPolicyTests
         Assert.Equal(
             platform == FoodPlatform.Yemeksepeti && mode != OrderFulfillmentMode.CustomerPickup,
             OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla(platform, mode));
+
+    /// <summary>
+    /// WAS-411: nobody reports an own-channel order's steps, so the restaurant completes a pickup itself and has both
+    /// courier steps for its own courier. No other mode exists there, and nothing closes on its own.
+    /// </summary>
+    [Theory]
+    [InlineData(OrderFulfillmentMode.CustomerPickup, OrderStatus.ReadyForPickup)]
+    [InlineData(OrderFulfillmentMode.RestaurantCourier, OrderStatus.OnTheWay)]
+    [InlineData(OrderFulfillmentMode.PlatformCourier, null)]
+    [InlineData(null, null)]
+    public void AnOwnChannelOrder_IsCompletedByTheRestaurant_AsAPickupOrByItsOwnCourier(OrderFulfillmentMode? mode, OrderStatus? from)
+    {
+        Assert.False(OrderDeliveryPolicy.IsReportedByPlatform(FoodPlatform.OwnChannel));
+        Assert.Equal(from, OrderDeliveryPolicy.RestaurantCompletesFrom(FoodPlatform.OwnChannel, mode));
+        var ownCourier = mode == OrderFulfillmentMode.RestaurantCourier;
+        Assert.Equal(ownCourier ? null : OrderDeliveryPolicy.UserPickupNotAllowedKey, OrderDeliveryPolicy.RefuseCourierPickup(FoodPlatform.OwnChannel, mode));
+        Assert.Equal(ownCourier, OrderDeliveryPolicy.RestaurantReportsCourierSteps(FoodPlatform.OwnChannel, mode));
+        Assert.False(OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla(FoodPlatform.OwnChannel, mode));
+    }
 }

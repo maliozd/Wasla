@@ -33,6 +33,7 @@ public sealed class ReportPresenter(IStringLocalizer localizer)
     {
         FoodPlatform.TrendyolYemek => "ty",
         FoodPlatform.Yemeksepeti => "ys",
+        FoodPlatform.OwnChannel => "own",
         _ => "platform"
     };
 

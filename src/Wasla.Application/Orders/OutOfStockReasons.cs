@@ -14,10 +14,14 @@ public static class OutOfStockReasons
     /// <summary>Yemeksepeti 2, <c>ITEM_UNAVAILABLE</c>; only an operator's choice, since its cancellation notice has no reason.</summary>
     private const int YemeksepetiItemUnavailable = 2;
 
+    /// <summary>The restaurant's own channel 2, item unavailable; an operator's choice (<see cref="OrderRejectReasons"/>).</summary>
+    private const int OwnChannelItemUnavailable = 2;
+
     public static bool Includes(FoodPlatform platform, int? code) => platform switch
     {
         FoodPlatform.TrendyolYemek => code == TrendyolGoSupplyProblem,
         FoodPlatform.Yemeksepeti => code == YemeksepetiItemUnavailable,
+        FoodPlatform.OwnChannel => code == OwnChannelItemUnavailable,
         _ => false
     };
 }

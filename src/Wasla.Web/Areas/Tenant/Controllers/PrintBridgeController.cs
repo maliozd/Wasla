@@ -710,6 +710,7 @@ public sealed class PrintBridgeController : BaseController
         {
             FoodPlatform.Yemeksepeti => _localizer["Orders.PlatformYemeksepeti"].Value,
             FoodPlatform.TrendyolYemek => _localizer["Orders.PlatformTrendyolYemek"].Value,
+            FoodPlatform.OwnChannel => _localizer["Orders.PlatformOwnChannel"].Value,
             _ => platform.ToString()
         };
 }

@@ -36,7 +36,7 @@ public sealed class PlatformConnectionListPresentationTests
     public void EveryWordTheStatesCanShow_HasAValueInEverySupportedCulture()
     {
         var keys = PlatformConnectionListPresentation.StateResourceKeys()
-            .Concat(Enum.GetValues<FoodPlatform>().Select(PlatformConnectionListPresentation.NameKey))
+            .Concat(FoodPlatforms.WithProvider.Select(PlatformConnectionListPresentation.NameKey))
             .ToList();
 
         foreach (var culture in Cultures)

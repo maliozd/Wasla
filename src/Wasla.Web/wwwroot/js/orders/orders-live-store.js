@@ -837,6 +837,10 @@ function attachBrowser(O, global, api) {
     if (platform === "TrendyolYemek") {
       return { css: "platform-badge--trendyol platform-badge--wordmark", icon: "/images/platforms/uber-eats-trendyol-go-06c167.svg", label: message("platformTrendyolYemek") };
     }
+    // The restaurant's own channel has no logo: a plain shop sign beside its name (_PlatformBadge draws the same).
+    if (platform === "OwnChannel") {
+      return { css: "platform-badge--own", icon: "", glyph: "bi bi-shop", label: message("platformOwnChannel") };
+    }
     return { css: "", icon: "", label: platform || "" };
   }
 
@@ -932,8 +936,8 @@ function attachBrowser(O, global, api) {
     if (spec.variant) button.setAttribute("data-order-variant", spec.variant);
     button.setAttribute("data-order-id", String(order.id));
     setDialogOrder(button, order);
-    // Reject opens the reason dialog of the order's platform when it has one (orders-actions.js).
-    if (spec.action === "reject") button.setAttribute("data-order-platform", String(order.platform || ""));
+    // The platform picks the words of the question and, for a rejection, its reasons (orders-actions.js).
+    button.setAttribute("data-order-platform", String(order.platform || ""));
     button.textContent = spec.label;
     return button;
   }
@@ -1646,6 +1650,12 @@ function attachBrowser(O, global, api) {
       image.alt = "";
       image.setAttribute("aria-hidden", "true");
       badge.appendChild(image);
+    }
+    if (spec.glyph) {
+      const glyph = document.createElement("i");
+      glyph.className = spec.glyph + " platform-badge__glyph";
+      glyph.setAttribute("aria-hidden", "true");
+      badge.appendChild(glyph);
     }
     const text = document.createElement("span");
     text.className = "platform-badge__text";

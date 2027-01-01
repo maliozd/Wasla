@@ -103,6 +103,7 @@ builder.Services.AddRateLimiter(options =>
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 QueueLimit = 0
             }));
+    RateLimitPolicies.AddStorefrontPolicies(options);
 });
 
 // Tenant and Central Admin login attempts and failures, and tenant forgot-password and reset-password requests, per
