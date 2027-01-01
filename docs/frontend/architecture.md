@@ -147,7 +147,6 @@ The Live Screen has rules of its own: [../orders/live-screen.md](../orders/live-
 | UI language | Cookie (`.AspNetCore.Culture`); `localStorage` (`Wasla.language`) only tells the other tabs; see [above](#other-open-tabs-follow-a-language-change-was-405) |
 | Tenant app light/dark choice | `localStorage` (`Wasla.tenant.theme`); see [Theme](#theme) |
 | Central Admin light/dark choice | `localStorage` (`Wasla.theme`); see [Theme](#theme) |
-| Sound unlock flag write | `localStorage` (`Wasla.soundUnlocked`) — written; not restored on load today |
 | Orders debug badge | `localStorage` (`Wasla.ordersDebug`) |
 | Report page filter, to restore it when the page is reopened without a query string | `sessionStorage` (`Wasla.reports.query`); the URL holds the filter itself |
 

@@ -120,6 +120,26 @@ public sealed partial class LegalTextsTests
         }
     }
 
+    /// <summary>
+    /// The cookie policy names everything a script keeps in the browser of a visitor or a restaurant's user. A new entry
+    /// needs a row in the policy, and with it a new version.
+    /// </summary>
+    [Fact]
+    public void TheCookiePolicy_NamesEveryEntryTheScriptsKeepInTheBrowser()
+    {
+        // The theme of Central Admin, which only the Wasla team uses, and a debugging switch that is read but never written.
+        string[] notForVisitors = ["Wasla.theme", "Wasla.ordersDebug"];
+        var scripts = TenantOperationsRulesTests.RepoFile("src", "Wasla.Web", "wwwroot", "js");
+        var kept = Directory.EnumerateFiles(scripts, "*.js", SearchOption.AllDirectories)
+            .SelectMany(file => StorageKey().Matches(File.ReadAllText(file)).Select(m => m.Groups[1].Value))
+            .Except(notForVisitors)
+            .Order(StringComparer.Ordinal);
+
+        var named = Document("cookies").Sections[2].Blocks.OfType<LegalBlock.Table>().Single().Rows.SelectMany(row => row[0].Names);
+
+        Assert.Equal(kept, named.Order(StringComparer.Ordinal));
+    }
+
     private static LegalDocument Document(string name)
     {
         var facts = Texts(LegalTextTestSettings.UserTexts).Facts;
@@ -145,4 +165,8 @@ public sealed partial class LegalTextsTests
 
     [GeneratedRegex(@"\{\d\}")]
     private static partial Regex Placeholder();
+
+    /// <summary>A quoted name such as "Wasla.language"; the scripts use this form for storage entries only.</summary>
+    [GeneratedRegex(@"""([Ww]asla(?:\.[A-Za-z-]+)+)""")]
+    private static partial Regex StorageKey();
 }

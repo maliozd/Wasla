@@ -38,8 +38,9 @@ public enum StatusPageScene
 }
 
 /// <summary>
-/// Picks the drawing of a status page at random, never the one this browser saw last. The choice knows only the kind of
-/// the page: it never looks at the address or the record, so it cannot tell a foreign order from one that never existed.
+/// Picks the drawing of a status page at random. Nothing is kept in the browser, so a drawing may come twice in a row.
+/// The choice knows only the kind of the page: it never looks at the address or the record, so it cannot tell a foreign
+/// order from one that never existed.
 /// </summary>
 public sealed class StatusPageScenePicker
 {
@@ -67,9 +68,9 @@ public sealed class StatusPageScenePicker
     public static IReadOnlyList<StatusPageScene> ScenesOf(StatusPageKind kind) =>
         kind == StatusPageKind.NotSaved ? NotSavedScenes : NotFoundScenes;
 
-    public StatusPageScene Pick(StatusPageKind kind, StatusPageScene? last)
+    public StatusPageScene Pick(StatusPageKind kind)
     {
-        var candidates = ScenesOf(kind).Where(scene => scene != last).ToArray();
-        return candidates[_next(candidates.Length)];
+        var scenes = ScenesOf(kind);
+        return scenes[_next(scenes.Count)];
     }
 }

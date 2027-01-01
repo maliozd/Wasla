@@ -83,6 +83,7 @@ A text may promise only what happens. Set a confirmation after its step, never b
 | Everything else of a business is deleted within 30 days after it leaves | By hand: `delete-tenant`, then its `PendingRegistrations` row with its invitation and drafts | None |
 | E-mails with a business are kept for at most one year after it leaves | By hand in the mailbox | None |
 | Deleted data stays in backups for at most 30 days | Nightly files are gone after 14 days; a backup taken by hand is deleted by hand within 30 days ([linux-vds-runbook.md](linux-vds-runbook.md#backups-and-restore)) | None |
+| The cookie policy names every cookie and browser storage entry | A new one gets its row in the policy, with a new version. `LegalTextsTests` fails for a storage entry of a script that the policy does not name; a cookie set by the server has to be added by hand | None |
 | An unsent form is kept for at most 3 days | The draft cleanup of Wasla.Web ([signup-registration.md](../architecture/signup-registration.md#cleanup)) | None: runs today |
 
 ## The acceptance
