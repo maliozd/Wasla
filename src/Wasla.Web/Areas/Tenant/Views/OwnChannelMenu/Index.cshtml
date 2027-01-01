@@ -116,14 +116,16 @@
                                         data-menu-key="@(row)-sold-out">
                                     @L[product.IsSoldOut ? "OwnChannel.Menu.PutOnSale" : "OwnChannel.Menu.MarkSoldOut"]<span class="visually-hidden">: @product.Name</span>
                                 </button>
-                                <button type="submit" form="@actions" class="wasla-own-channel__icon" formaction="@Url.Action("MoveProduct", new { id = product.Id })" name="up" value="true"
-                                        disabled="@Disabled(p == 0)" data-menu-key="@(row)-up" aria-label="@L["OwnChannel.Menu.MoveUp", product.Name]" title="@L["OwnChannel.Menu.MoveUp", product.Name]">
-                                    <i class="bi bi-arrow-up" aria-hidden="true"></i>
-                                </button>
-                                <button type="submit" form="@actions" class="wasla-own-channel__icon" formaction="@Url.Action("MoveProduct", new { id = product.Id })" name="up" value="false"
-                                        disabled="@Disabled(p == category.Products.Count - 1)" data-menu-key="@(row)-down" aria-label="@L["OwnChannel.Menu.MoveDown", product.Name]" title="@L["OwnChannel.Menu.MoveDown", product.Name]">
-                                    <i class="bi bi-arrow-down" aria-hidden="true"></i>
-                                </button>
+                                <span class="wasla-own-channel__order">
+                                    <button type="submit" form="@actions" class="wasla-own-channel__icon" formaction="@Url.Action("MoveProduct", new { id = product.Id })" name="up" value="true"
+                                            disabled="@Disabled(p == 0)" data-menu-key="@(row)-up" aria-label="@L["OwnChannel.Menu.MoveUp", product.Name]" title="@L["OwnChannel.Menu.MoveUp", product.Name]">
+                                        <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="submit" form="@actions" class="wasla-own-channel__icon" formaction="@Url.Action("MoveProduct", new { id = product.Id })" name="up" value="false"
+                                            disabled="@Disabled(p == category.Products.Count - 1)" data-menu-key="@(row)-down" aria-label="@L["OwnChannel.Menu.MoveDown", product.Name]" title="@L["OwnChannel.Menu.MoveDown", product.Name]">
+                                        <i class="bi bi-arrow-down" aria-hidden="true"></i>
+                                    </button>
+                                </span>
                             </div>
                         </li>
                     }

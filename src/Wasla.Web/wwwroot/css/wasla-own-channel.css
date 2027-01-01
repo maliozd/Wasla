@@ -75,7 +75,7 @@ body.wasla-tenant.wasla-app .wasla-own-channel__check .form-check-input:checked 
 .wasla-own-channel__products { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; margin: 0; padding: 0; border-block: 1px solid var(--wasla-border); list-style: none; }
 .wasla-own-channel__products > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; gap: 0.25rem 1rem; padding-block: 0.75rem; }
 .wasla-own-channel__products > li > .wasla-own-channel__buttons { flex-wrap: nowrap; }
-.wasla-own-channel__products > li > .wasla-own-channel__buttons > :nth-child(3) { margin-inline-start: auto; }
+.wasla-own-channel__order { display: flex; flex: none; gap: 0.5rem; margin-inline-start: auto; }
 .wasla-own-channel__products > li + li { border-top: 1px solid var(--wasla-border); }
 .wasla-own-channel__product { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.625rem; min-width: 0; overflow-wrap: anywhere; }
 .wasla-own-channel__product-name { margin: 0; color: var(--wasla-text); font-size: 1rem; font-weight: 600; line-height: 1.5rem; }
@@ -141,5 +141,6 @@ body.wasla-tenant.wasla-app .wasla-own-channel__photo--none:hover { background: 
   .wasla-own-channel__products { grid-template-columns: auto minmax(0, 1fr); }
   .wasla-own-channel__products > li > .wasla-own-channel__photo { grid-row: 1 / 3; }
   .wasla-own-channel__products > li > .wasla-own-channel__price { grid-column: 2; text-align: start; }
-  .wasla-own-channel__products > li > .wasla-own-channel__buttons { grid-column: 1 / -1; margin-top: 0.25rem; }
+  /* A narrow phone moves the two arrows to a line of their own, never one of them. */
+  .wasla-own-channel__products > li > .wasla-own-channel__buttons { grid-column: 1 / -1; flex-wrap: wrap; margin-top: 0.25rem; }
 }

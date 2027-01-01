@@ -1,12 +1,13 @@
-/* The panel's product form with its photo (WAS-427): the photo and the order page's row, the fields under them, and
+/* The panel's product form with its photo (WAS-427): the fields on one side, the photo and the order page's row on the other, and
    the window where the photo is moved and zoomed. Token colours only, so the night palette applies without a block of its own. */
 
 .wasla-settings-page.wasla-product-form { max-width: 70rem; }
 
-/* One column on a phone: the photo, the fields, the order page's row. */
+/* One column on a phone, the photo first. */
 .wasla-product-form__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .wasla-product-form__grid > * { min-width: 0; }
 .wasla-product-form__main :is(.wasla-account-field, .wasla-own-channel__pair) { max-width: none; }
+.wasla-product-form__photo { order: -1; }
 .wasla-product-form__grid > .wasla-own-channel__save { margin-top: 0; }
 
 .wasla-product-form__preview { display: grid; gap: 0.75rem; padding: 1.5rem; }
@@ -18,19 +19,13 @@
 .wasla-product-form__hidden-note { display: flex; gap: 0.5rem; margin: 0; color: var(--wasla-text); font-size: 0.8125rem; }
 .wasla-product-form__grid:not(:has(#productHidden:checked)) .wasla-product-form__hidden-note { display: none; }
 
-/* On a computer the photo and the order page's row stand side by side at the top, and the fields under them at full width. */
 @media (min-width: 75rem) {
-  .wasla-product-form__grid { grid-template-columns: minmax(0, 1fr) 25rem; column-gap: 1.5rem; }
-  .wasla-product-form__photo { grid-area: 1 / 1; }
-  .wasla-product-form__preview { grid-area: 1 / 2; align-content: start; }
-  .wasla-product-form__main { grid-area: 2 / 1 / auto / -1; }
-  .wasla-product-form__grid > .wasla-own-channel__save { grid-area: 3 / 1 / auto / -1; }
-  /* Name and description on the left, category and price on the right. */
-  .wasla-product-form__fields { display: grid; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; column-gap: 1.5rem; }
-  .wasla-product-form__fields > .wasla-account-field { grid-column: 1; }
-  .wasla-product-form__fields > .wasla-own-channel__pair { grid-area: 1 / 2 / span 2; grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .wasla-product-form__fields > .wasla-own-channel__check { grid-column: 1 / -1; }
-  .wasla-product-form .wasla-own-channel__groups { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .wasla-product-form__grid { grid-template-columns: minmax(0, 1fr) 25rem; grid-template-rows: auto 1fr auto; column-gap: 1.5rem; }
+  .wasla-product-form__main { grid-area: 1 / 1 / 3; }
+  .wasla-product-form__photo { grid-area: 1 / 2; order: 0; }
+  /* In sight while the options are worked on. */
+  .wasla-product-form__preview { grid-area: 2 / 2; align-self: start; position: sticky; top: 1.5rem; }
+  .wasla-product-form__grid > .wasla-own-channel__save { grid-area: 3 / 1; }
 }
 
 .wasla-product-photo { gap: 0.75rem; max-width: none; }
@@ -51,8 +46,8 @@
 .wasla-product-photo__place > * { grid-area: 1 / 1; }
 .wasla-product-photo__place img { width: 100%; height: 100%; object-fit: cover; }
 
-/* Where there is room, its buttons stand beside the photo. */
-@media (min-width: 48rem) {
+/* A tablet: one column, wide enough for the buttons beside the photo. */
+@media (min-width: 48rem) and (max-width: 74.98rem) {
   .wasla-product-photo { display: grid; grid-template-columns: 20rem minmax(0, 1fr); grid-template-rows: repeat(5, auto) 1fr; gap: 0.75rem 1.5rem; }
   .wasla-product-photo > * { grid-column: 2; }
   .wasla-product-photo > .wasla-product-photo__place { grid-area: 1 / 1 / -1; align-self: start; height: auto; aspect-ratio: 390 / 348; }
@@ -60,7 +55,6 @@
 
 .wasla-product-photo__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .wasla-product-photo__buttons [hidden] { display: none; }
-@media (min-width: 75rem) { .wasla-product-photo__buttons { flex-direction: column; align-items: flex-start; } }
 .wasla-product-photo__state { margin: 0; color: var(--wasla-text); font-size: 0.875rem; }
 .wasla-product-photo__state:empty { display: none; }
 

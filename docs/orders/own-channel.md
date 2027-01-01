@@ -47,7 +47,7 @@ Own channel → Menu (`/own-channel/menu`, `OwnChannelMenuController`), for the 
 - **Options keep their ids** through an edit, so an open cart that holds them stays valid.
 - **The list** shows each product with its photo, price, description and the names of its option groups. A product without a photo has a place that leads to choosing one in its form (`#photo`). A sold-out and a hidden product each have their own badge and look.
 - **"Must the customer choose?"** (`Shared/_ChoiceRule.cshtml`, `own-channel/choice-rule.js`) is the question over a group's two numbers. "Yes, exactly one" writes 1 and 1, "optional" writes a minimum of 0; the exact numbers open under it. Only the numbers are posted, so the answers are no second rule.
-- **The preview in the product form** (`own-channel/product-preview.js`) is the order page's own row (`Shared/_StorefrontProduct.cshtml`) with that page's stylesheet in a frame, filled with what is typed. It stores nothing. The photo stands first in the form (owner, 2027-01-01): on a computer with this preview beside it, on a phone above the fields.
+- **The preview in the product form** (`own-channel/product-preview.js`) is the order page's own row (`Shared/_StorefrontProduct.cshtml`) with that page's stylesheet in a frame, filled with what is typed. It stores nothing.
 - **The product form** posts its groups and options under keys of their own (`Groups.Index`), so nothing is numbered again when one is removed. At the limits that is more than 4,000 fields, above ASP.NET Core's default, so the two save actions have a limit of their own.
 
 ## The customer's pages (WAS-416, WAS-418, WAS-419, WAS-420)
