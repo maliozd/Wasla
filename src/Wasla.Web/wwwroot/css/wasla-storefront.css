@@ -585,6 +585,10 @@ body.sf:has(dialog[open]) {
 .sf-dialog__head h2 { padding-inline-end: 3.5rem; overflow-wrap: anywhere; }
 .sf-dialog__head p { color: var(--sf-dim); overflow-wrap: anywhere; }
 
+/* Above the scrolling part, so that the close button never covers a field of the form. */
+.sf-dialog__head--fixed { padding: 1.375rem var(--sf-gutter) 0.875rem; }
+.sf-dialog__head--fixed + .sf-dialog__body { padding-block-start: 0.25rem; }
+
 .sf-close {
   position: absolute;
   inset-block-start: 1rem;
