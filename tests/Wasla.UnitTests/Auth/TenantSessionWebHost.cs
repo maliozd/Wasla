@@ -205,6 +205,7 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         services.Configure<MarketingSiteOptions>(builder.Configuration.GetSection(MarketingSiteOptions.SectionName));
         // The pilot application (WAS-217) and the contact messages it is stored with, as Program.cs registers them.
         services.Configure<PilotApplicationOptions>(builder.Configuration.GetSection(PilotApplicationOptions.SectionName));
+        services.Configure<Wasla.Web.Legal.LegalTextOptions>(builder.Configuration.GetSection(Wasla.Web.Legal.LegalTextOptions.SectionName));
         services.AddSingleton<PilotApplicationGate>();
         services.AddWaslaContactMessages(builder.Configuration);
         // The device API answers with it (PrintBridgeApiController), as in Program.cs.

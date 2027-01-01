@@ -7,6 +7,10 @@
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @using Wasla.Web.Models.Ui
 @using Wasla.Web.Ui
+@using Microsoft.Extensions.Options
+@using Wasla.Web.Legal
+@inject IOptions<LegalTextOptions> LegalOptions
+@inject IWebHostEnvironment Environment
 @{
     ViewData["Title"] = L["Settings.AccountSettings.Title"];
     var maxMegabytes = (RestaurantLogoImage.MaxBytes / (1024 * 1024)).ToString(CultureInfo.CurrentCulture);
@@ -15,6 +19,7 @@
     const string returnUrl = "/settings/account";
     var nameError = ErrorOf(nameof(AccountNameInput.FullName));
     var passwordFormError = ErrorOf(AccountPasswordInput.FormErrorKey);
+    var showLegalTexts = new LegalTexts(LegalOptions, Environment).UserTextsAreOpen;
 }
 
 @functions {
@@ -41,6 +46,10 @@
         @if (Model.CanManageRestaurant)
         {
             <a class="wasla-settings-sections__link" href="#restaurant">@L["Settings.AccountSettings.Section.Restaurant"]</a>
+        }
+        @if (showLegalTexts)
+        {
+            <a class="wasla-settings-sections__link" href="#legal">@L["Legal.Links.Label"]</a>
         }
     </nav>
 
@@ -519,6 +528,11 @@
                 }
             </div>
         </section>
+    }
+
+    @if (showLegalTexts)
+    {
+        <partial name="_LegalTexts" />
     }
 </div>
 

@@ -3,10 +3,12 @@
 @using Wasla.Web.Models.Marketing
 @using Microsoft.Extensions.Options
 @using Wasla.Infrastructure.Options
+@using Wasla.Web.Legal
 @using Wasla.Web.Routing
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @inject IOptions<TenantOnboardingOptions> Onboarding
 @inject IOptions<MarketingSiteOptions> MarketingSite
+@inject IOptions<LegalTextOptions> LegalOptions
 @inject IWebHostEnvironment Environment
 @{
     var returnUrl = Model ?? "/";
@@ -16,11 +18,15 @@
 @if (!MarketingSite.Value.FullSiteEnabled)
 {
     @* While only the coming-soon page is published the footer names no product, platform or page that is closed: the
-       copyright, the contact e-mail and Instagram. *@
+       copyright, the contact page once it is published, the contact e-mail and Instagram. *@
     <footer class="wm-footer wm-footer--soon">
         <div class="wm-container wm-container--wide wm-footer__soon">
             <p class="m-0">@L["Marketing.Footer.Copyright", DateTime.UtcNow.Year]</p>
             <ul class="wm-footer__soon-links">
+                @if (new LegalTexts(LegalOptions, Environment).ContactDetailsAreOpen)
+                {
+                    <li><a href="@PublicSiteUrls.ContactPath">@L[LegalFramePages.ContactTitleKey]</a></li>
+                }
                 <li>
                     <a href="mailto:@PublicSiteUrls.ContactEmail">
                         <i class="bi bi-envelope" aria-hidden="true"></i>
@@ -106,7 +112,10 @@
         </div>
         <div class="wm-footer__bottom">
             <p class="m-0">@L["Marketing.Footer.Copyright", DateTime.UtcNow.Year]</p>
-            <a class="wm-footer__legal" href="@PublicSiteUrls.PrivacyNoticePath">@L["Marketing.PrivacyNotice.Title"]</a>
+            @if (new LegalTexts(LegalOptions, Environment).ContactNoticeIsOpen)
+            {
+                <a class="wm-footer__legal" href="@PublicSiteUrls.PrivacyNoticePath">@L["Marketing.PrivacyNotice.Title"]</a>
+            }
             <p class="m-0">@L["Marketing.Footer.MadeFor"]</p>
         </div>
     </div>

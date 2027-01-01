@@ -74,10 +74,7 @@ public sealed class StatusPageBrowserTests : IClassFixture<StatusPageHost>
         foreach (var kind in new[] { StatusPageKind.PageNotFound, StatusPageKind.NotSaved })
         for (var i = 0; i < StatusPageScenePicker.ScenesOf(kind).Count; i++)
         {
-            // The browser saw a drawing of the other kind last, so none of this kind is left out.
             _fixture.Choice = i;
-            await browser.SetCookieAsync(Origin, StatusPageMiddleware.LastSceneCookie,
-                (kind == StatusPageKind.NotSaved ? StatusPageScene.Cat : StatusPageScene.Milk).ToString(), ct);
             if (kind == StatusPageKind.NotSaved)
                 await SubmitRefusedFormAsync(browser, ct);
             else

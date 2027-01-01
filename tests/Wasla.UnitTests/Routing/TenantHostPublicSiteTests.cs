@@ -10,6 +10,7 @@ using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.UnitTests.Auth;
 using Wasla.UnitTests.Contact;
+using Wasla.UnitTests.Legal;
 using Wasla.UnitTests.Signup;
 using Wasla.Web.Routing;
 
@@ -19,8 +20,9 @@ namespace Wasla.UnitTests.Routing;
 /// A restaurant's own address never shows Wasla's public site and never leads there: <c>/</c> is the way into the panel,
 /// and the public pages, signup and checkout do not exist on it. The routes come from the running application
 /// (<see cref="TenantSessionWebHost"/>), so a public page added later fails here while a tenant host serves it. The full
-/// marketing site and the pilot application are published, so nothing is 404 only because it is switched off. All data
-/// is fake.
+/// marketing site, the pilot application and the legal texts are published, so nothing is 404 only because it is switched
+/// off. The one way out is the two links to the terms of use and the privacy notice (WAS-314), which every user of the
+/// restaurant may read. All data is fake.
 /// </summary>
 public sealed partial class TenantHostPublicSiteTests : IClassFixture<TenantHostPublicSiteTests.PublishedSiteHost>
 {
@@ -46,6 +48,13 @@ public sealed partial class TenantHostPublicSiteTests : IClassFixture<TenantHost
     private static bool IsOrderPage(string template) =>
         template.Equals("order", StringComparison.OrdinalIgnoreCase) || template.StartsWith("order/", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The links of the sign-in page and the account settings to the legal texts, in the page's language.</summary>
+    private static readonly string[] LegalTextLinks =
+    [
+        "/culture/set?culture=tr-TR&returnUrl=%2Fterms",
+        "/culture/set?culture=tr-TR&returnUrl=%2Fuser-privacy-notice"
+    ];
+
     /// <summary>The error page answers 500 itself; the device API and the export file need services this host leaves out.</summary>
     private static readonly string[] NotRenderedHere = ["error", "api/print-bridge/", "reports/export"];
 
@@ -67,6 +76,8 @@ public sealed partial class TenantHostPublicSiteTests : IClassFixture<TenantHost
             {
                 ["Wasla:PilotApplication:Enabled"] = "true"
             };
+            foreach (var (key, value) in LegalTextTestSettings.UserTexts)
+                settings[key] = value;
             var notice = PilotApplicationModelTests.CompleteNotice();
             foreach (var property in typeof(PilotPrivacyNoticeOptions).GetProperties())
                 settings[$"Wasla:PilotApplication:PrivacyNotice:{property.Name}"] = property.GetValue(notice) as string;
@@ -109,7 +120,7 @@ public sealed partial class TenantHostPublicSiteTests : IClassFixture<TenantHost
         Assert.True(reached.Count == 0, "Reached on a tenant host:\n" + string.Join('\n', reached));
         // The list is not empty by accident: the same routes are the public site on the marketing host.
         Assert.Superset(
-            new HashSet<string>(["/Home/Index", "/pos", "/contact", "/privacy-notice", "/pilot", "/signup", "/robots.txt", "/sitemap.xml"]),
+            new HashSet<string>(["/Home/Index", "/pos", "/contact", "/privacy-notice", "/pilot", "/signup", "/terms", "/data-processing-terms", "/user-privacy-notice", "/cookie-policy", "/robots.txt", "/sitemap.xml"]),
             publicPages.ToHashSet());
     }
 
@@ -312,6 +323,8 @@ public sealed partial class TenantHostPublicSiteTests : IClassFixture<TenantHost
         if (!Uri.TryCreate(new Uri($"http://{Known}/"), target, out var uri) || uri.Scheme is not ("http" or "https"))
             return false;
 
+        if (LegalTextLinks.Contains(uri.PathAndQuery) && uri.Host == Marketing)
+            return false;
         // The application entry is not the panel either: it offers signup.
         if (uri.Host is Marketing or "www." + Marketing or "app." + Marketing)
             return true;
