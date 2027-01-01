@@ -17,6 +17,7 @@ public sealed record MenuImportExcelViewModel(string? Error = null);
 /// <param name="List">The list with what was typed since.</param>
 /// <param name="Token">The list as it was read, sealed (<see cref="MenuImportToken"/>).</param>
 /// <param name="Percent">The change the prices on the page hold.</param>
+/// <param name="PercentText">What is typed as a change and not applied; <paramref name="PercentLowers"/> is its direction.</param>
 /// <param name="Refused">Set after a press that stored nothing, with its sentence.</param>
 public sealed record MenuImportReviewViewModel(
     MenuImportList AsRead,
@@ -25,6 +26,7 @@ public sealed record MenuImportReviewViewModel(
     string Token,
     decimal Percent = 0m,
     string? PercentText = null,
+    bool? PercentLowers = null,
     string? PercentError = null,
     string? Refused = null)
 {

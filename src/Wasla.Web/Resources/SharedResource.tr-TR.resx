@@ -6162,6 +6162,7 @@
   <data name="OwnChannel.Import.Copy.Empty" xml:space="preserve"><value>Trendyol Go by Uber Eats menünüzde ürün yok.</value></data>
   <data name="OwnChannel.Import.Copy.TooLarge" xml:space="preserve"><value>Trendyol Go by Uber Eats menünüz tek seferde kopyalanamayacak kadar büyük. Excel'den yükleyin ya da tek tek girin.</value></data>
   <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>Liste artık açık değil ve menünüze hiçbir şey eklenmedi. Yeniden başlayın.</value></data>
+  <data name="OwnChannel.Import.Restoring" xml:space="preserve"><value>Listeniz yeniden açılıyor…</value></data>
   <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>Menünüze şu anda başka bir liste ekleniyor. Biraz sonra yeniden onaylayın.</value></data>
   <data name="OwnChannel.Import.Added" xml:space="preserve"><value>{0} ürün menünüze eklendi.</value></data>
   <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>{0} ürün menünüze eklendi. Çıkarılan {1} ürün eklenmedi.</value></data>
@@ -6816,7 +6817,7 @@
   <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Çalan bir uyarının yeniden çalmasını, kapattığınız bir bildirimin yeniden açılmasını önler.</value></data>
   <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Sekme kapanınca silinir.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Sayfanın son durumu</value></data>
-  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Sayfa yenilendiğinde aynı siparişi, raporlarda aynı tarih aralığını açar.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Sayfa yenilendiğinde aynı siparişi, raporlarda aynı tarih aralığını açar. Menünüzü aktarırken yaptığınız düzeltmeleri, siz onaylayana veya vazgeçene kadar saklar.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Sekme kapanınca silinir.</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Yazıcı kurulumu</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Yarım kalan yazıcı kurulumunun kaldığı yerden sürmesini sağlar.</value></data>

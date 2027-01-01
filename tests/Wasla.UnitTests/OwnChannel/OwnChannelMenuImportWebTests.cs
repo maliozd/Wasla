@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -484,9 +486,96 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
             Assert.Contains("The list is no longer open and nothing was added", await PageAsync(Menu), StringComparison.Ordinal);
         }
 
-        // A reload of the page or a change of its language has no list.
-        Assert.Equal(Menu, (await _owner.GetAsync(Review)).Headers.Location!.OriginalString);
         Assert.Empty(await CatalogAsync());
+    }
+
+    /// <summary>
+    /// What a tab kept (menu-import-kept.js) opens the review again in the language of now: the same list with everything that
+    /// was typed, chosen and answered, also a change of the prices that is not applied yet. Nothing is read a second time.
+    /// </summary>
+    [Fact]
+    public async Task WhatTheTabKept_OpensTheSameReview_InTheNewLanguage()
+    {
+        await StartAsync();
+        var form = new RenderedForm(await UploadAsync(MenuWorkbookTestFiles.Workbook(
+            [MenuWorkbookTestFiles.ProductHeadings, ["Tatlı", "Künefe", null, 120], ["Tatlı", "Sütlaç", null, null], ["Tatlı", "Baklava", null, 200]],
+            [MenuWorkbookTestFiles.OptionHeadings, ["Künefe", "Boy", "Küçük", 0, null, null], ["Künefe", "Boy", "Büyük", 50, null, null]])), "data-import-review");
+        (form["percent"], form["direction"]) = ("10", "down");
+        form = new RenderedForm(await ReviewAsync(form, "percent"), "data-import-review");
+        (form["p0.name"], form["p1.price"], form["percent"], form["direction"]) = ("Künefe (2 kişilik)", "85,5", "15", "up");
+        form.Clear("p2.add");
+
+        await _owner.GetAsync("/culture/set?culture=ru-RU");
+        var waiting = await PageAsync(Review);
+        Assert.Contains($"data-lost=\"{Review}?lost=True\"", waiting, StringComparison.Ordinal);
+        Assert.Contains("menu-import-kept.js", waiting, StringComparison.Ordinal);
+        var restore = new RenderedForm(waiting, "data-import-restore");
+        Assert.Equal("restore", restore["action"]);
+        form["__RequestVerificationToken"] = restore["__RequestVerificationToken"];
+
+        var page = await ReviewAsync(form, "restore");
+        Assert.Contains("<html lang=\"ru-RU\"", page, StringComparison.Ordinal);
+        Assert.Contains("menu-import-kept.js", page, StringComparison.Ordinal);
+        var again = new RenderedForm(page, "data-import-review");
+        Assert.Equal(Kept(form), Kept(again));
+        Assert.Equal(("108.00", "85,5", "-10", "15", "up"), (again["p0.price"], again["p1.price"], again["applied"], again["percent"], again["direction"]));
+        Assert.False(again.Has("p2.add"));
+        Assert.Empty(await CatalogAsync());
+
+        static List<KeyValuePair<string, string>> Kept(RenderedForm form) => form.Press("x", "x").Where(f => f.Key != "__RequestVerificationToken").OrderBy(f => f.Key, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>
+    /// What cannot be opened ends at the menu with its sentence, never on an error page: nothing kept, a part missing, a changed
+    /// list, and the list of somebody else who used this browser before. The menu then tells the tab to forget it.
+    /// </summary>
+    [Fact]
+    public async Task WhatCannotBeOpenedAgain_LeadsToTheMenu_AndIsForgotten()
+    {
+        await StartAsync();
+        _web.SeedUser(_web.AlphaId, "manager@example.test", UserRole.Manager);
+        using var manager = _web.Client(TenantSessionWebHost.AlphaHost);
+        await manager.LoginAsync("manager@example.test");
+        Assert.DoesNotContain("data-import-over", await PageAsync(Menu), StringComparison.Ordinal);
+
+        await AssertLostAsync(_owner, await _owner.GetAsync($"{Review}?lost=True"));
+        var form = new RenderedForm(await PageAsync(Copy), "data-import-review");
+        var kept = form.Press("action", "restore");
+        await AssertLostAsync(_owner, await _owner.PostFormAsync(Review, kept.Where(f => f.Key != "p2.name")));
+        await AssertLostAsync(_owner, await _owner.PostFormAsync(Review, kept.Where(f => f.Key != "list")));
+
+        form["__RequestVerificationToken"] = new RenderedForm(await BodyAsync(await manager.GetAsync(Review)), "data-import-restore")["__RequestVerificationToken"];
+        foreach (var action in new[] { "restore", "approve" })
+            await AssertLostAsync(manager, await manager.PostFormAsync(Review, form.Press("action", action)));
+        Assert.Empty(await CatalogAsync());
+
+        static async Task AssertLostAsync(TenantSessionClient client, HttpResponseMessage answer)
+        {
+            Assert.Equal(HttpStatusCode.Redirect, answer.StatusCode);
+            Assert.Equal(Menu, answer.Headers.Location!.OriginalString);
+            var menu = await BodyAsync(await client.GetAsync(Menu));
+            Assert.Contains("The list is no longer open and nothing was added", menu, StringComparison.Ordinal);
+            Assert.Contains("data-import-over", menu, StringComparison.Ordinal);
+            // Said once: a later visit does not touch a list that is under review by then.
+            Assert.DoesNotContain("data-import-over", await BodyAsync(await client.GetAsync(Menu)), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>The list that was added is forgotten. A tab that still has it can open it, and adds nothing twice.</summary>
+    [Fact]
+    public async Task AnAddedList_IsForgotten_AndAddsNothingTwice()
+    {
+        await StartAsync();
+        var form = new RenderedForm(await PageAsync(Copy), "data-import-review");
+        await PressAsync(form, "approve");
+        Assert.Contains("data-import-over", await PageAsync(Menu), StringComparison.Ordinal);
+
+        var again = new RenderedForm(await ReviewAsync(form, "restore"), "data-import-review");
+        await PressAsync(again, "approve");
+        var menu = await PageAsync(Menu);
+        Assert.Contains("already added to your menu. It was not added a second time.", menu, StringComparison.Ordinal);
+        Assert.Contains("data-import-over", menu, StringComparison.Ordinal);
+        Assert.Equal(3, (await CatalogAsync()).Sum(c => c.Products.Count));
     }
 
     [Fact]
@@ -515,6 +604,7 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         var form = new RenderedForm(page, "data-import-review");
         // Nginx takes 8 MB for a request and ASP.NET Core 4 MB for a field.
         Assert.InRange(form["list"].Length, 1, 1_000_000);
+        Assert.InRange(KeptLength(form), 1, MostKept);
         await PressAsync(form, "approve");
 
         var catalog = await CatalogAsync();
@@ -541,6 +631,8 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
 
         var form = new RenderedForm(page, "data-import-review");
         Assert.InRange(form.Count, 1000 * 3 + 5000 * 2, int.MaxValue);
+        Assert.InRange(KeptLength(form), 1, MostKept);
+        Assert.Equal(form.Count, new RenderedForm(await ReviewAsync(form, "restore"), "data-import-review").Count);
         var answer = WebUtility.HtmlDecode(await ReviewAsync(form, "approve"));
         Assert.Contains("The menu can have at most 500 products; it has 0 now and the list has 1000.", answer, StringComparison.Ordinal);
         Assert.Equal(Enumerable.Repeat("OptionPrices", 100), Questions(answer));
@@ -655,6 +747,13 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
     private static string PlainText(string page) => Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(page, "<[^>]+>", "")), "\\s+", " ");
 
     private static List<string> Problems(string page) => Regex.Matches(page, "data-problem=\"([A-Za-z]+)\"").Select(m => m.Groups[1].Value).ToList();
+
+    /// <summary>The smallest browser limit for a tab: Safari's 5 MB, at two bytes a character. What does not fit is not kept.</summary>
+    private const int MostKept = 2_500_000;
+
+    /// <summary>The characters a tab keeps of the page: its fields as JSON (menu-import-kept.js).</summary>
+    private static int KeptLength(RenderedForm form) => JsonSerializer.Serialize(
+        form.Press("top", "0").Select(f => new[] { f.Key, f.Value }), new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).Length;
 
     /// <summary>Presses a button that looks at the list again, and returns the page.</summary>
     private async Task<string> ReviewAsync(RenderedForm form, string action)

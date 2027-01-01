@@ -22,6 +22,9 @@ public static class MenuImportForm
     public const string LeaveOutProblems = "without-problems";
     public const string LookAgain = "check";
 
+    /// <summary>The page brings back what the tab kept over a reload or a change of language (menu-import-kept.js).</summary>
+    public const string Restore = "restore";
+
     /// <summary>The most fields a page sends: up to five of a product, five of a group, three of an option, and the rest.</summary>
     public const int MaxFields = MenuImportLimits.Products * 6 + MenuImportLimits.Options * 8 + 100;
 
@@ -111,9 +114,12 @@ public static class MenuImportForm
         percent = 0m;
         if (!OwnChannelAmount.TryParse(form[Percent].ToString(), out var typed) || typed > MenuImportPercent.Max)
             return false;
-        percent = form[PercentDirection] == Lower ? -typed : typed;
+        percent = ReadsLower(form) ? -typed : typed;
         return true;
     }
+
+    /// <summary>Whether the typed change lowers the prices, also while it is not applied yet.</summary>
+    public static bool ReadsLower(IFormCollection form) => form[PercentDirection] == Lower;
 
     public static string FormatPercent(decimal percent) => percent.ToString("0.##", CultureInfo.InvariantCulture);
 
