@@ -1,6 +1,6 @@
 # The restaurant's own order channel
 
-**Owns:** the right to the own order channel, its settings and publishing (WAS-412), and the sales catalog of its order page (WAS-415).
+**Owns:** the right to the own order channel, its settings and publishing (WAS-412), the sales catalog of its order page (WAS-415), and the customer's pages with the order submission (WAS-416, WAS-418, WAS-419, WAS-421).
 
 **Does not own:** what happens to an order of the channel once it is placed ([lifecycle.md](lifecycle.md#orders-without-a-provider-was-411)), roles ([../product/roles-and-permissions.md](../product/roles-and-permissions.md)), prices of Wasla's packages ([../architecture/billing.md](../architecture/billing.md)), the menus on the platforms ([../integrations/platform-store-management.md](../integrations/platform-store-management.md)).
 
@@ -28,7 +28,7 @@ Own channel → Order page (`/own-channel`, `OwnChannelController`), for the Own
 
 - **What is set:** pickup, delivery by the restaurant's own courier or both; cash or card on receipt; the phone number customers can call; the pickup address; the delivery fee, the minimum amount for delivery and the neighbourhoods, one per line; the opening hours per weekday. A closing time earlier than the opening time is on the next day, and the same time means open all day.
 - **Publishing** is refused while something is missing. Each missing thing has its own sentence (`OwnChannel.Problem.{OwnChannelProblem}`), in the list at the top and at its field. `NotReleased` is one of them, so a restaurant can prepare everything before the release.
-- **A published page stays complete.** A change that would leave something missing is refused as a whole. Stopping always works, at once, and asks first.
+- **A published page stays complete.** A change that would leave one of the settings missing is refused as a whole. The release and the menu do not refuse it. Stopping always works, at once, and asks first.
 - **Delivery's fields** are shown and read only while delivery is offered. Without it they keep their stored values.
 - **A refused form** comes back with everything that was typed.
 - **The address** is built from the tenant's host name (`TenantWelcomeUrlBuilder.BuildTenantAddressUrl`), never from the request's `Host` header. The QR code on the page and its PNG (`/own-channel/qr`) hold the same address.
@@ -44,6 +44,46 @@ Own channel → Menu (`/own-channel/menu`, `OwnChannelMenuController`), for the 
 - **Two people editing one product** never overwrite each other. The form carries the product's version; a save on an older one is refused (`ChangedMeanwhile`). What was typed stays on the screen with a link that opens the current version in a new tab. Sold out and the order are no edits and change no version.
 - **Options keep their ids** through an edit, so an open cart that holds them stays valid.
 - **The product form** posts its groups and options under keys of their own (`Groups.Index`), so nothing is numbered again when one is removed. At the limits that is more than 4,000 fields, above ASP.NET Core's default, so the two save actions have a limit of their own.
+
+## The customer's pages (WAS-416, WAS-418, WAS-419, WAS-420)
+
+`/order` and `/order/status` on the restaurant's own address are anonymous. They have their own layout
+(`Views/Storefront/_StorefrontLayout.cshtml`), stylesheet and scripts, load nothing from a CDN and work in the four
+languages. Everything is decided by `IOwnChannelStorefront`; the page's scripts only show it.
+
+**When an order is taken.** All of these must hold at that moment, read again for every order: the release settings, the
+right, the published page and the opening hours (Turkey time). An order that was placed needs none of them any more: the
+restaurant finishes it and the customer follows it.
+
+**What is checked on the server.** The fulfillment and payment the restaurant offers, the name, a Turkish mobile number,
+and for a delivery a neighbourhood from the restaurant's list, the address and the least amount. Prices come from the
+catalog: the browser sends only products, options and quantities, and the total the customer saw. A different total, a
+product that is gone, hidden or sold out, or a broken option rule stores nothing (`MenuChanged`); the page loads the menu
+again and keeps what was typed.
+
+**One order for one submission.** The cart has a key from its first product on. It becomes the order's `ExternalOrderId`,
+so the existing unique indexes allow one order for it, also for simultaneous requests. An attempt without a clear answer
+(no connection, a server error) locks the cart; it can only be sent again, with the same key. A definite refusal unlocks it.
+
+**How the order is stored.** Through the insert every platform order uses (`OrderIngestion.TryInsertNewOrderAsync`), with
+the restaurant's next order number, `New`, payment pending, and one notification after the commit. Automatic approval does
+not apply. The line prices contain the options; `DeliveryFee` is separate and part of the total.
+
+**The status page.** The key after `#` in its address is the order id with a signature over the restaurant and the order
+(`OwnChannelOrderKeys`, derived from `ENCRYPTION_MASTER_KEY`; nothing is stored). The browser does not send that part of an
+address, and the script sends it in the header `X-Order-Key`, so it is in no log and no referrer. Never log it. The page
+shows the steps, the lines, the total and the restaurant's phone number, never the customer's name, phone number or
+address, and works for three days. It reads every 5 seconds while the order waits, then every 15, and stops at the end.
+
+**Limits (WAS-421).** Per restaurant address and client network: 30 orders and 600 reads a minute (`RateLimitPolicies`).
+Waiting for an answer at the same time: 2 orders of one phone number and 60 of one restaurant (`OwnChannelLimits`). These
+counts are read before the insert, so simultaneous orders can pass them by a few. Phone numbers are not verified and
+cannot be blocked yet.
+
+**Customer data.** The order's customer fields are the same columns as for a platform order, so the
+[30-day removal](lifecycle.md) covers them when it is switched on. The browser keeps the cart and the key of the last
+order, never the name, phone number or address; only while the page loads the menu again are the typed fields in the tab's
+session storage.
 
 ## Settings of the deployment
 

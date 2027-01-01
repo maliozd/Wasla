@@ -40,7 +40,9 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
         settings.DeliveryAreas = OwnChannelDeliveryAreas.Join(input.DeliveryAreas);
         settings.OpeningHours = input.OpeningHours.ToString();
 
-        if (settings.IsPublished && await MissingAsync(db, settings, ct).ConfigureAwait(false) is { Count: > 0 } missing)
+        // Only what this form holds can refuse it. The release and the menu are missing for other reasons, and must not
+        // keep the restaurant from correcting its phone number.
+        if (settings.IsPublished && Incomplete(settings) is { Count: > 0 } missing)
             return new OwnChannelSettingsResult(missing);
 
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -94,6 +96,14 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
             missing.Add(OwnChannelProblem.NotReleased);
         if (!await db.CatalogProducts.AnyAsync(p => !p.IsHidden, ct).ConfigureAwait(false))
             missing.Add(OwnChannelProblem.NoProduct);
+        missing.AddRange(Incomplete(s));
+        return missing;
+    }
+
+    /// <summary>What the settings themselves lack.</summary>
+    private static List<OwnChannelProblem> Incomplete(OwnChannelSettings s)
+    {
+        var missing = new List<OwnChannelProblem>();
         if (!s.OffersPickup && !s.OffersDelivery)
             missing.Add(OwnChannelProblem.NoFulfillment);
         if (!s.AcceptsCash && !s.AcceptsCard)

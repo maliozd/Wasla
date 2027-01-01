@@ -178,6 +178,19 @@ public sealed class TenantOperationsRulesTests
         Assert.Equal(TenantOperationsGuidanceCode.AllClear, item.Code);
     }
 
+    /// <summary>A business with the own order channel (WAS-412) gets orders without a platform.</summary>
+    [Theory]
+    [InlineData(false, TenantOperationsGuidanceCode.NoPlatformConnections)]
+    [InlineData(true, TenantOperationsGuidanceCode.AllClear)]
+    public void Guidance_WithoutAPlatform_WarnsOnly_WithoutTheOwnChannel(bool hasOwnChannel, TenantOperationsGuidanceCode expected)
+    {
+        var detail = Detail(devices: [Device(PrintBridgeConnectionStatus.Connected)]) with { HasOwnChannel = hasOwnChannel };
+
+        var guidance = TenantOperationsGuidanceBuilder.Build(detail, Health() with { Connections = [] });
+
+        Assert.Equal(expected, Assert.Single(guidance).Code);
+    }
+
     [Fact]
     public void Guidance_ForAnUnreachableDatabase_IsCriticalAndSkipsTenantDatabaseRules()
     {

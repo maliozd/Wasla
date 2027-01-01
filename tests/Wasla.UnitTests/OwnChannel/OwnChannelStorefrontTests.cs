@@ -268,6 +268,12 @@ public sealed class OwnChannelStorefrontTests : IAsyncLifetime
         Assert.Equal(
             [OwnChannelProblem.ContactPhoneInvalid, OwnChannelProblem.DeliveryAmountInvalid],
             (await settings.SaveAsync(_host.BetaId, complete with { ContactPhone = "ara beni", DeliveryFee = -1m }, Ct)).Problems);
+
+        // A hidden menu is not this form's fault: the phone number of a published page can still be corrected.
+        await using (var db = await _host.Tenants.CreateAsync(_host.BetaId, Ct))
+            await db.CatalogProducts.ExecuteUpdateAsync(s => s.SetProperty(p => p.IsHidden, true), Ct);
+        Assert.True((await settings.SaveAsync(_host.BetaId, complete with { ContactPhone = "0212 111 11 11" }, Ct)).Succeeded);
+        Assert.Equal([OwnChannelProblem.NoProduct], (await settings.GetAsync(_host.BetaId, Ct)).Missing);
     }
 
     /// <summary>Without the installation's release settings no right and no published page takes an order.</summary>
