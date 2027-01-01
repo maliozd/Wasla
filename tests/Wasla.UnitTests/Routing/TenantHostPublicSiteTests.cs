@@ -42,6 +42,10 @@ public sealed partial class TenantHostPublicSiteTests : IClassFixture<TenantHost
         "tenant-not-found", "tenant-address-required", "signup/pending/{id:guid}"
     ];
 
+    /// <summary>The restaurant's own order page for its customers (WAS-416). It exists on a restaurant's address only.</summary>
+    private static bool IsOrderPage(string template) =>
+        template.Equals("order", StringComparison.OrdinalIgnoreCase) || template.StartsWith("order/", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The error page answers 500 itself; the device API and the export file need services this host leaves out.</summary>
     private static readonly string[] NotRenderedHere = ["error", "api/print-bridge/", "reports/export"];
 
@@ -261,7 +265,7 @@ public sealed partial class TenantHostPublicSiteTests : IClassFixture<TenantHost
     private sealed record Route(HttpMethod Method, string Path, string Template, bool IsPublic);
 
     private List<Route> PublicRoutes() =>
-        Routes().Where(r => r.IsPublic && !AnsweredOnATenantHost.Any(t => r.Template.StartsWith(t, StringComparison.OrdinalIgnoreCase))).ToList();
+        Routes().Where(r => r.IsPublic && !IsOrderPage(r.Template) && !AnsweredOnATenantHost.Any(t => r.Template.StartsWith(t, StringComparison.OrdinalIgnoreCase))).ToList();
 
     /// <summary>Every route of the running application with a request path for it.</summary>
     private IEnumerable<Route> Routes() =>

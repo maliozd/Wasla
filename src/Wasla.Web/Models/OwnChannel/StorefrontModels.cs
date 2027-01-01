@@ -1,0 +1,93 @@
+using System.Globalization;
+using Wasla.Application.Abstractions.OwnChannel;
+using Wasla.Application.OwnChannel;
+using Wasla.Domain.Enums;
+
+namespace Wasla.Web.Models.OwnChannel;
+
+/// <summary>What every page of the restaurant's own order page shows at the top.</summary>
+/// <param name="Hours">Today's opening hours in words; only the menu shows them.</param>
+public sealed record StorefrontHeaderModel(string RestaurantName, string? LogoUrl, string? Hours = null);
+
+public sealed record StorefrontPageModel(StorefrontHeaderModel Header, StorefrontView Page)
+{
+    /// <summary>
+    /// The menu and the rules for the page's script (<c>storefront-cart.js</c>). It only shows prices and totals; the server
+    /// works them out again for the order.
+    /// </summary>
+    public object ScriptData => new
+    {
+        isOpen = Page.IsOpen,
+        deliveryFee = Page.Settings.DeliveryFee,
+        minimumDeliveryAmount = Page.Settings.MinimumDeliveryAmount,
+        maxLines = OwnChannelLimits.OrderLines,
+        maxQuantity = OwnChannelLimits.QuantityPerLine,
+        // The browser's Arabic separators differ from the ones in the amounts the page already shows.
+        decimalSeparator = CultureInfo.CurrentCulture.NumberFormat.CurrencyDecimalSeparator,
+        groupSeparator = CultureInfo.CurrentCulture.NumberFormat.CurrencyGroupSeparator,
+        products = Page.Menu.SelectMany(c => c.Products).Where(p => !p.IsSoldOut).Select(p => new
+        {
+            id = p.Id,
+            name = p.Name,
+            description = p.Description,
+            price = p.Price,
+            groups = p.OptionGroups.Select(g => new
+            {
+                id = g.Id,
+                name = g.Name,
+                min = g.MinChoices,
+                max = g.MaxChoices,
+                options = g.Options.Select(o => new { id = o.Id, name = o.Name, price = o.ExtraPrice })
+            })
+        })
+    };
+}
+
+/// <summary>An order as the page's script sends it. The words for the choices are the page's own, not enum names.</summary>
+public sealed class StorefrontOrderInput
+{
+    public const string Pickup = "pickup";
+    public const string Delivery = "delivery";
+    public const string Cash = "cash";
+    public const string Card = "card";
+
+    public string? Key { get; init; }
+    public string? Mode { get; init; }
+    public string? Payment { get; init; }
+    public string? CustomerName { get; init; }
+    public string? CustomerPhone { get; init; }
+    public string? Area { get; init; }
+    public string? Address { get; init; }
+    public string? Directions { get; init; }
+    public string? Note { get; init; }
+    public decimal? Total { get; init; }
+    public IReadOnlyList<Line?>? Lines { get; init; }
+
+    public sealed class Line
+    {
+        public Guid ProductId { get; init; }
+        public int Quantity { get; init; }
+        public IReadOnlyList<Guid>? OptionIds { get; init; }
+        public string? Note { get; init; }
+    }
+
+    public StorefrontOrderRequest ToRequest() => new(
+        Key,
+        Mode switch { Pickup => OrderFulfillmentMode.CustomerPickup, Delivery => OrderFulfillmentMode.RestaurantCourier, _ => null },
+        Payment switch { Cash => PaymentMethod.Cash, Card => PaymentMethod.CreditCard, _ => null },
+        CustomerName,
+        CustomerPhone,
+        Area,
+        Address,
+        Directions,
+        Note,
+        Total,
+        // A line that is not one stays in the list, so the order is refused instead of placed without it.
+        Lines?.Select(l => l is null
+            ? new OwnChannelCartLine(Guid.Empty, 0, null, null)
+            : new OwnChannelCartLine(l.ProductId, l.Quantity, l.OptionIds, l.Note)).ToList());
+}
+
+/// <summary>Why no order was placed.</summary>
+/// <param name="Fields">The fields to correct with their messages, by <see cref="StorefrontField"/> name.</param>
+public sealed record StorefrontRefusal(string Code, string Message, IReadOnlyDictionary<string, string>? Fields = null);

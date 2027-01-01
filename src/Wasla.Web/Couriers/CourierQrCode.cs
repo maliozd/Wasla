@@ -4,8 +4,8 @@ using QRCoder;
 namespace Wasla.Web.Couriers;
 
 /// <summary>
-/// Draws a courier connection code as an SVG image (WAS-381). It is always dark on white with its quiet zone, also in the
-/// night theme, because a phone's camera needs that contrast.
+/// Draws a courier connection code (WAS-381) or the address of a restaurant's order page (WAS-412). It is always dark on
+/// white with its quiet zone, also in the night theme, because a phone's camera needs that contrast.
 /// </summary>
 public static class CourierQrCode
 {
@@ -15,7 +15,7 @@ public static class CourierQrCode
 
     public static string ToSvg(string text)
     {
-        using var data = QRCodeGenerator.GenerateQrCode(text, QRCodeGenerator.ECCLevel.M);
+        using var data = Data(text);
 
         // The matrix includes the quiet zone of four modules.
         var modules = data.ModuleMatrix;
@@ -36,4 +36,16 @@ public static class CourierQrCode
         return $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {modules.Count} {modules.Count}\" shape-rendering=\"crispEdges\">" +
                $"<path fill=\"#fff\" d=\"M0 0h{modules.Count}v{modules.Count}H0z\"/><path fill=\"#28231f\" d=\"{path}\"/></svg>";
     }
+
+    /// <summary>The same picture as a PNG file for a restaurant to print or send, large enough for a poster.</summary>
+    public static byte[] ToPng(string text)
+    {
+        using var data = Data(text);
+        using var png = new PngByteQRCode(data);
+        return png.GetGraphic(PngPixelsPerModule);
+    }
+
+    private const int PngPixelsPerModule = 24;
+
+    private static QRCodeData Data(string text) => QRCodeGenerator.GenerateQrCode(text, QRCodeGenerator.ECCLevel.M);
 }

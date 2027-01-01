@@ -21,6 +21,7 @@ Older files in this folder (`wasla-design-language-v1.md`, `orders-printjob-stat
 | [architecture/billing.md](architecture/billing.md) | Provider-neutral billing boundary, CentralDb plan prices, subscription and payment records, states, invariants, iyzico mapping intent, plans and packaging (no printer or device count limit, Enterprise), open price decision |
 | [orders/lifecycle.md](orders/lifecycle.md) | Statuses, operator actions, sync merge, and the removal of the order customer's data 30 days after the end (WAS-369) |
 | [orders/couriers.md](orders/couriers.md) | The courier package of a business (closed, courier, courier and location), the restaurant's own couriers, one-time connection codes, the courier's phone access, removing a courier (WAS-381), giving orders to couriers and running a delivery without the courier app (WAS-384) |
+| [orders/own-channel.md](orders/own-channel.md) | The restaurant's own order channel: the right a Central Admin gives, the order page's settings and publishing (WAS-412), its sales catalog (WAS-415), the two release settings |
 | [orders/synchronization.md](orders/synchronization.md) | Worker, pagination, upsert |
 | [orders/live-screen.md](orders/live-screen.md) | Operational UI versus Orders |
 | [orders/refund-requests.md](orders/refund-requests.md) | Trendyol GO refund requests (WAS-379): the Worker's reads and the one switch, the two tables, answering per product (order of the calls, the lock, unclear results), the time to answer, the notices and the box in the order, what is not known about the platform |
@@ -69,6 +70,7 @@ Older files in this folder (`wasla-design-language-v1.md`, `orders-printjob-stat
 | Live Screen | [orders/live-screen.md](orders/live-screen.md), [orders/lifecycle.md](orders/lifecycle.md), [frontend/architecture.md](frontend/architecture.md), [frontend/design-system.md](frontend/design-system.md) |
 | A new business's first screens | [product/onboarding.md](product/onboarding.md), [orders/live-screen.md](orders/live-screen.md) |
 | Couriers, the courier package or a courier's phone | [orders/couriers.md](orders/couriers.md), [orders/lifecycle.md](orders/lifecycle.md#courier-deliveries-was-373), [product/roles-and-permissions.md](product/roles-and-permissions.md) |
+| The restaurant's own order channel | [orders/own-channel.md](orders/own-channel.md), [orders/lifecycle.md](orders/lifecycle.md#orders-without-a-provider-was-411), [product/roles-and-permissions.md](product/roles-and-permissions.md) |
 | Refund requests | [orders/refund-requests.md](orders/refund-requests.md), [integrations/food-platforms.md](integrations/food-platforms.md) |
 | Orders management UI | [orders/lifecycle.md](orders/lifecycle.md), [frontend/architecture.md](frontend/architecture.md) |
 | Dashboard, reports or report export | [orders/reporting.md](orders/reporting.md), [orders/lifecycle.md](orders/lifecycle.md), [product/roles-and-permissions.md](product/roles-and-permissions.md) |

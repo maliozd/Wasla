@@ -4,7 +4,7 @@ namespace Wasla.Application.Orders;
 
 /// <summary>
 /// The rules of cancelling an order the restaurant has already accepted (WAS-302). The reasons are those of a rejection
-/// (<see cref="OrderRejectReasons"/>), and so is the provider's call.
+/// (<see cref="OrderRejectReasons"/>), and so is the provider's call, where the order has a provider.
 /// </summary>
 public static class OrderCancellations
 {
@@ -20,11 +20,11 @@ public static class OrderCancellations
     public static bool IsAllowedIn(OrderStatus status) => status is OrderStatus.Preparing or OrderStatus.ReadyForPickup;
 
     /// <summary>
-    /// Trendyol GO only. Its stage API took the cancellation of an accepted and of a ready package (2026-12-27); its
+    /// Trendyol GO and the restaurant's own channel, where nobody else has to agree (WAS-417). Trendyol GO's stage API took the cancellation of an accepted and of a ready package (2026-12-27); its
     /// documentation does not say so, and no real order was cancelled this way. Yemeksepeti takes only delivery reasons after
     /// the accept, none that a kitchen has.
     /// </summary>
-    public static bool IsSupported(FoodPlatform platform) => platform == FoodPlatform.TrendyolYemek;
+    public static bool IsSupported(FoodPlatform platform) => platform is FoodPlatform.TrendyolYemek or FoodPlatform.OwnChannel;
 
     /// <summary>
     /// Null when the order can be cancelled now; otherwise the message key of the refusal. The screens show the action only

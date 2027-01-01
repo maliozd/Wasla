@@ -16,7 +16,7 @@ public static class OrderStepText
 
         return step.Kind switch
         {
-            OrderDetailStepKind.Placed => localizer["Orders.Details.PlacedOnPlatform"].Value,
+            OrderDetailStepKind.Placed => localizer[step.OnOwnChannel ? "Orders.LiveScreen.Step.Placed" : "Orders.Details.PlacedOnPlatform"].Value,
             OrderDetailStepKind.Received => localizer["Orders.Details.Received"].Value,
             OrderDetailStepKind.Approval => step.State == OrderDetailStepState.Current
                 ? localizer["Orders.Details.Step.AwaitingApproval"].Value
@@ -28,7 +28,7 @@ public static class OrderStepText
                 : localizer["Orders.Details.Step.HandedToCourier"].Value,
             OrderDetailStepKind.Delivered => localizer["OrderStatus.Delivered"].Value,
             OrderDetailStepKind.HandedToCustomer => localizer["Orders.Details.Step.HandedToCustomer"].Value,
-            OrderDetailStepKind.Cancelled => localizer["OrderStatus.Cancelled"].Value,
+            OrderDetailStepKind.Cancelled => localizer[step.NotAnswered ? "Orders.Details.Step.NotAnswered" : "OrderStatus.Cancelled"].Value,
             _ => localizer["OrderStatus.Failed"].Value
         };
     }
@@ -47,7 +47,7 @@ public static class OrderStepText
             { Kind: OrderDetailStepKind.Placed } => localizer["Orders.LiveScreen.Step.Placed"].Value,
             { Kind: OrderDetailStepKind.HandedToCourier, State: OrderDetailStepState.Current } => localizer["OrderStatus.OnTheWay"].Value,
             { Kind: OrderDetailStepKind.HandedToCustomer, State: OrderDetailStepState.Done } => localizer["OrderStatus.Delivered"].Value,
-            { Kind: OrderDetailStepKind.Cancelled } => localizer["Orders.Details.Step.Cancelled"].Value,
+            { Kind: OrderDetailStepKind.Cancelled, NotAnswered: false } => localizer["Orders.Details.Step.Cancelled"].Value,
             _ => Label(step, localizer)
         };
     }

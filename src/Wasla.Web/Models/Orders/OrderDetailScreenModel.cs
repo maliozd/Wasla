@@ -57,6 +57,7 @@ public sealed class OrderDetailScreenModel
     public string? IdleKey => OrderDetailTimeline.IdleReason(Order) switch
     {
         OrderDetailIdleReason.Cancelled => "Orders.Details.NoAction.Cancelled",
+        OrderDetailIdleReason.NotAnswered => "Orders.Details.NoAction.NotAnswered",
         OrderDetailIdleReason.Delivered => "Orders.Details.NoAction.Delivered",
         OrderDetailIdleReason.PlatformReportsCourier => "Orders.Details.NoAction.PlatformCourier",
         OrderDetailIdleReason.PlatformReportsPickup => "Orders.Details.NoAction.PlatformPickup",

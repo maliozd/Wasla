@@ -1,0 +1,17 @@
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Models.Marketing
+@using Wasla.Web.StatusPages
+@model StatusPageViewModel
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    // The public site's 404 (StatusPageMiddleware): the panel's page between the site's own header and footer. It has no
+    // canonical address and no sharing metadata, and it reads the same for an unknown address and for a page that is
+    // still closed.
+    Layout = "_PublicLayout";
+    ViewData["Title"] = L[$"StatusPage.{Model.Scene}.Title"].Value;
+    ViewData[PublicLayoutViewData.StatusPageScene] = Model.Scene.ToString().ToLowerInvariant();
+}
+<div class="wasla-status-page__main">
+    @await Html.PartialAsync("~/Views/Error/_StatusPageContent.cshtml", Model)
+</div>
+@await Html.PartialAsync("~/Views/Error/_StatusPageStage.cshtml", Model)

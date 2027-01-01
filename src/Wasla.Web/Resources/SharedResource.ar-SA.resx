@@ -1180,6 +1180,9 @@
   <data name="Orders.ApproveConfirmMessage" xml:space="preserve">
     <value>سيُقبل الطلب على المنصة ويبدأ تحضيره.</value>
   </data>
+  <data name="Orders.ApproveConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>سيُقبل الطلب ويبدأ تحضيره.</value>
+  </data>
   <data name="Orders.RejectConfirmTitle" xml:space="preserve">
     <value>هل تريد رفض هذا الطلب؟</value>
   </data>
@@ -1206,6 +1209,9 @@
   </data>
   <data name="Orders.CancelConfirmMessage" xml:space="preserve">
     <value>سيُلغى طلب العميل في Trendyol Go by Uber Eats، ولا يمكن التراجع عن ذلك.</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>سيُلغى طلب العميل، ولا يمكن التراجع عن ذلك.</value>
   </data>
   <data name="Orders.CancelReasonLegend" xml:space="preserve">
     <value>سبب الإلغاء</value>
@@ -1234,6 +1240,9 @@
   <data name="Orders.RejectReason.SentToPlatform" xml:space="preserve">
     <value>يُرسَل السبب الذي تختاره إلى المنصة مع الرفض.</value>
   </data>
+  <data name="Orders.RejectReason.ShownToCustomer" xml:space="preserve">
+    <value>يرى العميل السبب الذي تختاره في صفحة حالة طلبه.</value>
+  </data>
   <data name="Orders.RejectReason.TrendyolYemek.621" xml:space="preserve">
     <value>مشكلة في التوريد</value>
   </data>
@@ -1260,6 +1269,33 @@
   </data>
   <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
     <value>خطأ في القائمة أو السعر</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.1" xml:space="preserve">
+    <value>المطعم مشغول جدًا</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.2" xml:space="preserve">
+    <value>منتج غير متوفر</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.3" xml:space="preserve">
+    <value>المطعم مغلق</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.4" xml:space="preserve">
+    <value>سبب آخر</value>
+  </data>
+  <data name="OwnChannel.Reason.1" xml:space="preserve">
+    <value>المطعم مشغول جدًا حاليًا.</value>
+  </data>
+  <data name="OwnChannel.Reason.2" xml:space="preserve">
+    <value>أحد المنتجات في طلبك غير متوفر حاليًا.</value>
+  </data>
+  <data name="OwnChannel.Reason.3" xml:space="preserve">
+    <value>المطعم مغلق حاليًا.</value>
+  </data>
+  <data name="OwnChannel.Reason.4" xml:space="preserve">
+    <value>لا يستطيع المطعم تحضير طلبك.</value>
+  </data>
+  <data name="OwnChannel.Reason.NotAnswered" xml:space="preserve">
+    <value>لم يرد المطعم على طلبك في الوقت المناسب.</value>
   </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>إخراج منتج نفد</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>أي منتج نفد؟</value></data>
@@ -1384,17 +1420,26 @@
   <data name="Orders.MarkReadyConfirmMessage" xml:space="preserve">
     <value>سيُعلَّم الطلب كجاهز على المنصة.</value>
   </data>
+  <data name="Orders.MarkReadyConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>سيُعلَّم الطلب كجاهز.</value>
+  </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
     <value>هل خرج المندوب بهذا الطلب؟</value>
   </data>
   <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve">
     <value>سيُعلَّم الطلب كفي الطريق وتُبلَّغ المنصة بخروجه.</value>
   </data>
+  <data name="Orders.HandToCourierConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>سيُعلَّم الطلب كفي الطريق.</value>
+  </data>
   <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve">
     <value>هل سُلّم هذا الطلب إلى العميل؟</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
     <value>سيُكتمل الطلب وتُبلَّغ المنصة بتسليمه.</value>
+  </data>
+  <data name="Orders.MarkDeliveredConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>سيُكتمل الطلب كطلب تم تسليمه.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>تم وضع الطلب كجاهز.</value>
@@ -1894,6 +1939,9 @@
     <value>Trendyol Go by Uber Eats</value>
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
+  <data name="Orders.PlatformOwnChannel" xml:space="preserve">
+    <value>القناة الخاصة</value>
+  </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>معرّف المطعم (Restoran ID) في لوحة Trendyol Go by Uber Eats. لعمليات قائمة الطعام املأ الحقلين كليهما. إذا تُرك رقم الحساب الجاري فارغاً، يستخدم Wasla هذه القيمة أيضاً كمعرّف المورّد.</value>
   </data>
@@ -3931,7 +3979,7 @@
   <data name="Reports.Ending.KnownRejected" xml:space="preserve"><value>رفض معروف</value></data>
   <data name="Reports.Ending.KnownRejectedHint" xml:space="preserve"><value>رُفض الطلب عبر Wasla.</value></data>
   <data name="Reports.Ending.KnownCancelled" xml:space="preserve"><value>إلغاء معروف</value></data>
-  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>أُلغي عبر Wasla، أو أبلغت المنصة أن الإلغاء لم يكن من النشاط التجاري.</value></data>
+  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>أُلغي عبر Wasla أو لعدم الرد عليه، أو أبلغت المنصة أن الإلغاء لم يكن من النشاط التجاري.</value></data>
   <data name="Reports.Ending.Unknown" xml:space="preserve"><value>غير معروف إن كان رفضًا أم إلغاءً</value></data>
   <data name="Reports.Ending.UnknownHint" xml:space="preserve"><value>لا يستطيع Wasla تحديد أيٍّ منهما حدث لهذه الطلبات.</value></data>
   <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>أنهاه النشاط التجاري على المنصة</value></data>
@@ -4113,6 +4161,9 @@
   <data name="Orders.Rejecting" xml:space="preserve"><value>جارٍ الرفض…</value></data>
   <data name="Orders.ActionChecking" xml:space="preserve"><value>تعذر تأكيد النتيجة. يجري التحقق من الطلب…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>تعذر تأكيد النتيجة. لا يزال الطلب بانتظار الإجراء؛ تحقق من لوحة المنصة قبل المحاولة مرة أخرى.</value></data>
+  <data name="Orders.ActionStillWaiting.OwnChannel" xml:space="preserve">
+    <value>تعذر تأكيد النتيجة. لا يزال الطلب بانتظار الإجراء؛ يمكنك المحاولة مرة أخرى.</value>
+  </data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>تعذر تأكيد النتيجة. تحقق من حالة الطلب.</value></data>
   <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>ليست لديك صلاحية لهذا الإجراء. لم يتغير الطلب.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>تعذّر التأكد من طلب الطباعة. تحقق من حالة الإيصال قبل المحاولة مرة أخرى.</value></data>
@@ -4337,7 +4388,104 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>تحديث الحالة</value>
   </data>
+  <data name="OwnChannel.Store.Add" xml:space="preserve"><value>أضف</value></data>
+  <data name="OwnChannel.Store.Address" xml:space="preserve"><value>العنوان</value></data>
+  <data name="OwnChannel.Store.Area" xml:space="preserve"><value>الحي</value></data>
+  <data name="OwnChannel.Store.Area.Choose" xml:space="preserve"><value>اختر الحي</value></data>
+  <data name="OwnChannel.Store.Cart.Added" xml:space="preserve"><value>تمت إضافة {product} إلى السلة.</value></data>
+  <data name="OwnChannel.Store.Cart.Count" xml:space="preserve"><value>عدد المنتجات: {count}</value></data>
+  <data name="OwnChannel.Store.Cart.Dropped" xml:space="preserve"><value>بعض المنتجات في سلتك لم تعد متوفرة وتمت إزالتها. راجع السلة قبل الإرسال.</value></data>
+  <data name="OwnChannel.Store.Cart.Empty" xml:space="preserve"><value>سلتك فارغة.</value></data>
+  <data name="OwnChannel.Store.Cart.Full" xml:space="preserve"><value>لا تتسع السلة لهذا العدد. اتصل بالمطعم للطلبات الكبيرة.</value></data>
+  <data name="OwnChannel.Store.Cart.Less" xml:space="preserve"><value>{product}: أنقص واحدًا</value></data>
+  <data name="OwnChannel.Store.Cart.Locked" xml:space="preserve"><value>لا نعرف إن كان طلبك قد وصل إلى المطعم، لذلك لا يمكن تغيير السلة. أرسله مرة أخرى؛ لن يُسجَّل الطلب نفسه مرتين.</value></data>
+  <data name="OwnChannel.Store.Cart.Missing" xml:space="preserve"><value>أضف {amount} أخرى للتوصيل.</value></data>
+  <data name="OwnChannel.Store.Cart.More" xml:space="preserve"><value>{product}: أضف واحدًا</value></data>
+  <data name="OwnChannel.Store.Cart.Open" xml:space="preserve"><value>افتح السلة</value></data>
+  <data name="OwnChannel.Store.Cart.Remove" xml:space="preserve"><value>{product}: أزل من السلة</value></data>
+  <data name="OwnChannel.Store.Cart.Title" xml:space="preserve"><value>سلتك</value></data>
+  <data name="OwnChannel.Store.Categories" xml:space="preserve"><value>أقسام القائمة</value></data>
+  <data name="OwnChannel.Store.Choose.Between" xml:space="preserve"><value>اختر من {min} إلى {max}</value></data>
+  <data name="OwnChannel.Store.Choose.Exactly" xml:space="preserve"><value>اختر {count}</value></data>
+  <data name="OwnChannel.Store.Choose.UpTo" xml:space="preserve"><value>حتى {max}</value></data>
+  <data name="OwnChannel.Store.Closed.Text" xml:space="preserve"><value>يمكنك التواصل مع المطعم مباشرة للطلب.</value></data>
+  <data name="OwnChannel.Store.Closed.Title" xml:space="preserve"><value>لا تُستقبل الطلبات عبر هذه الصفحة الآن</value></data>
+  <data name="OwnChannel.Store.CustomerName" xml:space="preserve"><value>الاسم الكامل</value></data>
+  <data name="OwnChannel.Store.CustomerPhone" xml:space="preserve"><value>رقم جوالك</value></data>
+  <data name="OwnChannel.Store.CustomerPhone.Hint" xml:space="preserve"><value>يتصل بك المطعم على هذا الرقم عند الحاجة.</value></data>
+  <data name="OwnChannel.Store.DeliveryFee" xml:space="preserve"><value>رسوم التوصيل</value></data>
+  <data name="OwnChannel.Store.Directions" xml:space="preserve"><value>وصف العنوان (اختياري)</value></data>
+  <data name="OwnChannel.Store.Error.BelowMinimum" xml:space="preserve"><value>قيمة سلتك أقل من الحد الأدنى للتوصيل.</value></data>
+  <data name="OwnChannel.Store.Error.Closed" xml:space="preserve"><value>أوقف المطعم استقبال الطلبات هنا. لم يُسجَّل طلبك.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Address" xml:space="preserve"><value>اكتب عنوانك.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Area" xml:space="preserve"><value>اختر الحي من القائمة.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerName" xml:space="preserve"><value>اكتب اسمك.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerPhone" xml:space="preserve"><value>اكتب رقم جوال صحيحًا.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Directions" xml:space="preserve"><value>اختصر وصف العنوان.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Mode" xml:space="preserve"><value>اختر طريقة الاستلام.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Note" xml:space="preserve"><value>اختصر ملاحظتك.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Payment" xml:space="preserve"><value>اختر طريقة الدفع.</value></data>
+  <data name="OwnChannel.Store.Error.Invalid" xml:space="preserve"><value>لم يُرسل طلبك. راجع البيانات أدناه.</value></data>
+  <data name="OwnChannel.Store.Error.MenuChanged" xml:space="preserve"><value>تغيّرت القائمة أو الأسعار ولم يُرسل طلبك. راجع سلتك وأرسلها من جديد.</value></data>
+  <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>المطعم مغلق الآن. لم يُسجَّل طلبك.</value></data>
+  <data name="OwnChannel.Store.Error.TooManyWaiting" xml:space="preserve"><value>هناك طلبات تنتظر الرد، لذلك لم يُقبل طلب جديد. حاول بعد قليل أو اتصل بالمطعم.</value></data>
+  <data name="OwnChannel.Store.Goods" xml:space="preserve"><value>المنتجات</value></data>
+  <data name="OwnChannel.Store.InCart" xml:space="preserve"><value>في السلة: {count}</value></data>
+  <data name="OwnChannel.Store.LastOrder" xml:space="preserve"><value>اطّلع على حالة طلبك الأخير</value></data>
+  <data name="OwnChannel.Store.LineNote" xml:space="preserve"><value>ملاحظة لهذا المنتج (اختياري)</value></data>
+  <data name="OwnChannel.Store.Mode" xml:space="preserve"><value>طريقة الاستلام</value></data>
+  <data name="OwnChannel.Store.Mode.Delivery" xml:space="preserve"><value>توصيل إلى عنواني</value></data>
+  <data name="OwnChannel.Store.Mode.Pickup" xml:space="preserve"><value>سأستلمه من المطعم</value></data>
+  <data name="OwnChannel.Store.NoAnswer" xml:space="preserve"><value>انقطع الاتصال ولا نعرف إن كان طلبك قد وصل. أرسله مرة أخرى؛ لن يُسجَّل الطلب نفسه مرتين.</value></data>
+  <data name="OwnChannel.Store.NoScript" xml:space="preserve"><value>لا تعمل هذه الصفحة في متصفحك. اتصل بالمطعم للطلب:</value></data>
+  <data name="OwnChannel.Store.Note" xml:space="preserve"><value>ملاحظة على الطلب (اختياري)</value></data>
+  <data name="OwnChannel.Store.OutsideHours" xml:space="preserve"><value>المطعم مغلق الآن. يمكنك تصفح القائمة، لكن لا تُستقبل الطلبات.</value></data>
+  <data name="OwnChannel.Store.PageOld" xml:space="preserve"><value>بقيت الصفحة مفتوحة طويلًا فلم يُرسل طلبك. راجعه وأرسله من جديد.</value></data>
+  <data name="OwnChannel.Store.Payment" xml:space="preserve"><value>الدفع</value></data>
+  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>بطاقة</value></data>
+  <data name="OwnChannel.Store.Payment.Cash" xml:space="preserve"><value>نقدًا</value></data>
+  <data name="OwnChannel.Store.Payment.Hint" xml:space="preserve"><value>تدفع عند استلام طلبك.</value></data>
+  <data name="OwnChannel.Store.Phone" xml:space="preserve"><value>الهاتف</value></data>
+  <data name="OwnChannel.Store.PickupAddress" xml:space="preserve"><value>عنوان الاستلام</value></data>
+  <data name="OwnChannel.Store.Privacy" xml:space="preserve"><value>يُرسل اسمك ورقم هاتفك وعنوانك إن وُجد إلى المطعم من أجل طلبك.</value></data>
+  <data name="OwnChannel.Store.Privacy.Link" xml:space="preserve"><value>إشعار الخصوصية</value></data>
+  <data name="OwnChannel.Store.Quantity.Less" xml:space="preserve"><value>تقليل الكمية</value></data>
+  <data name="OwnChannel.Store.Quantity.More" xml:space="preserve"><value>زيادة الكمية</value></data>
+  <data name="OwnChannel.Store.Send" xml:space="preserve"><value>أرسل الطلب</value></data>
+  <data name="OwnChannel.Store.SendAgain" xml:space="preserve"><value>أرسل مرة أخرى</value></data>
+  <data name="OwnChannel.Store.Sending" xml:space="preserve"><value>جارٍ الإرسال…</value></data>
+  <data name="OwnChannel.Store.SoldOut" xml:space="preserve"><value>نفد</value></data>
+  <data name="OwnChannel.Store.Status.AnswerDue" xml:space="preserve"><value>ننتظر رد المطعم. إذا لم يرد حتى الساعة {0} يُلغى الطلب.</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled" xml:space="preserve"><value>أُلغي طلبك</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled.Text" xml:space="preserve"><value>لم يُحصَّل منك أي مبلغ. يمكنك الاتصال بالمطعم إن كان لديك سؤال.</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Delivery" xml:space="preserve"><value>تم توصيل طلبك</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Pickup" xml:space="preserve"><value>استلمت طلبك</value></data>
+  <data name="OwnChannel.Store.Status.Menu" xml:space="preserve"><value>العودة إلى القائمة</value></data>
+  <data name="OwnChannel.Store.Status.New" xml:space="preserve"><value>وصل طلبك إلى المطعم</value></data>
+  <data name="OwnChannel.Store.Status.NoAnswer" xml:space="preserve"><value>تتعذر قراءة الحالة الآن. ستتحدث تلقائيًا عند عودة الاتصال.</value></data>
+  <data name="OwnChannel.Store.Status.NoScript" xml:space="preserve"><value>يجب تفعيل JavaScript في متصفحك لرؤية حالة الطلب.</value></data>
+  <data name="OwnChannel.Store.Status.NotFound" xml:space="preserve"><value>لا يوجد طلب لعرضه في هذا الرابط. تبقى صفحة الحالة متاحة ثلاثة أيام بعد الطلب.</value></data>
+  <data name="OwnChannel.Store.Status.Number" xml:space="preserve"><value>الطلب {0}</value></data>
+  <data name="OwnChannel.Store.Status.OnTheWay" xml:space="preserve"><value>طلبك في الطريق</value></data>
+  <data name="OwnChannel.Store.Status.PlacedAt" xml:space="preserve"><value>وقت الطلب: {0}</value></data>
+  <data name="OwnChannel.Store.Status.Preparing" xml:space="preserve"><value>يجري تحضير طلبك</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Delivery" xml:space="preserve"><value>طلبك جاهز وبانتظار المندوب</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Pickup" xml:space="preserve"><value>طلبك جاهز للاستلام</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Delivery" xml:space="preserve"><value>تم التوصيل</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Pickup" xml:space="preserve"><value>تم الاستلام</value></data>
+  <data name="OwnChannel.Store.Status.Step.New" xml:space="preserve"><value>وصل إلى المطعم</value></data>
+  <data name="OwnChannel.Store.Status.Step.OnTheWay" xml:space="preserve"><value>في الطريق</value></data>
+  <data name="OwnChannel.Store.Status.Step.Preparing" xml:space="preserve"><value>قيد التحضير</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Delivery" xml:space="preserve"><value>جاهز</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Pickup" xml:space="preserve"><value>جاهز</value></data>
+  <data name="OwnChannel.Store.Status.Title" xml:space="preserve"><value>حالة الطلب</value></data>
+  <data name="OwnChannel.Store.Today" xml:space="preserve"><value>اليوم {0}</value></data>
+  <data name="OwnChannel.Store.Today.AllDay" xml:space="preserve"><value>مفتوح اليوم على مدار 24 ساعة</value></data>
+  <data name="OwnChannel.Store.Today.Closed" xml:space="preserve"><value>مغلق اليوم</value></data>
+  <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>محاولات كثيرة في وقت قصير. أعد الإرسال بعد بضع دقائق.</value></data>
+  <data name="OwnChannel.Store.Total" xml:space="preserve"><value>المجموع</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>ربما أُزيلت الصفحة أو نُقلت أو أصبح عنوانها قديمًا.</value></data>
+  <data name="StatusPage.Site.Body" xml:space="preserve"><value>لا توجد صفحة على هذا العنوان، ويمكنك المتابعة من الصفحة الرئيسية.</value></data>
   <data name="StatusPage.Plate.Title" xml:space="preserve"><value>عاد هذا الطبق فارغًا</value></data>
   <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>كل شيء في مكانه في لوحتك.</value></data>
   <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>أحدهم أكل هذه القطعة</value></data>
@@ -4352,6 +4500,12 @@
   <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>أما لوحتك فممتلئة.</value></data>
   <data name="StatusPage.Printer.Title" xml:space="preserve"><value>عجزت الطابعة عن الكلام</value></data>
   <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>لوحتك ما زالت تعمل.</value></data>
+  <data name="StatusPage.Pepper.Title" xml:space="preserve"><value>لم يبقَ سوى الفلفل</value></data>
+  <data name="StatusPage.Pepper.Reassurance" xml:space="preserve"><value>أما لوحتك فلا ينقصها شيء.</value></data>
+  <data name="StatusPage.Tea.Title" xml:space="preserve"><value>انتهى الشاي وبقيت&#160;الملعقة</value></data>
+  <data name="StatusPage.Tea.Reassurance" xml:space="preserve"><value>أما لوحتك فبأفضل حال.</value></data>
+  <data name="StatusPage.Cloche.Title" xml:space="preserve"><value>رفعنا الغطاء فلم نجد شيئًا</value></data>
+  <data name="StatusPage.Cloche.Reassurance" xml:space="preserve"><value>أما لوحتك فما زالت في مكانها.</value></data>
   <data name="StatusPage.Order.Title" xml:space="preserve"><value>لم يتم العثور على هذا الطلب</value></data>
   <data name="StatusPage.Order.Body" xml:space="preserve"><value>تحقق من العنوان أو افتح الطلب من القائمة.</value></data>
   <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>لم يُحفظ</value></data>
@@ -5715,6 +5869,9 @@
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>أُلغي {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>سُلّم {0}</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>لا يوجد إجراء · أُلغي الطلب</value></data>
+  <data name="Orders.Details.NoAction.NotAnswered" xml:space="preserve">
+    <value>لا يوجد إجراء · أُلغي الطلب لعدم الرد عليه</value>
+  </data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>لا يوجد إجراء · سُلّم الطلب</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>لا إجراء على النشاط التجاري · تُبلغ المنصة عن خطوات المندوب</value></data>
   <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>لا إجراء على النشاط التجاري · تُبلغ المنصة عن التسليم</value></data>
@@ -5805,6 +5962,9 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>المنتجات: {0}</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>الدفع</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>تم الإلغاء</value></data>
+  <data name="Orders.Details.Step.NotAnswered" xml:space="preserve">
+    <value>أُلغي لعدم الرد عليه</value>
+  </data>
   <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>هل تريد إلغاء تفعيل {0}؟</value></data>
   <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>لن يتمكن المستخدمون من فتح اللوحة، ولن تصل الطلبات الجديدة إلى Wasla، ولن تُطبع الإيصالات. يمكنك إعادة تفعيل النشاط التجاري من هذه الصفحة.</value></data>
   <data name="Admin.DeactivateConfirm.Submit" xml:space="preserve"><value>نعم، إلغاء التفعيل</value></data>
@@ -5869,6 +6029,160 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>تعذّر تنفيذ الإجراء. حاول مرة أخرى.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>لم يصل رد من الخادم. ربما نُفّذ الإجراء، تحقق من القائمة.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>جارٍ التنفيذ…</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>قناة الطلبات الخاصة</value></data>
+  <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>مفتوحة</value></data>
+  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>يمكن للنشاط التجاري تجهيز صفحة الطلبات الخاصة به ونشرها.</value></data>
+  <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>مغلقة</value></data>
+  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>لا يرى النشاط التجاري أي شيء عن هذه القناة.</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>خدمة إضافية بقيمة 500 ليرة تركية شهريًا، شاملة ضريبة القيمة المضافة. تُمنح يدويًا خلال المرحلة التجريبية ولا يُحصَّل أي مبلغ تلقائيًا. عند إنهائها لا تصل طلبات جديدة، ويمكن إكمال الطلبات المفتوحة.</value></data>
+  <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>فتح القناة</value></data>
+  <data name="Admin.OwnChannel.End" xml:space="preserve"><value>إغلاق القناة</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>فُتحت قناة الطلبات الخاصة.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>أُغلقت قناة الطلبات الخاصة.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>هل تريد إغلاق قناة الطلبات الخاصة لـ {0}؟</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>تُغلق صفحة الطلبات فورًا ولا تصل طلبات جديدة. يمكن إكمال الطلبات المفتوحة. لا تُحذف القائمة والإعدادات، وعند فتح القناة من جديد تعود الصفحة كما كانت.</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>لا تُفتح قناة الطلبات الخاصة إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
+  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>القناة الخاصة</value></data>
+  <data name="OwnChannel.PageDescription" xml:space="preserve"><value>يطلب عملاؤك منك مباشرة عبر هذه الصفحة.</value></data>
+  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>أقسام القناة الخاصة</value></data>
+  <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>صفحة الطلبات</value></data>
+  <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>القائمة</value></data>
+  <data name="OwnChannel.State.Title" xml:space="preserve"><value>الحالة</value></data>
+  <data name="OwnChannel.State.Published" xml:space="preserve"><value>منشورة</value></data>
+  <data name="OwnChannel.State.Published.Text" xml:space="preserve"><value>يمكن للعملاء الطلب خلال ساعات عملك.</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete" xml:space="preserve"><value>منشورة، لكنها لا تستقبل الطلبات</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete.Text" xml:space="preserve"><value>لا يمكن للعملاء الطلب حتى يكتمل ما يلي:</value></data>
+  <data name="OwnChannel.State.Incomplete" xml:space="preserve"><value>غير منشورة</value></data>
+  <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>أكمل ما يلي قبل النشر:</value></data>
+  <data name="OwnChannel.State.Stopped" xml:space="preserve"><value>متوقفة</value></data>
+  <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>كل شيء جاهز. لا تصل طلبات جديدة حتى تنشر الصفحة.</value></data>
+  <data name="OwnChannel.Publish" xml:space="preserve"><value>نشر</value></data>
+  <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>هل تريد النشر دون حفظ؟</value></data>
+  <data name="OwnChannel.Publish.Done" xml:space="preserve"><value>نُشرت صفحة الطلبات.</value></data>
+  <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>لم تُنشر الصفحة. أكمل ما ينقص.</value></data>
+  <data name="OwnChannel.Stop" xml:space="preserve"><value>إيقاف استقبال الطلبات</value></data>
+  <data name="OwnChannel.Stop.ConfirmTitle" xml:space="preserve"><value>هل تريد إيقاف استقبال الطلبات؟</value></data>
+  <data name="OwnChannel.Stop.ConfirmBody" xml:space="preserve"><value>تُغلق الصفحة فورًا ولا تصل طلبات جديدة. يمكنك متابعة طلباتك المفتوحة حتى تكتمل.</value></data>
+  <data name="OwnChannel.Stop.Done" xml:space="preserve"><value>توقف استقبال الطلبات.</value></data>
+  <data name="OwnChannel.Unsaved" xml:space="preserve"><value>ستضيع التغييرات التي لم تحفظها.</value></data>
+  <data name="OwnChannel.Problem.NotReleased" xml:space="preserve"><value>هذه الميزة غير متاحة بعد. يمكنك النشر عند إتاحتها.</value></data>
+  <data name="OwnChannel.Problem.NoProduct" xml:space="preserve"><value>أضف منتجًا واحدًا على الأقل إلى القائمة.</value></data>
+  <data name="OwnChannel.Problem.NoFulfillment" xml:space="preserve"><value>اختر طريقة تسليم واحدة على الأقل.</value></data>
+  <data name="OwnChannel.Problem.NoPayment" xml:space="preserve"><value>اختر طريقة دفع واحدة على الأقل.</value></data>
+  <data name="OwnChannel.Problem.NoContactPhone" xml:space="preserve"><value>اكتب رقم الهاتف الذي يتصل به العميل.</value></data>
+  <data name="OwnChannel.Problem.NoPickupAddress" xml:space="preserve"><value>اكتب عنوان استلام الطلب.</value></data>
+  <data name="OwnChannel.Problem.NoDeliveryArea" xml:space="preserve"><value>اكتب حيًا واحدًا على الأقل توصّل إليه.</value></data>
+  <data name="OwnChannel.Problem.NoOpeningHours" xml:space="preserve"><value>أدخل ساعات العمل ليوم واحد على الأقل.</value></data>
+  <data name="OwnChannel.Problem.ContactPhoneInvalid" xml:space="preserve"><value>تحقق من رقم الهاتف. مثال: 0212 000 00 00</value></data>
+  <data name="OwnChannel.Problem.PickupAddressTooLong" xml:space="preserve"><value>يجب ألا يتجاوز العنوان {0} حرف.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAreasTooMany" xml:space="preserve"><value>يمكنك كتابة {0} حي كحد أقصى، وكل اسم لا يتجاوز {1} حرف.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAmountInvalid" xml:space="preserve"><value>اكتب مبلغًا بين 0 و{0}. مثال: {1}</value></data>
+  <data name="OwnChannel.Address.Title" xml:space="preserve"><value>عنوان صفحتك</value></data>
+  <data name="OwnChannel.Address.Description" xml:space="preserve"><value>شارك هذا العنوان ورمز QR مع عملائك.</value></data>
+  <data name="OwnChannel.Address.NotYet" xml:space="preserve"><value>ما دامت الصفحة غير منشورة فلن تظهر القائمة في هذا العنوان.</value></data>
+  <data name="OwnChannel.Address.Copy" xml:space="preserve"><value>نسخ العنوان</value></data>
+  <data name="OwnChannel.Address.Copied" xml:space="preserve"><value>نُسخ العنوان.</value></data>
+  <data name="OwnChannel.Address.CopyFailed" xml:space="preserve"><value>تعذّر النسخ. حدّد العنوان وانسخه يدويًا.</value></data>
+  <data name="OwnChannel.Address.DownloadQr" xml:space="preserve"><value>تنزيل رمز QR</value></data>
+  <data name="OwnChannel.Address.QrAlt" xml:space="preserve"><value>رمز QR لصفحة طلباتك</value></data>
+  <data name="OwnChannel.Settings.Saved" xml:space="preserve"><value>حُفظت الإعدادات.</value></data>
+  <data name="OwnChannel.Settings.Refused" xml:space="preserve"><value>لم يتم الحفظ. صحّح الحقول المحددة.</value></data>
+  <data name="OwnChannel.Settings.RefusedPublished" xml:space="preserve"><value>لم يتم الحفظ. يجب أن تبقى بيانات الصفحة مكتملة وهي منشورة. صحّحها أو أوقف استقبال الطلبات أولًا.</value></data>
+  <data name="OwnChannel.Ways.Title" xml:space="preserve"><value>طريقة تسليم الطلب</value></data>
+  <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>اختر إحداهما أو كلتيهما.</value></data>
+  <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>يستلمه العميل من المطعم</value></data>
+  <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>يوصله مندوبي</value></data>
+  <data name="OwnChannel.PickupAddress" xml:space="preserve"><value>عنوان الاستلام</value></data>
+  <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>يرى هذا العنوان العميل الذي يستلم طلبه بنفسه.</value></data>
+  <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>التوصيل</value></data>
+  <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>للطلبات التي يوصلها مندوبك.</value></data>
+  <data name="OwnChannel.Delivery.Fee" xml:space="preserve"><value>رسوم التوصيل (₺)</value></data>
+  <data name="OwnChannel.Delivery.FeeHint" xml:space="preserve"><value>يعني 0 أن التوصيل مجاني.</value></data>
+  <data name="OwnChannel.Delivery.Minimum" xml:space="preserve"><value>الحد الأدنى للطلب (₺)</value></data>
+  <data name="OwnChannel.Delivery.MinimumHint" xml:space="preserve"><value>دون رسوم التوصيل. يعني 0 عدم وجود حد أدنى.</value></data>
+  <data name="OwnChannel.Delivery.Areas" xml:space="preserve"><value>الأحياء التي توصّل إليها</value></data>
+  <data name="OwnChannel.Delivery.AreasHint" xml:space="preserve"><value>اكتب حيًا واحدًا في كل سطر. يختار العميل من هذه القائمة.</value></data>
+  <data name="OwnChannel.Payment.Title" xml:space="preserve"><value>الدفع عند الاستلام</value></data>
+  <data name="OwnChannel.Payment.Description" xml:space="preserve"><value>تستلم المبلغ بنفسك عند تسليم الطلب.</value></data>
+  <data name="OwnChannel.Payment.Cash" xml:space="preserve"><value>نقدًا</value></data>
+  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>بطاقة</value></data>
+  <data name="OwnChannel.Contact.Title" xml:space="preserve"><value>التواصل</value></data>
+  <data name="OwnChannel.Contact.Phone" xml:space="preserve"><value>الهاتف</value></data>
+  <data name="OwnChannel.Contact.PhoneHint" xml:space="preserve"><value>يتصل العميل بهذا الرقم بشأن طلبه.</value></data>
+  <data name="OwnChannel.Hours.Title" xml:space="preserve"><value>ساعات العمل</value></data>
+  <data name="OwnChannel.Hours.Description" xml:space="preserve"><value>خارج هذه الساعات يرى العميل القائمة ولا يمكنه الطلب. إذا كان وقت الإغلاق أبكر من وقت الفتح فهو في اليوم التالي، وإذا تساويا فأنت مفتوح طوال اليوم.</value></data>
+  <data name="OwnChannel.Hours.Closed" xml:space="preserve"><value>مغلق</value></data>
+  <data name="OwnChannel.Hours.Opens" xml:space="preserve"><value>وقت الفتح يوم {0}</value></data>
+  <data name="OwnChannel.Hours.Closes" xml:space="preserve"><value>وقت الإغلاق يوم {0}</value></data>
+  <data name="OwnChannel.Hours.Invalid" xml:space="preserve"><value>أدخل وقت الفتح ووقت الإغلاق أو حدّد اليوم مغلقًا.</value></data>
+  <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>يُغلق في اليوم التالي</value></data>
+  <data name="OwnChannel.Hours.AllDay" xml:space="preserve"><value>مفتوح طوال اليوم</value></data>
+  <data name="OwnChannel.Menu.Title" xml:space="preserve"><value>قائمة صفحة الطلبات</value></data>
+  <data name="OwnChannel.Menu.Description" xml:space="preserve"><value>يرى العملاء المنتجات بهذا الترتيب. لا تتغير قوائمك على المنصات.</value></data>
+  <data name="OwnChannel.Menu.Empty" xml:space="preserve"><value>قائمتك فارغة. أضف فئة أولًا ثم منتجاتك.</value></data>
+  <data name="OwnChannel.Menu.CategoryFirst" xml:space="preserve"><value>أضف فئة قبل إضافة منتج.</value></data>
+  <data name="OwnChannel.Menu.AddCategory" xml:space="preserve"><value>فئة جديدة</value></data>
+  <data name="OwnChannel.Menu.CategoryName" xml:space="preserve"><value>اسم الفئة</value></data>
+  <data name="OwnChannel.Menu.CategoryExample" xml:space="preserve"><value>مثلًا: بيتزا</value></data>
+  <data name="OwnChannel.Menu.Add" xml:space="preserve"><value>إضافة</value></data>
+  <data name="OwnChannel.Menu.CategoryAdded" xml:space="preserve"><value>أُضيفت الفئة.</value></data>
+  <data name="OwnChannel.Menu.CategoryRenamed" xml:space="preserve"><value>غُيّر اسم الفئة.</value></data>
+  <data name="OwnChannel.Menu.CategoryRemoved" xml:space="preserve"><value>حُذفت الفئة.</value></data>
+  <data name="OwnChannel.Menu.CategoryEmpty" xml:space="preserve"><value>لا توجد منتجات في هذه الفئة. لا يرى العملاء الفئة الفارغة.</value></data>
+  <data name="OwnChannel.Menu.Rename" xml:space="preserve"><value>تغيير الاسم</value></data>
+  <data name="OwnChannel.Menu.RemoveCategory" xml:space="preserve"><value>حذف الفئة {0}</value></data>
+  <data name="OwnChannel.Menu.MoveUp" xml:space="preserve"><value>نقل لأعلى: {0}</value></data>
+  <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>نقل لأسفل: {0}</value></data>
+  <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>إضافة منتج</value></data>
+  <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>تعديل: {0}</value></data>
+  <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>حُفظ المنتج.</value></data>
+  <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>حُذف المنتج.</value></data>
+  <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>نفد</value></data>
+  <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>إعادة إلى البيع</value></data>
+  <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>نفد حاليًا</value></data>
+  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>مخفي</value></data>
+  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>مجموعات الخيارات: {0}</value></data>
+  <data name="OwnChannel.Catalog.Problem.NotFound" xml:space="preserve"><value>لم يعد هذا العنصر موجودًا. تحقق من القائمة.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameRequired" xml:space="preserve"><value>اكتب اسمًا.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameTooLong" xml:space="preserve"><value>الاسم طويل جدًا، اختصره.</value></data>
+  <data name="OwnChannel.Catalog.Problem.DescriptionTooLong" xml:space="preserve"><value>يجب ألا يتجاوز الوصف {0} حرف.</value></data>
+  <data name="OwnChannel.Catalog.Problem.PriceInvalid" xml:space="preserve"><value>اكتب سعرًا أكبر من 0 ولا يتجاوز {0}. مثال: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionGroupInvalid" xml:space="preserve"><value>اكتب اسم المجموعة وأضف خيارًا واحدًا على الأقل أو احذف المجموعة.</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionInvalid" xml:space="preserve"><value>اكتب اسم الخيار، ويجب أن يكون السعر الإضافي بين 0 و{0}. مثال: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChoiceRuleInvalid" xml:space="preserve"><value>الأعداد غير متوافقة: يجب أن يكون الحد الأقصى 1 على الأقل، وألا يقل عن الحد الأدنى ولا يزيد على عدد الخيارات.</value></data>
+  <data name="OwnChannel.Catalog.Problem.CategoryNotEmpty" xml:space="preserve"><value>توجد منتجات في الفئة. احذفها أو انقلها إلى فئة أخرى أولًا.</value></data>
+  <data name="OwnChannel.Catalog.Problem.TooMany" xml:space="preserve"><value>بلغت الحد الأقصى: {0} فئة و{1} منتج في القائمة، و{2} مجموعة خيارات في المنتج، و{3} خيار في المجموعة.</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChangedMeanwhile" xml:space="preserve"><value>تغيّرت القائمة في هذه الأثناء. أعد المحاولة.</value></data>
+  <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>منتج جديد</value></data>
+  <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>تعديل المنتج</value></data>
+  <data name="OwnChannel.Product.About" xml:space="preserve"><value>بيانات المنتج</value></data>
+  <data name="OwnChannel.Product.Name" xml:space="preserve"><value>اسم المنتج</value></data>
+  <data name="OwnChannel.Product.Description" xml:space="preserve"><value>الوصف (اختياري)</value></data>
+  <data name="OwnChannel.Product.Category" xml:space="preserve"><value>الفئة</value></data>
+  <data name="OwnChannel.Product.Price" xml:space="preserve"><value>السعر (₺)</value></data>
+  <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>السعر الذي يدفعه العميل شاملًا ضريبة القيمة المضافة.</value></data>
+  <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>عدم الإظهار في صفحة الطلبات</value></data>
+  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>إذا نفد لفترة قصيرة فاضغط «نفد» في القائمة بدلًا من إخفائه.</value></data>
+  <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>غيّر شخص آخر هذا المنتج أثناء تعديلك له. لم يُحفظ تغييرك، وما كتبته ما زال أدناه. افتح النسخة الحالية وأجرِ تغييرك هناك ثم احفظه.</value></data>
+  <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>فتح النسخة الحالية</value></data>
+  <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>حذف المنتج</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmTitle" xml:space="preserve"><value>هل تريد حذف المنتج؟</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmBody" xml:space="preserve"><value>يُحذف المنتج من القائمة نهائيًا. لا تتغير الطلبات السابقة.</value></data>
+  <data name="OwnChannel.Options.Title" xml:space="preserve"><value>الخيارات</value></data>
+  <data name="OwnChannel.Options.Description" xml:space="preserve"><value>ما يختاره العميل مثل الحجم أو الإضافات. اتركه فارغًا إن لم تحتج إليه.</value></data>
+  <data name="OwnChannel.Options.Group" xml:space="preserve"><value>مجموعة خيارات</value></data>
+  <data name="OwnChannel.Options.AddGroup" xml:space="preserve"><value>إضافة مجموعة خيارات</value></data>
+  <data name="OwnChannel.Options.RemoveGroup" xml:space="preserve"><value>حذف المجموعة</value></data>
+  <data name="OwnChannel.Options.GroupName" xml:space="preserve"><value>اسم المجموعة</value></data>
+  <data name="OwnChannel.Options.GroupExample" xml:space="preserve"><value>مثلًا: الحجم</value></data>
+  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>أقل عدد خيارات</value></data>
+  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>أكثر عدد خيارات</value></data>
+  <data name="OwnChannel.Options.RuleHint" xml:space="preserve"><value>إذا كان الحد الأدنى 0 يمكن للعميل ألا يختار شيئًا. لاختيار واحد إلزامي اكتب 1 في الحقلين.</value></data>
+  <data name="OwnChannel.Options.OptionName" xml:space="preserve"><value>الخيار</value></data>
+  <data name="OwnChannel.Options.OptionExample" xml:space="preserve"><value>مثلًا: كبير</value></data>
+  <data name="OwnChannel.Options.ExtraPrice" xml:space="preserve"><value>سعر إضافي (₺)</value></data>
+  <data name="OwnChannel.Options.AddOption" xml:space="preserve"><value>إضافة خيار</value></data>
+  <data name="OwnChannel.Options.RemoveOption" xml:space="preserve"><value>حذف الخيار</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>اختر الطلب وأسنده إلى مندوب.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>أقسام التوصيلات</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>الإسناد</value></data>
@@ -5945,16 +6259,31 @@
   <data name="Deliveries.Order.Event.Closed" xml:space="preserve"><value>أُغلق الطلب</value></data>
   <data name="Deliveries.Order.Event.Waiting" xml:space="preserve"><value>{0}: بانتظار الرد</value></data>
   <data name="Deliveries.Order.CameBackNote" xml:space="preserve"><value>تعرض المنصة الطلب في الطريق. يمكنك إسناده إلى مندوب مجددًا أو إغلاقه.</value></data>
+  <data name="Deliveries.Order.CameBackNote.OwnChannel" xml:space="preserve">
+    <value>يظهر الطلب في الطريق. يمكنك إسناده إلى مندوب مجددًا أو إغلاقه.</value>
+  </data>
   <data name="Deliveries.Order.CameBackNoteClosed" xml:space="preserve"><value>تعرض المنصة الطلب في الطريق. يبقى مفتوحًا حتى تغلقه.</value></data>
+  <data name="Deliveries.Order.CameBackNoteClosed.OwnChannel" xml:space="preserve">
+    <value>يظهر الطلب في الطريق. يبقى مفتوحًا حتى تغلقه.</value>
+  </data>
   <data name="Deliveries.Order.GiveAgain" xml:space="preserve"><value>إسناد إلى مندوب مجددًا</value></data>
   <data name="Deliveries.Order.Close" xml:space="preserve"><value>إغلاق الطلب</value></data>
   <data name="Deliveries.Order.Close.Title" xml:space="preserve"><value>هل تريد إغلاق الطلب؟</value></data>
   <data name="Deliveries.Order.Close.Body" xml:space="preserve"><value>ينتهي الطلب في Wasla كطلب فاشل ولا يُحسب ضمن المبيعات. لا يُرسل شيء إلى المنصة، فأنهِه هناك من لوحة {0}.</value></data>
+  <data name="Deliveries.Order.Close.Body.OwnChannel" xml:space="preserve">
+    <value>ينتهي الطلب كطلب فاشل ولا يُحسب ضمن المبيعات.</value>
+  </data>
   <data name="Deliveries.Order.Close.Done" xml:space="preserve"><value>أُغلق الطلب.</value></data>
   <data name="Deliveries.Order.Leave.Body" xml:space="preserve"><value>يُسجَّل الطرد في الطريق مجددًا. لا يُرسل شيء إلى المنصة لأنها تعرض الطلب في الطريق أصلًا.</value></data>
+  <data name="Deliveries.Order.Leave.Body.OwnChannel" xml:space="preserve">
+    <value>يُسجَّل الطرد في الطريق مجددًا.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered" xml:space="preserve"><value>لم يُسلَّم</value></data>
   <data name="Deliveries.Order.Undelivered.Title" xml:space="preserve"><value>ألم يُسلَّم الطرد؟</value></data>
   <data name="Deliveries.Order.Undelivered.Body" xml:space="preserve"><value>السبب: {0}. يبقى الطلب في الطريق ومفتوحًا حتى تسنده إلى مندوب مجددًا أو تغلقه. لا يُرسل شيء إلى المنصة.</value></data>
+  <data name="Deliveries.Order.Undelivered.Body.OwnChannel" xml:space="preserve">
+    <value>السبب: {0}. يبقى الطلب في الطريق ومفتوحًا حتى تسنده إلى مندوب مجددًا أو تغلقه.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered.Done" xml:space="preserve"><value>سُجِّل كغير مُسلَّم.</value></data>
   <data name="Deliveries.Order.TakeBack.Done" xml:space="preserve"><value>استُرجع الطرد من المندوب.</value></data>
   <data name="Deliveries.Order.Leave.Done" xml:space="preserve"><value>سُجِّل في الطريق.</value></data>

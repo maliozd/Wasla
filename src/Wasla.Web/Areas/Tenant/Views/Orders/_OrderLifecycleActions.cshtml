@@ -24,6 +24,7 @@ else if (Model.CanManageOrders && Model.Status == OrderStatus.New)
                 class="btn btn-success @sizeClass"
                 data-order-action="approve"
                 data-order-id="@Model.OrderId"
+                data-order-platform="@Model.Platform"
                 data-order-code="@Model.OrderCode"
                 data-order-platform-codes="@Model.OrderPlatformCodes"
                 data-order-total="@Model.OrderTotal">
@@ -49,6 +50,7 @@ else if (Model.CanManageOrders && Model.Status == OrderStatus.Preparing)
                 class="btn btn-primary @sizeClass"
                 data-order-action="mark-ready"
                 data-order-id="@Model.OrderId"
+                data-order-platform="@Model.Platform"
                 data-order-code="@Model.OrderCode"
                 data-order-platform-codes="@Model.OrderPlatformCodes"
                 data-order-total="@Model.OrderTotal">
@@ -65,6 +67,7 @@ else if (Model.CanManageOrders && Model.Status == OrderStatus.ReadyForPickup && 
                 class="btn btn-primary @sizeClass"
                 data-order-action="mark-delivered"
                 data-order-id="@Model.OrderId"
+                data-order-platform="@Model.Platform"
                 data-order-code="@Model.OrderCode"
                 data-order-platform-codes="@Model.OrderPlatformCodes"
                 data-order-total="@Model.OrderTotal">
@@ -80,6 +83,7 @@ else if (Model.CanManageOrders && Model.Status == OrderStatus.ReadyForPickup && 
                 class="btn btn-primary @sizeClass"
                 data-order-action="hand-to-courier"
                 data-order-id="@Model.OrderId"
+                data-order-platform="@Model.Platform"
                 data-order-code="@Model.OrderCode"
                 data-order-platform-codes="@Model.OrderPlatformCodes"
                 data-order-total="@Model.OrderTotal">
@@ -97,6 +101,7 @@ else if (Model.CanManageOrders && Model.Status == OrderStatus.OnTheWay && Model.
                 data-order-action="mark-delivered"
                 data-order-variant="@Model.DeliveryVariant"
                 data-order-id="@Model.OrderId"
+                data-order-platform="@Model.Platform"
                 data-order-code="@Model.OrderCode"
                 data-order-platform-codes="@Model.OrderPlatformCodes"
                 data-order-total="@Model.OrderTotal">
