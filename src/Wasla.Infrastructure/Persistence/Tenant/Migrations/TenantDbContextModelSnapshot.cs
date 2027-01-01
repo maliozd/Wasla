@@ -324,6 +324,78 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("Couriers", (string)null);
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.CourierOperation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<byte[]>("ContentHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("binary(32)")
+                        .IsFixedLength();
+
+                    b.Property<Guid>("CourierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DeliveryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DueAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Outcome")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Packages")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("Recipient")
+                        .HasColumnType("int");
+
+                    b.Property<int>("State")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UndeliveredReason")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UndoUntil")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeliveryId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CourierOperations_DeliveryId_Waiting")
+                        .HasFilter("[State] = 2");
+
+                    b.HasIndex("DueAt")
+                        .HasFilter("[DueAt] IS NOT NULL");
+
+                    b.HasIndex("CourierId", "OperationId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CourierOperations_CourierId_OperationId");
+
+                    b.ToTable("CourierOperations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CourierOperations_Due", "(State IN (2, 3) AND DueAt IS NOT NULL) OR (State NOT IN (2, 3) AND DueAt IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.Delivery", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2229,6 +2301,20 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasForeignKey("Wasla.Domain.Entities.TenantDb.CatalogProductPhoto", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.CourierOperation", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.Courier", null)
+                        .WithMany()
+                        .HasForeignKey("CourierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.Delivery", null)
+                        .WithMany()
+                        .HasForeignKey("DeliveryId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.Delivery", b =>

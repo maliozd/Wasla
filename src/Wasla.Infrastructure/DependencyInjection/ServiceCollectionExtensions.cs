@@ -170,8 +170,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICourierManagementService, CourierManagementService>();
         services.AddScoped<ICourierPhoneAccess, CourierPhoneAccess>();
         services.AddScoped<IDeliveryOrderSteps>(sp => sp.GetRequiredService<OrderActionService>());
-        services.AddScoped<IDeliveryService, DeliveryService>();
+        services.AddScoped<DeliveryService>();
+        services.AddScoped<IDeliveryService>(sp => sp.GetRequiredService<DeliveryService>());
         services.AddScoped<IDeliveryReader, DeliveryReader>();
+        // What a courier's phone reads and sends (WAS-428): Wasla.Api answers it, and Wasla.Worker finishes its reports
+        // (CourierReportWorker).
+        services.AddScoped<ICourierPhoneReader, CourierPhoneReader>();
+        services.AddScoped<ICourierStepService, CourierStepService>();
+        services.AddScoped<CourierReportFinisher>();
         // The restaurant's own order channel (WAS-410): closed until Wasla:OwnChannel is set, the right is given and the
         // restaurant publishes its page.
         services.AddOptions<OwnChannelOptions>().Bind(configuration.GetSection(OwnChannelOptions.SectionName));

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Wasla.Application.Abstractions.Couriers;
 using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Orders.Services;
@@ -56,6 +57,42 @@ internal sealed class DeliveryTestKit(ITenantDbContextFactory databases, Func<st
 
     public DeliveryService Deliveries(string instance = "deliveries") =>
         new(Module ?? new Gate(this), new Products(this), Databases(instance), Orders(instance), Notifier, Clock, NullLogger<DeliveryService>.Instance);
+
+    /// <summary>The steps of couriers' phones (WAS-428), as one application instance.</summary>
+    public CourierStepService Steps(string instance = "phone") =>
+        new(Databases(instance), Deliveries(instance), Clock, NullLogger<CourierStepService>.Instance);
+
+    /// <summary>A Worker's pass over the phones' reports. Returns how many it finished.</summary>
+    /// <param name="ahead">How far the Worker's clock is ahead of the kit's.</param>
+    public Task<int> FinishReportsAsync(string instance = "worker", TimeSpan ahead = default, ITenantDbContextFactory? over = null)
+    {
+        var clock = new OperationalModeTestClock { Now = Clock.Now + ahead };
+        var service = new DeliveryService(
+            Module ?? new Gate(this), new Products(this), over ?? Databases(instance), Orders(instance), Notifier, clock, NullLogger<DeliveryService>.Instance);
+        return new CourierReportFinisher(over ?? Databases(instance), service, clock, NullLogger<CourierReportFinisher>.Instance).FinishDueAsync(TenantId, Ct);
+    }
+
+    /// <summary>What a courier's phone reads. It asks CentralDb only for the restaurant's name, which these tests do not.</summary>
+    public CourierPhoneReader PhoneReader(string instance = "phone") => new(null!, Databases(instance), Clock);
+
+    public ConnectedCourier Phone(Guid courierId) => new(TenantId, courierId, "Kurgu Kurye");
+
+    public CourierStep Step(Guid courierId, Guid? operationId = null) => new(TenantId, courierId, operationId ?? Guid.NewGuid());
+
+    /// <summary>A package on the road with the courier.</summary>
+    public async Task<(Guid OrderId, Guid DeliveryId)> OnTheRoadAsync(Guid courierId, FoodPlatform platform = FoodPlatform.TrendyolYemek)
+    {
+        var orderId = await OrderAsync(platform);
+        var deliveryId = await AssignAsync(courierId, orderId);
+        Assert.Equal(DeliveryOutcome.Done, await LeaveAsync(courierId, deliveryId));
+        return (orderId, deliveryId);
+    }
+
+    public async Task<List<CourierOperation>> OperationsAsync(Guid courierId)
+    {
+        await using var db = await OpenAsync();
+        return await db.CourierOperations.AsNoTracking().Where(o => o.CourierId == courierId).OrderBy(o => o.Id).ToListAsync(Ct);
+    }
 
     public Task<TenantDbContext> OpenAsync(string instance = "inspector") => Databases(instance).CreateAsync(TenantId, Ct);
 

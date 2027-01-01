@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Hosting;
 using Wasla.Infrastructure.Security;
 using Wasla.Application.Abstractions.Orders.Services;
+using Wasla.Infrastructure.Deliveries;
 using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Diagnostics;
 using Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
@@ -62,6 +63,10 @@ builder.Services.AddOrderCustomerDataWorker(builder.Configuration);
 // Reads the platforms' refund requests every few minutes (WAS-379) in a hosted service of its own, apart from the order
 // sync cycle. Off unless OrderRefunds:Enabled is true.
 builder.Services.AddOrderRefundWorker(builder.Configuration);
+
+// Writes down what couriers reported at the door, and tells the platform, once it can no longer be undone (WAS-428).
+// Opens no tenant's database while every courier package is closed.
+builder.Services.AddHostedService<CourierReportWorker>();
 
 // Guided order training only: moves a practice order when its stage is due, between order-sync cycles.
 builder.Services.AddSingleton<GuidedDemoSchedule>();

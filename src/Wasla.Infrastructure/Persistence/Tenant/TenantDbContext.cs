@@ -45,6 +45,7 @@ public class TenantDbContext : DbContext
     public DbSet<DeliveryTrip> DeliveryTrips => Set<DeliveryTrip>();
     public DbSet<Delivery> Deliveries => Set<Delivery>();
     public DbSet<DeliveryEvent> DeliveryEvents => Set<DeliveryEvent>();
+    public DbSet<CourierOperation> CourierOperations => Set<CourierOperation>();
     public DbSet<OwnChannelSettings> OwnChannelSettings => Set<OwnChannelSettings>();
     public DbSet<CatalogCategory> CatalogCategories => Set<CatalogCategory>();
     public DbSet<CatalogProduct> CatalogProducts => Set<CatalogProduct>();
@@ -86,6 +87,7 @@ public class TenantDbContext : DbContext
         modelBuilder.ApplyConfiguration(new DeliveryTripConfiguration());
         modelBuilder.ApplyConfiguration(new DeliveryConfiguration());
         modelBuilder.ApplyConfiguration(new DeliveryEventConfiguration());
+        modelBuilder.ApplyConfiguration(new CourierOperationConfiguration());
         modelBuilder.ApplyConfiguration(new OwnChannelSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new CatalogCategoryConfiguration());
         modelBuilder.ApplyConfiguration(new CatalogProductConfiguration());

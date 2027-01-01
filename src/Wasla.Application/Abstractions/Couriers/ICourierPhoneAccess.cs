@@ -1,8 +1,8 @@
 namespace Wasla.Application.Abstractions.Couriers;
 
 /// <summary>
-/// A courier's phone (WAS-381): connecting it with a one-time code, and finding out whose it is afterwards. No HTTP
-/// address calls it yet; the courier app's own API will.
+/// A courier's phone (WAS-381): connecting it with a one-time code, and finding out whose it is afterwards. Called by the
+/// courier app's own API in Wasla.Api (WAS-428).
 /// </summary>
 public interface ICourierPhoneAccess
 {

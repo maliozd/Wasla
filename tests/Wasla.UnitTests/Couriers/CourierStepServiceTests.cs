@@ -1,0 +1,582 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Wasla.Application.Abstractions.Couriers;
+using Wasla.Application.Abstractions.Deliveries;
+using Wasla.Application.Orders;
+using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Couriers;
+using Wasla.Infrastructure.Deliveries;
+using Wasla.Infrastructure.Persistence.Central;
+using Wasla.UnitTests.Admin;
+using Wasla.UnitTests.Deliveries;
+using Wasla.UnitTests.Setup;
+
+namespace Wasla.UnitTests.Couriers;
+
+/// <summary>
+/// WAS-428: what a courier's phone reads and sends, on SQLite with the production model and scripted platforms. The races run
+/// on SQL Server in <see cref="CourierStepConcurrencySqlServerTests"/>, the HTTP contract in <see cref="CourierAppApiTests"/>.
+/// </summary>
+public sealed class CourierStepServiceTests : IDisposable
+{
+    private readonly OperationalModeTestDatabases _databases = new();
+    private readonly DeliveryTestKit _kit;
+
+    public CourierStepServiceTests() => _kit = new DeliveryTestKit(_databases);
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public void Dispose() => _databases.Dispose();
+
+    // ---- The ten seconds ---------------------------------------------------------------------------------------------
+
+    /// <summary>A handover tells nobody anything for ten seconds. Then it counts from the moment the courier reported it.</summary>
+    [Fact]
+    public async Task ADeliveredReport_WaitsTenSeconds_AndIsThenRecordedAndTold()
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        var reportedAt = _kit.Clock.UtcNow;
+
+        var answer = await _kit.Steps().DeliverAsync(_kit.Step(courier), package, DeliveryRecipient.LeftAtDoor, Ct);
+
+        Assert.Equal((CourierStepOutcome.Accepted, reportedAt.AddSeconds(10)), (answer.Outcome, answer.UndoUntilUtc));
+        _kit.Clock.Advance(TimeSpan.FromSeconds(9));
+        Assert.Equal(0, await _kit.FinishReportsAsync());
+        Assert.Equal(DeliveryStatus.OnTheWay, (await _kit.ReadDeliveryAsync(package)).Status);
+        Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(orderId));
+
+        _kit.Clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(1, await _kit.FinishReportsAsync());
+
+        var delivery = await _kit.ReadDeliveryAsync(package);
+        Assert.Equal((DeliveryStatus.Delivered, DeliveryRecipient.LeftAtDoor, reportedAt), (delivery.Status, delivery.Recipient, delivery.DeliveredAt));
+        Assert.Equal(OrderStatus.Delivered, (await _kit.ReadOrderAsync(orderId)).InternalStatus);
+        Assert.Equal(["left", "delivered"], _kit.TrendyolGo.CallsFor(orderId));
+        Assert.Equal(reportedAt, Assert.Single(await _kit.TripsAsync(courier)).EndedAt);
+        Assert.Equal("Delivered by Courier courier", (await _kit.HistoryAsync(package))[^1]);
+        Assert.Equal(0, await _kit.FinishReportsAsync());
+    }
+
+    /// <summary>Yemeksepeti has no delivered report: the order ends in Wasla alone, after the same ten seconds.</summary>
+    [Fact]
+    public async Task AYemeksepetiHandover_TellsNobody()
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier, FoodPlatform.Yemeksepeti);
+
+        await ReportAndFinishAsync(courier, package);
+
+        Assert.Equal(OrderStatus.Delivered, (await _kit.ReadOrderAsync(orderId)).InternalStatus);
+        Assert.Equal(["left"], _kit.Yemeksepeti.CallsFor(orderId));
+    }
+
+    [Fact]
+    public async Task AnUndeliveredReport_WaitsToo_AndLeavesTheOrderOnTheWay()
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+
+        var answer = await _kit.Steps().ReportUndeliveredAsync(_kit.Step(courier), package, UndeliveredReason.CustomerUnreachable, Ct);
+
+        Assert.Equal(_kit.Clock.UtcNow.AddSeconds(10), answer.UndoUntilUtc);
+        Assert.Equal(DeliveryStatus.OnTheWay, (await _kit.ReadDeliveryAsync(package)).Status);
+        _kit.Clock.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(1, await _kit.FinishReportsAsync());
+        var delivery = await _kit.ReadDeliveryAsync(package);
+        Assert.Equal((DeliveryStatus.Undelivered, UndeliveredReason.CustomerUnreachable), (delivery.Status, delivery.UndeliveredReason));
+        Assert.Equal(OrderStatus.OnTheWay, (await _kit.ReadOrderAsync(orderId)).InternalStatus);
+        Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(orderId));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AReportUndoneInTime_LeavesNothingBehind_AndTheNextOneCounts(bool delivered)
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        var report = _kit.Step(courier);
+        await ReportAsync(report, package, delivered);
+        _kit.Clock.Advance(TimeSpan.FromSeconds(9));
+
+        Assert.Equal(CourierStepOutcome.Accepted, (await _kit.Steps().UndoAsync(_kit.Step(courier), package, report.OperationId, Ct)).Outcome);
+
+        _kit.Clock.Advance(TimeSpan.FromMinutes(5));
+        Assert.Equal(0, await _kit.FinishReportsAsync());
+        Assert.Equal(DeliveryStatus.OnTheWay, (await _kit.ReadDeliveryAsync(package)).Status);
+        Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(orderId));
+        Assert.DoesNotContain(await _kit.HistoryAsync(package), line => line.Contains("elivered", StringComparison.Ordinal));
+
+        await ReportAndFinishAsync(courier, package);
+        Assert.Equal(DeliveryStatus.Delivered, (await _kit.ReadDeliveryAsync(package)).Status);
+    }
+
+    /// <summary>After ten seconds it is too late, whether or not the Worker was there already.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AfterTenSeconds_AnUndoIsTooLate(bool finished)
+    {
+        var courier = await _kit.CourierAsync();
+        var (_, package) = await _kit.OnTheRoadAsync(courier);
+        var report = _kit.Step(courier);
+        await ReportAsync(report, package);
+        _kit.Clock.Advance(TimeSpan.FromSeconds(10));
+        if (finished)
+            await _kit.FinishReportsAsync();
+
+        var undo = _kit.Step(courier);
+        Assert.Equal(CourierStepOutcome.TooLate, (await _kit.Steps().UndoAsync(undo, package, report.OperationId, Ct)).Outcome);
+        Assert.Equal(CourierStepOutcome.TooLate, (await _kit.Steps().UndoAsync(undo, package, report.OperationId, Ct)).Outcome);
+
+        await _kit.FinishReportsAsync();
+        Assert.Equal(DeliveryStatus.Delivered, (await _kit.ReadDeliveryAsync(package)).Status);
+    }
+
+    /// <summary>The undo overtakes its report on a bad connection. The report that arrives after it must not count.</summary>
+    [Fact]
+    public async Task AReportUndoneBeforeItArrives_NeverCounts()
+    {
+        var courier = await _kit.CourierAsync();
+        var (_, package) = await _kit.OnTheRoadAsync(courier);
+        var report = _kit.Step(courier);
+
+        Assert.Equal(CourierStepOutcome.Accepted, (await _kit.Steps().UndoAsync(_kit.Step(courier), package, report.OperationId, Ct)).Outcome);
+        Assert.Equal(CourierStepOutcome.Undone, (await ReportAsync(report, package)).Outcome);
+
+        _kit.Clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(0, await _kit.FinishReportsAsync());
+        Assert.Equal(DeliveryStatus.OnTheWay, (await _kit.ReadDeliveryAsync(package)).Status);
+    }
+
+    // ---- One number, one effect ----------------------------------------------------------------------------------------
+
+    /// <summary>Every step sent again hours later, with its number, gets its first answer and changes nothing.</summary>
+    [Fact]
+    public async Task TheSameNumber_CountsOnce_AndGetsTheSameAnswer_HoursLater()
+    {
+        var courier = await _kit.CourierAsync();
+        var refused = await _kit.AssignAsync(courier, await _kit.OrderAsync());
+        var (orderId, second) = (await _kit.OrderAsync(), Guid.Empty);
+        second = await _kit.AssignAsync(courier, orderId);
+        var (refuse, leave, deliver, undo) = (_kit.Step(courier), _kit.Step(courier), _kit.Step(courier), _kit.Step(courier));
+        Func<Task<CourierStepResult>>[] day =
+        [
+            () => _kit.Steps().RefuseAsync(refuse, refused, DeliveryRefusalReason.VehicleProblem, Ct),
+            () => _kit.Steps().StartTripAsync(leave, [second], Ct),
+            () => _kit.Steps().DeliverAsync(deliver, second, DeliveryRecipient.Customer, Ct),
+            () => _kit.Steps().UndoAsync(undo, second, deliver.OperationId, Ct)
+        ];
+
+        var first = new List<CourierStepResult>();
+        foreach (var step in day)
+            first.Add(await step());
+        var history = (await _kit.HistoryAsync(refused)).Concat(await _kit.HistoryAsync(second)).ToList();
+        _kit.Clock.Advance(TimeSpan.FromHours(5));
+        for (var i = 0; i < day.Length; i++)
+        {
+            var again = await day[i]();
+            Assert.Equal(CourierStepOutcome.Accepted, again.Outcome);
+            Assert.Equal((first[i].Outcome, first[i].UndoUntilUtc), (again.Outcome, again.UndoUntilUtc));
+            Assert.Equal(first[i].Packages, again.Packages);
+        }
+
+        Assert.Equal(history, (await _kit.HistoryAsync(refused)).Concat(await _kit.HistoryAsync(second)));
+        Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(orderId));
+        Assert.Equal(4, (await _kit.OperationsAsync(courier)).Count);
+    }
+
+    /// <summary>A number belongs to one operation. Another package, reason or step under it is refused and not done.</summary>
+    [Fact]
+    public async Task ANumberUsedForSomethingElse_IsRefused()
+    {
+        var courier = await _kit.CourierAsync();
+        var (_, package) = await _kit.OnTheRoadAsync(courier);
+        var (_, other) = await _kit.OnTheRoadAsync(courier);
+        var step = _kit.Step(courier);
+        await _kit.Steps().DeliverAsync(step, package, DeliveryRecipient.Customer, Ct);
+
+        Assert.Equal(CourierStepOutcome.OperationReused, (await _kit.Steps().DeliverAsync(step, other, DeliveryRecipient.Customer, Ct)).Outcome);
+        Assert.Equal(CourierStepOutcome.OperationReused, (await _kit.Steps().DeliverAsync(step, package, DeliveryRecipient.LeftAtDoor, Ct)).Outcome);
+        Assert.Equal(CourierStepOutcome.OperationReused, (await _kit.Steps().ReportUndeliveredAsync(step, package, UndeliveredReason.CustomerUnreachable, Ct)).Outcome);
+        Assert.Equal(CourierStepOutcome.OperationReused, (await _kit.Steps().StartTripAsync(step, [package], Ct)).Outcome);
+        Assert.Single(await _kit.OperationsAsync(courier));
+    }
+
+    /// <summary>A second report about the same package, for example from a phone that lost its memory, does not replace the first.</summary>
+    [Fact]
+    public async Task ASecondReport_WaitsForTheFirstToBeUndone()
+    {
+        var courier = await _kit.CourierAsync();
+        var (_, package) = await _kit.OnTheRoadAsync(courier);
+        await ReportAsync(_kit.Step(courier), package);
+
+        Assert.Equal(
+            CourierStepOutcome.AlreadyReported,
+            (await _kit.Steps().ReportUndeliveredAsync(_kit.Step(courier), package, UndeliveredReason.CustomerDeclined, Ct)).Outcome);
+
+        _kit.Clock.Advance(TimeSpan.FromSeconds(10));
+        await _kit.FinishReportsAsync();
+        Assert.Equal(DeliveryStatus.Delivered, (await _kit.ReadDeliveryAsync(package)).Status);
+    }
+
+    // ---- When the world changed meanwhile ------------------------------------------------------------------------------
+
+    /// <summary>The phone had no internet. What happened meanwhile stands, and the late step is refused for good.</summary>
+    [Fact]
+    public async Task LateSteps_AfterACancellationOrAWithdrawal_ChangeNothing()
+    {
+        var courier = await _kit.CourierAsync();
+        var (cancelledOrder, onTheRoad) = await _kit.OnTheRoadAsync(courier);
+        var takenBack = await _kit.AssignAsync(courier, await _kit.OrderAsync());
+        await _kit.PlatformReportsAsync(cancelledOrder, OrderStatus.Cancelled);
+        await _kit.Deliveries().WithdrawAsync(_kit.TenantId, takenBack, _kit.UserId, Ct);
+
+        var report = _kit.Step(courier);
+        Assert.Equal(CourierStepOutcome.StateChanged, (await ReportAsync(report, onTheRoad)).Outcome);
+        Assert.Equal(CourierStepOutcome.StateChanged, (await ReportAsync(report, onTheRoad)).Outcome);
+        var trip = await _kit.Steps().StartTripAsync(_kit.Step(courier), [takenBack], Ct);
+        Assert.Equal(new PackageDeparture(takenBack, DeliveryOutcome.InvalidStatus), Assert.Single(trip.Packages!));
+
+        Assert.Equal(DeliveryStatus.Cancelled, (await _kit.ReadDeliveryAsync(onTheRoad)).Status);
+        Assert.Equal(DeliveryStatus.Withdrawn, (await _kit.ReadDeliveryAsync(takenBack)).Status);
+        var end = (await PackageAsync(courier, onTheRoad))!.End!;
+        Assert.Equal(DeliveryActorKind.Platform, end.By);
+        Assert.Equal(DeliveryActorKind.Restaurant, (await PackageAsync(courier, takenBack))!.End!.By);
+    }
+
+    /// <summary>A cancellation in the ten seconds wins, and the waiting handover comes to nothing.</summary>
+    [Fact]
+    public async Task ACancellationDuringTheWait_Wins()
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        await ReportAsync(_kit.Step(courier), package);
+        await _kit.PlatformReportsAsync(orderId, OrderStatus.Cancelled);
+
+        _kit.Clock.Advance(TimeSpan.FromSeconds(10));
+        await _kit.FinishReportsAsync();
+
+        Assert.Equal(DeliveryStatus.Cancelled, (await _kit.ReadDeliveryAsync(package)).Status);
+        Assert.Equal(CourierOperationState.Overtaken, Assert.Single(await _kit.OperationsAsync(courier)).State);
+        Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(orderId));
+    }
+
+    /// <summary>The restaurant pressed "Mark delivered" itself during the wait: the platform is told once.</summary>
+    [Fact]
+    public async Task TheRestaurantCompletingItDuringTheWait_TellsThePlatformOnce()
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        await ReportAsync(_kit.Step(courier), package);
+        Assert.True((await _kit.Orders().MarkDeliveredAsync(_kit.TenantId, orderId, Ct)).Succeeded);
+
+        _kit.Clock.Advance(TimeSpan.FromSeconds(10));
+        await _kit.FinishReportsAsync();
+
+        Assert.Equal(["left", "delivered"], _kit.TrendyolGo.CallsFor(orderId));
+        Assert.Equal(DeliveryActorKind.Restaurant, (await PackageAsync(courier, package))!.End!.By);
+    }
+
+    /// <summary>The package was closed in the ten seconds. The food is at the customer's door all the same.</summary>
+    [Fact]
+    public async Task APackageClosedDuringTheWait_StillFinishesWhatWasReported()
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        var (_, second) = await _kit.OnTheRoadAsync(courier);
+        await ReportAsync(_kit.Step(courier), package);
+        _kit.ModuleOpen = false;
+
+        Assert.Equal(CourierStepOutcome.ModuleClosed, (await ReportAsync(_kit.Step(courier), second)).Outcome);
+        _kit.Clock.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(1, await _kit.FinishReportsAsync());
+        Assert.Equal(OrderStatus.Delivered, (await _kit.ReadOrderAsync(orderId)).InternalStatus);
+    }
+
+    // ---- The platform -------------------------------------------------------------------------------------------------
+
+    /// <summary>The platform refused the report: the delivery stands, and Wasla asks again every minute for half an hour.</summary>
+    [Fact]
+    public async Task APlatformThatRefusesTheDelivery_IsAskedAgain_AndThenLeftToTheRestaurant()
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        _kit.TrendyolGo.FailNext(ScriptedPlatform.Refused);
+
+        await ReportAndFinishAsync(courier, package);
+        Assert.Equal(DeliveryStatus.Delivered, (await _kit.ReadDeliveryAsync(package)).Status);
+        Assert.Equal(OrderStatus.OnTheWay, (await _kit.ReadOrderAsync(orderId)).InternalStatus);
+        Assert.Equal(0, await _kit.FinishReportsAsync());
+        Assert.Equal(["left", "delivered"], _kit.TrendyolGo.CallsFor(orderId));
+
+        _kit.Clock.Advance(CourierReportFinisher.RetryAfter);
+        Assert.Equal(1, await _kit.FinishReportsAsync());
+        Assert.Equal(OrderStatus.Delivered, (await _kit.ReadOrderAsync(orderId)).InternalStatus);
+
+        var (never, last) = await _kit.OnTheRoadAsync(courier);
+        for (var i = 0; i < 40; i++)
+            _kit.TrendyolGo.FailNext(ScriptedPlatform.Refused);
+        await ReportAsync(_kit.Step(courier), last);
+        for (var minute = 0; minute < 60; minute++)
+        {
+            _kit.Clock.Advance(TimeSpan.FromMinutes(1));
+            await _kit.FinishReportsAsync();
+        }
+
+        Assert.InRange(_kit.TrendyolGo.CallsFor(never).Count, 2, 32);
+        Assert.Equal(OrderStatus.OnTheWay, (await _kit.ReadOrderAsync(never)).InternalStatus);
+        Assert.Equal(CourierOperationState.Finished, (await _kit.OperationsAsync(courier))[^1].State);
+    }
+
+    /// <summary>The platform did not answer. It may have taken the report, so nothing is sent again.</summary>
+    [Fact]
+    public async Task APlatformThatDoesNotAnswer_IsNeverToldTwice()
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        _kit.TrendyolGo.FailNext(ScriptedPlatform.NoAnswer);
+
+        await ReportAndFinishAsync(courier, package);
+        _kit.Clock.Advance(TimeSpan.FromHours(1));
+        await _kit.FinishReportsAsync();
+
+        Assert.Equal(["left", "delivered"], _kit.TrendyolGo.CallsFor(orderId));
+        Assert.Equal(CourierOperationState.Finished, Assert.Single(await _kit.OperationsAsync(courier)).State);
+    }
+
+    /// <summary>Of three packages one is refused and one unanswered. The courier tries the refused one again, or leaves it behind.</summary>
+    [Fact]
+    public async Task ATrip_IsDecidedPackageByPackage()
+    {
+        var courier = await _kit.CourierAsync();
+        var packages = new List<Guid>();
+        for (var i = 0; i < 3; i++)
+            packages.Add(await _kit.AssignAsync(courier, await _kit.OrderAsync()));
+        _kit.TrendyolGo.FailNext(null);
+        _kit.TrendyolGo.FailNext(ScriptedPlatform.Refused);
+        _kit.TrendyolGo.FailNext(ScriptedPlatform.NoAnswer);
+
+        var trip = await _kit.Steps().StartTripAsync(_kit.Step(courier), packages, Ct);
+
+        Assert.Equal(
+            [DeliveryOutcome.Done, DeliveryOutcome.PlatformRefused, DeliveryOutcome.DoneWithoutPlatformAnswer],
+            trip.Packages!.Select(p => p.Outcome));
+        Assert.True((await PackageAsync(courier, packages[1]))!.DepartureRefused);
+        Assert.Equal(
+            CourierStepOutcome.Accepted,
+            (await _kit.Steps().RefuseAsync(_kit.Step(courier), packages[1], DeliveryRefusalReason.PlatformRefused, Ct)).Outcome);
+    }
+
+    [Fact]
+    public async Task AReasonThatDoesNotApply_IsRefused()
+    {
+        var courier = await _kit.CourierAsync();
+        var given = await _kit.AssignAsync(courier, await _kit.OrderAsync());
+        var (_, onTheRoad) = await _kit.OnTheRoadAsync(courier);
+
+        Assert.Equal(CourierStepOutcome.ReasonNotAllowed, (await _kit.Steps().RefuseAsync(_kit.Step(courier), given, DeliveryRefusalReason.PlatformRefused, Ct)).Outcome);
+        Assert.Equal(CourierStepOutcome.ReasonNotAllowed, (await _kit.Steps().ReportUndeliveredAsync(_kit.Step(courier), onTheRoad, UndeliveredReason.CourierRemoved, Ct)).Outcome);
+    }
+
+    // ---- Whose package -------------------------------------------------------------------------------------------------
+
+    /// <summary>Another courier's package is not there, for reading and for every step, and nothing of it is stored.</summary>
+    [Fact]
+    public async Task AnotherCouriersPackage_IsNotFound()
+    {
+        var (courier, stranger) = (await _kit.CourierAsync("Emre Örnek"), await _kit.CourierAsync("Okan Örnek"));
+        var given = await _kit.AssignAsync(courier, await _kit.OrderAsync());
+        var (_, onTheRoad) = await _kit.OnTheRoadAsync(courier);
+        var report = _kit.Step(courier);
+        await ReportAsync(report, onTheRoad);
+
+        Assert.Null(await PackageAsync(stranger, given));
+        Assert.Empty((await _kit.PhoneReader().GetRoundAsync(_kit.Phone(stranger), Ct)).Packages);
+        Assert.Equal(CourierStepOutcome.NotFound, (await _kit.Steps().RefuseAsync(_kit.Step(stranger), given, DeliveryRefusalReason.NotAvailableNow, Ct)).Outcome);
+        Assert.Equal(CourierStepOutcome.NotFound, (await ReportAsync(_kit.Step(stranger), onTheRoad)).Outcome);
+        Assert.Equal(CourierStepOutcome.NotFound, (await _kit.Steps().UndoAsync(_kit.Step(stranger), onTheRoad, report.OperationId, Ct)).Outcome);
+        Assert.Equal(DeliveryOutcome.NotFound, Assert.Single((await _kit.Steps().StartTripAsync(_kit.Step(stranger), [given], Ct)).Packages!).Outcome);
+
+        Assert.Equal(DeliveryStatus.Assigned, (await _kit.ReadDeliveryAsync(given)).Status);
+        Assert.Equal(CourierOperationState.Waiting, Assert.Single(await _kit.OperationsAsync(courier)).State);
+    }
+
+    // ---- What the phone shows --------------------------------------------------------------------------------------------
+
+    /// <summary>The address as each platform sends it, and personal data only while the courier holds the package.</summary>
+    [Fact]
+    public async Task APackage_ShowsTheWayToTheCustomer_OnlyWhileItIsHeld()
+    {
+        var courier = await _kit.CourierAsync();
+        var orderId = await _kit.OrderAsync(FoodPlatform.Yemeksepeti);
+        await ChangeOrderAsync(orderId, o =>
+        {
+            o.WaslaOrderNumber = 149;
+            o.WaslaOrderNumberSequence = 1;
+            o.ExternalOrderCode = "s9kt-2231-abcd";
+            o.CustomerName = "  Deniz Ali Örnekoğlu ";
+            o.CustomerPhone = "0850 000 00 00";
+            o.CustomerCallCode = "418";
+            o.CustomerNote = "Zili çalmayın";
+            o.CustomerAddressStreet = "Deneme Sokağı";
+            o.CustomerAddressHouseNumber = "12";
+            o.CustomerAddressArea = "Kurgu Mahallesi";
+            o.CustomerAddressLatitude = 36.8m;
+            o.CustomerAddressLongitude = 34.6m;
+            o.PaymentMethod = PaymentMethod.Cash;
+            o.PaymentStatus = PaymentStatus.Pending;
+            o.TotalAmount = 340m;
+        });
+        await using (var db = await _kit.OpenAsync())
+        {
+            db.OrderItems.AddRange(
+                new OrderItem { OrderId = orderId, ProductName = "Lahmacun", Quantity = 4 }, new OrderItem { OrderId = orderId, ProductName = "Ayran", Quantity = 2 });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var package = await _kit.AssignAsync(courier, orderId);
+
+        var held = (await PackageAsync(courier, package))!;
+        Assert.Equal(("149", 6, FoodPlatform.Yemeksepeti), (held.Number, held.ItemCount, held.Platform));
+        Assert.Equal(["s9kt-2231-abcd"], held.PlatformCodes);
+        Assert.Equal(new CourierPayment(true, PaymentMethod.Cash, 340m, null, null), held.Payment);
+        Assert.Equal(("Deniz Ö.", "0850 000 00 00", "418", "Zili çalmayın"), (held.Customer!.Name, held.Customer.Phone, held.Customer.CallCode, held.Customer.Note));
+        var address = held.Customer.Address;
+        Assert.Equal(("Deneme Sokağı 1", "Deneme Sokağı", "12", "Kurgu Mahallesi"), (address.Text, address.Street, address.HouseNumber, address.Area));
+        Assert.Equal((36.8m, 34.6m), (address.Latitude, address.Longitude));
+        Assert.Null(held.End);
+
+        await _kit.Steps().StartTripAsync(_kit.Step(courier), [package], Ct);
+        var report = _kit.Step(courier);
+        await _kit.Steps().DeliverAsync(report, package, DeliveryRecipient.Customer, Ct);
+        var waiting = (await PackageAsync(courier, package))!;
+        Assert.Equal((DeliveryStatus.OnTheWay, report.OperationId, true), (waiting.Status, waiting.Report!.OperationId, waiting.Report.Delivered));
+        Assert.NotNull(waiting.Customer);
+
+        _kit.Clock.Advance(TimeSpan.FromSeconds(10));
+        await _kit.FinishReportsAsync();
+        var round = await _kit.PhoneReader().GetRoundAsync(_kit.Phone(courier), Ct);
+        var ended = Assert.Single(round.Packages);
+        Assert.NotNull(round.Trip!.EndedAtUtc);
+        Assert.Equal((DeliveryStatus.Delivered, DeliveryActorKind.Courier, DeliveryRecipient.Customer), (ended.Status, ended.End!.By, ended.End.Recipient));
+        Assert.Equal(340m, ended.Payment.Amount);
+        Assert.Null(ended.Customer);
+        Assert.Null(ended.Report);
+    }
+
+    /// <summary>Trendyol Go sends one text. It is passed on as it is and never split.</summary>
+    [Fact]
+    public async Task AnAddressSentAsOneText_IsNotSplit()
+    {
+        var courier = await _kit.CourierAsync();
+        var orderId = await _kit.OrderAsync();
+        await ChangeOrderAsync(orderId, o => o.CustomerAddress = " Deneme Cad. No:12 D:4 Kurgu ");
+
+        var address = (await PackageAsync(courier, await _kit.AssignAsync(courier, orderId)))!.Customer!.Address;
+
+        Assert.Equal("Deneme Cad. No:12 D:4 Kurgu", address.Text);
+        Assert.Equal((null, null, null, null), (address.Street, address.HouseNumber, address.Floor, address.Flat));
+    }
+
+    /// <summary>Given, then on the road, then ended. The last trip leaves the phone after twelve hours.</summary>
+    [Fact]
+    public async Task TheRound_HoldsTheCurrentTrip()
+    {
+        var courier = await _kit.CourierAsync();
+        var (_, delivered) = await _kit.OnTheRoadAsync(courier);
+        var (_, onTheRoad) = await _kit.OnTheRoadAsync(courier);
+        var given = await _kit.AssignAsync(courier, await _kit.OrderAsync());
+        await ReportAndFinishAsync(courier, delivered);
+
+        var round = await _kit.PhoneReader().GetRoundAsync(_kit.Phone(courier), Ct);
+        Assert.Equal([given, onTheRoad, delivered], round.Packages.Select(p => p.Id));
+        Assert.Null(round.Trip!.EndedAtUtc);
+
+        await ReportAndFinishAsync(courier, onTheRoad);
+        round = await _kit.PhoneReader().GetRoundAsync(_kit.Phone(courier), Ct);
+        Assert.Equal([given, delivered, onTheRoad], round.Packages.Select(p => p.Id));
+        Assert.NotNull(round.Trip!.EndedAtUtc);
+
+        _kit.Clock.Advance(CourierLimits.EndedTripShownFor + TimeSpan.FromMinutes(1));
+        round = await _kit.PhoneReader().GetRoundAsync(_kit.Phone(courier), Ct);
+        Assert.Equal((null, given), (round.Trip, Assert.Single(round.Packages).Id));
+    }
+
+    [Theory]
+    [InlineData("Deniz Örnek", "Deniz Ö.")]
+    [InlineData("Deniz", "Deniz")]
+    [InlineData("  Ada  Su   İnci ", "Ada İ.")]
+    [InlineData("D*** Ö***", "D*** Ö.")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    public void TheShortName_KeepsTheFirstNameAndOneLetter(string? name, string expected) =>
+        Assert.Equal(expected, CustomerShortName.For(name));
+
+    // ---- The Worker ------------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// While every package is closed the Worker opens no tenant's database. A package closed today may still have reports
+    /// that were accepted while it was open.
+    /// </summary>
+    [Theory]
+    [InlineData(CourierPackage.Closed, false, false)]
+    [InlineData(CourierPackage.Basic, false, true)]
+    [InlineData(CourierPackage.Closed, true, true)]
+    public async Task TheWorker_OpensOnlyTheTenantsWithAPackage(CourierPackage package, bool closedToday, bool opened)
+    {
+        using var centralDatabase = new CentralTestDatabase();
+        var central = new CourierTestKit(_kit, _ => centralDatabase.CreateContext());
+        await central.OpenPackageAsync(closedToday ? CourierPackage.Basic : package);
+        if (closedToday)
+        {
+            await using var db = central.OpenCentral();
+            await new CourierPackageService(db, _kit.Clock, NullLogger<CourierPackageService>.Instance)
+                .SetAsync(_kit.TenantId, CourierPackage.Closed, CourierPackageActor.CentralAdmin(Guid.NewGuid()), Ct);
+        }
+
+        var tenants = new CountingDatabases(_kit.Databases("worker"));
+        var services = new ServiceCollection()
+            .AddScoped(_ => centralDatabase.CreateContext())
+            .AddScoped(_ => new CourierReportFinisher(tenants, _kit.Deliveries("worker"), _kit.Clock, NullLogger<CourierReportFinisher>.Instance));
+        await using var provider = services.BuildServiceProvider();
+
+        await new CourierReportWorker(provider.GetRequiredService<IServiceScopeFactory>(), _kit.Clock, NullLogger<CourierReportWorker>.Instance).RunRoundAsync(Ct);
+
+        Assert.Equal(opened ? [_kit.TenantId] : [], tenants.Opened);
+    }
+
+    private sealed class CountingDatabases(Wasla.Infrastructure.Persistence.Tenant.ITenantDbContextFactory inner) : Wasla.Infrastructure.Persistence.Tenant.ITenantDbContextFactory
+    {
+        public List<Guid> Opened { get; } = [];
+
+        public Task<Wasla.Infrastructure.Persistence.Tenant.TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
+        {
+            Opened.Add(tenantId);
+            return inner.CreateAsync(tenantId, ct);
+        }
+    }
+
+    private Task<CourierStepResult> ReportAsync(CourierStep step, Guid package, bool delivered = true) => delivered
+        ? _kit.Steps().DeliverAsync(step, package, DeliveryRecipient.Customer, Ct)
+        : _kit.Steps().ReportUndeliveredAsync(step, package, UndeliveredReason.AddressNotFound, Ct);
+
+    private async Task ReportAndFinishAsync(Guid courier, Guid package)
+    {
+        Assert.Equal(CourierStepOutcome.Accepted, (await ReportAsync(_kit.Step(courier), package)).Outcome);
+        _kit.Clock.Advance(CourierLimits.UndoTime);
+        await _kit.FinishReportsAsync();
+    }
+
+    private Task<CarriedPackage?> PackageAsync(Guid courier, Guid package) => _kit.PhoneReader().FindPackageAsync(_kit.Phone(courier), package, Ct);
+
+    private async Task ChangeOrderAsync(Guid orderId, Action<Order> change)
+    {
+        await using var db = await _kit.OpenAsync();
+        change(await db.Orders.SingleAsync(o => o.Id == orderId, Ct));
+        await db.SaveChangesAsync(Ct);
+    }
+}

@@ -269,8 +269,8 @@ public abstract class DeliveryConcurrencyTests(SqlServerTenantDatabase database)
     public async Task TheEndOfOneCouriersTrip_NeverWaitsForAnotherCouriers()
     {
         var (first, second) = (await _kit.CourierAsync("Emre Örnek"), await _kit.CourierAsync("Ayşe Örnek"));
-        var (firstOrder, firstDelivery) = await OnTheRoadAsync(first);
-        var (_, secondDelivery) = await OnTheRoadAsync(second);
+        var (firstOrder, firstDelivery) = await _kit.OnTheRoadAsync(first);
+        var (_, secondDelivery) = await _kit.OnTheRoadAsync(second);
 
         await using var holder = Database.Open("Holder");
         await using var tx = await holder.Database.BeginTransactionAsync(Ct);
@@ -297,7 +297,7 @@ public abstract class DeliveryConcurrencyTests(SqlServerTenantDatabase database)
         {
             var deliveries = new Guid[couriers.Length];
             for (var i = 0; i < couriers.Length; i++)
-                (_, deliveries[i]) = await OnTheRoadAsync(couriers[i]);
+                (_, deliveries[i]) = await _kit.OnTheRoadAsync(couriers[i]);
 
             var outcomes = await RaceAsync(couriers.Length, i => i % 2 == 0
                 ? _kit.Deliveries($"phone-{i}").CompleteAsync(_kit.TenantId, deliveries[i], null, DeliveryActor.Courier(couriers[i]), Ct)
@@ -308,14 +308,6 @@ public abstract class DeliveryConcurrencyTests(SqlServerTenantDatabase database)
             foreach (var courier in couriers)
                 Assert.All(await _kit.TripsAsync(courier), trip => Assert.NotNull(trip.EndedAt));
         }
-    }
-
-    private async Task<(Guid OrderId, Guid DeliveryId)> OnTheRoadAsync(Guid courier)
-    {
-        var orderId = await _kit.OrderAsync();
-        var deliveryId = await _kit.AssignAsync(courier, orderId);
-        Assert.Equal(DeliveryOutcome.Done, await _kit.LeaveAsync(courier, deliveryId));
-        return (orderId, deliveryId);
     }
 
     /// <summary>

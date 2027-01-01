@@ -7,12 +7,12 @@ using Wasla.Infrastructure.Persistence.Tenant;
 namespace Wasla.Infrastructure.Services;
 
 /// <summary>
-/// An exclusive SQL Server application lock in the tenant database (<c>sp_getapplock</c>, session-owned,
-/// <c>LockTimeout = 0</c>) on the context's own connection. It is shared by every Web and Worker process using that
-/// database. A caller that finds it held does not wait: it is refused at once. The lock ends with the session, so a
-/// crashed process cannot leave it held, and no transaction or row lock stays open while it is held. Application locks
-/// are per database, so per tenant. Each use names its own resource: <see cref="OrderActionLock"/> (WAS-104) and
-/// <see cref="PlatformManagement.PlatformCommandLock"/> (WAS-269).
+/// An exclusive SQL Server application lock in the tenant database (<c>sp_getapplock</c>, session-owned) on the context's
+/// own connection. It is shared by every Web, Api and Worker process using that database. A caller that finds it held does
+/// not wait, unless it names a time to wait: it is refused at once. The lock ends with the session, so a crashed process
+/// cannot leave it held, and no transaction or row lock stays open while it is held. Application locks are per database, so
+/// per tenant. Each use names its own resource: <see cref="OrderActionLock"/> (WAS-104),
+/// <see cref="PlatformManagement.PlatformCommandLock"/> (WAS-269) and <see cref="Deliveries.CourierStepService"/> (WAS-428).
 /// </summary>
 internal sealed class TenantApplicationLock : IAsyncDisposable
 {
@@ -32,10 +32,20 @@ internal sealed class TenantApplicationLock : IAsyncDisposable
     /// single-process unit tests, the lock is a no-op that always succeeds; any other provider throws
     /// <see cref="InvalidOperationException"/> with <paramref name="unsupportedProviderMessage"/>.
     /// </summary>
+    public static Task<TenantApplicationLock?> TryAcquireAsync(
+        TenantDbContext db,
+        string resource,
+        string unsupportedProviderMessage,
+        CancellationToken ct) =>
+        TryAcquireAsync(db, resource, unsupportedProviderMessage, TimeSpan.Zero, ct);
+
+    /// <inheritdoc cref="TryAcquireAsync(TenantDbContext, string, string, CancellationToken)"/>
+    /// <param name="wait">How long to wait for the session that holds it. Shorter than the command timeout.</param>
     public static async Task<TenantApplicationLock?> TryAcquireAsync(
         TenantDbContext db,
         string resource,
         string unsupportedProviderMessage,
+        TimeSpan wait,
         CancellationToken ct)
     {
         if (!db.Database.IsSqlServer())
@@ -52,9 +62,14 @@ internal sealed class TenantApplicationLock : IAsyncDisposable
                 db,
                 "DECLARE @result int; " +
                 "EXEC @result = sys.sp_getapplock @Resource = @resource, @LockMode = N'Exclusive', " +
-                "@LockOwner = N'Session', @LockTimeout = 0; " +
+                "@LockOwner = N'Session', @LockTimeout = @wait; " +
                 "SELECT @result;",
                 resource);
+            var timeout = command.CreateParameter();
+            timeout.ParameterName = "@wait";
+            timeout.DbType = DbType.Int32;
+            timeout.Value = (int)wait.TotalMilliseconds;
+            command.Parameters.Add(timeout);
             var result = Convert.ToInt32(await command.ExecuteScalarAsync(ct).ConfigureAwait(false));
             if (result >= 0)
                 return new TenantApplicationLock(db, resource);

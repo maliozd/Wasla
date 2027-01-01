@@ -91,15 +91,23 @@ internal sealed class DeliveryService(
     }
 
     public Task<DeliveryOutcome> WithdrawAsync(Guid tenantId, Guid deliveryId, Guid userId, CancellationToken ct) =>
-        GiveUpAssignmentAsync(tenantId, deliveryId, refusal: null, DeliveryActor.Restaurant(userId), ct);
+        GiveUpAssignmentAsync(tenantId, deliveryId, refusal: null, DeliveryActor.Restaurant(userId), record: null, ct);
 
     public Task<DeliveryOutcome> RefuseAsync(Guid tenantId, Guid deliveryId, Guid courierId, DeliveryRefusalReason reason, CancellationToken ct) =>
+        RefuseAsync(tenantId, deliveryId, courierId, reason, record: null, ct);
+
+    /// <summary>What a caller writes together with a step, in its transaction: both are stored or neither.</summary>
+    internal delegate Task StepRecord(TenantDbContext db, DateTime nowUtc);
+
+    /// <summary><see cref="RefuseAsync(Guid, Guid, Guid, DeliveryRefusalReason, CancellationToken)"/> with the operation of the courier's phone (WAS-428).</summary>
+    internal Task<DeliveryOutcome> RefuseAsync(
+        Guid tenantId, Guid deliveryId, Guid courierId, DeliveryRefusalReason reason, StepRecord? record, CancellationToken ct) =>
         Enum.IsDefined(reason)
-            ? GiveUpAssignmentAsync(tenantId, deliveryId, reason, DeliveryActor.Courier(courierId), ct)
+            ? GiveUpAssignmentAsync(tenantId, deliveryId, reason, DeliveryActor.Courier(courierId), record, ct)
             : Task.FromResult(DeliveryOutcome.InvalidReason);
 
     private Task<DeliveryOutcome> GiveUpAssignmentAsync(
-        Guid tenantId, Guid deliveryId, DeliveryRefusalReason? refusal, DeliveryActor actor, CancellationToken ct) =>
+        Guid tenantId, Guid deliveryId, DeliveryRefusalReason? refusal, DeliveryActor actor, StepRecord? record, CancellationToken ct) =>
         ChangeAsync(tenantId, deliveryId, DeliveryStatus.Assigned, actor, async (db, order, delivery, nowUtc) =>
         {
             if (refusal == DeliveryRefusalReason.PlatformRefused && delivery.PlatformRefusedAt is null)
@@ -111,6 +119,8 @@ internal sealed class DeliveryService(
                 return DeliveryOutcome.InvalidStatus;
 
             await DeliveryRecords.GiveUpAssignmentAsync(db, delivery, refusal, actor, nowUtc, ct).ConfigureAwait(false);
+            if (record is not null)
+                await record(db, nowUtc).ConfigureAwait(false);
             return DeliveryOutcome.Done;
         }, ct);
 
@@ -191,15 +201,28 @@ internal sealed class DeliveryService(
         if (recorded is not (DeliveryOutcome.Done or DeliveryOutcome.InvalidStatus))
             return recorded;
 
-        // The delivery is recorded, so the order's step no longer follows the request.
+        // Nobody looks again for this caller, so an order that was busy is one that was not completed.
+        var completed = await CompleteOrderAsync(tenantId, deliveryId, actor).ConfigureAwait(false);
+        return completed == DeliveryOutcome.Busy ? DeliveryOutcome.DoneButOrderNotCompleted : completed;
+    }
+
+    /// <summary>
+    /// The order's "delivered" step for a package somebody handed over, unless it ran before. The delivery is recorded, so
+    /// the step no longer follows a request. <see cref="DeliveryOutcome.Busy"/> when another step of the order was running
+    /// and the platform was therefore not asked.
+    /// </summary>
+    internal async Task<DeliveryOutcome> CompleteOrderAsync(Guid tenantId, Guid deliveryId, DeliveryActor actor)
+    {
         if (await ReadAsync(tenantId, deliveryId, actor, CancellationToken.None).ConfigureAwait(false) is not { } current)
             return DeliveryOutcome.NotFound;
         if (current.Delivery is not { Status: DeliveryStatus.Delivered, DeliveredAt: not null })
             return DeliveryOutcome.InvalidStatus;
 
+        var busy = false;
         if (current.Order.InternalStatus == OrderStatus.OnTheWay)
         {
-            await orderSteps.CompleteAsync(tenantId, current.Order.Id, CancellationToken.None).ConfigureAwait(false);
+            var step = await orderSteps.CompleteAsync(tenantId, current.Order.Id, CancellationToken.None).ConfigureAwait(false);
+            busy = step is { Succeeded: false, MessageKey: OrderActionResult.AnotherStepRunningKey };
             if (await ReadAsync(tenantId, deliveryId, actor, CancellationToken.None).ConfigureAwait(false) is not { } completed)
                 return DeliveryOutcome.NotFound;
             current = completed;
@@ -210,7 +233,7 @@ internal sealed class DeliveryService(
             { InternalStatus: OrderStatus.Delivered } => DeliveryOutcome.Done,
             { InternalStatus: OrderStatus.OnTheWay, ProviderCallTarget: OrderStatus.Delivered } => DeliveryOutcome.DoneWithoutPlatformAnswer,
             { InternalStatus: OrderStatus.ReadyForPickup } => DeliveryOutcome.DoneWithoutPlatformAnswer,
-            _ => DeliveryOutcome.DoneButOrderNotCompleted
+            _ => busy ? DeliveryOutcome.Busy : DeliveryOutcome.DoneButOrderNotCompleted
         };
     }
 
@@ -223,6 +246,37 @@ internal sealed class DeliveryService(
                 await DeliveryRecords.BringBackAsync(db, delivery, reason, actor, nowUtc, ct).ConfigureAwait(false);
                 return DeliveryOutcome.Done;
             }, ct);
+
+    /// <summary>
+    /// A courier's report at the door that can still be taken back (WAS-428): the package is on the way and theirs, and
+    /// <paramref name="record"/> stores the report. The delivery does not change yet. A record that answers false refuses it.
+    /// </summary>
+    internal Task<DeliveryOutcome> AcceptReportAsync(
+        Guid tenantId, Guid deliveryId, Guid courierId, Func<TenantDbContext, DateTime, Task<bool>> record, CancellationToken ct) =>
+        ChangeAsync(tenantId, deliveryId, DeliveryStatus.OnTheWay, DeliveryActor.Courier(courierId), async (db, _, _, nowUtc) =>
+            await record(db, nowUtc).ConfigureAwait(false) ? DeliveryOutcome.Done : DeliveryOutcome.InvalidStatus, ct);
+
+    /// <summary>
+    /// Writes a report that was accepted earlier into the delivery, with the time it was made. The courier package may have
+    /// been closed since: the package is at the customer's door all the same. <paramref name="take"/> takes the report
+    /// first, in the same transaction, and answers false when somebody else has it or it was undone.
+    /// </summary>
+    internal Task<DeliveryOutcome> RecordReportAsync(
+        Guid tenantId, Guid deliveryId, CourierOperation report, Func<TenantDbContext, DateTime, Task<bool>> take, CancellationToken ct)
+    {
+        var courier = DeliveryActor.Courier(report.CourierId);
+        return ChangeAsync(tenantId, deliveryId, DeliveryStatus.OnTheWay, courier, async (db, _, delivery, nowUtc) =>
+        {
+            if (!await take(db, nowUtc).ConfigureAwait(false))
+                return DeliveryOutcome.Busy;
+
+            if (report.UndeliveredReason is { } reason)
+                await DeliveryRecords.BringBackAsync(db, delivery, reason, courier, report.CreatedAt, ct).ConfigureAwait(false);
+            else
+                await DeliveryRecords.DeliverAsync(db, delivery, report.Recipient, courier, report.CreatedAt, ct).ConfigureAwait(false);
+            return DeliveryOutcome.Done;
+        }, ct, acceptedEarlier: true);
+    }
 
     public async Task<DeliveryOutcome> CloseUndeliveredAsync(Guid tenantId, Guid orderId, Guid userId, CancellationToken ct)
     {
@@ -265,10 +319,15 @@ internal sealed class DeliveryService(
     /// One step on an existing delivery: refused when it is not in <paramref name="required"/>, committed and announced
     /// only when <paramref name="change"/> answers <see cref="DeliveryOutcome.Done"/>.
     /// </summary>
+    /// <param name="acceptedEarlier">The step was accepted while the module was open, so only the tenant's product is asked.</param>
     private async Task<DeliveryOutcome> ChangeAsync(
-        Guid tenantId, Guid deliveryId, DeliveryStatus required, DeliveryActor actor, DeliveryChange change, CancellationToken ct)
+        Guid tenantId, Guid deliveryId, DeliveryStatus required, DeliveryActor actor, DeliveryChange change, CancellationToken ct,
+        bool acceptedEarlier = false)
     {
-        if (!await IsOpenAsync(tenantId, ct).ConfigureAwait(false))
+        var open = acceptedEarlier
+            ? await products.IsActiveOrdersTenantAsync(tenantId, ct).ConfigureAwait(false)
+            : await IsOpenAsync(tenantId, ct).ConfigureAwait(false);
+        if (!open)
             return DeliveryOutcome.ModuleClosed;
 
         await using var db = await dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
@@ -334,7 +393,7 @@ internal sealed class DeliveryService(
     }
 
     /// <summary>The module, and the tenant's product (AGENTS.md 5.5), read again for every step.</summary>
-    private async Task<bool> IsOpenAsync(Guid tenantId, CancellationToken ct) =>
+    internal async Task<bool> IsOpenAsync(Guid tenantId, CancellationToken ct) =>
         await module.IsOpenAsync(tenantId, ct).ConfigureAwait(false)
         && await products.IsActiveOrdersTenantAsync(tenantId, ct).ConfigureAwait(false);
 
