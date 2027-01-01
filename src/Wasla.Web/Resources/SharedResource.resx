@@ -928,7 +928,6 @@
   <data name="Orders.LiveScreen.ElapsedHoursMinutes" xml:space="preserve"><value>{0} sa {1} dk</value></data>
   <data name="Orders.LiveScreen.ColumnOrder" xml:space="preserve"><value>Sipariş</value></data>
   <data name="Orders.LiveScreen.ColumnElapsed" xml:space="preserve"><value>Süre</value></data>
-  <data name="Orders.LiveScreen.ListTotal" xml:space="preserve"><value>Toplam</value></data>
   <data name="Orders.LiveScreen.ItemNote" xml:space="preserve"><value>Not</value></data>
   <data name="Orders.LiveScreen.OrderNote" xml:space="preserve"><value>Sipariş notu</value></data>
   <data name="Orders.LiveScreen.ViewFocus" xml:space="preserve"><value>Odak</value></data>
@@ -1729,9 +1728,6 @@
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} ürün daha</value>
   </data>
-  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
-    <value>{0} üründe çıkarılan malzeme var</value>
-  </data>
   <data name="Orders.Cancel" xml:space="preserve">
     <value>Siparişi iptal et</value>
   </data>
@@ -2363,8 +2359,7 @@
   <data name="Reports.Mail.Last.Unconfirmed" xml:space="preserve"><value>Gönderildi ama onayı alınamadı. İki kez gelmemesi için yeniden gönderilmedi.</value></data>
   <data name="Reports.Mail.Last.Withdrawn" xml:space="preserve"><value>Gönderilmedi, e-posta kapatılmıştı</value></data>
   <data name="Reports.Mail.Unavailable" xml:space="preserve"><value>E-posta gönderimi şu anda kapalı. Seçiminiz kaydedilir, gönderim açıldığında geçerli olur.</value></data>
-  <data name="Reports.Mail.PlatformValue" xml:space="preserve"><value>{0} sipariş, {1}</value></data>
-  <data name="Reports.Mail.CancelledValue" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Reports.Mail.PlatformOrders" xml:space="preserve"><value>{0} sipariş</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Dışa aktarma, rapor yüklendiğinde kullanılabilir.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Sipariş raporu</value></data>
   <data name="Reports.Export.Restaurant" xml:space="preserve"><value>İşletme</value></data>
@@ -2648,6 +2643,7 @@
     <value>Durumu yenile</value>
   </data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>Sayfa kaldırılmış, taşınmış ya da adresi eskimiş olabilir.</value></data>
+  <data name="StatusPage.Site.Body" xml:space="preserve"><value>Bu adreste bir sayfa yok, ana&#160;sayfadan devam edebilirsiniz.</value></data>
   <data name="StatusPage.Plate.Title" xml:space="preserve"><value>Bu tabak boş çıktı</value></data>
   <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>Panelinizde her şey yerinde.</value></data>
   <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>Bu dilimi biri yemiş</value></data>
@@ -3128,7 +3124,7 @@
     <value>Restoran Sipariş Yönetim Yazılımı | Wasla Orders</value>
   </data>
   <data name="Marketing.OrderManagementPage.MetaDescription" xml:space="preserve">
-    <value>Online siparişleri Canlı Ekran’da tek akışta yönetin: Pano, Liste ve Odak görünümü, sesli uyarı, rol bazlı erişim, sipariş geçmişi ve raporlar.</value>
+    <value>Online siparişleri Canlı Ekran’da tek akışta yönetin: Pano, Tabela ve Odak görünümü, sesli uyarı, rol bazlı erişim, sipariş geçmişi ve raporlar.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Name" xml:space="preserve">
     <value>Sipariş yönetimi</value>
@@ -3164,7 +3160,7 @@
     <value>Gün sonunda Siparişler sayfasından arar, Raporlar’dan özet alırsınız.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature1" xml:space="preserve">
-    <value>Pano, Liste ve Odak görünümleri arasında geçmek</value>
+    <value>Pano, Tabela ve Odak görünümleri arasında geçmek</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature2" xml:space="preserve">
     <value>Yeni sipariş için ses, vurgu ve isteğe bağlı tarayıcı bildirimi almak</value>
@@ -3532,9 +3528,6 @@
   </data>
   <data name="Orders.CourierArrival.Expected" xml:space="preserve">
     <value>Kurye yaklaşık {0} sonra</value>
-  </data>
-  <data name="Orders.CourierArrival.ExpectedShort" xml:space="preserve">
-    <value>Kurye ~{0}</value>
   </data>
   <data name="Orders.CourierArrival.Soon" xml:space="preserve">
     <value>Kurye gelmek üzere</value>

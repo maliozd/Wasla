@@ -1,13 +1,22 @@
 Hello {{OwnerFullName}},
 
-Your panel is ready.
+Your Wasla panel for {{BusinessName}} is ready.
 
-Your business panel is now ready. Use the link below to sign in and start managing your orders.
+You can sign in with the details below.
 
-{{LoginUrl}}
+Panel address: {{LoginUrl}}
+Email: {{OwnerEmail}}
+Password: The one you chose at signup
 
-Manage orders from one screen, update panel settings anytime, and start Print Bridge setup in a few steps.
+After you sign in, the panel shows you two steps:
+
+1. Connect your platform
+Start with Trendyol Go by Uber Eats or Yemeksepeti. Your orders come to Wasla from then on.
+
+2. Connect your printer
+To print receipts. Do this on the Windows computer the printer is connected to. It takes a few minutes.
+
+Bookmark your panel address or keep this email.
 
 This email was sent automatically by Wasla.
-
 {{FromName}}

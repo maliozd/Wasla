@@ -104,14 +104,12 @@ public sealed partial class OrderItemRemovalBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
-    /// <summary>The Board and the List say it on the card, with the products that are gone at their old place.</summary>
+    /// <summary>The Board says it on the card, with the products that are gone at their old place.</summary>
     [Theory]
     [InlineData("board", "tr-TR", 1440, "light")]
     [InlineData("board", "tr-TR", 1440, "dark")]
     [InlineData("board", "ar-SA", 1440, "light")]
     [InlineData("board", "ru-RU", 390, "light")]
-    [InlineData("list", "tr-TR", 1440, "light")]
-    [InlineData("list", "ru-RU", 390, "dark")]
     public async Task TheKitchenSeesTheChangeOnTheCard(string view, string culture, int width, string theme)
     {
         var id = await OrderIdAsync(Preparing);
@@ -233,7 +231,7 @@ public sealed partial class OrderItemRemovalBrowserTests : IAsyncLifetime
         await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, Ct))
             await db.Orders.Where(o => o.Id == id).ExecuteUpdateAsync(s => s.SetProperty(o => o.PackageStepTries, 3), Ct);
 
-        foreach (var (view, width) in new[] { ("board", 1024), ("board", 768), ("board", 360), ("list", 1024), ("list", 360) })
+        foreach (var (view, width) in new[] { ("board", 1024), ("board", 768), ("board", 360) })
         {
             await using var browser = await BrowserAsync(culture, width, 900, "light", view);
             await GoAsync(browser, "/orders/live-display");

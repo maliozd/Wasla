@@ -98,7 +98,7 @@ A restaurant uses Wasla Orders or Wasla POS, never both at once. `Tenants.Produc
     - platform connection create, edit, reactivate and remove answer not found;
     - nothing is written and no provider is called.
   - **Worker:** loads only active `Orders` tenants (`OrdersTenantQueries.ActiveOrdersTenants`). It reads the assignment again before every tenant pass and every connection pass.
-  - **Webhook processor:** reads the assignment before every event it claims.
+  - **Trendyol GO webhook processor:** finds only events of active `Orders` tenants, and reads the assignment again before it takes a restaurant's events.
   - **Trendyol GO webhook receiver** (WAS-175): matches an event only to an active `Orders` tenant; for any other tenant it stores nothing.
   - **CLI:** the migration gate (`migration-status`), `migrate-all-tenants` and `reset-all-tenant-dbs` skip the tenant and name it in their output.
 - **When a change takes effect.** Each check reads CentralDb again (`ITenantProductReader`), so a change takes effect at the next such boundary.
@@ -176,7 +176,7 @@ Classification is `WaslaHostClassifier` (`src/Wasla.Application/Onboarding/Wasla
 - **Central Admin** stays under `/admin` on the marketing, application and tenant hosts, as before WAS-66, with its own host-only cookie; it is not served on invalid hosts. There is no `admin.wasla.tr` routing.
 - **Print Bridge** devices are authenticated by `X-PrintBridge-Token`, not by the host, so the API answers on every valid Wasla host (the setup page hands out the tenant host, or `Wasla:TenantWebBaseUrl` / `Wasla:PublicWebBaseUrl` behind a proxy). Invalid hosts get a plain 404.
 - A request without a `Host` header gets 400, except on the any-host paths.
-- **What a person sees.** On a tenant host an empty 404, from this middleware or from any page after it, gets the panel's own page when a browser opened it (`StatusPageMiddleware`, WAS-118); the status code stays 404. Scripts, the Print Bridge API, Central Admin and the other hosts keep the plain answer. See [../frontend/design-system.md](../frontend/design-system.md#not-found-and-not-saved-pages-was-118).
+- **What a person sees.** On a tenant host an empty 404, from this middleware or from any page after it, gets the panel's own page when a browser opened it (`StatusPageMiddleware`, WAS-118); the status code stays 404. On the marketing host an unknown address and a closed page get the same page in the public site's frame, the one marketing page besides `/tenant-address-required` that sends `X-Robots-Tag: noindex`. Scripts, the Print Bridge API, Central Admin and the application host keep the plain answer. See [../frontend/design-system.md](../frontend/design-system.md#not-found-and-not-saved-pages-was-118).
 
 DNS, wildcard DNS, the reverse proxy, the `www.wasla.tr` redirect and TLS certificates are deployment work (WAS-76); see [../operations/deployment.md](../operations/deployment.md#domains-and-https).
 

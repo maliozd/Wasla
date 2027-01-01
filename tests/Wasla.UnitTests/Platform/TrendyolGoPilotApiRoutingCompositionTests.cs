@@ -18,7 +18,7 @@ namespace Wasla.UnitTests.Platform;
 /// library's narrow <see cref="ITrendyolGoApiRouter"/> (WAS-233). These tests compose the client as the hosts do
 /// (<c>AddWaslaInfrastructure</c> in Real mode, the pilot bound from configuration) and answer every request with a
 /// handler added after the provider registration, so nothing leaves the process. They show that Orders' rule replaces
-/// the library's default, that the stage routing holds while the pilot is off, and that a connection that no longer
+/// the library's default, that settings the pilot's receiver left behind change nothing, and that a connection that no longer
 /// matches the pilot is refused before its credentials are read and before any request is sent.
 /// </summary>
 public sealed class TrendyolGoPilotApiRoutingCompositionTests
@@ -44,7 +44,7 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
     [Fact]
     public async Task OrdersComposition_GivesTheClientThePilotRule_InsteadOfTheLibraryDefault()
     {
-        await using var provider = Compose(enabled: false);
+        await using var provider = Compose();
 
         var router = Assert.Single(provider.GetServices<ITrendyolGoApiRouter>());
         Assert.IsType<TrendyolGoMealWebhookPilotApiRouter>(router);
@@ -55,9 +55,9 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PilotConnection_GoesToTheStageApi_WhetherOrNotThePilotIsEnabled(bool enabled)
+    public async Task PilotConnection_GoesToTheStageApi_AlsoWithTheOldPilotLinesLeft(bool oldLinesLeft)
     {
-        await using var provider = Compose(enabled);
+        await using var provider = Compose(oldLinesLeft);
         await using var scope = provider.CreateAsyncScope();
         var client = Trendyol(scope);
 
@@ -88,7 +88,7 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
         string reason, string? supplier, string store, bool active, string operation)
     {
         _ = reason;
-        await using var provider = Compose(enabled: false);
+        await using var provider = Compose();
         await using var scope = provider.CreateAsyncScope();
         var credentials = new CountingCredentials();
 
@@ -106,9 +106,9 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PilotConnection_MenuCallsGoToTheStageApi_WhetherOrNotThePilotIsEnabled(bool enabled)
+    public async Task PilotConnection_MenuCallsGoToTheStageApi_AlsoWithTheOldPilotLinesLeft(bool oldLinesLeft)
     {
-        await using var provider = Compose(enabled);
+        await using var provider = Compose(oldLinesLeft);
         var menu = Menu(provider);
 
         foreach (var operation in MenuOperations)
@@ -140,7 +140,7 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
         string reason, string? supplier, string store, bool active, string operation)
     {
         _ = reason;
-        await using var provider = Compose(enabled: false);
+        await using var provider = Compose();
         var credentials = new CountingCredentials();
 
         await Assert.ThrowsAsync<InvalidOperationException>(
@@ -154,9 +154,9 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PilotConnection_BranchCallsGoToTheStageApi_WhetherOrNotThePilotIsEnabled(bool enabled)
+    public async Task PilotConnection_BranchCallsGoToTheStageApi_AlsoWithTheOldPilotLinesLeft(bool oldLinesLeft)
     {
-        await using var provider = Compose(enabled);
+        await using var provider = Compose(oldLinesLeft);
         var store = provider.GetRequiredService<IPlatformStoreClient>();
         var other = Connection(Guid.NewGuid(), "200412", "9423", active: true, new CountingCredentials());
 
@@ -184,7 +184,7 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
         string reason, string? supplier, string store, bool active)
     {
         _ = reason;
-        await using var provider = Compose(enabled: false);
+        await using var provider = Compose();
         var client = provider.GetRequiredService<IPlatformStoreClient>();
         var credentials = new CountingCredentials();
         var connection = Connection(PilotId, supplier, store, active, credentials);
@@ -200,7 +200,7 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
     [Fact]
     public async Task AConfiguredStageBaseUrl_IsUsedAsIs_ForMenuCalls()
     {
-        await using var provider = Compose(enabled: false, baseUrl: "https://" + Stage);
+        await using var provider = Compose(baseUrl: "https://" + Stage);
         var connection = Connection(Guid.NewGuid(), "200412", "9423", active: true, new CountingCredentials());
 
         foreach (var operation in MenuOperations)
@@ -225,7 +225,7 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
             _ => throw new ArgumentOutOfRangeException(nameof(operation))
         };
 
-    private ServiceProvider Compose(bool enabled, string baseUrl = "https://" + Production)
+    private ServiceProvider Compose(bool oldLinesLeft = false, string baseUrl = "https://" + Production)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -233,15 +233,23 @@ public sealed class TrendyolGoPilotApiRoutingCompositionTests
                 ["Platforms:ProviderMode"] = "Real",
                 ["ConnectionStrings:CentralDb"] = "Server=unused;Database=unused",
                 ["Platform:TrendyolGo:BaseUrl"] = baseUrl,
-                ["TrendyolGoMealWebhookPilot:Enabled"] = enabled ? "true" : "false",
-                ["TrendyolGoMealWebhookPilot:TenantId"] = Guid.NewGuid().ToString(),
                 ["TrendyolGoMealWebhookPilot:PlatformConnectionId"] = PilotId.ToString(),
                 ["TrendyolGoMealWebhookPilot:SellerId"] = PilotSeller,
                 ["TrendyolGoMealWebhookPilot:StoreId"] = PilotStore,
-                ["TrendyolGoMealWebhookPilot:SecretSha256"] = new string('a', 64),
-                ["TrendyolGoMealWebhookPilot:ReceiverBaseUrl"] = "https://wasla.example/webhooks/trendyol-go/meal",
                 ["TrendyolGoMealWebhookPilot:ProviderApiBaseUrl"] = "https://" + Stage
             })
+            // What the pilot's own receiver used until WAS-175 and a server's settings file may still hold.
+            .AddInMemoryCollection(oldLinesLeft
+                ? new Dictionary<string, string?>
+                {
+                    ["TrendyolGoMealWebhookPilot:Enabled"] = "true",
+                    ["TrendyolGoMealWebhookPilot:TenantId"] = Guid.NewGuid().ToString(),
+                    ["TrendyolGoMealWebhookPilot:HeaderName"] = "X-Wasla-Webhook-Key",
+                    ["TrendyolGoMealWebhookPilot:SecretSha256"] = new string('a', 64),
+                    ["TrendyolGoMealWebhookPilot:MaxBodyBytes"] = "262144",
+                    ["TrendyolGoMealWebhookPilot:ReceiverBaseUrl"] = "https://wasla.example/webhooks/trendyol-go/meal"
+                }
+                : [])
             .Build();
 
         var services = new ServiceCollection();

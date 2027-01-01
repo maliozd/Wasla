@@ -262,7 +262,6 @@ public sealed class OrdersLiveScreenSeparationTests
 
         Assert.Contains("localStorage.setItem(storageKey(), view)", liveViewJs, StringComparison.Ordinal);
         Assert.Contains("wasla-live-screen-host--list", liveViewJs, StringComparison.Ordinal);
-        Assert.Contains(".wasla-live-screen-host--list .wasla-live-screen-card", css, StringComparison.Ordinal);
         Assert.Contains(".wasla-live-screen-host.wasla-live-screen-host--board", css, StringComparison.Ordinal);
         Assert.Contains("overflow-x: auto;", css, StringComparison.Ordinal);
 
@@ -349,7 +348,6 @@ public sealed class OrdersLiveScreenSeparationTests
                 "Orders.LiveScreen.ViewFocus",
                 "Orders.LiveScreen.ColumnOrder",
                 "Orders.LiveScreen.ColumnElapsed",
-                "Orders.LiveScreen.ListTotal",
                 "Orders.LiveScreen.ItemNote",
                 "Orders.LiveScreen.SelectOrder",
                 "Orders.LiveScreen.SelectOrderDescription",

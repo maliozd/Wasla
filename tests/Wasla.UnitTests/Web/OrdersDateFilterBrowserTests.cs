@@ -16,10 +16,6 @@ namespace Wasla.UnitTests.Web;
 [Trait("Category", "Browser")]
 public sealed class OrdersDateFilterBrowserTests : IAsyncLifetime
 {
-    private static readonly Guid ActiveOrderId = Guid.Parse("13000000-0000-4000-8000-0000000000a5");
-    private const string ActiveOrderCode = "LIVE130-ACTIVE";
-    // 00:00 on 10 March 2025 in Turkey (10 Ramadan 1446 in the Umm al-Qura calendar).
-    private const string ActiveOrderUtc = "2025-03-09T21:00:00.000Z";
 
     private TenantVisualWebHost _host = null!;
 
@@ -27,7 +23,6 @@ public sealed class OrdersDateFilterBrowserTests : IAsyncLifetime
         _host = await TenantVisualWebHost.StartAsync(seed: (db, _) =>
         {
             OrdersDateFilterTests.SeedFixedOrders(db);
-            db.Orders.Add(ActiveOrder());
         });
 
     public async ValueTask DisposeAsync() => await _host.DisposeAsync();
@@ -308,48 +303,6 @@ public sealed class OrdersDateFilterBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
-    [Theory]
-    [InlineData("ar-SA", 390)]
-    [InlineData("ar-SA", 1280)]
-    [InlineData("en-US", 1280)]
-    public async Task LiveScreen_ShowsAnEarlierDaysOrderInTheGregorianCalendar(string culture, int width)
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await using var browser = await _host.BrowserAsync(culture, width, 860, mobile: width < 992, ct);
-        if (browser is null)
-            Assert.Skip($"No Chromium browser found; set {HeadlessChromium.BrowserVariable} to run the real-browser Live Screen checks.");
-        await LoadAsync(browser, "/orders/live-display", ct);
-        Assert.True(await browser.WaitForAsync($"!!document.querySelector('#ordersLiveScreenHost [data-order-id=\"{ActiveOrderId}\"]')", TimeSpan.FromSeconds(15), ct),
-            $"The Live Screen did not render {ActiveOrderCode}. {_host.ServerErrors}");
-        await browser.EvaluateAsync<bool>("(() => { WaslaOrders.liveView.setView('list', { animate: false, persist: false }); return true; })()", ct);
-
-        var shown = await browser.EvaluateAsync<JsonElement>($$"""
-            (() => {
-              const card = document.querySelector('#ordersLiveScreenHost [data-order-id="{{ActiveOrderId}}"]');
-              const received = card && card.querySelector('[data-received]');
-              const at = new Date('{{ActiveOrderUtc}}');
-              const options = { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' };
-              const format = calendar => new Intl.DateTimeFormat('{{culture}}', Object.assign({ calendar }, options)).format(at);
-              return {
-                text: received ? received.textContent.trim() : null,
-                gregorian: format('gregory'),
-                hijri: format('islamic-umalqura'),
-                browserDefault: new Intl.DateTimeFormat('{{culture}}').resolvedOptions().calendar,
-                dir: document.documentElement.getAttribute('dir'),
-                overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth
-              };
-            })()
-            """, ct);
-
-        var text = shown.GetProperty("text").GetString();
-        Assert.Equal(shown.GetProperty("gregorian").GetString(), text);
-        Assert.NotEqual(shown.GetProperty("hijri").GetString(), text);
-        Assert.Equal(culture == "ar-SA" ? "rtl" : "ltr", shown.GetProperty("dir").GetString());
-        Assert.False(shown.GetProperty("overflow").GetBoolean(), $"{culture} {width}px: the Live Screen overflows horizontally");
-        TestContext.Current.TestOutputHelper?.WriteLine($"{culture}: browser default calendar {shown.GetProperty("browserDefault").GetString()}, shown '{text}'");
-        Assert.Null(_host.ServerErrors);
-    }
-
     /// <summary>WAS-325: every chosen filter chip's text keeps 4.5:1 on its painted ground in both themes.</summary>
     [Theory]
     [InlineData("tr-TR", 1440, "light")]
@@ -516,31 +469,5 @@ public sealed class OrdersDateFilterBrowserTests : IAsyncLifetime
 
         if (!await browser.WaitForAsync("getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", TimeSpan.FromSeconds(15), ct))
             Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the tenant layout cannot be exercised.");
-    }
-
-    private static Order ActiveOrder()
-    {
-        var at = DateTime.Parse(ActiveOrderUtc, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal);
-        return new Order
-        {
-            Id = ActiveOrderId,
-            Platform = FoodPlatform.Yemeksepeti,
-            ExternalOrderId = ActiveOrderCode,
-            ExternalOrderCode = ActiveOrderCode,
-            IdempotencyKey = $"{FoodPlatform.Yemeksepeti}:{ActiveOrderCode}",
-            InternalStatus = OrderStatus.Preparing,
-            PlatformStatus = "accepted",
-            CustomerName = "Takvim Testi",
-            TotalAmount = 95m,
-            PaymentMethod = PaymentMethod.OnlinePayment,
-            PaymentStatus = PaymentStatus.Paid,
-            CreatedAtPlatform = at,
-            ReceivedAt = at,
-            AcceptedAt = at.AddMinutes(1),
-            CreatedAt = at,
-            UpdatedAt = at,
-            RawPayloadJson = "{}",
-            Items = [new OrderItem { ProductName = "Pide", Quantity = 1, UnitPrice = 95m, TotalPrice = 95m }]
-        };
     }
 }

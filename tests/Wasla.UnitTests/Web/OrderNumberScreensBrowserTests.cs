@@ -27,8 +27,6 @@ public sealed class OrderNumberScreensBrowserTests : IAsyncLifetime
     [InlineData("board", "tr-TR", 1440)]
     [InlineData("board", "ar-SA", 1100)]
     [InlineData("board", "tr-TR", 390)]
-    [InlineData("list", "ar-SA", 1440)]
-    [InlineData("list", "tr-TR", 390)]
     public async Task TheLiveScreen_ShowsTheWholeNumber_WithThePlatformsCodesBelowIt(string view, string culture, int width)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -177,9 +175,9 @@ public sealed class OrderNumberScreensBrowserTests : IAsyncLifetime
               return {
                 sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                 pairs: shown.map(below => {
-                  // The order's own page and a List row: the number, and one line below it that starts with the order's time.
-                  const line = below.closest('.wasla-od-codes, .wasla-live-list-row__meta');
-                  let main = line ? line.parentElement.querySelector('[data-od-heading], .wasla-live-screen-card__code') : below.previousElementSibling;
+                  // The order's own page: the number, and one line below it that starts with the order's time.
+                  const line = below.closest('.wasla-od-codes');
+                  let main = line ? line.parentElement.querySelector('[data-od-heading]') : below.previousElementSibling;
                   while (main && !/\d/.test(main.textContent)) main = main.previousElementSibling;
                   const code = below.querySelector('bdi');
                   const text = main ? main.textContent.replace(/^[^\d]*/, '').trim() : below.parentElement.firstChild.textContent.trim();

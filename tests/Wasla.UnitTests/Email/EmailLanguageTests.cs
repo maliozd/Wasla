@@ -242,6 +242,7 @@ public sealed class EmailLanguageTests
     {
         OwnerFullName = "Ayşe Kaya",
         OwnerEmail = "owner@example.test",
+        BusinessName = "Deneme Burger",
         PrimaryDomain = "lezzet.app.wasla.local",
         EmailLanguage = language
     };

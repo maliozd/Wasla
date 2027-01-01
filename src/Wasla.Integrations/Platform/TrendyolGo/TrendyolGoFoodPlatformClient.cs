@@ -74,7 +74,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     /// <param name="apiRouter">
     /// The host's rule for the API each connection talks to instead of <see cref="TrendyolGoOptions.BaseUrl"/> (Orders
-    /// routes the webhook pilot's one connection to the stage API); asked before every request.
+    /// routes the test shop's one connection to the stage API); asked before every request.
     /// </param>
     /// <param name="requestLimiter">
     /// The process-wide singleton. Required: a client with its own limiter would have its own budget.

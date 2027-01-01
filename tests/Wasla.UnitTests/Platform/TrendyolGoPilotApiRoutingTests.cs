@@ -71,19 +71,6 @@ public sealed class TrendyolGoPilotApiRoutingTests
     }
 
     [Fact]
-    public async Task PilotConnection_StaysOnTheStageApi_WhileThePilotIsOff()
-    {
-        // Turning the receiver off must not send the stage seller's credentials to the production API.
-        var pilot = Pilot();
-        pilot.Enabled = false;
-
-        await RunAsync(Client(pilot), "fetch", PilotConnection());
-        await RunAsync(Client(pilot), "fetch", Connection(Guid.NewGuid(), "200412", "9423"));
-
-        Assert.Equal([Stage, Production], _requests.Select(r => r.Host));
-    }
-
-    [Fact]
     public async Task NothingConfigured_EveryConnectionUsesTheDeploymentApi()
     {
         var unconfigured = new TrendyolGoMealWebhookPilotOptions();
@@ -157,8 +144,6 @@ public sealed class TrendyolGoPilotApiRoutingTests
 
     private static TrendyolGoMealWebhookPilotOptions Pilot() => new()
     {
-        Enabled = true,
-        TenantId = Guid.NewGuid(),
         PlatformConnectionId = PilotId,
         SellerId = PilotSeller,
         StoreId = PilotStore,

@@ -100,6 +100,7 @@ body {
    New-order tones (B2, 2026-12-16), shared by the Live Screen Board (wasla-live-screen.css) and the notification
    settings preview below, so the preview shows what the Board paints. A New card keeps the soft tint (pale) with its
    edge until it is approved or rejected; a newly arrived order plays the user's effect in the strong tone with the ring.
+   In the List all New orders stand on one band, a step stronger, so that it is seen from across a room.
    The default is the B2 amber; the stored default "yellow" means it too. A colour of the user's own is mixed by
    orders-new-order-tones.js, which sets --lv-new-light-* and --lv-new-dark-* on the element (data-new-tone).
    --------------------------------------------------------------------------------------------------------------- */
@@ -109,6 +110,7 @@ body {
   --lv-new-edge: #e3cb92;
   --lv-new-strong: #fbe7b8;
   --lv-new-ring: #b07a0c;
+  --lv-new-band: #f9dc91;
 }
 
 /* The amber of Sıcak Grafit: the night palette's New status colour mixed into the card surface. */
@@ -117,6 +119,7 @@ body {
   --lv-new-edge: color-mix(in srgb, var(--wasla-status-new) 42%, var(--wasla-surface));
   --lv-new-strong: color-mix(in srgb, var(--wasla-status-new) 18%, var(--wasla-surface));
   --lv-new-ring: var(--wasla-status-new);
+  --lv-new-band: color-mix(in srgb, var(--wasla-status-new) 38%, var(--wasla-surface));
 }
 
 [data-new-tone] {
@@ -124,6 +127,7 @@ body {
   --lv-new-edge: var(--lv-new-light-edge);
   --lv-new-strong: var(--lv-new-light-strong);
   --lv-new-ring: var(--lv-new-light-ring);
+  --lv-new-band: var(--lv-new-light-band);
 }
 
 [data-bs-theme="dark"] [data-new-tone] {
@@ -131,6 +135,7 @@ body {
   --lv-new-edge: var(--lv-new-dark-edge);
   --lv-new-strong: var(--lv-new-dark-strong);
   --lv-new-ring: var(--lv-new-dark-ring);
+  --lv-new-band: var(--lv-new-dark-band);
 }
 
 /* The arrival effects: fade and blink move the tone, pulse and glow the ring. */

@@ -319,7 +319,7 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
                 logoWhole: !logo || (logo.complete && logo.naturalWidth > 0 && b.width >= 40 && b.left >= 0 && b.right <= document.documentElement.clientWidth),
                 oneRow: !logo || [...words.getClientRects()].every(q => q.width === 0 || (q.top < b.bottom && q.bottom > b.top)),
                 logoGround: logo ? getComputedStyle(logo).backgroundColor : null,
-                height: r.height, rowHeight: parseFloat(style.lineHeight),
+                height: r.height / (e.currentCSSZoom ?? 1), rowHeight: parseFloat(style.lineHeight),
                 whole: e.scrollWidth <= e.clientWidth + 1 && r.left >= 0 && r.right <= document.documentElement.clientWidth,
                 size: parseFloat(style.fontSize),
                 contrast: ratio(parse(style.color), behind(e)),

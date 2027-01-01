@@ -200,8 +200,8 @@ internal static class OrderCustomerDataRemover
     }
 
     /// <summary>
-    /// Empties the bodies of due notices and keeps the rows: a repeated delivery still finds its event, and an operator's
-    /// replay of an emptied one reads the package from the provider like any other event.
+    /// Empties the bodies of due notices the Trendyol GO stage pilot left in the tenant's database (WAS-175). The rows go with
+    /// their table in a later release.
     /// </summary>
     private static async Task<(int Emptied, bool Finished)> EmptyNoticesAsync(
         TenantDbContext db,
@@ -228,10 +228,8 @@ internal static class OrderCustomerDataRemover
                 if (!mayContinue())
                     return (emptied, false);
 
-                // The rule again: an event queued for a replay since the read keeps its body until it is processed.
                 emptied += await db.ProviderWebhookEvents
                     .Where(e => e.Id == id)
-                    .Where(OrderCustomerDataRetention.NoticeDueAt(nowUtc))
                     .ExecuteUpdateAsync(s => s.SetProperty(e => e.PayloadJson, string.Empty), ct)
                     .ConfigureAwait(false);
             }

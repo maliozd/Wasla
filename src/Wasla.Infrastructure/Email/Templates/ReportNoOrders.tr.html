@@ -3,46 +3,115 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sipariş raporu</title>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="supported-color-schemes" content="light dark" />
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no" />
+  <title>Wasla sipariş raporu</title>
+  <!--[if mso]>
+  <style>table, td, p, h1 { font-family: 'Segoe UI', Arial, sans-serif !important; }</style>
+  <xml><o:OfficeDocumentSettings xmlns:o="urn:schemas-microsoft-com:office:office"><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml>
+  <![endif]-->
+  <style>
+    .w-auto a, a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font: inherit !important; }
+  </style>
+  <style>
+    @media only screen and (min-width: 360px) {
+      .d-period { white-space: nowrap !important; }
+    }
+    @media only screen and (min-width: 620px) {
+      .d-pad { padding-left: 52px !important; padding-right: 52px !important; }
+      .d-h { font-size: 26px !important; line-height: 35px !important; }
+      .d-logo { width: 127px !important; height: 48px !important; }
+      .d-top { height: 44px !important; }
+      .d-button { font-size: 17px !important; padding: 15px 32px !important; }
+      .d-figure { font-size: 54px !important; line-height: 62px !important; }
+    }
+  </style>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .w-ground { background-color: #171513 !important; }
+      .w-sheet { background-color: #26221E !important; }
+      .w-text { color: #E6DFD4 !important; }
+      .w-quiet { color: #B1A89C !important; }
+      .w-link { color: #F0895C !important; }
+    }
+  </style>
 </head>
-<body style="margin:0; padding:0; background-color:#F7F3EE; font-family:Arial, Helvetica, sans-serif; color:#1F1F1F;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; background-color:#F7F3EE;">
-    <tr>
-      <td align="center" style="padding:28px 14px;">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:600px; background-color:#FFFFFF; border:1px solid #E8DED2; border-radius:20px; overflow:hidden;">
+<body class="w-ground" style="margin:0; padding:0; background-color:#F1EBE1; font-family:'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#28231F; -webkit-text-size-adjust:100%;">
+  <div style="display:none; max-height:0; max-width:0; overflow:hidden; opacity:0; mso-hide:all; font-size:1px; line-height:1px;">{{RestaurantName}} için bu dönemde sipariş yok: {{Period}}.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
+  <tr>
+    <td align="center" valign="top" bgcolor="#2B2420" background="{{ImageBaseUrl}}/board-grid-1.png" style="padding:0 12px; background-color:#2B2420; background-image:url('{{ImageBaseUrl}}/board-grid-1.png'); background-repeat:repeat; background-position:center top; background-size:28px 28px;">
+      <!--[if mso]><table role="presentation" width="680" align="center" cellspacing="0" cellpadding="0" border="0"><tr><td><![endif]-->
+      <table role="presentation" align="center" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:680px; table-layout:fixed; margin:0 auto; font-family:'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align:left;">
+      <tr>
+        <td class="d-top" height="28" style="height:28px; font-size:0; line-height:0;">&nbsp;</td>
+      </tr>
+      <tr>
+        <td class="w-sheet d-pad" bgcolor="#FFFFFF" style="background-color:#FFFFFF; padding:22px 24px 18px 24px; mso-padding-alt:22px 52px 18px 52px; border-radius:14px 14px 0 0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
+            <tr>
+              <td align="left" valign="middle" style="padding:0;"><img class="w-link d-logo" src="{{ImageBaseUrl}}/wasla-logo-1.png" width="106" height="40" alt="Wasla" style="display:block; width:106px; height:40px; border:0; font-family:'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:28px; line-height:40px; font-weight:700; color:#C2532B;" /></td>
+              <td class="w-quiet" align="right" valign="middle" style="padding:0 0 0 12px; text-align:right; font-size:14px; line-height:20px; font-weight:600; letter-spacing:1px; color:#665F58;"><span class="w-auto">{{PeriodUpper}}</span></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td class="d-pad" bgcolor="#2B2420" style="background-color:#2B2420; padding:26px 24px 28px 24px; mso-padding-alt:26px 52px 28px 52px;">
+          <p style="margin:0; font-size:16px; line-height:24px; color:#D8CCBD;">Sipariş</p>
+          <p class="d-figure" style="margin:0; font-size:40px; line-height:48px; font-weight:700; color:#FFF8EE;">0</p>
+        </td>
+      </tr>
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td>
+  </tr>
+  <tr>
+    <td class="w-ground" align="center" valign="top" bgcolor="#F1EBE1" style="padding:0 12px 44px 12px; background-color:#F1EBE1;">
+      <!--[if mso]><table role="presentation" width="680" align="center" cellspacing="0" cellpadding="0" border="0"><tr><td><![endif]-->
+      <table role="presentation" align="center" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:680px; table-layout:fixed; margin:0 auto; font-family:'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align:left;">
+      <tr>
+        <td class="w-sheet" bgcolor="#FFFFFF" style="background-color:#FFFFFF; padding:0; border-radius:0 0 14px 14px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
           <tr>
-            <td style="padding:26px 30px 16px 30px;">
-              <p style="margin:0; font-size:22px; line-height:28px; font-weight:700; letter-spacing:0.2px; color:#D96B3B;">Wasla</p>
-              <p style="margin:4px 0 0 0; font-size:12px; line-height:18px; color:#5F5F5F;">Düzenli sipariş raporunuz</p>
+            <td class="d-pad" style="padding:26px 24px 0px 24px; mso-padding-alt:26px 52px 0px 52px;">
+              <p class="w-text" style="margin:0; font-size:16px; line-height:25px; color:#28231F;">Merhaba {{FullName}},</p>
             </td>
           </tr>
           <tr>
-            <td style="padding:10px 30px 0 30px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FFF4EC; border:1px solid #E8DED2; border-radius:18px;">
+            <td class="d-pad" style="padding:4px 24px 0px 24px; mso-padding-alt:4px 52px 0px 52px;">
+              <h1 class="w-text d-h" style="margin:0; font-size:22px; line-height:30px; font-weight:700; color:#28231F;">{{RestaurantName}} için bu dönemde sipariş yok: <span class="w-auto d-period">{{Period}}</span>.</h1>
+            </td>
+          </tr>
+          <tr>
+            <td class="d-pad" style="padding:8px 24px 0px 24px; mso-padding-alt:8px 52px 0px 52px;">
+              <p class="w-text" style="margin:0; font-size:16px; line-height:25px; color:#28231F;">Bu yüzden e-postaya dosya eklenmedi. Sipariş bekliyorduysanız platform bağlantılarınızı kontrol edin.</p>
+            </td>
+          </tr>
+          <tr>
+            <td class="d-pad" style="padding:22px 24px 34px 24px; mso-padding-alt:22px 52px 34px 52px;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td style="padding:22px 24px;">
-                    <h1 style="margin:0; font-size:24px; line-height:32px; font-weight:700; color:#1F1F1F;">{{Period}}</h1>
-                    <p style="margin:10px 0 0 0; font-size:15px; line-height:24px; color:#5F5F5F;">Merhaba {{FullName}}, {{RestaurantName}} için bu dönemde sipariş yok. Bu yüzden e-postaya dosya eklenmedi.</p>
-                  </td>
+                  <td bgcolor="#C2532B" style="background-color:#C2532B; border-radius:8px; mso-padding-alt:14px 28px;"><a class="w-button d-button" href="{{ReportUrl}}" style="display:inline-block; padding:14px 28px; font-size:16px; line-height:20px; font-weight:700; color:#FFFFFF; text-decoration:none;">Raporu Wasla'da aç</a></td>
                 </tr>
               </table>
             </td>
           </tr>
-          <tr>
-            <td align="center" style="padding:24px 30px 22px 30px;">
-              <a href="{{ReportUrl}}" style="display:inline-block; background-color:#C84B0F; color:#FFFFFF; font-size:16px; line-height:20px; font-weight:700; text-decoration:none; padding:15px 28px; border-radius:999px;">Raporu Wasla'da aç</a>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:20px 30px 24px 30px; background-color:#FFF4EC; border-top:1px solid #E8DED2; text-align:center;">
-              <p style="margin:0 0 6px 0; font-size:12px; line-height:19px; color:#5F5F5F;">Bu e-postayı, düzenli raporu açtığınız için aldınız. Sıklığını değiştirmek veya kapatmak için:<br /><a href="{{SettingsUrl}}" dir="ltr" style="color:#C4572C; word-break:break-all;">{{SettingsUrl}}</a></p>
-              <p style="margin:0 0 6px 0; font-size:12px; line-height:19px; color:#5F5F5F;">Bu e-posta Wasla tarafından otomatik olarak gönderildi.</p>
-              <p style="margin:0; font-size:12px; line-height:18px; color:#5F5F5F;">{{FromName}}</p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td class="d-pad" style="padding:18px 24px 0 24px; mso-padding-alt:18px 52px 0 52px;">
+          <p class="w-quiet" style="margin:0; font-size:14px; line-height:21px; color:#665F58;">Bu e-postayı, düzenli raporu açtığınız için aldınız. <a class="w-link" href="{{SettingsUrl}}" style="color:#A8431F; text-decoration:underline;">Sıklığını değiştirin veya raporu kapatın</a></p>
+          <p class="w-quiet" style="margin:3px 0 0 0; font-size:14px; line-height:21px; color:#665F58;">Bu e-posta Wasla tarafından otomatik olarak gönderildi.</p>
+          <p class="w-quiet" style="margin:3px 0 0 0; font-size:14px; line-height:21px; color:#665F58;">{{FromName}}</p>
+        </td>
+      </tr>
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td>
+  </tr>
   </table>
 </body>
 </html>

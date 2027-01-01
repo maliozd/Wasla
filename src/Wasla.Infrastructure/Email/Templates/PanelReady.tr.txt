@@ -1,13 +1,22 @@
 Merhaba {{OwnerFullName}},
 
-Paneliniz hazır.
+{{BusinessName}} için Wasla paneliniz hazır.
 
-İşletme paneliniz artık kullanıma hazır. Siparişlerinizi yönetmeye başlamak için aşağıdaki bağlantıyı kullanabilirsiniz.
+Aşağıdaki bilgilerle giriş yapabilirsiniz.
 
-{{LoginUrl}}
+Panel adresi: {{LoginUrl}}
+E-posta: {{OwnerEmail}}
+Şifre: Kayıtta belirlediğiniz şifre
 
-Siparişlerinizi tek ekrandan yönetin, panel ayarlarınızı dilediğiniz zaman güncelleyin ve Print Bridge kurulumuna birkaç adımda başlayın.
+Giriş yapınca panelde iki adım göreceksiniz:
+
+1. Platformunuzu bağlayın
+Trendyol Go by Uber Eats veya Yemeksepeti ile başlayın. Siparişleriniz bundan sonra Wasla'ya gelir.
+
+2. Yazıcınızı bağlayın
+Fişleri basmak için. Yazıcının bağlı olduğu Windows bilgisayarında yapılır, birkaç dakika sürer.
+
+Panel adresinizi tarayıcınızda yer imlerine ekleyin veya bu e-postayı saklayın.
 
 Bu e-posta Wasla tarafından otomatik olarak gönderildi.
-
 {{FromName}}

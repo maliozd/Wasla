@@ -82,7 +82,10 @@ public sealed class StatusPageWebTests : IClassFixture<StatusPageHost>
         }
 
         Assert.Equal([StatusPageScene.Bread, StatusPageScene.Milk], StatusPageScenePicker.ScenesOf(StatusPageKind.NotSaved));
-        Assert.Equal(7, StatusPageScenePicker.ScenesOf(StatusPageKind.PageNotFound).Count);
+        // Every other drawing is for a page that was not found.
+        Assert.Equal(
+            Enum.GetValues<StatusPageScene>().Except(StatusPageScenePicker.ScenesOf(StatusPageKind.NotSaved)).Order(),
+            StatusPageScenePicker.ScenesOf(StatusPageKind.PageNotFound).Order());
     }
 
     // --- 404 ------------------------------------------------------------------------------------------
@@ -212,8 +215,9 @@ public sealed class StatusPageWebTests : IClassFixture<StatusPageHost>
     [Theory]
     [InlineData(TenantSessionWebHost.AlphaHost, "/api/print-bridge/setup/no-such-endpoint")]
     [InlineData(TenantSessionWebHost.AlphaHost, "/admin/no-such-page")]
-    [InlineData("wasla.local", "/no-such-page")]
-    public async Task PrintBridgeCentralAdminAndTheMarketingSite_AreLeftAlone(string host, string path)
+    // The application entry: the pilot application does not exist there.
+    [InlineData("app.wasla.local", "/pilot")]
+    public async Task PrintBridgeCentralAdminAndTheApplicationHost_AreLeftAlone(string host, string path)
     {
         using var client = _host.Client(host);
 

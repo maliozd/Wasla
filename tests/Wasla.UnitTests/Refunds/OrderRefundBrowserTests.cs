@@ -53,9 +53,9 @@ public sealed class OrderRefundBrowserTests : IAsyncLifetime
     [Theory]
     [InlineData("tr-TR", 1440, "light", "board")]
     [InlineData("tr-TR", 390, "light", "board")]
-    [InlineData("tr-TR", 1440, "dark", "list")]
+    [InlineData("tr-TR", 1440, "dark", "board")]
     [InlineData("ar-SA", 1440, "light", "focus")]
-    [InlineData("ru-RU", 390, "dark", "list")]
+    [InlineData("ru-RU", 390, "dark", "board")]
     public async Task OnTheLiveScreen_ANoticeLeadsToTheRequest_AndComesBackInTheLastHour(string culture, int width, string theme, string view)
     {
         var name = $"{culture}-{width}-{theme}";
@@ -103,6 +103,44 @@ public sealed class OrderRefundBrowserTests : IAsyncLifetime
         await RefreshAsync(browser);
         Assert.False(await ShownAsync(browser, Toast) || await ShownAsync(browser, Chip));
         Assert.Equal(0, await browser.EvaluateAsync<int>("window.__rings", Ct));
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// In the List a toast would stand over the first orders' steps: the request is the chip in the bar from the start, says
+    /// so in its last hour, leads to the request and moves no step.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, "light")]
+    [InlineData("ar-SA", 1024, "dark")]
+    [InlineData("ru-RU", 390, "light")]
+    public async Task InTheList_TheRequestIsTheChipInTheBar(string culture, int width, string theme)
+    {
+        await using var browser = await BrowserAsync(culture, width, theme, "list");
+        await LoadAsync(browser, "/orders/live-display", Chip);
+        Assert.False(await ShownAsync(browser, Toast));
+        await AssertReadableAsync(browser, Chip);
+        Assert.True(await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              const chip = document.querySelector('{{Chip}}').getBoundingClientRect(), bar = document.querySelector('.wasla-live-display-header').getBoundingClientRect();
+              return chip.top >= bar.top && chip.bottom <= bar.bottom && chip.left >= 0 && chip.right <= innerWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth
+                && !!document.getElementById('ordersLiveRefundAnnouncement').textContent;
+            })()
+            """, Ct), "The chip is not whole in the bar, or the request was not announced.");
+        await SaveAsync(browser, $"tabela-{culture}-{width}-{theme}");
+        await ClickAsync(browser, Chip);
+        Assert.True(await browser.WaitForAsync(Settled("#ordersLiveDetailModal.show .wasla-refund[data-refund-state='Waiting']"), Wait, Ct), _host.ServerErrors);
+        await ClickAsync(browser, "#ordersLiveDetailModal [data-bs-dismiss='modal']");
+        Assert.True(await browser.WaitForAsync("!document.querySelector('.modal.show, .modal-backdrop')", Wait, Ct));
+
+        _clock.Advance(TimeSpan.FromMinutes(4 * 60 - 18 - 48));
+        await RefreshAsync(browser);
+        Assert.True(await browser.WaitForAsync($"document.querySelector('{Chip}').classList.contains('is-late')", Wait, Ct));
+        Assert.False(await ShownAsync(browser, Toast));
+
+        // The other views have the toast.
+        await browser.EvaluateAsync<bool>("(() => { WaslaOrders.liveView.setView('board', { animate: false, persist: false }); return true; })()", Ct);
+        Assert.True(await browser.WaitForAsync(Shown(Toast), Wait, Ct));
         Assert.Null(_host.ServerErrors);
     }
 

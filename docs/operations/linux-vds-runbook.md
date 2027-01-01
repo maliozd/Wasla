@@ -216,7 +216,7 @@ without a URI). Install the site file only with a release whose receivers are un
 plugin's base URL itself, exactly `/webhooks/yemeksepeti`, is answered by Nginx for a reachability check: `GET` and
 `HEAD` get 200 with a plain `OK` (`HEAD` without a body), any other method 405; the routes below it go to the Api.
 Other HTTPS paths receive a plain 404. The HTTP site serves the ACME challenge and returns 404 for other requests. The proxy allows bodies up to
-1 MiB, and each receiver applies its own limit. The Trendyol GO receiver defaults to 256 KiB. In Development use
+1 MiB, and each receiver applies its own limit. The Trendyol GO receiver takes up to 1 MiB too. In Development use
 `api.wasla.local` for a local reverse proxy with a trusted development certificate. API tests can call the internal
 routes directly.
 
@@ -245,11 +245,91 @@ Install the two site files during the approved server window. The existing panel
    `POST /webhooks/yemeksepeti/order/<remote-id>` answers 401 (404 while `YemeksepetiDirect:Enabled` is false); never
    a redirect or a 200. With a release that has WAS-344, `GET /webhooks/yemeksepeti/ready` answers 204 (404 while it is off). Check the plain 404 on `/`, `/health/ready` and `/api/webhooks/trendyol-go/meal/created`,
    and check that the panel and a tenant login page still open.
-5. For Trendyol GO, move the pilot as in [Moving the Trendyol GO pilot receiver](#moving-the-trendyol-go-pilot-receiver).
+5. For Trendyol GO, move the test shop's integrator as in [Moving the Trendyol GO pilot receiver](#moving-the-trendyol-go-pilot-receiver).
 
 To remove public webhook ingress, disable the webhook HTTPS symlink, run `sudo nginx -t` and reload.
 Keep the HTTP challenge site enabled while managing renewal for the certificate. Coordinate the provider change
 before disabling ingress for any integrator that is accepting deliveries.
+
+### The release that processes Trendyol GO webhook events (WAS-175)
+
+The first release with step 2 of [the design](../integrations/provider-webhooks.md#trendyol-go-meal-webhook-for-every-restaurant-was-175) takes the stage pilot's own receiver and processor out. **Nothing has to change for the services to start**, and polling is untouched. Its gate applies the CentralDb migration `AddTrendyolGoWebhook` (two new tables) and no tenant migration for this feature.
+
+In `/etc/wasla/wasla.env`, while the services are stopped:
+
+| Lines | Do |
+| --- | --- |
+| `TrendyolGoMealWebhookPilot__PlatformConnectionId`, `__SellerId`, `__StoreId`, `__ProviderApiBaseUrl` | **Keep them exactly.** They hold the test shop on the stage API. Without the last one, polling would send the stage seller's credentials to the production API |
+| `TrendyolGoMealWebhookPilot__TenantId`, `__ReceiverBaseUrl` | Delete them. Nothing reads them since the registration command (step 3); a forgotten line stops nothing |
+| `TrendyolGoMealWebhookPilot__Enabled`, `__HeaderName`, `__SecretSha256`, `__MaxBodyBytes` | Delete them, after noting the `SecretSha256` value in the release ticket (a hash, not the secret; the step below uses it). Nothing reads these lines any more, so a forgotten one stops nothing |
+
+After the start, without any new line, the webhook is off: `POST https://api.wasla.tr/webhooks/trendyol-go/meal/created` answers 404 (it answered 401 while the pilot was on), and the stage integrator's events are refused. The test shop's orders still come by polling. Trendyol GO may switch off a stage integrator that is refused for some time; `meal-webhook-registration --stage` tells, and `--enable` turns it on again.
+
+**To take the test shop's stage events again**, as its own step with its own approval, add these two lines and restart Api and Worker. This switches the webhook on for every restaurant, but only sellers of a registration send events, and until [the live registration](#registering-the-trendyol-go-webhook-was-175) that is the stage seller alone:
+
+```text
+TrendyolGoMealWebhook__Enabled="true"
+TrendyolGoMealWebhook__SecretSha256__0="<the noted value>"
+```
+
+Then the address answers 401 without the secret, the Worker's log says `Trendyol GO Meal webhook events are processed` and `Trendyol GO webhook routes are kept current`, and a test order shows up in `meal-webhook-inbox` ([Trying a webhook on stage](../integrations/trendyol-go-meal-webhook-stage-pilot.md#trying-a-webhook-on-stage)). To switch it off again, set `Enabled` to `"false"` and restart both.
+
+### Registering the Trendyol GO webhook (WAS-175)
+
+The webhook reaches every restaurant through one live registration at Trendyol GO. It is made once; afterwards only its sellers change. **Every step that asks Trendyol GO something needs the owner's yes**, and polling brings the orders at every moment, whatever happens here. The command never prints a key, a token or a secret ([cli.md](cli.md#trendyol-go-webhook)).
+
+These steps were tried against a fake Trendyol GO only, not on the server and not against the real one.
+
+**Before.** A release with the command is installed, `https://api.wasla.tr/webhooks/trendyol-go/meal` reaches the Api, and the first restaurant has its active Trendyol GO connection. For the whole procedure, with the chosen name (letters and digits only):
+
+```bash
+reg() { sudo wasla-cli -- meal-webhook-registration --name <name> --token-file /var/lib/wasla/trendyol-go/live.token "$@"; }
+```
+
+1. **The test shop's stage registration goes off and stays off while the live one is on**: the same command with `--stage --disable` and that registration's own name and token file. There is one place for the secret in use and one for the next, not for two registrations.
+2. **A header secret**, in a folder only the `wasla` account can read. The second line prints its SHA-256:
+
+   ```bash
+   sudo install -d -o wasla -g wasla -m 0700 /var/lib/wasla/trendyol-go
+   sudo wasla-cli -- meal-webhook-registration --new-secret /var/lib/wasla/trendyol-go/live.secret
+   ```
+
+3. **Wasla's side on.** In `/etc/wasla/wasla.env`, in place of the stage registration's hash, then restart Api and Worker:
+
+   ```text
+   TrendyolGoMealWebhook__Enabled="true"
+   TrendyolGoMealWebhook__SecretSha256__0="<the printed value>"
+   TrendyolGoMealWebhook__PublicBaseUrl="https://api.wasla.tr/webhooks/trendyol-go/meal"
+   ```
+
+   `POST https://api.wasla.tr/webhooks/trendyol-go/meal/created` answers 401, and the Worker logs `Trendyol GO webhook routes are kept current`. A minute later the command knows the sellers.
+4. **The text for Trendyol GO:** `reg --print-request <slug of the first restaurant>`. It holds no secret, so it may go by ordinary mail. Ask them to make the registration from the seller number alone. If they need the key, it does not go through Wasla or by mail: the restaurant gives it to them through its own Trendyol panel, and renews it afterwards on the panel and in Wasla.
+5. **Their answer holds the registration's token.** Store it without showing it, and replace it at once:
+
+   ```bash
+   read -rs token && printf %s "$token" | sudo sh -c 'umask 077; cat > /var/lib/wasla/trendyol-go/live.token; chown wasla:wasla /var/lib/wasla/trendyol-go/live.token'; unset token
+   reg --refresh-token
+   ```
+
+6. **The real secret:** `reg --send-secret /var/lib/wasla/trendyol-go/live.secret`. It sends address, timeout, events and secret, shows what Trendyol GO then reports, and deletes the file. Without an answer the file stays: run it again. Until this step the registration holds the placeholder, and `--enable` refuses it.
+7. **The sellers:** `reg` prints what is to be added and removed. Read it, then `reg --apply`, then `reg` again: only `OFF` may be left.
+8. **On:** `reg --enable`, then `reg` exits 0.
+9. **The first real order** appears in `sudo wasla-cli -- meal-webhook-inbox` within seconds as `created`, and ends as Processed with `Reconciled` (or `AlreadyKnown` when polling was faster). No event although orders arrive: look for 401 answers in the Api's log, which mean that step 3 or 6 was missed.
+
+**Going back:** `reg --disable`. To stop Wasla's side as well, set `Enabled` to `"false"` afterwards and restart both.
+
+**Later:**
+
+| When | Do |
+| --- | --- |
+| A restaurant connected Trendyol GO or left | `reg`, read it, `reg --apply`. Until then a new one gets its orders by polling, and the events of one that left are answered and not used |
+| `reg` says `OFF` | Trendyol GO does not say who switched it off. Check that the address answers 401, then `reg --enable`. Events of at most one day come again and do no harm |
+| A seller was NOT added | The line gives the reason. A refused key is the restaurant's: it enters the current one in Wasla. The others are added meanwhile |
+| The last restaurant left | Its seller stays, because without one Trendyol GO switches the registration off. `reg --disable` |
+| The header secret changes | `--new-secret <new file>`, put the hash at `SecretSha256__1`, restart Api and Worker, `reg --send-secret <that file>`. After the next event, move the hash to `__0`, delete `__1`, restart |
+| `reg` answers 401 | The token is not the current one, for example because `--refresh-token` got no answer. Trendyol GO gives out a new one; store it as in step 5 |
+
+**For an alarm** (WAS-29), `reg` without an action changes nothing. Its exit code is 0 when the registration is on and as wanted, 3 when something differs or it is off, and anything else (2, 1) when it could not be read.
 
 ### Moving the Trendyol GO pilot receiver
 
@@ -257,7 +337,8 @@ The pilot's integrator was registered with `https://app.wasla.tr/api/webhooks/tr
 added by hand to the panel site, and Phase A of WAS-305 installed the webhook site with an extra block that answers
 404 for `/webhooks/trendyol-go`. The move to `https://api.wasla.tr/webhooks/trendyol-go/meal` goes in two steps, each
 with its own approval. The [pilot document](../integrations/trendyol-go-meal-webhook-stage-pilot.md#moving-the-receiver-to-apiwaslatr-was-305)
-has the operator commands.
+has the operator commands. `meal-webhook-integrator` below is that release's command; since step 3 of WAS-175 it is
+`meal-webhook-registration --stage`, and the address is `TrendyolGoMealWebhook__PublicBaseUrl`.
 
 **In the release window**, with the first release whose Trendyol GO route is `/webhooks/trendyol-go/meal`:
 
@@ -278,16 +359,16 @@ has the operator commands.
    both. Repeat the webhook site checks of step 4 above, and check that the panel and `tgo-test` login still open.
    `meal-webhook-integrator --action show` exits 3 with the registered base URL as its only difference.
 
-**After the window**, with the provider approval: `update`, then `SecretSha256` and an Api restart, `show`,
-`test-order`. The `created` request must appear in `/var/log/nginx/access.log` (the webhook site has no log file of
+**After the window**, with the provider approval: `--new-secret`, `SecretSha256` and a restart of Api and Worker,
+`--send-secret`, `--test-order`. The `created` request must appear in `/var/log/nginx/access.log` (the webhook site has no log file of
 its own) and not in `/var/log/nginx/wasla.access.log`.
 
 **Going back.**
 
-- Registration only, while the transition location exists: set `ReceiverBaseUrl` back to
-  `https://app.wasla.tr/api/webhooks/trendyol-go/meal`, restart Web, Api and Worker, run `update`, set the printed
-  `SecretSha256` and restart the Api, then `show`.
-- To the release before the move: first return the registration as above, because that release has no `update`.
+- Registration only, while the transition location exists: set `PublicBaseUrl` to
+  `https://app.wasla.tr/api/webhooks/trendyol-go/meal`, then `--new-secret`, its hash and a restart of Api and Worker,
+  `--send-secret`.
+- To the release before the move: first return the registration as above, because that release cannot change one.
   Then, while the services are stopped, restore the two site files from `/root/`, `sudo nginx -t`, reload, and
   restore the previous `ReceiverBaseUrl` line before that release starts. Keep the latest `SecretSha256`.
 

@@ -1,8 +1,9 @@
 // The Live Screen's notice for refund requests that wait for an answer (WAS-379; owner, 2026-12-27: a small notice). Each
 // accepted snapshot carries them with their times (refunds: answerByUtc, remindAtUtc); this script shows the one with the
-// least time as a toast, without sound and without blinking. Closed or opened, it becomes a chip in the counts row and
+// least time as a toast, without sound and without blinking. Closed or opened, it becomes a chip in the bar and
 // comes back once, when the last hour starts. The toast for an order about to be cancelled (orders-accept-toast.js) always
-// goes first: while it is shown, this one is the chip. Load after orders-refund-time.js and orders-live-detail-modal.js.
+// goes first: while it is shown, this one is the chip. In the List it is always the chip: a toast would lie over the
+// buttons of the first orders. Load after orders-refund-time.js and orders-live-detail-modal.js.
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -87,7 +88,8 @@
       const chip = byId("ordersLiveRefundChip");
       if (!toast || !chip) return;
       const accept = acceptToast();
-      const shown = view(list, closed, !!accept && !accept.hidden);
+      const inList = !!O.liveView && O.liveView.getView() === "list";
+      const shown = view(list, closed, inList || !!accept && !accept.hidden);
       const hadFocus = toast.contains(doc.activeElement);
       if (shown.toast) {
         const refund = shown.toast;
@@ -111,7 +113,7 @@
       }
       chip.hidden = !shown.chip;
       if (hadFocus && toast.hidden && !chip.hidden) chip.focus({ preventScroll: true });
-      announce(shown.toast);
+      announce(shown.toast || (inList ? shown.chip : null));
       watch(toast);
       place();
     }

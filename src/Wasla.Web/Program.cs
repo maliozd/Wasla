@@ -222,7 +222,7 @@ if (!app.Environment.IsDevelopment())
 // Only the marketing site belongs in search results; every other host answers with X-Robots-Tag: noindex.
 app.UseMiddleware<SearchIndexingMiddleware>();
 
-app.UseStaticFiles();
+app.UseStaticFiles(EmailPictureFiles.StaticFileOptions());
 
 var locOptions = app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>();
 app.UseRequestLocalization(locOptions.Value);

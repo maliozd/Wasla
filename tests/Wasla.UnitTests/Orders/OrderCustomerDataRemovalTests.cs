@@ -271,15 +271,15 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
     }
 
     /// <summary>
-    /// A stored provider notice loses its body thirty days after it came, whether or not it belongs to an order. One that
-    /// still waits keeps it, and the emptied row still answers a repeated delivery.
+    /// A provider notice the Trendyol GO stage pilot left loses its body thirty days after it came, whether or not it belongs
+    /// to an order and whatever its status says: nothing processes these rows any more (WAS-175).
     /// </summary>
     [Fact]
-    public async Task ProviderNotices_LoseTheirBody_ThirtyDaysAfterTheyCame_UnlessTheyStillWait()
+    public async Task ProviderNotices_LoseTheirBody_ThirtyDaysAfterTheyCame()
     {
         var old = _clock.UtcNow.AddDays(-31);
-        ProviderWebhookEventStatus[] done = [ProviderWebhookEventStatus.Processed, ProviderWebhookEventStatus.Ignored, ProviderWebhookEventStatus.Rejected, ProviderWebhookEventStatus.Failed];
-        foreach (var status in Enum.GetValues<ProviderWebhookEventStatus>())
+        var done = Enum.GetValues<ProviderWebhookEventStatus>();
+        foreach (var status in done)
             await AddNoticeAsync(status, old, $"old-{status}");
         await AddNoticeAsync(ProviderWebhookEventStatus.Processed, _clock.UtcNow.AddDays(-29), "young");
 

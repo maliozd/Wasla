@@ -35,7 +35,7 @@ public sealed class LiveScreenCalmLookBrowserTests : IAsyncLifetime
             for (let n = e; n; n = n.parentElement) {
               chain.unshift(getComputedStyle(n).backgroundColor);
               const tint = getComputedStyle(n, '::before');
-              if (n.matches('.wasla-live-screen-card') && tint.content !== 'none') chain.splice(1, 0, tint.backgroundColor);
+              if (n.matches('.wasla-live-screen-card, .wasla-live-line, .wasla-live-line__button') && tint.content !== 'none') chain.splice(1, 0, tint.backgroundColor);
             }
             for (const c of chain) behind = over(c, behind);
             const [a, b] = [lum(over(getComputedStyle(e).color, behind)), lum(behind)].sort((p, q) => q - p);
@@ -62,31 +62,27 @@ public sealed class LiveScreenCalmLookBrowserTests : IAsyncLifetime
         var light = theme == "light";
         // The waiting order's own row or card, and in Focus the panel.
         var order = $"#ordersLiveScreenHost .wasla-live-screen-card[data-order-id=\"{LiveScreenFocusSeed.PreparingId}\"]";
-        var surface = view == "focus" ? ".wasla-live-focus__panel" : order;
+        if (view == "list")
+            order = $"#ordersLiveScreenHost .wasla-live-line[data-order-id=\"{LiveScreenFocusSeed.PreparingId}\"]";
+        // The List is one sheet: its lines have no ground of their own.
+        var surface = view switch { "focus" => ".wasla-live-focus__panel", "list" => ".wasla-live-lines", _ => order };
 
         var look = await browser.EvaluateAsync<JsonElement>($$"""
             (() => { {{Read}}
               return { page: ground('body'), bar: ground('.wasla-live-display-header'), surface: ground('{{surface}}'),
-                       group: {{(view == "list" ? "ground('.wasla-live-group[data-board-column=\"preparing\"]')" : "null")}},
-                       code: {{(view == "focus" ? "null" : $"size('{order} .wasla-live-screen-card__code')")}},
-                       product: {{(view == "focus" ? "null" : $"size('{order} .wasla-live-screen-card__product')")}},
+                       product: {{(view == "focus" ? "null" : $"size('{order} {(view == "list" ? ".wasla-live-line__products" : ".wasla-live-screen-card__product")}')")}},
                        action: {{(view == "focus" ? "null" : $"size('{order} [data-order-action]')")}},
                        pale: pale('#ordersLiveScreenHost') }; })()
             """, ct);
 
         string? Of(string name) => look.GetProperty(name).GetString();
-        Assert.Equal(light ? Sand : Night, Of("page"));
+        Assert.Equal(view == "list" ? light ? Paper : NightCard : light ? Sand : Night, Of("page"));
         Assert.Equal(light ? Paper : NightCard, Of("bar"));
         Assert.Equal(light ? Paper : view == "focus" ? NightPanel : NightCard, Of("surface"));
-        if (view == "list")
-        {
-            Assert.Equal(light ? Sand : "rgba(0, 0, 0, 0)", Of("group"));
-            Assert.Equal(light ? "22px" : "26px", Of("code"));
-        }
         if (view != "focus")
         {
-            Assert.Equal("16px", Of("product"));
-            Assert.Equal("15px", Of("action"));
+            Assert.Equal(view == "list" ? "18px" : "16px", Of("product"));
+            Assert.Equal(view == "list" ? "16px" : "15px", Of("action"));
         }
         if (light)
             Assert.Equal("", Of("pale"));

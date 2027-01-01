@@ -130,11 +130,10 @@ public sealed class LiveScreenPrintStatusBrowserTests
         await using var browser = await OpenAsync(host, "en-US", 1280, signInAs: null, ct);
         await StateAsync(browser, host, ct);
 
-        await SetViewAsync(browser, "list", ".wasla-live-groups", ct);
-        var list = await StateAsync(browser, host, ct);
-        AssertMarker(list.GetProperty("failed"), "Failed", Resource("en-US", "Orders.LiveScreen.ReceiptProblem.Failed"));
-        AssertMarker(list.GetProperty("waiting"), "Waiting", Resource("en-US", "Orders.LiveScreen.ReceiptProblem.Waiting"));
-        Assert.Equal(JsonValueKind.Null, list.GetProperty("clean").GetProperty("problem").ValueKind);
+        // A List line says it in words, without an icon.
+        await SetViewAsync(browser, "list", ".wasla-live-lines", ct);
+        var words = await browser.EvaluateAsync<string[]>("[...document.querySelectorAll('#ordersLiveScreenHost [data-mark=\"receipt\"]')].filter(m => m.checkVisibility()).map(m => m.textContent).sort()", ct);
+        Assert.Equal(new[] { "Failed", "Stuck", "Waiting" }.Select(p => Resource("en-US", $"Orders.LiveScreen.ReceiptProblem.{p}")).Order(StringComparer.Ordinal), words.Order(StringComparer.Ordinal));
         await SaveScreenshotAsync(browser, "en-US-1280-list", ct);
 
         // Focus lines hold only the platform, the code and the time: the marker is the icon, its words read aloud and in

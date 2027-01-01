@@ -114,9 +114,17 @@ public sealed class TrendyolGoWebhookRoutePublisherTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task TheWorkersService_KeepsTheRoutes_OnlyWhileTheWebhookIsOn(bool enabled)
+    public async Task TheUpkeep_KeepsTheRoutesAndDeletesOldEvents_OnlyWhileTheWebhookIsOn(bool enabled)
     {
-        AddTenant("first", Connection("501001", "7001"));
+        var first = AddTenant("first", Connection("501001", "7001"));
+        var now = DateTime.UtcNow;
+        await using (var central = _central.CreateContext())
+        {
+            foreach (var (age, status) in new[] { (15, ProviderWebhookEventStatus.Processed), (15, ProviderWebhookEventStatus.Pending), (13, ProviderWebhookEventStatus.Processed) })
+                central.TrendyolGoWebhookEvents.Add(Event(first.TenantId, now.AddDays(-age), status));
+            await central.SaveChangesAsync(Ct);
+        }
+
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["TrendyolGoMealWebhook:Enabled"] = enabled ? "true" : "false",
@@ -128,8 +136,8 @@ public sealed class TrendyolGoWebhookRoutePublisherTests : IDisposable
         services.AddSingleton<ITenantDbContextFactory>(_tenants);
         services.AddDbContext<CentralDbContext>(options => options.UseSqlite(_central.ConnectionString));
         services.AddTrendyolGoMealWebhookWorker(configuration);
-        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        var worker = Assert.IsType<TrendyolGoWebhookRouteWorker>(Assert.Single(provider.GetServices<IHostedService>(), s => s is TrendyolGoWebhookRouteWorker));
+        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        var worker = Assert.IsType<TrendyolGoWebhookUpkeepWorker>(Assert.Single(provider.GetServices<IHostedService>(), s => s is TrendyolGoWebhookUpkeepWorker));
 
         await worker.StartAsync(Ct);
         if (enabled)
@@ -137,16 +145,41 @@ public sealed class TrendyolGoWebhookRoutePublisherTests : IDisposable
             for (var attempt = 0; attempt < 100 && (await RoutesAsync()).Count == 0; attempt++)
                 await Task.Delay(50, Ct);
             Assert.Single(await RoutesAsync());
+            // Old events go, whatever became of them.
+            for (var attempt = 0; attempt < 100 && await EventCountAsync() > 1; attempt++)
+                await Task.Delay(50, Ct);
+            Assert.Equal(1, await EventCountAsync());
         }
         else
         {
             await worker.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(10), Ct);
             Assert.Empty(_tenants.Opened);
             Assert.Empty(await RoutesAsync());
+            Assert.Equal(3, await EventCountAsync());
         }
 
         await worker.StopAsync(Ct);
     }
+
+    private async Task<int> EventCountAsync()
+    {
+        await using var central = _central.CreateContext();
+        return await central.TrendyolGoWebhookEvents.CountAsync(Ct);
+    }
+
+    private static TrendyolGoWebhookEvent Event(Guid tenantId, DateTime receivedAt, ProviderWebhookEventStatus status) => new()
+    {
+        Id = Guid.NewGuid(),
+        TenantId = tenantId,
+        ConnectionId = Guid.NewGuid(),
+        EventType = "created",
+        ExternalOrderId = Guid.NewGuid().ToString("N"),
+        DedupKey = Guid.NewGuid().ToString("N"),
+        ReceivedAtUtc = receivedAt,
+        LastDeliveredAtUtc = receivedAt,
+        NextAttemptAtUtc = receivedAt,
+        Status = status
+    };
 
     private async Task<int> PublishAsync()
     {

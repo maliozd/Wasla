@@ -1,5 +1,5 @@
-// How the Live Screen's cards show that products were taken out of an order (WAS-375): a line across the Board card, a chip
-// in the List row, the products that are gone struck through at their old place, and a word under the ones that changed.
+// How the Live Screen's cards show that products were taken out of an order (WAS-375): a line across the Board card, the
+// products that are gone struck through at their old place, and a word under the ones that changed.
 // The server decides all of it (OrderItemChange and removedItems in the snapshot); orders-live-store.js calls this when it
 // draws a card. The detail screens get the same from the server (_OrderItemChange.cshtml); an open order dialog of the Live
 // Screen is read again when the snapshot says something else. Load before orders-live-store.js.
@@ -82,9 +82,8 @@
     return getMessage("itemChange" + kind + (PLAIN.indexOf(kind) >= 0 ? "" : order.platform));
   }
 
-  /** The notice of a rendered Board card or List row, kept in step with the snapshot; no element without one. */
+  /** The notice of a rendered Board card, kept in step with the snapshot; no element without one. */
   function syncCard(card, order, time, getMessage) {
-    const list = card.getAttribute("data-live-layout") === "list";
     const change = order.itemChange;
     let host = card.querySelector("[data-item-change]");
     if (!change || TONES[change.kind] === undefined) {
@@ -92,16 +91,16 @@
       return;
     }
     if (!host) {
-      const place = card.querySelector(list ? ".wasla-live-list-row__marks" : ".orders-card-body");
+      const place = card.querySelector(".orders-card-body");
       if (!place) return;
       const doc = card.ownerDocument;
-      host = doc.createElement(list ? "span" : "p");
+      host = doc.createElement("p");
       host.appendChild(doc.createElement("i")).setAttribute("aria-hidden", "true");
       host.appendChild(doc.createElement("span"));
       host.appendChild(doc.createElement("bdi"));
-      place.insertBefore(host, list ? null : place.querySelector(".wasla-live-board-items"));
+      place.insertBefore(host, place.querySelector(".wasla-live-board-items"));
     }
-    host.className = "wasla-item-strip wasla-item-strip--" + TONES[change.kind] + (list ? " wasla-item-strip--chip" : "");
+    host.className = "wasla-item-strip wasla-item-strip--" + TONES[change.kind];
     host.setAttribute("data-item-change", change.kind);
     host.children[0].className = "bi " + ICONS[change.kind];
     host.children[1].textContent = titleOf(order, getMessage);
