@@ -119,4 +119,5 @@ internal sealed class NoOwnChannel : IOwnChannelStorefront
     public Task<StorefrontOrderResult> PlaceOrderAsync(Guid tenantId, StorefrontOrderRequest request, CancellationToken ct) =>
         Task.FromResult(new StorefrontOrderResult(StorefrontOrderOutcome.Closed));
     public Task<StorefrontOrderStatus?> ReadOrderAsync(Guid tenantId, string? statusKey, CancellationToken ct) => Task.FromResult<StorefrontOrderStatus?>(null);
+    public Task<ProductPhotoContent?> ReadPhotoAsync(Guid tenantId, Guid productId, bool large, CancellationToken ct) => Task.FromResult<ProductPhotoContent?>(null);
 }

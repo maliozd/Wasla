@@ -28,5 +28,12 @@ public class OrderItem : BaseEntity
     /// </summary>
     public int Sequence { get; set; }
 
+    /// <summary>
+    /// The <see cref="CatalogProduct"/> an order of the restaurant's own channel was placed for, so that the customer's status
+    /// page can show its photo (WAS-427). Null for every other order. It is no foreign key: the product may be removed, and
+    /// the line keeps its own name and price.
+    /// </summary>
+    public Guid? CatalogProductId { get; set; }
+
     public List<OrderItemOption> Options { get; set; } = new();
 }

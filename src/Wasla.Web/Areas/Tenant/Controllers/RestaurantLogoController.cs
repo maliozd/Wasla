@@ -11,7 +11,7 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 /// Serves the current tenant's restaurant logo to every role that may open the Live Screen. The tenant comes from
 /// server-side tenant resolution, so a request on one tenant's host can only ever read that tenant's logo.
 /// Pages link the logo as <c>/restaurant-logo?v={version}</c>, where the version is a hash of the image
-/// (<see cref="RestaurantLogoResponse"/>).
+/// (<see cref="VersionedImageResponse"/>).
 /// </summary>
 [Area(AreaNames.Tenant)]
 [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanViewLiveScreen)]
@@ -33,6 +33,7 @@ public sealed class RestaurantLogoController : BaseController
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
 
-        return RestaurantLogoResponse.For(this, await _logos.GetAsync(tenant.Id, ct).ConfigureAwait(false), version);
+        var logo = await _logos.GetAsync(tenant.Id, ct).ConfigureAwait(false);
+        return VersionedImageResponse.For(this, logo?.Content, logo?.ContentType, logo?.Version, version);
     }
 }

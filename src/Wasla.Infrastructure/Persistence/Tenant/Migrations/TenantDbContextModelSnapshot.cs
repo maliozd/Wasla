@@ -250,6 +250,51 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("CatalogProducts", (string)null);
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.CatalogProductPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Bytes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CenterX")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CenterY")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("Large")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<byte[]>("Small")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<byte[]>("Source")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("Zoom")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CatalogProductPhotos", (string)null);
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.Courier", b =>
                 {
                     b.Property<Guid>("Id")
@@ -899,6 +944,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CatalogProductId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -2175,6 +2223,15 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsRequired();
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.CatalogProductPhoto", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.CatalogProduct", null)
+                        .WithOne()
+                        .HasForeignKey("Wasla.Domain.Entities.TenantDb.CatalogProductPhoto", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.Delivery", b =>

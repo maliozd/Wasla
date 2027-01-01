@@ -11,11 +11,16 @@ public sealed record StorefrontHeaderModel(string RestaurantName, string? LogoUr
 
 public sealed record StorefrontPageModel(StorefrontHeaderModel Header, StorefrontView Page)
 {
+    private readonly Dictionary<Guid, StorefrontPhoto> _photos = Page.Photos.ToDictionary(p => p.ProductId);
+
+    public StorefrontPhoto? PhotoOf(Guid productId) => _photos.GetValueOrDefault(productId);
+
     /// <summary>
     /// The menu and the rules for the page's script (<c>storefront-cart.js</c>). It only shows prices and totals; the server
     /// works them out again for the order.
     /// </summary>
-    public object ScriptData => new
+    /// <param name="photoUrl">The address of a product's photo, large or small.</param>
+    public object ScriptData(Func<StorefrontPhoto, bool, string> photoUrl) => new
     {
         isOpen = Page.IsOpen,
         deliveryFee = Page.Settings.DeliveryFee,
@@ -31,6 +36,7 @@ public sealed record StorefrontPageModel(StorefrontHeaderModel Header, Storefron
             name = p.Name,
             description = p.Description,
             price = p.Price,
+            photo = PhotoOf(p.Id) is { } photo ? new { large = photoUrl(photo, true), small = photoUrl(photo, false) } : null,
             groups = p.OptionGroups.Select(g => new
             {
                 id = g.Id,
@@ -42,6 +48,10 @@ public sealed record StorefrontPageModel(StorefrontHeaderModel Header, Storefron
         })
     };
 }
+
+/// <summary>A product's row on the order page (_StorefrontProduct.cshtml), also shown in the product form as a preview.</summary>
+/// <param name="PhotoUrl">Null for a product without a photo.</param>
+public sealed record StorefrontProductRow(CatalogProductView Product, string? PhotoUrl, bool IsOpen);
 
 /// <summary>An order as the page's script sends it. The words for the choices are the page's own, not enum names.</summary>
 public sealed class StorefrontOrderInput

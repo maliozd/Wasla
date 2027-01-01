@@ -86,7 +86,7 @@ These are the primary Web surfaces that apply the policies (not an exhaustive ac
 | Couriers: the list, adding, connection codes, disconnecting a phone, removing (WAS-381) | `TenantOwner`, plus an open courier package (`[CourierModuleRequired]`, 404 otherwise) | `CouriersController`, a tab of Deliveries. A Central Admin sets the package itself |
 | Assignment (WAS-384): giving orders to couriers, taking them back, a courier who leaves again, not delivered | `CanManageOrders`, plus an open courier package (`[CourierModuleRequired]`, 404 otherwise) | `DeliveriesController`; nav `CanOpenDeliveries` |
 | Closing an order whose package came back (WAS-384) | `CanManageOrders`, also without a courier package | `OrdersController.CloseUndelivered` |
-| The own order channel: its settings, publishing and stopping (WAS-412), and its menu (WAS-415) | `TenantManagerOrOwner`, plus the right to the channel (`[OwnChannelRequired]`, 404 otherwise) | `OwnChannelController` and `OwnChannelMenuController`; nav `CanManageOwnChannel`. A Central Admin gives the right itself ([../orders/own-channel.md](../orders/own-channel.md#the-right)) |
+| The own order channel: its settings, publishing and stopping (WAS-412), and its menu (WAS-415) with the two imports (WAS-425, WAS-426) | `TenantManagerOrOwner`, plus the right to the channel (`[OwnChannelRequired]`, 404 otherwise) | `OwnChannelController`, `OwnChannelMenuController` and `OwnChannelMenuImportController`; nav `CanManageOwnChannel`. A Central Admin gives the right itself ([../orders/own-channel.md](../orders/own-channel.md#the-right)) |
 
 `PrintBridgeController` is authenticated under the tenant scheme; individual actions apply device vs security vs manual-print policies as above.
 

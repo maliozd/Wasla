@@ -124,8 +124,9 @@
 
     const menu = doc.querySelector("[data-own-channel-menu]");
     if (menu) restoreMenuFocus(doc, menu.getAttribute("data-menu-focus"));
-    // A refused form opens at the field to correct.
-    const refused = doc.querySelector(".wasla-own-channel [aria-invalid='true']") || doc.querySelector(".wasla-own-channel [data-form-refused]");
+    // A refused form opens at the field to correct. A list under review can have many, so it opens at the summary that links to them.
+    const field = doc.querySelector("[data-menu-import]") ? null : doc.querySelector(".wasla-own-channel [aria-invalid='true']");
+    const refused = field || doc.querySelector(".wasla-own-channel [data-form-refused]");
     if (refused) refused.focus();
   }
 

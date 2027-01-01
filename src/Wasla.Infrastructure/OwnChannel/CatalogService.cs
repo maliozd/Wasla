@@ -291,5 +291,30 @@ internal sealed class CatalogService(ITenantDbContextFactory tenants) : ICatalog
         return true;
     }
 
+    /// <summary>
+    /// Puts a new product in the context by the same rules as <see cref="SaveProductAsync"/>, for a list that is stored in one
+    /// call (WAS-425). The input's id becomes the product's. Returns the problem, and then adds nothing.
+    /// </summary>
+    internal static CatalogProblem? AddNewProduct(TenantDbContext db, CatalogProductInput input, int sequence, bool isSoldOut)
+    {
+        if (ProductProblem(input) is { } problem)
+            return problem;
+
+        var product = new CatalogProduct
+        {
+            Id = input.Id!.Value,
+            CategoryId = input.CategoryId,
+            Name = input.Name!.Trim(),
+            Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim(),
+            Price = input.Price!.Value,
+            Sequence = sequence,
+            IsHidden = input.IsHidden,
+            IsSoldOut = isSoldOut
+        };
+        db.CatalogProducts.Add(product);
+        WriteOptions(db, product, input.OptionGroups);
+        return null;
+    }
+
     private static CatalogResult Found(int rows, Guid id) => rows > 0 ? new CatalogResult(null, id) : new CatalogResult(CatalogProblem.NotFound);
 }
