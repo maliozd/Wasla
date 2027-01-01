@@ -5,9 +5,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Domain.Enums;
+using Wasla.Integrations.Platform.StoreMenu;
 using Wasla.UnitTests.Auth;
+using Wasla.UnitTests.PlatformManagement;
 using Wasla.Web.Areas.Tenant.Controllers;
 using Wasla.Web.Security;
 
@@ -16,7 +19,7 @@ namespace Wasla.UnitTests.OwnChannel;
 /// <summary>
 /// WAS-412 and WAS-415 over HTTP, through the real tenant pipeline (<see cref="TenantSessionWebHost"/>): who reaches the own
 /// channel's panel pages, that they do not exist without the right, and what the settings page saves, publishes and stops.
-/// The menu is <see cref="OwnChannelMenuWebTests"/>.
+/// The menu is <see cref="OwnChannelMenuWebTests"/>, its import <see cref="OwnChannelMenuImportWebTests"/>.
 /// </summary>
 public sealed class OwnChannelPanelWebTests : IAsyncLifetime
 {
@@ -31,18 +34,34 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         $"GET {Page}/menu", $"POST {Page}/menu/categories", $"POST {Page}/menu/categories/{Id}/rename", $"POST {Page}/menu/categories/{Id}/remove",
         $"POST {Page}/menu/categories/{Id}/move", $"POST {Page}/menu/products/{Id}/move", $"POST {Page}/menu/products/{Id}/sold-out",
         $"POST {Page}/menu/products/{Id}/remove", $"GET {Page}/menu/products/new", $"GET {Page}/menu/products/{Id}", $"POST {Page}/menu/products/new",
-        $"POST {Page}/menu/products/{Id}"
+        $"POST {Page}/menu/products/{Id}", $"GET {Page}/menu/import/trendyol-go", $"GET {Page}/menu/import/excel", $"GET {Page}/menu/import/excel/template",
+        $"POST {Page}/menu/import/excel", LostReview, $"POST {Page}/menu/import/review"
     ];
 
+    /// <summary>A reload of the import's review page: it has no list any more and leads back to the menu.</summary>
+    private const string LostReview = $"GET {Page}/menu/import/review";
+
+    private readonly ScriptedMenuClient _provider = new();
     private TenantSessionWebHost _web = null!;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public async ValueTask InitializeAsync() =>
+    public async ValueTask InitializeAsync()
+    {
         _web = await TenantSessionWebHost.StartAsync(configuration: new Dictionary<string, string?>(OwnChannelTestKit.Released)
         {
-            ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10000"
+            ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10000",
+            // Its address exists with the switch and a connection only.
+            ["Wasla:OwnChannel:MenuImport:TrendyolGoCopyEnabled"] = "true"
+        },
+        configureServices: services =>
+        {
+            services.RemoveAll<IPlatformMenuClient>();
+            services.AddSingleton<IPlatformMenuClient>(_provider);
         });
+        _provider.AddProduct("STORE-1", "101", PlatformSaleStatus.Active);
+        _web.Tenants.Seed(_web.AlphaId, db => db.PlatformConnections.Add(PlatformCommandTestKit.Connection()));
+    }
 
     public async ValueTask DisposeAsync() => await _web.DisposeAsync();
 
@@ -52,9 +71,9 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         var controllers = typeof(OwnChannelController).Assembly.GetTypes()
             .Where(t => t.GetCustomAttribute<OwnChannelRequiredAttribute>() is not null
                         || (typeof(Controller).IsAssignableFrom(t) && t.GetConstructors().SelectMany(c => c.GetParameters()).Any(p =>
-                            p.ParameterType == typeof(ICatalogService) || p.ParameterType == typeof(IOwnChannelSettingsService))))
+                            p.ParameterType == typeof(ICatalogService) || p.ParameterType == typeof(IMenuImportService) || p.ParameterType == typeof(IOwnChannelSettingsService))))
             .OrderBy(t => t.Name).ToList();
-        Assert.Equal([typeof(OwnChannelController), typeof(OwnChannelMenuController)], controllers);
+        Assert.Equal([typeof(OwnChannelController), typeof(OwnChannelMenuController), typeof(OwnChannelMenuImportController)], controllers);
 
         Assert.All(controllers, controller =>
         {
@@ -81,6 +100,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
             var token = await client.AntiforgeryTokenAsync(AccessDenied);
             foreach (var address in Addresses)
                 AssertRedirect(AccessDenied, await SendAsync(client, address, token));
+            Assert.Equal(0, _provider.Reads);
             Assert.DoesNotContain(Page, await BodyAsync(await client.GetAsync("/settings/account")), StringComparison.Ordinal);
         }
 
@@ -91,7 +111,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         {
             using var client = await SignInAsync(role);
             foreach (var address in Addresses.Where(a => a.StartsWith("GET", StringComparison.Ordinal)))
-                Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, address, null)).StatusCode);
+                Assert.Equal(address == LostReview ? HttpStatusCode.Redirect : HttpStatusCode.OK, (await SendAsync(client, address, null)).StatusCode);
             var page = await client.GetAsync(Page);
             Assert.Contains("no-store", page.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
             Assert.Matches("href=\"/own-channel\"[^>]*>|aria-current=\"page\"[^>]*href=\"/own-channel\"", await BodyAsync(page));
