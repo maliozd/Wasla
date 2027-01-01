@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { addRequests } = require("../Web/wasla-requests-in-page.js");
+const WaslaLocale = require("../../../src/Wasla.Web/wwwroot/js/wasla-locale.js");
 
 // The Print Bridge Devices page: one device snapshot path (initial state, 15-second refresh, page visibility, toggles,
 // presence expiry and a future push), UTC-safe times shown in the restaurant's time zone and the UI culture.
@@ -16,7 +17,7 @@ const DEVICES_URL = "/print-bridge/devices/list";
 const JOBS_URL = "/print-bridge/print-jobs";
 const T0 = Date.parse("2026-10-01T08:49:30.000Z");
 const iso = (ms) => new Date(ms).toISOString();
-const OPTIONS = { timeZone: "Europe/Istanbul", calendar: "gregory", dateStyle: "short", timeStyle: "medium" };
+const OPTIONS = { timeZone: "Europe/Istanbul", calendar: "gregory", numberingSystem: "latn", dateStyle: "short", timeStyle: "medium" };
 const expected = (culture, ms) => new Intl.DateTimeFormat(culture, OPTIONS).format(new Date(ms));
 
 const MESSAGES = {
@@ -187,6 +188,7 @@ function page({ initial = snapshot(), clientOffsetMs = 0, culture = "tr-TR", vis
 
   let selection = null;
   const window = {
+    WaslaLocale,
     confirm: () => true,
     getSelection: () => selection,
     addEventListener: (n, fn) => { (winListeners[n] ||= []).push(fn); },

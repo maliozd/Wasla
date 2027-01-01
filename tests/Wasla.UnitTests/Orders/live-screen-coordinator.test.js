@@ -301,6 +301,8 @@ test("live screen money shows the lira symbol while the locale only changes numb
   assert.deepEqual(tr, ["₺100,00", "₺1.230,10", "₺98.765,43"]);
   assert.equal(en[1].indexOf("1,230.10") >= 0, true);
   assert.equal(en[0].indexOf("100.00") >= 0, true);
+  assert.equal(ar[1].indexOf("1,230.10") >= 0, true);
+  assert.equal(ar[2].indexOf("98,765.43") >= 0, true);
   [tr, en, ar, ru].forEach(function (values) {
     values.forEach(function (value) {
       assertLira(value);
@@ -314,15 +316,15 @@ test("live screen money shows the lira symbol while the locale only changes numb
   assert.equal(store.formatAmount(1230.1, "tr-TR"), store.formatAmount(1230.10, "tr-TR"));
 });
 
-test("summary and paging counts use the culture's digits and grouping", function () {
+test("summary and paging counts use the culture's grouping, with Latin digits in every language", function () {
   assert.equal(store.formatCount(0, "tr-TR"), "0");
   assert.equal(store.formatCount(52, "tr-TR"), "52");
   assert.equal(store.formatCount(1250, "tr-TR"), "1.250");
   assert.equal(store.formatCount(1250, "en-US"), "1,250");
   assert.equal(store.formatCount(1250, "ru-RU").replace(/\s/g, ""), "1250");
-  // Arabic counts use Arabic-Indic digits, like the prices on the same screen.
-  assert.equal(store.formatCount(52, "ar-SA"), "٥٢");
-  assert.equal(store.formatCount(1250, "ar-SA"), "١٬٢٥٠");
+  // Arabic has Latin digits and separators too, like the server's numbers.
+  assert.equal(store.formatCount(52, "ar-SA"), "52");
+  assert.equal(store.formatCount(1250, "ar-SA"), "1,250");
   assert.equal(store.formatCount(1250), "1.250", "Turkish without a culture");
 });
 
@@ -4609,14 +4611,14 @@ test("requested times on another day use the Gregorian calendar in every culture
         preOrder(body.orders[0], requestedAtUtc).status = "Preparing";
         h.browser.renderSnapshot(body);
         const text = h.card(guid(1)).querySelector("[data-preorder-time]").textContent.trim();
-        const gregorian = new original(culture, { timeZone: "Europe/Istanbul", calendar: "gregory", dateStyle: "short", timeStyle: "short" });
+        const gregorian = new original(culture, { timeZone: "Europe/Istanbul", calendar: "gregory", numberingSystem: "latn", dateStyle: "short", timeStyle: "short" });
         assert.equal(text, gregorian.format(new Date(requestedAtUtc)), culture);
-        const hijri = new original(culture, { timeZone: "Europe/Istanbul", calendar: "islamic-umalqura", dateStyle: "short", timeStyle: "short" });
+        const hijri = new original(culture, { timeZone: "Europe/Istanbul", calendar: "islamic-umalqura", numberingSystem: "latn", dateStyle: "short", timeStyle: "short" });
         assert.notEqual(text, hijri.format(new Date(requestedAtUtc)), culture);
         // The List writes the day short beside the time.
         h.view("list");
         h.browser.renderSnapshot(body);
-        const part = options => new original(culture, Object.assign({ timeZone: "Europe/Istanbul", calendar: "gregory" }, options)).format(new Date(requestedAtUtc));
+        const part = options => new original(culture, Object.assign({ timeZone: "Europe/Istanbul", calendar: "gregory", numberingSystem: "latn" }, options)).format(new Date(requestedAtUtc));
         assert.equal(h.card(guid(1)).querySelector("[data-elapsed]").textContent, part({ day: "numeric", month: "short" }) + " " + part({ timeStyle: "short" }), culture);
       } finally {
         h.restore();
@@ -4753,7 +4755,7 @@ test("a failure after a shown snapshot keeps the screen and uses the header line
   } finally { h.restore(); }
 });
 
-for (const [culture, one] of [["en-US", "1"], ["ar-SA", "١"]]) {
+for (const culture of ["en-US", "ar-SA"]) {
   test("the Focus queue counts the products it does not name with the previews' '+N more' (" + culture + ")", () => {
     const templates = { boardItemsHidden: "+{0} more" };
     const h = boardHarness(true, { culture: culture, getMessage: key => templates[key] || key });
@@ -4766,7 +4768,7 @@ for (const [culture, one] of [["en-US", "1"], ["ar-SA", "١"]]) {
         { productName: "Künefe", quantity: 1, notes: null }
       ];
       h.browser.renderSnapshot(body);
-      assert.equal(h.host.querySelector("[data-product-summary]").textContent, "2× Adana, 2× Ayran, +" + one + " more");
+      assert.equal(h.host.querySelector("[data-product-summary]").textContent, "2× Adana, 2× Ayran, +1 more");
     } finally { h.restore(); }
   });
 }

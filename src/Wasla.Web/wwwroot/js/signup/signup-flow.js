@@ -1404,7 +1404,7 @@
         var now = new Date();
         var text;
         try {
-            text = new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
+            text = new Intl.DateTimeFormat(window.WaslaLocale.withLatinDigits(document.documentElement.lang), {
                 day: "numeric", month: "long", year: "numeric", calendar: "gregory"
             }).format(now);
         } catch (e) {

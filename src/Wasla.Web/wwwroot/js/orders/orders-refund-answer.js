@@ -56,7 +56,7 @@
     const host = dialog ? dialog.querySelector("[data-refund-question-host]") : null;
     if (!host || !global.bootstrap || !global.WaslaConfirm || !global.WaslaRequests) return;
 
-    const money = new Intl.NumberFormat((O.opts && O.opts.displayCulture) || document.documentElement.lang || "tr-TR", {
+    const money = new Intl.NumberFormat(global.WaslaLocale.withLatinDigits((O.opts && O.opts.displayCulture) || document.documentElement.lang), {
       style: "currency", currency: "TRY", currencyDisplay: "narrowSymbol", minimumFractionDigits: 2, maximumFractionDigits: 2
     });
     /** The choices by request and product, kept while the page is open: { answer, reason }. */
