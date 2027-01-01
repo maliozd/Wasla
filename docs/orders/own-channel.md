@@ -1,6 +1,6 @@
 # The restaurant's own order channel
 
-**Owns:** the right to the own order channel, its settings and publishing (WAS-412), the sales catalog of its order page (WAS-415), and the customer's pages with the order submission (WAS-416, WAS-418, WAS-419, WAS-421).
+**Owns:** the right to the own order channel, its settings and publishing (WAS-412), the sales catalog of its order page (WAS-415), the two imports that fill it (WAS-425, WAS-426), the customer's pages with the order submission (WAS-416, WAS-418, WAS-419, WAS-421), and the products' photos (WAS-427).
 
 **Does not own:** what happens to an order of the channel once it is placed ([lifecycle.md](lifecycle.md#orders-without-a-provider-was-411)), roles ([../product/roles-and-permissions.md](../product/roles-and-permissions.md)), prices of Wasla's packages ([../architecture/billing.md](../architecture/billing.md)), the menus on the platforms ([../integrations/platform-store-management.md](../integrations/platform-store-management.md)).
 
@@ -37,7 +37,7 @@ Own channel → Order page (`/own-channel`, `OwnChannelController`), for the Own
 
 ## The catalog
 
-Own channel → Menu (`/own-channel/menu`, `OwnChannelMenuController`), for the Owner and the Manager. It is the menu of the own order page only. The menus on the platforms are neither read nor changed, and nothing is copied between them.
+Own channel → Menu (`/own-channel/menu`, `OwnChannelMenuController`), for the Owner and the Manager. It is the menu of the own order page only. Nothing done here changes a menu on a platform, and no change goes from one menu to the other by itself. A restaurant can [copy its Trendyol Go menu](#filling-the-menu-was-425-was-426) here once, as a start.
 
 - **Categories** hold the products. Both have an order that the customer sees and that the up and down buttons change. Only an empty category can be removed. A removed product is gone for good; orders that were placed keep their own copy.
 - **Sold out** is one press in the list, for a short time; the customer still sees the product. **Hidden** is a field of the product; the customer does not see it.
@@ -45,7 +45,29 @@ Own channel → Menu (`/own-channel/menu`, `OwnChannelMenuController`), for the 
 - **Amounts** are typed with a comma or a point, whatever the panel's language is, with at most two decimals (`OwnChannelAmount`). `1.250` is refused, because it can mean two amounts.
 - **Two people editing one product** never overwrite each other. The form carries the product's version; a save on an older one is refused (`ChangedMeanwhile`). What was typed stays on the screen with a link that opens the current version in a new tab. Sold out and the order are no edits and change no version.
 - **Options keep their ids** through an edit, so an open cart that holds them stays valid.
+- **The list** shows each product with its photo, price, description and the names of its option groups. A product without a photo has a place that leads to choosing one in its form (`#photo`). A sold-out and a hidden product each have their own badge and look.
+- **"Must the customer choose?"** (`Shared/_ChoiceRule.cshtml`, `own-channel/choice-rule.js`) is the question over a group's two numbers. "Yes, exactly one" writes 1 and 1, "optional" writes a minimum of 0; the exact numbers open under it. Only the numbers are posted, so the answers are no second rule.
+- **The preview in the product form** (`own-channel/product-preview.js`) is the order page's own row (`Shared/_StorefrontProduct.cshtml`) with that page's stylesheet in a frame, filled with what is typed. It stores nothing. The photo stands first in the form (owner, 2027-01-01): on a computer with this preview beside it, on a phone above the fields.
 - **The product form** posts its groups and options under keys of their own (`Groups.Index`), so nothing is numbered again when one is removed. At the limits that is more than 4,000 fields, above ASP.NET Core's default, so the two save actions have a limit of their own.
+
+### Filling the menu (WAS-425, WAS-426)
+
+A restaurant fills its menu in one of three ways and chooses itself: copy it from Trendyol Go, upload an Excel file, or type it in. The Wasla team enters no menus. An empty menu starts with the three ways (`_MenuWays.cshtml`); a menu with products keeps the two imports as links.
+
+Both imports make the same list (`MenuImportList`) and show it on the same review page (`OwnChannelMenuImportController`, `/own-channel/menu/import`), for the Owner and the Manager. `IMenuImportService` reads, checks and stores.
+
+- **Nothing is stored before the restaurant approves.** The list travels with the page as it was read, sealed for its tenant (`MenuImportToken`, ASP.NET Core Data Protection), so there is no table and nothing to clean up. A reload of the review page or a change of its language loses the list; the restaurant starts again.
+- **An approval stores everything or nothing:** one transaction. One problem in a selected product keeps the whole list out.
+- **A list is stored once.** The ids of its products come from the list's id and their places in it, so the primary key refuses a second approval, also one from another tab at the same moment. Approvals of one restaurant run one after the other (`TenantApplicationLock`).
+- **An existing product never changes.** A product whose name is already in the menu, or earlier in the list, starts left out with a note; taking it in adds a second product of that name. Case, spacing and the Turkish i letters make no difference (`MenuImportNames`). A category whose name exists takes the products in.
+- **What is missing is a question, and the rest reads like a menu.** The page asks above the list only for what an approval needs (`MenuImportQuestion`): a missing price, a category, how a customer chooses from a group. Each question holds the field of its answer, for a file with its row; an answered one is ticked, and after the last one the block is a single line. The list has no fields until a product is pressed, and a product that is left out stays in it, greyed.
+- **Nothing is invented and nothing is left out silently** (`MenuImportRules`, by `OwnChannelLimits`). How a customer chooses is asked in words: "one" is at least 1 and at most 1, "optional" is at least 0 and at most every option; other numbers can be typed. A maximum above the number of options is lowered to that number, and the opened product says so.
+- **All prices by a percentage,** extra prices included. Every change starts from the price that was read, so the same change twice is one change and 0 brings the first prices back.
+- **Limits** (`MenuImportLimits`): 1,000 products and 5,000 options in a list, 30,000 options stored by one approval. What the menu itself holds stays at `OwnChannelLimits`.
+
+**From Trendyol Go.** The list comes from the menu screen's own read (`IPlatformMenuQuery`, with its cache and its limit on refreshes); there is no other provider request and no write. The way is offered only while [its setting](#settings-of-the-deployment) is on and the restaurant has an active Trendyol Go connection; otherwise its address answers 404. It is a one-time copy. A product that is off sale there, or whose section is, comes as sold out. Option groups and options that are off sale start left out, because the own channel has no sold-out option: one sentence above the list names them and takes them in, and the products' lines do not show them. Products that are in no section and only an option of others start left out as well, in a closed part of the list. Photos and ingredient lists are not copied.
+
+**From Excel.** The template (`MenuWorkbookTemplate`) comes in the panel's language with two sheets to fill, products and options, joined by the product's name, and a third one with an example and the rules that is never read. The reader finds sheets and columns by their headings, in any of the four languages. Number and text cells follow `OwnChannelAmount`; a price that Excel turned into a date is a problem, not its day number. An empty extra price is 0, and empty numbers of choices are 0 and 1, as the template says. The file is untrusted (`MenuWorkbookFile`): at most 5 MB, at most 20 MB unpacked, counted while unpacking; only `.xlsx`, without macros or a password; no formula is calculated, no link is followed, and its XML is read forward without a document type.
 
 ## The customer's pages (WAS-416, WAS-418, WAS-419, WAS-420)
 
@@ -91,13 +113,56 @@ order, never the name, phone number or address; only while the page loads the me
 session storage. The customer privacy notice must name these entries: `Wasla.order.cart` and `Wasla.order.last` in local
 storage, and `Wasla.order.draft` in session storage with the name, phone number and address.
 
+## Product photos (WAS-427)
+
+A product may have one photo. The restaurant adds it in the product form; the customer sees it in the menu, in the product
+window and, for an order, on the status page. A product without one is a plain row.
+
+**In the product form** (`_ProductPhoto.cshtml`, `own-channel/product-photo.js`). The Owner or the Manager chooses an
+ordinary phone photo (JPG, PNG or WebP, up to 30 MB) and moves and zooms it inside the circle by touch, mouse or keyboard.
+The photo always covers the square around the circle. It is stored by the product's own Save, so leaving the page changes
+nothing, and a form that is refused for another reason keeps the chosen photo.
+The product is stored before its photo. When the database then does not take the photo, the page says that the product is
+stored and its photo is not, and leads to the product's form, so that a new product is not stored twice.
+
+**The file itself never leaves the browser.** The script draws three pictures from it and sends them as JPEG in Base64:
+
+| Picture | Size | For |
+| --- | --- | --- |
+| Small | 512 × 512, at most 150 KB | The menu row and the status page |
+| Large | 1024 × 1024, at most 500 KB | The product window |
+| Source | The whole photo, longer side at most 1600, shorter side at least 500, at most 1 MB | The panel only: choosing another part of it later |
+
+**The server trusts none of it** (`ProductPhotoRules`, `ProductPhotoImage`). It checks the bytes, the sizes and the place of
+the square itself, and refuses anything else with a sentence of its own (`OwnChannel.Photo.Problem.{ProductPhotoProblem}`).
+It writes each JPEG again from the segments a decoder needs. Exif with the place and time a phone writes, XMP, comments,
+colour profiles and whatever follows the picture are left out, whoever sent them. It does not decode the pixels: no image
+library was added for this, so a file with damaged picture data can be stored and shows as a broken picture.
+
+**Where it is stored.** `CatalogProductPhotos` in the tenant's database, one row with the product's id, apart from the
+catalog so that reading the menu never reads a picture. It goes with its product. A photo takes about half a megabyte; all
+photos of a restaurant may take 400 MB, because its database may hold 10 GB (SQL Server Express), orders included.
+Every full backup of that database holds the photos as well, and JPEG hardly gets smaller by compression.
+
+**Who gets it.** `/order/photos/{product}` answers only while the page is published, released and the restaurant has the
+right, only for a product that is not hidden, and never with the whole photo. Anything else is the same 404. The panel reads
+its own address, `/own-channel/menu/products/{id}/photo`, with the panel's roles. The version in the address is a hash of the
+pictures: the current one is cached for a year, any other is asked for again. Photos have a limit of their own, 3,000 a
+minute per restaurant address and client network, so that a long menu does not use up the reads of the page.
+
+**On the status page.** An order's line keeps the id of its product (`OrderItems.CatalogProductId`, no foreign key), and the
+page shows the photo that product has at that moment, each product once and at most four. A product that was hidden or
+removed, a page that was stopped, and an order from before this column show none. The order's words and prices stay its own
+copy.
+
 ## Settings of the deployment
 
 | Key | Value |
 | --- | --- |
 | `Wasla:OwnChannel:Enabled` | `true` releases the channel. Missing or `false`: no page can be published and none takes an order, also one that was published before |
 | `Wasla:OwnChannel:CustomerPrivacyNoticeUrl` | The approved privacy notice customers see before they order, an absolute `http` or `https` address. Without it the channel counts as not released |
+| `Wasla:OwnChannel:MenuImport:TrendyolGoCopyEnabled` | `true` lets every restaurant with an active Trendyol Go connection copy its menu from there. Missing or `false`: the way is not offered. Keep it off until the owner says that Trendyol Go allows its menu data on another sales page |
 
-Neither holds a secret. The right, the settings and the catalog can be prepared while the channel is not released.
+None of them holds a secret. The right, the settings and the catalog can be prepared while the channel is not released.
 
 **Rolling Web back** to a release without the channel: set `Wasla:OwnChannel:Enabled` to `false` and finish the open own-channel orders first. The older Live Screen does not know the channel and stops updating for a restaurant as long as its screen would show such an order, also one that was just delivered. Without such orders a rollback needs nothing.

@@ -160,7 +160,7 @@ public sealed class OwnChannelMenuWebTests : IAsyncLifetime
             var answer = await PostAsync(form, $"{Menu}/products/new");
             Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
             var page = await BodyAsync(answer);
-            Assert.Equal(errorIds, Regex.Matches(page, "<p class=\"wasla-settings-row__error[^>]* id=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
+            Assert.Equal(errorIds, Regex.Matches(page, "<p class=\"wasla-settings-row__error(?![^>]* hidden)[^>]* id=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
             // Every typed value is in the form again, in its order and under indexes of its own.
             Assert.Contains("value=\"Yeni &lt;pizza&gt;\"", page, StringComparison.Ordinal);
             Assert.Contains("A&#xE7;&#x131;klama</textarea>", page, StringComparison.Ordinal);
@@ -204,6 +204,38 @@ public sealed class OwnChannelMenuWebTests : IAsyncLifetime
 
         Assert.Equal(("İlk kişi", 210m), ((await PizzaAsync()).Name, (await PizzaAsync()).Price));
         Assert.Contains($"name=\"Version\" value=\"{int.Parse(version) + 1}\"", await PageAsync(Pizza), StringComparison.Ordinal);
+    }
+
+    /// <summary>A row says what the product has and what it misses, and a hidden product is not marked as a sold-out one.</summary>
+    [Fact]
+    public async Task TheList_ShowsPhotos_OptionNames_AndEachState()
+    {
+        Seed();
+        Assert.Null(await PhotoAsync(OwnChannelTestKit.Ayran));
+        await PressAsync([new("soldOut", "true")], $"{Pizza}/sold-out");
+        var page = await PageAsync(Menu);
+
+        string Row(Guid id) => Regex.Match(page, $"<li id=\"product-{id}\".*?</li>", RegexOptions.Singleline).Value;
+        var (pizza, ayran) = (Row(OwnChannelTestKit.Pizza), Row(OwnChannelTestKit.Ayran));
+        Assert.Matches($"<img src=\"{Menu}/products/{OwnChannelTestKit.Ayran}/photo\\?v=[0-9a-f]+\" alt=\"\"", ayran);
+        Assert.DoesNotContain("Options:", ayran, StringComparison.Ordinal);
+        // Without a photo the place leads to choosing one.
+        Assert.DoesNotContain("<img", pizza, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{Pizza}#photo\"", pizza, StringComparison.Ordinal);
+        var names = (await PizzaAsync()).OptionGroups.Select(g => g.Name).ToList();
+        Assert.Contains($"Options: {string.Join(", ", names)}", WebUtility.HtmlDecode(pizza), StringComparison.Ordinal);
+        Assert.Equal((true, false), (pizza.Contains("Sold out now", StringComparison.Ordinal), pizza.Contains("Hidden from customers", StringComparison.Ordinal)));
+        Assert.Contains("Products: 2", page, StringComparison.Ordinal);
+
+        var photo = await _owner.GetAsync(Regex.Match(ayran, "<img src=\"([^\"]+)\"").Groups[1].Value);
+        Assert.Equal((HttpStatusCode.OK, "image/jpeg"), (photo.StatusCode, photo.Content.Headers.ContentType!.MediaType));
+        Assert.Contains("immutable", photo.Headers.NonValidated["Cache-Control"].ToString(), StringComparison.Ordinal);
+
+        async Task<ProductPhotoProblem?> PhotoAsync(Guid product)
+        {
+            await using var scope = _web.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IProductPhotoService>().SaveAsync(_web.AlphaId, product, ProductPhotoTestKit.Photo(), Ct);
+        }
     }
 
     /// <summary>A product at the allowed size has more form fields than ASP.NET Core takes by itself.</summary>

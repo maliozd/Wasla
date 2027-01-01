@@ -1,0 +1,59 @@
+@model Wasla.Web.Models.OwnChannel.MenuImportExcelViewModel
+@using System.Text.Json
+@using Wasla.Web.OwnChannel.MenuImport
+@{
+    ViewData["Title"] = L["OwnChannel.Import.ExcelTitle"];
+    var megabytes = MenuWorkbookFile.MaxBytes / (1024 * 1024);
+    var messages = new { tooLarge = L["OwnChannel.Import.File.TooLarge", megabytes].Value };
+}
+<link rel="stylesheet" href="~/css/wasla-own-channel.css" asp-append-version="true" />
+
+@* The menu from an Excel file (WAS-426): the template, and the filled file back. What was read is shown on the review page first. *@
+<div class="wasla-own-channel wasla-settings-page">
+    <a class="wasla-btn wasla-settings-link wasla-pc-back" href="@Url.Action("Index", "OwnChannelMenu", new { area = "Tenant" })">
+        <i class="bi bi-chevron-left wasla-pc-back__icon" aria-hidden="true"></i><span>@L["OwnChannel.Menu.Title"]</span>
+    </a>
+    <header class="wasla-page-header">
+        <div class="wasla-page-header__main">
+            <h1 class="wasla-page-header__title">@L["OwnChannel.Import.ExcelTitle"]</h1>
+            <p class="wasla-page-header__description">@L["OwnChannel.Import.NothingYet"]</p>
+        </div>
+    </header>
+
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert-danger" role="alert" tabindex="-1" data-form-refused>@Model.Error</div>
+    }
+
+    <div class="wasla-settings-panel">
+        <div class="wasla-settings-row">
+            <div class="wasla-settings-row__text">
+                <h2 class="wasla-settings-row__title">@L["OwnChannel.Import.Step.Template"]</h2>
+                <p class="wasla-settings-row__description">@L["OwnChannel.Import.Step.Template.Text"]</p>
+            </div>
+            <div class="wasla-settings-row__control">
+                <a class="wasla-settings-action" href="@Url.Action("Template")" download><i class="bi bi-download" aria-hidden="true"></i><span>@L["OwnChannel.Import.Step.Template.Action"]</span></a>
+            </div>
+        </div>
+        <form class="wasla-settings-row wasla-settings-row--stacked" method="post" enctype="multipart/form-data" action="@Url.Action("ReadExcel")" data-import-upload data-max-bytes="@MenuWorkbookFile.MaxBytes">
+            @Html.AntiForgeryToken()
+            <div class="wasla-settings-row__text">
+                <h2 class="wasla-settings-row__title"><label for="menuFile">@L["OwnChannel.Import.Step.Upload"]</label></h2>
+                <p class="wasla-settings-row__description" id="menuFileHint">@L["OwnChannel.Import.Step.Upload.Text", megabytes]</p>
+            </div>
+            <div class="wasla-own-channel__upload">
+                <input type="file" class="form-control wasla-account-input" id="menuFile" name="file" required accept=".xlsx,@MenuWorkbookTemplate.ContentType" aria-describedby="menuFileHint menuFileError" />
+                <button type="submit" class="btn btn-primary wasla-settings-primary">@L["OwnChannel.Import.Step.Upload.Action"]</button>
+                <p class="wasla-settings-row__error wasla-account-field__error" id="menuFileError" role="alert" data-file-error hidden></p>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        window.waslaMenuImportMessages = @Html.Raw(JsonSerializer.Serialize(messages));
+    </script>
+    <script src="~/js/own-channel/own-channel-page.js" asp-append-version="true"></script>
+    <script src="~/js/own-channel/menu-import.js" asp-append-version="true"></script>
+}

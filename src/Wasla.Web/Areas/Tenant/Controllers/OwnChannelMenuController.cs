@@ -14,7 +14,8 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 
 /// <summary>
 /// The menu of the restaurant's own order page (WAS-415): its categories and products. Owner and Manager, and only while the
-/// business has the right. It is Wasla's own catalog; no platform menu is read or written.
+/// business has the right. It is Wasla's own catalog; no platform menu is read or written here. Filling it from Trendyol Go or
+/// an Excel file is <see cref="OwnChannelMenuImportController"/>'s.
 /// </summary>
 [Area(AreaNames.Tenant)]
 [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.TenantManagerOrOwner)]
@@ -24,7 +25,9 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 public sealed class OwnChannelMenuController(
     ICurrentTenantService currentTenant,
     ICatalogService catalog,
-    IStringLocalizer<SharedResource> localizer) : BaseController
+    IMenuImportService imports,
+    IStringLocalizer<SharedResource> localizer,
+    IProductPhotoService photos) : BaseController
 {
     /// <summary>
     /// The most fields a product may have: each option sends four and each group five. ASP.NET Core's own limit, 1024, would
@@ -34,7 +37,7 @@ public sealed class OwnChannelMenuController(
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) =>
-        View(new OwnChannelMenuViewModel(await catalog.ListAsync(TenantId, ct)));
+        await MenuAsync(null, ct);
 
     [ValidateAntiForgeryToken]
     [HttpPost("categories")]
@@ -92,14 +95,32 @@ public sealed class OwnChannelMenuController(
         }
 
         var chosen = categories.FirstOrDefault(c => c.Id == category) ?? categories[0];
-        return Form(null, new CatalogProductForm { CategoryId = chosen.Id }, categories);
+        return await FormAsync(null, new CatalogProductForm { CategoryId = chosen.Id }, categories, ct);
     }
 
     [HttpGet("products/{id:guid}")]
     public async Task<IActionResult> EditProduct(Guid id, CancellationToken ct) =>
         await catalog.GetProductAsync(TenantId, id, ct) is { } product
-            ? Form(id, CatalogProductForm.From(product), await catalog.ListAsync(TenantId, ct))
+            ? await FormAsync(id, CatalogProductForm.From(product), await catalog.ListAsync(TenantId, ct), ct)
             : NotFound();
+
+    /// <summary>
+    /// The product's stored photo for the panel (WAS-427). The order page's own address answers only while that page is published.
+    /// </summary>
+    /// <param name="v">The version the page asks for; the browser keeps only the current one.</param>
+    [HttpGet("products/{id:guid}/photo")]
+    public async Task<IActionResult> ProductPhoto(Guid id, [FromQuery] ProductPhotoPicture? picture, [FromQuery] string? v, CancellationToken ct)
+    {
+        var photo = await photos.ReadAsync(TenantId, id, picture ?? ProductPhotoPicture.Small, ct);
+        return VersionedImageResponse.For(this, photo?.Content, photo?.ContentType, photo?.Version, v);
+    }
+
+    /// <summary>
+    /// One product as the order page shows it, in a page of its own with that page's stylesheet: the product form holds it in a
+    /// frame and writes into it what is typed (product-preview.js).
+    /// </summary>
+    [HttpGet("products/preview")]
+    public IActionResult ProductPreview([FromQuery] bool soldOut) => View("ProductPreview", soldOut);
 
     [ValidateAntiForgeryToken]
     [RequestFormLimits(ValueCountLimit = ProductFormFields)]
@@ -120,12 +141,36 @@ public sealed class OwnChannelMenuController(
     {
         var errors = new Dictionary<string, string>(StringComparer.Ordinal);
         var input = Read(id, form, errors);
+        var photo = form.Photo.HasPhoto ? form.Photo.ToInput() : null;
+        // Before the product is saved: a new one must not be stored without the photo that came with it.
+        if (photo is not null && await photos.CheckAsync(TenantId, id, photo, ct) is { } photoProblem)
+        {
+            errors[nameof(form.Photo)] = localizer.Text(photoProblem);
+            form.Photo = new ProductPhotoForm();
+        }
+
         var problem = (CatalogProblem?)null;
         if (errors.Count == 0)
         {
             var result = await catalog.SaveProductAsync(TenantId, input, ct);
             if (result.Succeeded)
-                return BackToMenu(result, ProductAnchor(result.Id!.Value), "OwnChannel.Menu.ProductSaved");
+            {
+                var stored = result.Id!.Value;
+                var lost = photo is not null ? await photos.SaveAsync(TenantId, stored, photo, ct)
+                    : form.Photo.Remove ? await photos.RemoveAsync(TenantId, stored, ct)
+                    : null;
+                if (lost is { } reason)
+                {
+                    // The product itself is stored, for example when another photo took the last room since the check. Its own form
+                    // comes next: a new product's form, sent again, would store it twice.
+                    TempData["Error"] = localizer.Text(reason);
+                    return reason == ProductPhotoProblem.ProductGone
+                        ? RedirectToAction(nameof(Index))
+                        : RedirectToAction(nameof(EditProduct), new { id = stored });
+                }
+
+                return BackToMenu(result, ProductAnchor(stored), "OwnChannel.Menu.ProductSaved");
+            }
 
             problem = result.Problem;
             // "Not found" is the chosen category, or the product itself when it was removed since the form was opened.
@@ -135,7 +180,7 @@ public sealed class OwnChannelMenuController(
                 CatalogProblemPlace.Add(errors, form, refused, localizer.Text(refused));
         }
 
-        return Form(id, form, await catalog.ListAsync(TenantId, ct), errors, problem == CatalogProblem.ChangedMeanwhile);
+        return await FormAsync(id, form, await catalog.ListAsync(TenantId, ct), ct, errors, problem == CatalogProblem.ChangedMeanwhile);
     }
 
     /// <summary>The typed product. An amount that cannot be read is an error at its field, never a price of zero.</summary>
@@ -159,13 +204,16 @@ public sealed class OwnChannelMenuController(
         return new CatalogProductInput(id, form.Version, form.CategoryId ?? Guid.Empty, form.Name, form.Description, price, form.IsHidden, groups);
     }
 
-    private ViewResult Form(
+    private async Task<ViewResult> FormAsync(
         Guid? id,
         CatalogProductForm form,
         IReadOnlyList<CatalogCategoryView> categories,
+        CancellationToken ct,
         IReadOnlyDictionary<string, string>? errors = null,
         bool changedMeanwhile = false) =>
-        View("Product", new OwnChannelProductViewModel(id, form, categories, errors ?? new Dictionary<string, string>(), changedMeanwhile));
+        View("Product", new OwnChannelProductViewModel(
+            id, form, categories, errors ?? new Dictionary<string, string>(), changedMeanwhile,
+            id is { } product ? await photos.GetAsync(TenantId, product, ct) : null));
 
     /// <summary>A refused name comes back in its field; anything else is said above the menu.</summary>
     private async Task<IActionResult> CategoryNameAsync(Guid? id, string? name, CatalogResult result, string doneKey, CancellationToken ct)
@@ -174,8 +222,15 @@ public sealed class OwnChannelMenuController(
             return BackToMenu(result, result.Id is { } saved ? CategoryAnchor(saved) : null, doneKey);
 
         var refused = new RefusedCategoryName(id, name, localizer.Text(problem));
-        return View(nameof(Index), new OwnChannelMenuViewModel(await catalog.ListAsync(TenantId, ct), refused));
+        return await MenuAsync(refused, ct);
     }
+
+    private async Task<ViewResult> MenuAsync(RefusedCategoryName? refused, CancellationToken ct) =>
+        View(nameof(Index), new OwnChannelMenuViewModel(await catalog.ListAsync(TenantId, ct), refused)
+        {
+            Photos = await photos.ListVersionsAsync(TenantId, ct),
+            CanCopyFromTrendyolGo = await imports.CanCopyFromTrendyolGoAsync(TenantId, ct)
+        });
 
     /// <summary>The menu again, at the entry that was changed.</summary>
     /// <param name="pressed">The button of that entry which gets the focus again (data-menu-key in the view).</param>

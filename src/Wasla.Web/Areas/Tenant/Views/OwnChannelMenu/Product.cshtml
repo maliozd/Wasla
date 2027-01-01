@@ -20,14 +20,20 @@
         confirmRemoveBody = L["OwnChannel.Product.RemoveConfirmBody"].Value,
         remove = L["OwnChannel.Product.Remove"].Value
     };
+
+    // For product-preview.js: how the order page writes an amount, and the room above and below the row.
+    var currency = CultureInfo.CurrentCulture.NumberFormat;
+    var preview = new { name = L["OwnChannel.Product.Name"].Value, zero = OrderUiHelper.FormatMoney(0m), @decimal = currency.CurrencyDecimalSeparator, group = currency.CurrencyGroupSeparator, edge = 16 };
+    var isSoldOut = Model.Categories.SelectMany(c => c.Products).Any(p => p.Id == Model.ProductId && p.IsSoldOut);
 }
 <link rel="stylesheet" href="~/css/wasla-own-channel.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-product-photo.css" asp-append-version="true" />
 
 @*
     One product with its option groups (WAS-415). The fields are named by hand and not with asp-for: the browser adds and removes
     groups, so after a refusal the posted indexes no longer fit, and every value must come from the posted form itself.
 *@
-<div class="wasla-own-channel wasla-settings-page">
+<div class="wasla-own-channel wasla-settings-page wasla-product-form">
     <a class="wasla-btn wasla-settings-link wasla-pc-back" href="@menu">
         <i class="bi bi-chevron-left wasla-pc-back__icon" aria-hidden="true"></i><span>@L["OwnChannel.Menu.Title"]</span>
     </a>
@@ -49,66 +55,79 @@
         <div class="alert alert-danger" role="alert" tabindex="-1" data-form-refused>@L["OwnChannel.Settings.Refused"] @ErrorOf(string.Empty)</div>
     }
 
-    <form method="post" action="@(isNew ? Url.Action("AddProduct") : Url.Action("SaveProduct", new { id = Model.ProductId }))">
+    <form class="wasla-product-form__grid" method="post" action="@(isNew ? Url.Action("AddProduct") : Url.Action("SaveProduct", new { id = Model.ProductId }))">
         @Html.AntiForgeryToken()
         <input type="hidden" name="Version" value="@Index(form.Version)" />
 
-        <section class="wasla-settings-group" aria-label="@L["OwnChannel.Product.About"]">
-            <div class="wasla-settings-panel wasla-pc-form">
-                <div class="wasla-account-field">
-                    <label class="wasla-account-field__label" for="productName">@L["OwnChannel.Product.Name"]</label>
-                    <input type="text" class="form-control wasla-account-input" id="productName" name="Name" value="@form.Name" maxlength="@OwnChannelLimits.ProductName" required autocomplete="off"
-                           aria-invalid="@Invalid("Name")" aria-describedby="productNameError" />
-                    <partial name="_OwnChannelFieldError" model="@(("productNameError", ErrorOf("Name")))" />
-                </div>
-                <div class="wasla-account-field">
-                    <label class="wasla-account-field__label" for="productDescription">@L["OwnChannel.Product.Description"]</label>
-                    <textarea class="form-control wasla-account-input" id="productDescription" name="Description" rows="3" maxlength="@OwnChannelLimits.ProductDescription"
-                              aria-invalid="@Invalid("Description")" aria-describedby="productDescriptionError">@form.Description</textarea>
-                    <partial name="_OwnChannelFieldError" model="@(("productDescriptionError", ErrorOf("Description")))" />
-                </div>
-                <div class="wasla-own-channel__pair">
-                    <div class="wasla-account-field">
-                        <label class="wasla-account-field__label" for="productCategory">@L["OwnChannel.Product.Category"]</label>
-                        <select class="form-select form-control wasla-account-input" id="productCategory" name="CategoryId" aria-invalid="@Invalid("CategoryId")" aria-describedby="productCategoryError">
-                            @foreach (var category in Model.Categories)
-                            {
-                                <option value="@category.Id" selected="@(category.Id == form.CategoryId)">@category.Name</option>
-                            }
-                        </select>
-                        <partial name="_OwnChannelFieldError" model="@(("productCategoryError", ErrorOf("CategoryId")))" />
-                    </div>
-                    <div class="wasla-account-field">
-                        <label class="wasla-account-field__label" for="productPrice">@L["OwnChannel.Product.Price"]</label>
-                        <input type="text" class="form-control wasla-account-input" id="productPrice" name="Price" value="@form.Price" inputmode="decimal" autocomplete="off" dir="ltr" maxlength="12" required
-                               aria-invalid="@Invalid("Price")" aria-describedby="productPriceHint productPriceError" />
-                        <p class="form-text" id="productPriceHint">@L["OwnChannel.Product.PriceHint"]</p>
-                        <partial name="_OwnChannelFieldError" model="@(("productPriceError", ErrorOf("Price")))" />
-                    </div>
-                </div>
-                <label class="wasla-own-channel__check">
-                    <input type="checkbox" class="form-check-input" name="IsHidden" value="true" checked="@form.IsHidden" aria-describedby="productHiddenHint" />
-                    <span>@L["OwnChannel.Product.Hide"]<small class="form-text d-block" id="productHiddenHint">@L["OwnChannel.Product.HideHint"]</small></span>
-                </label>
-            </div>
-        </section>
+        <div class="wasla-settings-panel wasla-pc-form wasla-product-form__photo">
+            <partial name="_ProductPhoto" model="new ProductPhotoFieldModel(Model.ProductId, Model.Photo, form.Photo, ErrorOf(nameof(form.Photo)))" />
+        </div>
 
-        <section class="wasla-settings-group" aria-labelledby="productGroupsTitle" data-option-groups>
-            <div class="wasla-settings-group__header">
-                <h2 class="wasla-settings-group__title" id="productGroupsTitle">@L["OwnChannel.Options.Title"]</h2>
-                <p class="wasla-settings-group__description">@L["OwnChannel.Options.Description"]</p>
-                <partial name="_OwnChannelFieldError" model="@(("productGroupsError", ErrorOf("Groups")))" />
-            </div>
-            <div class="wasla-own-channel__groups" data-groups>
-                @for (var g = 0; g < form.Groups.Count; g++)
-                {
-                    var group = g;
-                    <partial name="_OptionGroup" model="new OptionGroupFieldsModel(Index(g), form.Groups[g], ErrorOf(OwnChannelProductViewModel.GroupKey(g)), o => ErrorOf(OwnChannelProductViewModel.OptionKey(group, o)))" />
-                }
-            </div>
-            <button type="button" class="wasla-settings-action" data-add-group>
-                <i class="bi bi-plus-lg" aria-hidden="true"></i><span>@L["OwnChannel.Options.AddGroup"]</span>
-            </button>
+        <div class="wasla-product-form__main">
+            <section class="wasla-settings-group" aria-label="@L["OwnChannel.Product.About"]">
+                <div class="wasla-settings-panel wasla-pc-form wasla-product-form__fields">
+                    <div class="wasla-account-field">
+                        <label class="wasla-account-field__label" for="productName">@L["OwnChannel.Product.Name"]</label>
+                        <input type="text" class="form-control wasla-account-input" id="productName" name="Name" value="@form.Name" maxlength="@OwnChannelLimits.ProductName" required autocomplete="off"
+                               aria-invalid="@Invalid("Name")" aria-describedby="productNameError" />
+                        <partial name="_OwnChannelFieldError" model="@(("productNameError", ErrorOf("Name")))" />
+                    </div>
+                    <div class="wasla-account-field">
+                        <label class="wasla-account-field__label" for="productDescription">@L["OwnChannel.Product.Description"]</label>
+                        <textarea class="form-control wasla-account-input" id="productDescription" name="Description" rows="3" maxlength="@OwnChannelLimits.ProductDescription"
+                                  aria-invalid="@Invalid("Description")" aria-describedby="productDescriptionError">@form.Description</textarea>
+                        <partial name="_OwnChannelFieldError" model="@(("productDescriptionError", ErrorOf("Description")))" />
+                    </div>
+                    <div class="wasla-own-channel__pair">
+                        <div class="wasla-account-field">
+                            <label class="wasla-account-field__label" for="productCategory">@L["OwnChannel.Product.Category"]</label>
+                            <select class="form-select form-control wasla-account-input" id="productCategory" name="CategoryId" aria-invalid="@Invalid("CategoryId")" aria-describedby="productCategoryError">
+                                @foreach (var category in Model.Categories)
+                                {
+                                    <option value="@category.Id" selected="@(category.Id == form.CategoryId)">@category.Name</option>
+                                }
+                            </select>
+                            <partial name="_OwnChannelFieldError" model="@(("productCategoryError", ErrorOf("CategoryId")))" />
+                        </div>
+                        <div class="wasla-account-field">
+                            <label class="wasla-account-field__label" for="productPrice">@L["OwnChannel.Product.Price"]</label>
+                            <input type="text" class="form-control wasla-account-input" id="productPrice" name="Price" value="@form.Price" inputmode="decimal" autocomplete="off" dir="ltr" maxlength="12" required
+                                   aria-invalid="@Invalid("Price")" aria-describedby="productPriceHint productPriceError" />
+                            <p class="form-text" id="productPriceHint">@L["OwnChannel.Product.PriceHint"]</p>
+                            <partial name="_OwnChannelFieldError" model="@(("productPriceError", ErrorOf("Price")))" />
+                        </div>
+                    </div>
+                    <label class="wasla-own-channel__check">
+                        <input type="checkbox" class="form-check-input" id="productHidden" name="IsHidden" value="true" checked="@form.IsHidden" aria-describedby="productHiddenHint" />
+                        <span>@L["OwnChannel.Product.Hide"]<small class="form-text d-block" id="productHiddenHint">@L["OwnChannel.Product.HideHint"]</small></span>
+                    </label>
+                </div>
+            </section>
+
+            <section class="wasla-settings-group" aria-labelledby="productGroupsTitle" data-option-groups>
+                <div class="wasla-settings-group__header">
+                    <h2 class="wasla-settings-group__title" id="productGroupsTitle">@L["OwnChannel.Options.Title"]</h2>
+                    <p class="wasla-settings-group__description">@L["OwnChannel.Options.Description"]</p>
+                    <partial name="_OwnChannelFieldError" model="@(("productGroupsError", ErrorOf("Groups")))" />
+                </div>
+                <div class="wasla-own-channel__groups" data-groups>
+                    @for (var g = 0; g < form.Groups.Count; g++)
+                    {
+                        var group = g;
+                        <partial name="_OptionGroup" model="new OptionGroupFieldsModel(Index(g), form.Groups[g], ErrorOf(OwnChannelProductViewModel.GroupKey(g)), o => ErrorOf(OwnChannelProductViewModel.OptionKey(group, o)))" />
+                    }
+                </div>
+                <button type="button" class="wasla-settings-action" data-add-group>
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i><span>@L["OwnChannel.Options.AddGroup"]</span>
+                </button>
+            </section>
+        </div>
+
+        @* Nothing to press and nothing the form does not say itself, so a screen reader passes it. *@
+        <section class="wasla-settings-panel wasla-product-form__preview" aria-hidden="true">
+            <h2 class="wasla-account-field__label">@L["OwnChannel.Product.Preview"]</h2>
+            <iframe src="@Url.Action("ProductPreview", new { soldOut = isSoldOut ? "true" : null })" title="@L["OwnChannel.Product.Preview"]" tabindex="-1" inert data-product-preview="@JsonSerializer.Serialize(preview)"></iframe>
+            <p class="wasla-product-form__hidden-note"><i class="bi bi-eye-slash" aria-hidden="true"></i>@L["OwnChannel.Product.PreviewHidden"]</p>
         </section>
 
         <div class="wasla-own-channel__save">
@@ -125,6 +144,8 @@
         </form>
     }
 
+    <partial name="_ProductPhotoEditor" />
+
     @* What product-form.js copies for a new group or option; the placeholders are its keys. *@
     <template data-group-template><partial name="_OptionGroup" model="@(new OptionGroupFieldsModel("__group__", new CatalogOptionGroupForm { Min = 0, Max = 1, Options = [new CatalogOptionForm()] }, null, _ => null))" /></template>
     <template data-option-template><partial name="_Option" model="@(new OptionFieldsModel("__group__", "__option__", new CatalogOptionForm(), null))" /></template>
@@ -135,5 +156,8 @@
         window.waslaOwnChannelMessages = @Html.Raw(JsonSerializer.Serialize(messages));
     </script>
     <script src="~/js/own-channel/own-channel-page.js" asp-append-version="true"></script>
+    <script src="~/js/own-channel/choice-rule.js" asp-append-version="true"></script>
     <script src="~/js/own-channel/product-form.js" asp-append-version="true"></script>
+    <script src="~/js/own-channel/product-preview.js" asp-append-version="true"></script>
+    <script src="~/js/own-channel/product-photo.js" asp-append-version="true"></script>
 }

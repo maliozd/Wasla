@@ -3,10 +3,10 @@
 (function (root, factory) {
   "use strict";
 
-  const api = factory();
+  const api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root && root.document) api.bind(root.document);
-})(typeof window !== "undefined" ? window : globalThis, function () {
+})(typeof window !== "undefined" ? window : globalThis, function (root) {
   "use strict";
 
   /** The template's markup with real keys. An option goes into a group, so it takes the group's key as well. */
@@ -33,6 +33,7 @@
 
     function add(list, html, nameField) {
       list.insertAdjacentHTML("beforeend", html);
+      if (root.WaslaChoiceRule) root.WaslaChoiceRule.show(list.lastElementChild);
       list.lastElementChild.querySelector(nameField).focus();
     }
 

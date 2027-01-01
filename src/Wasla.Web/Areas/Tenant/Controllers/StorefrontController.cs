@@ -8,6 +8,7 @@ using Wasla.Application.OwnChannel;
 using Wasla.Web.Models.OwnChannel;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
+using Wasla.Web.Ui;
 
 namespace Wasla.Web.Areas.Tenant.Controllers;
 
@@ -56,7 +57,20 @@ public sealed class StorefrontController(
         if (currentTenant.CurrentTenant is not { } tenant || !await gate.IsOpenAsync(tenant.Id, ct))
             return NotFound();
 
-        return RestaurantLogoResponse.For(this, await logos.GetAsync(tenant.Id, ct), version);
+        var logo = await logos.GetAsync(tenant.Id, ct);
+        return VersionedImageResponse.For(this, logo?.Content, logo?.ContentType, logo?.Version, version);
+    }
+
+    /// <summary>A product's photo (WAS-427), only while the page is published. Its address is <see cref="StorefrontPhotoUrls"/>.</summary>
+    [HttpGet("photos/{product:guid}")]
+    [EnableRateLimiting(RateLimitPolicies.StorefrontPhoto)]
+    public async Task<IActionResult> Photo(Guid product, [FromQuery] bool large, [FromQuery(Name = "v")] string? version, CancellationToken ct)
+    {
+        if (currentTenant.CurrentTenant is not { } tenant)
+            return NotFound();
+
+        var photo = await storefront.ReadPhotoAsync(tenant.Id, product, large, ct);
+        return VersionedImageResponse.For(this, photo?.Content, photo?.ContentType, photo?.Version, version);
     }
 
     [HttpPost("submit")]

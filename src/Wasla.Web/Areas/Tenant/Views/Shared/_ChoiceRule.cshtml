@@ -1,0 +1,32 @@
+@model Wasla.Web.Models.OwnChannel.ChoiceRuleFields
+@using System.Text.Json
+@using Wasla.Application.OwnChannel
+@{
+    // "Must the customer choose?" in plain words, over the two numbers that are stored. choice-rule.js shows the question and
+    // folds the numbers away; without it only the numbers are there, open. The answers belong to no form, so they are not sent.
+    string T(string key) => L["OwnChannel.Options." + key].Value;
+    var texts = new { one = T("MustChoose.One"), some = T("MustChoose.Some"), upTo = T("Count.UpTo"), exactly = T("Count.Exactly"), between = T("Count.Between") };
+    var invalid = Model.Invalid ? "true" : null;
+}
+<div class="wasla-choice-rule" data-choice-rule="@JsonSerializer.Serialize(texts)">
+    <fieldset class="wasla-choice-rule__question" data-choice-question hidden>
+        <legend class="wasla-account-field__label">@T("MustChoose")</legend>
+        <div class="wasla-choice-rule__answers">
+            <label class="wasla-own-channel__check"><input type="radio" class="form-check-input" form="" name="@(Model.Id)-must" value="yes" data-choice-answer /><span data-choice-yes>@T("MustChoose.One")</span></label>
+            <label class="wasla-own-channel__check"><input type="radio" class="form-check-input" form="" name="@(Model.Id)-must" value="no" data-choice-answer /><span>@T("MustChoose.No")</span></label>
+        </div>
+    </fieldset>
+    <details class="wasla-choice-rule__numbers" open>
+        <summary data-choice-count>@T("Count")</summary>
+        <div class="wasla-choice-rule__fields">
+            <div class="wasla-account-field">
+                <label class="wasla-account-field__label" for="@(Model.Id)-min">@T("Min")</label>
+                <input type="number" class="form-control wasla-account-input" id="@(Model.Id)-min" name="@Model.MinName" value="@Model.Min" min="0" max="@OwnChannelLimits.OptionsPerGroup" required aria-invalid="@invalid" aria-describedby="@Model.ErrorId" data-choice-min />
+            </div>
+            <div class="wasla-account-field">
+                <label class="wasla-account-field__label" for="@(Model.Id)-max">@T("Max")</label>
+                <input type="number" class="form-control wasla-account-input" id="@(Model.Id)-max" name="@Model.MaxName" value="@Model.Max" min="1" max="@OwnChannelLimits.OptionsPerGroup" required aria-invalid="@invalid" aria-describedby="@Model.ErrorId" data-choice-max />
+            </div>
+        </div>
+    </details>
+</div>
