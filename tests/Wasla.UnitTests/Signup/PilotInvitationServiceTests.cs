@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.Onboarding.PilotInvitations;
 using Wasla.Application.Abstractions.Onboarding.RegistrationDrafts;
 using Wasla.Domain.Entities.Central;
@@ -258,6 +259,70 @@ public sealed class PilotInvitationServiceTests : IDisposable
         Assert.Empty(await db.RegistrationPhoneVerificationSends.ToListAsync(Ct));
     }
 
+    /// <summary>
+    /// The owner gets one panel ready email, for what they submitted, once their account exists: not while the operator
+    /// prepares the panel, not for a repeated submit, and not for another form of the used invitation.
+    /// </summary>
+    [Fact]
+    public async Task Complete_SendsThePanelReadyEmail_Once_WithTheSubmittedValues()
+    {
+        var created = await CreateAsync();
+        await PrepareAsync(created);
+        var first = (await Service().OpenAsync(created.Token, null, Ct)).DraftId!.Value;
+        var second = (await Service().OpenAsync(created.Token, null, Ct)).DraftId!.Value;
+        await SaveSectionsAsync(first, businessName: "Deneme Burger", email: "ayse@example.test");
+        await SaveSectionsAsync(second, email: "other@example.test");
+        var emails = new RecordingEmails();
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+
+        Assert.True((await Drafts(emails: emails).SubmitAsync(first, EmailLanguage.English, request.Token)).Succeeded);
+        Assert.True((await Drafts(emails: emails).SubmitAsync(first, EmailLanguage.English, request.Token)).AlreadySubmitted);
+        Assert.Equal(SignupErrorCodes.InvitationUsed, (await Drafts(emails: emails).SubmitAsync(second, null, request.Token)).ErrorCode);
+
+        var (email, token) = Assert.Single(emails.Sent);
+        Assert.Equal(("ayse@example.test", "Your Wasla business panel is ready"), (email.ToEmail, email.Subject));
+        Assert.Contains("Deneme Burger", email.TextBody, StringComparison.Ordinal);
+        await using var db = _central.CreateContext();
+        var registration = await db.PendingRegistrations.SingleAsync(r => r.Id == created.RegistrationId, Ct);
+        Assert.Contains($"https://{registration.PrimaryDomain}/auth/login", email.TextBody, StringComparison.Ordinal);
+        // Its own time limit: closing the page after the form is saved does not stop it, a server that hangs does.
+        Assert.True(token.CanBeCanceled);
+        Assert.NotEqual(request.Token, token);
+    }
+
+    [Fact]
+    public async Task Complete_AnEmailThatFails_DoesNotFailTheForm()
+    {
+        var created = await CreateAsync();
+        var tenantId = await PrepareAsync(created);
+        var draftId = (await Service().OpenAsync(created.Token, null, Ct)).DraftId!.Value;
+        await SaveSectionsAsync(draftId);
+        var emails = new RecordingEmails { Failure = new InvalidOperationException("The mail server refused.") };
+
+        var submitted = await Drafts(emails: emails).SubmitAsync(draftId, null, Ct);
+
+        Assert.True(submitted.Succeeded, submitted.ErrorCode);
+        Assert.NotNull(submitted.PilotSignIn);
+        Assert.Single(emails.Sent);
+        await using var db = _central.CreateContext();
+        Assert.NotNull((await db.PilotInvitations.SingleAsync(Ct)).CompletedAtUtc);
+        await using var tenantDb = await _tenants.CreateAsync(tenantId, Ct);
+        Assert.Single(await tenantDb.AppUsers.ToListAsync(Ct));
+    }
+
+    private sealed class RecordingEmails : IEmailSender
+    {
+        public List<(EmailMessage Email, CancellationToken Token)> Sent { get; } = [];
+
+        public Exception? Failure { get; init; }
+
+        public Task SendAsync(EmailMessage message, CancellationToken ct)
+        {
+            Sent.Add((message, ct));
+            return Failure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
+        }
+    }
+
     [Fact]
     public async Task Complete_ARefusedSubmitDoesNotUseTheInvitation()
     {
@@ -349,7 +414,9 @@ public sealed class PilotInvitationServiceTests : IDisposable
 
         // The owner account reaches the tenant database; the CentralDb commit then fails.
         var failing = new FailFirstCommit();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Drafts(_central.CreateContextWith(failing)).SubmitAsync(draftId, null, Ct));
+        var emails = new RecordingEmails();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Drafts(_central.CreateContextWith(failing), emails).SubmitAsync(draftId, null, Ct));
+        Assert.Empty(emails.Sent);
         Assert.True(failing.Failed);
         await using (var db = _central.CreateContext())
             Assert.Null((await db.PilotInvitations.SingleAsync(Ct)).CompletedAtUtc);
@@ -484,7 +551,7 @@ public sealed class PilotInvitationServiceTests : IDisposable
 
     private PilotInvitationService Service() => PilotInvitationTestServices.Invitations(_central.CreateContext(), _clock);
 
-    private RegistrationDraftService Drafts(CentralDbContext? central = null)
+    private RegistrationDraftService Drafts(CentralDbContext? central = null, IEmailSender? emails = null)
     {
         var db = central ?? _central.CreateContext();
         return new RegistrationDraftService(
@@ -494,7 +561,7 @@ public sealed class PilotInvitationServiceTests : IDisposable
             new PendingRegistrationService(db, new WaslaPlanCatalog(), new SignupReferenceDataService(db),
                 Options.Create(new TenantOnboardingOptions()), NullLogger<PendingRegistrationService>.Instance),
             new FakeSmsSender(_outbox, _clock),
-            PilotInvitationTestServices.Completion(db, _clock, _tenants),
+            PilotInvitationTestServices.Completion(db, _clock, _tenants, emails),
             Options.Create(new SignupOptions()),
             _clock,
             NullLogger<RegistrationDraftService>.Instance);

@@ -4,6 +4,13 @@ using Wasla.Domain.Enums;
 namespace Wasla.Application.Orders;
 
 /// <summary>
+/// What a line of an order adds to the total with its paid extras (<see cref="OrderTotalRows.LineAmounts"/>).
+/// </summary>
+/// <param name="Line">The whole line.</param>
+/// <param name="Unit">One of its units, when others stay.</param>
+public readonly record struct OrderLineAmount(decimal Line, decimal Unit);
+
+/// <summary>
 /// The discount and the VAT an order shows as rows of their own above the total. The platform's total is the authority and
 /// is never recalculated; the rows only explain why the item lines and fees do not add up to it.
 /// </summary>
@@ -62,6 +69,28 @@ public readonly record struct OrderTotalRows(decimal? Discount, decimal? Vat)
 
         linesTotal = fitting.Count == 1 ? fitting[0] : sums.Length == 1 ? sums[0] : null;
         return linesTotal is { } goods ? Explain(order, goods) ?? default : default;
+    }
+
+    /// <summary>
+    /// What each line adds to the total, its paid extras included, in the order of the lines. The extras count as the rows
+    /// above the total count them; where the total does not tell, for each unit of the line, as in the platform's test orders
+    /// of 2026-12-31. A VAT on top of the prices and a discount belong to the order and are in no line.
+    /// </summary>
+    public static IReadOnlyList<OrderLineAmount> LineAmounts(Order order)
+    {
+        For(order, out var linesTotal);
+        var lines = order.Items.Sum(i => i.TotalPrice);
+        var areInTheLines = linesTotal == lines;
+        var countOnce = linesTotal == lines + order.Items.Sum(ExtrasOf);
+        return order.Items.Select(item =>
+        {
+            var extras = areInTheLines ? 0m : ExtrasOf(item) * (countOnce ? 1 : item.Quantity);
+            var line = item.TotalPrice + extras;
+            // An extra that counts once stays with the units that are left.
+            return new OrderLineAmount(line, item.Quantity > 1 ? Cents((countOnce ? item.TotalPrice : line) / item.Quantity) : line);
+        }).ToList();
+
+        static decimal ExtrasOf(OrderItem item) => item.Options.Sum(o => o.Price);
     }
 
     /// <summary>The rows that bring <paramref name="lines"/> to the order's total, or null when none do.</summary>

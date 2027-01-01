@@ -43,9 +43,10 @@ builder.Services.AddWaslaWebTenantChangeNotifier(builder.Configuration, builder.
 builder.Services.AddScoped<OrderSyncService>();
 builder.Services.AddScoped<IOrderSyncService>(sp => sp.GetRequiredService<OrderSyncService>());
 
-// Trendyol GO Meal webhook stage pilot: processes stored events; exits at once while the pilot is off.
-builder.Services.AddTrendyolGoMealWebhookPilotProcessing(builder.Configuration);
-builder.Services.AddHostedService<TrendyolGoMealWebhookWorker>();
+// Trendyol GO Meal webhook of every restaurant (WAS-175): processes the events Wasla.Api stored, keeps the seller and store
+// of each connection in CentralDb, where Wasla.Api looks an event's restaurant up, and deletes old events. Off unless
+// TrendyolGoMealWebhook:Enabled is true.
+builder.Services.AddTrendyolGoMealWebhookWorker(builder.Configuration);
 
 builder.Services.AddHostedService<OrderSyncWorker>();
 

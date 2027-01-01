@@ -60,6 +60,20 @@ public sealed class ReceiptPayloadPreOrderTests
         Assert.True(payload.GetProperty("template").GetProperty("showWaslaLogo").GetBoolean());
     }
 
+    /// <summary>The text size goes to Print Bridge as text, Normal until the restaurant chooses another.</summary>
+    [Fact]
+    public void TheTextSize_IsCarriedAsText()
+    {
+        string? Sent(ReceiptTemplateSettings settings)
+        {
+            using var payload = JsonDocument.Parse(ReceiptPayloadBuilder.Build(Order(), null, settings));
+            return payload.RootElement.GetProperty("template").GetProperty("textSize").GetString();
+        }
+
+        Assert.Equal("normal", Sent(new()));
+        Assert.Equal("extraSmall", Sent(new() { ReceiptTextSize = ReceiptTextSizes.ExtraSmall }));
+    }
+
     /// <summary>A normal order states times too; only a pre-order's is a warning on the receipt.</summary>
     [Fact]
     public void AnOrderWithoutTheData_HasNoneOfTheProperties()

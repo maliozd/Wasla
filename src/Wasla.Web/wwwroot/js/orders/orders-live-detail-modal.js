@@ -175,15 +175,15 @@
   }
 
   /**
-   * The List row a click on its free part belongs to (owner, 2026-12-27): its buttons and links keep their own action,
-   * selecting text opens nothing, and neither does a repeated press on the spot of an action just sent
-   * (orders-actions.js). The keyboard uses the details button.
+   * The List line a click on its free part belongs to: its buttons keep their own action, selecting text opens nothing,
+   * and neither does a repeated press on the spot of an action just sent (orders-actions.js). The keyboard uses the
+   * order's number, which is the line's button.
    */
   function freeRow(ev) {
     const target = ev.target;
-    const row = target && target.closest ? target.closest("#ordersLiveScreenHost .wasla-live-list-row") : null;
+    const row = target && target.closest ? target.closest("#ordersLiveScreenHost .wasla-live-line") : null;
     if (!row || ev.defaultPrevented || ev.button !== 0) return null;
-    if (target.closest("a, button, [data-order-actions]")) return null;
+    if (target.closest("a, button")) return null;
     const selection = typeof root.getSelection === "function" ? root.getSelection() : null;
     if (selection && String(selection)) return null;
     if (O.orderPressPause && O.orderPressPause.holds(ev)) return null;

@@ -1,71 +1,69 @@
 using Microsoft.EntityFrameworkCore;
 using Wasla.Domain.Enums;
-using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Persistence.Central;
 
 namespace Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
 
-/// <summary>One stored webhook event as the operator sees it: delivery and processing state, never the payload.</summary>
+/// <summary>One stored webhook event as the operator sees it: whose it is, its deliveries and its processing.</summary>
 public sealed record TrendyolGoMealWebhookEventView(
     Guid Id,
-    DateTime ReceivedAt,
-    DateTime LastDeliveredAt,
+    string? TenantSlug,
+    DateTime ReceivedAtUtc,
     int DeliveryCount,
     string EventType,
     string ExternalOrderId,
     ProviderWebhookEventStatus Status,
     int Attempts,
-    DateTime NextAttemptAt,
+    DateTime NextAttemptAtUtc,
     string? Outcome,
     string? LastError,
     Guid? OrderId,
-    DateTime? ProcessedAt)
-{
-    /// <summary>The matched order's provider order code, when the event was matched to an order.</summary>
-    public string? OrderCode { get; init; }
+    DateTime? ProcessedAtUtc);
 
-    /// <summary>The matched order's current Wasla status, when the event was matched to an order.</summary>
-    public OrderStatus? OrderStatus { get; init; }
-}
-
-/// <summary>Read-only inspection of the stage pilot's inbox for the operator (the CLI's <c>meal-webhook-inbox</c>).</summary>
+/// <summary>The operator's look at the stored Trendyol GO Meal webhook events (the CLI's <c>meal-webhook-inbox</c>).</summary>
 public static class TrendyolGoMealWebhookInspection
 {
-    /// <summary>The newest events first, without payloads: no customer data leaves the tenant database.</summary>
-    public static async Task<List<TrendyolGoMealWebhookEventView>> ListAsync(TenantDbContext db, int limit, CancellationToken ct)
-    {
-        var events = await db.ProviderWebhookEvents.AsNoTracking()
-            .Where(e => e.Platform == FoodPlatform.TrendyolYemek)
-            .OrderByDescending(e => e.ReceivedAt)
+    /// <summary>The newest events first, of every restaurant or of <paramref name="tenantId"/> only.</summary>
+    public static async Task<List<TrendyolGoMealWebhookEventView>> ListAsync(CentralDbContext central, int limit, Guid? tenantId, CancellationToken ct) =>
+        await (
+                from stored in central.TrendyolGoWebhookEvents.AsNoTracking()
+                join tenant in central.Tenants on stored.TenantId equals tenant.Id into owners
+                from owner in owners.DefaultIfEmpty()
+                where tenantId == null || stored.TenantId == tenantId
+                orderby stored.ReceivedAtUtc descending, stored.Id
+                select new TrendyolGoMealWebhookEventView(
+                    stored.Id,
+                    owner == null ? null : owner.Slug,
+                    stored.ReceivedAtUtc,
+                    stored.DeliveryCount,
+                    stored.EventType,
+                    stored.ExternalOrderId,
+                    stored.Status,
+                    stored.Attempts,
+                    stored.NextAttemptAtUtc,
+                    stored.Outcome,
+                    stored.LastError,
+                    stored.OrderId,
+                    stored.ProcessedAtUtc))
             .Take(Math.Clamp(limit, 1, 500))
-            .Select(e => new TrendyolGoMealWebhookEventView(
-                e.Id,
-                e.ReceivedAt,
-                e.LastDeliveredAt,
-                e.DeliveryCount,
-                e.EventType,
-                e.ExternalOrderId,
-                e.Status,
-                e.Attempts,
-                e.NextAttemptAt,
-                e.Outcome,
-                e.LastError,
-                e.OrderId,
-                e.ProcessedAt))
             .ToListAsync(ct)
             .ConfigureAwait(false);
 
-        // The matched orders' code and status only: never customer fields.
-        var orderIds = events.Where(e => e.OrderId is not null).Select(e => e.OrderId!.Value).Distinct().ToList();
-        var orders = await db.Orders.AsNoTracking()
-            .Where(o => orderIds.Contains(o.Id))
-            .Select(o => new { o.Id, o.ExternalOrderCode, o.InternalStatus })
-            .ToDictionaryAsync(o => o.Id, ct)
-            .ConfigureAwait(false);
-
-        return events
-            .Select(e => e.OrderId is { } id && orders.TryGetValue(id, out var order)
-                ? e with { OrderCode = order.ExternalOrderCode, OrderStatus = order.InternalStatus }
-                : e)
-            .ToList();
-    }
+    /// <summary>
+    /// Queues a Failed or Processed event again with all of its attempts. Safe because processing is idempotent: it never
+    /// creates a second order or repeats an effect.
+    /// </summary>
+    public static async Task<bool> ReplayAsync(CentralDbContext central, Guid eventId, DateTime now, CancellationToken ct) =>
+        await central.TrendyolGoWebhookEvents
+            .Where(e => e.Id == eventId && (e.Status == ProviderWebhookEventStatus.Failed || e.Status == ProviderWebhookEventStatus.Processed))
+            .ExecuteUpdateAsync(
+                s => s
+                    .SetProperty(e => e.Status, ProviderWebhookEventStatus.Pending)
+                    .SetProperty(e => e.Attempts, 0)
+                    .SetProperty(e => e.NextAttemptAtUtc, now)
+                    .SetProperty(e => e.LockedUntilUtc, (DateTime?)null)
+                    .SetProperty(e => e.LastError, (string?)null)
+                    .SetProperty(e => e.ProcessedAtUtc, (DateTime?)null),
+                ct)
+            .ConfigureAwait(false) == 1;
 }

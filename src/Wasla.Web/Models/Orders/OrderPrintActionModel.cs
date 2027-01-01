@@ -23,6 +23,9 @@ public sealed class OrderPrintActionModel
     /// <summary>The newest receipt shows products that were taken out of the order (WAS-375): the button asks for a new one.</summary>
     public bool Outdated { get; set; }
 
+    /// <summary>Why the newest receipt was cancelled (<see cref="OrderReceiptJobDto.OrderEndedAs"/>).</summary>
+    public OrderStatus? OrderEndedAs { get; set; }
+
     public string ButtonSizeClass { get; set; } = "btn-sm";
 
     /// <summary>
@@ -46,8 +49,9 @@ public sealed class OrderPrintActionModel
 
     /// <summary>
     /// What became of the newest finished receipt: <c>printed</c> (Print Bridge reported it sent to the printer),
-    /// <c>failed</c>, <c>cancelled</c> (not printed because the order was cancelled while it waited, WAS-341), or
-    /// <c>none</c> while a job is active or when there is none.
+    /// <c>failed</c>, not printed because the order ended while it waited (WAS-341: <c>cancelled</c>, or
+    /// <c>not-printed-delivered</c>), <c>not-printed</c> when neither is known, or <c>none</c> while a job is active or
+    /// when there is none. <c>orders-print-status.js</c> knows the same words.
     /// </summary>
     public string Outcome => InProgress
         ? "none"
@@ -55,7 +59,12 @@ public sealed class OrderPrintActionModel
         {
             PrintJobStatus.Printed => "printed",
             PrintJobStatus.Failed => "failed",
-            PrintJobStatus.Cancelled => "cancelled",
+            PrintJobStatus.Cancelled => OrderEndedAs switch
+            {
+                OrderStatus.Cancelled => "cancelled",
+                OrderStatus.Delivered => "not-printed-delivered",
+                _ => "not-printed"
+            },
             _ => "none"
         };
 
@@ -66,7 +75,8 @@ public sealed class OrderPrintActionModel
         CanReprint = state.CanReprint,
         LatestStatus = state.LatestStatus,
         Version = state.Version,
-        Outdated = state.Outdated
+        Outdated = state.Outdated,
+        OrderEndedAs = state.OrderEndedAs
     };
 }
 

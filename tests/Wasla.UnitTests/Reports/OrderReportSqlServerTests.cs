@@ -540,7 +540,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
             Ended("E2", FoodPlatform.TrendyolYemek, Utc(11, 5, 10), OrderCancellationOrigin.OperatorRejected, 621),
             // An order from before the columns existed.
             Ended("E9", FoodPlatform.TrendyolYemek, Utc(11, 5, 11), origin: null),
-            // Nothing writes OperatorCancelled yet, but its meaning is fixed.
+            // An accepted order that the restaurant cancelled in Wasla.
             Ended("E8", FoodPlatform.Yemeksepeti, Utc(11, 5, 12), OrderCancellationOrigin.OperatorCancelled),
             // The same number on another platform is another reason.
             Ended("E14", FoodPlatform.Yemeksepeti, Utc(11, 5, 13), OrderCancellationOrigin.OperatorRejected, 621),

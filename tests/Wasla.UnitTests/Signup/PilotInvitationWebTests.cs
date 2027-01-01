@@ -276,7 +276,14 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
         Assert.Equal(status, response.Status);
         Assert.Contains($"data-signup-invitation-unavailable=\"{code}\"", response.Body);
         Assert.Contains(HtmlEncoder.Default.Encode(Text(code, culture)), response.Body);
-        Assert.Contains(HtmlEncoder.Default.Encode(Text("Signup.Invitation.UnavailableTitle", culture)), response.Body);
+        // The link of a panel that is not prepared yet opens later: it is not called invalid and no new one is offered (WAS-400).
+        var opensLater = refusal == "not-ready";
+        var title = Text(opensLater ? "Signup.Invitation.NotReadyTitle" : "Signup.Invitation.UnavailableTitle", culture);
+        Assert.Contains($"<h1 class=\"su-title\">{HtmlEncoder.Default.Encode(title)}</h1>", response.Body);
+        Assert.Contains($"<title>{HtmlEncoder.Default.Encode(title)}", response.Body);
+        Assert.Equal(opensLater, !response.Body.Contains(HtmlEncoder.Default.Encode(Text("Signup.Invitation.NewInviteTitle", culture)), StringComparison.Ordinal));
+        Assert.Equal(opensLater, !response.Body.Contains("su-notice", StringComparison.Ordinal));
+        Assert.Contains("mailto:destek@wasla.tr", response.Body);
         Assert.Null(browser.GetCookie(MarketingHost, SignupDraftCookie.DevelopmentHttpCookieName));
         Assert.Null(browser.GetCookie(MarketingHost, SignupDraftCookie.SecureCookieName));
         var form = await browser.GetAsync("/signup", MarketingHost);

@@ -220,6 +220,11 @@
                 ["ordersApproveFailed"] = L["Orders.ApproveFailed"].Value,
                 ["ordersRejectSuccess"] = L["Orders.RejectSuccess"].Value,
                 ["ordersRejectFailed"] = L["Orders.RejectFailed"].Value,
+                ["ordersCancelSuccess"] = L["Orders.CancelSuccess"].Value,
+                ["ordersCancelFailed"] = L["Orders.CancelFailed"].Value,
+                ["ordersCancelUnconfirmed"] = L["Orders.CancelUnconfirmed"].Value,
+                ["ordersCancelReasonRequired"] = L["Orders.CancelReasonRequired"].Value,
+                ["ordersCancelling"] = L["Orders.Cancelling"].Value,
                 ["ordersItemsRemoved"] = L["Orders.ItemRemoval.Accepted"].Value,
                 ["ordersItemsRefused"] = L["Orders.ItemRemoval.Refused"].Value,
                 ["ordersItemsUnconfirmed"] = L["Orders.ItemRemoval.Unconfirmed"].Value,
@@ -252,7 +257,7 @@
                 ["ordersMarkReadyConfirmAction"] = L["Orders.MarkReadyConfirmAction"].Value,
                 ["ordersRejectConfirmAction"] = L["Orders.RejectConfirmAction"].Value,
                 ["ordersRejectPlainConfirmMessage"] = L["Orders.RejectPlainConfirmMessage"].Value,
-                ["ordersConfirmHint"] = L["Orders.ConfirmHint"].Value,
+                ["ordersConfirmHint"] = OrderWindowMessages.ConfirmHint(L),
                 ["ordersApproving"] = L["Orders.Approving"].Value,
                 ["ordersMarkingReady"] = L["Orders.MarkingReady"].Value,
                 ["ordersRejecting"] = L["Orders.Rejecting"].Value,
@@ -294,6 +299,7 @@
     <script src="~/js/orders/orders-courier-arrival.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-sheet.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-item-answer.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-detail-modal.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-window.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>

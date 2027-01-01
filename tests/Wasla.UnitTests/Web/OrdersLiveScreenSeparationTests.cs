@@ -87,8 +87,8 @@ public sealed class OrdersLiveScreenSeparationTests
         Assert.Contains("return RedirectToAction(nameof(LiveDisplay));", controller, StringComparison.Ordinal);
         Assert.Contains("[Authorize(Policy = TenantPolicies.CanViewLiveScreen)]", controller, StringComparison.Ordinal);
         Assert.Contains("[Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanViewOrders)]", controller, StringComparison.Ordinal);
-        // Approve, reject, mark ready, hand to courier, mark delivered: approving starts preparation (WAS-185).
-        Assert.Equal(10, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
+        // Approve, reject, cancel, mark ready, hand to courier, mark delivered: approving starts preparation (WAS-185).
+        Assert.Equal(11, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
     }
 
     [Fact]
@@ -262,7 +262,6 @@ public sealed class OrdersLiveScreenSeparationTests
 
         Assert.Contains("localStorage.setItem(storageKey(), view)", liveViewJs, StringComparison.Ordinal);
         Assert.Contains("wasla-live-screen-host--list", liveViewJs, StringComparison.Ordinal);
-        Assert.Contains(".wasla-live-screen-host--list .wasla-live-screen-card", css, StringComparison.Ordinal);
         Assert.Contains(".wasla-live-screen-host.wasla-live-screen-host--board", css, StringComparison.Ordinal);
         Assert.Contains("overflow-x: auto;", css, StringComparison.Ordinal);
 
@@ -349,7 +348,6 @@ public sealed class OrdersLiveScreenSeparationTests
                 "Orders.LiveScreen.ViewFocus",
                 "Orders.LiveScreen.ColumnOrder",
                 "Orders.LiveScreen.ColumnElapsed",
-                "Orders.LiveScreen.ListTotal",
                 "Orders.LiveScreen.ItemNote",
                 "Orders.LiveScreen.SelectOrder",
                 "Orders.LiveScreen.SelectOrderDescription",

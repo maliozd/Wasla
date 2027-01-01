@@ -66,15 +66,19 @@ Other pages may use other option bags; Orders/Live Screen are the densest exampl
 | `orders-notification-settings.js` | Modal load/save for notification preferences |
 | `orders-automation-status.js` | Live settings chips for auto-approve / receipt |
 | `orders-order-settings.js` | Order settings screen, and the receipt timing and copy count of Receipt settings. A save sends only the changed setting; one without a clear answer reads the saved settings and says what is true, or that it is not known |
-| `settings/receipt-printer-settings-page.js` | Receipt settings: content, language, texts and preview. Closed until the saved settings are loaded (a failed load offers to try again); a save sends only what was changed and keeps what is typed meanwhile |
+| `settings/receipt-printer-settings-page.js` | Receipt settings: content, language, text size, texts and preview. Closed until the saved settings are loaded (a failed load offers to try again); a save sends only what was changed and keeps what is typed meanwhile |
 | `orders-live-view.js` | Board/List/Focus selection |
+| `orders-live-language.js` | The Live Screen's rules for following a language change, and what it hands to its next page (WAS-405) |
 | `orders-live-store.js` | Snapshot coordinator + incremental render |
+| `orders-live-list.js` | The List's lines ("Tabela"): their order, how heavy a waiting time looks, their few words, and their drawing ([../orders/live-screen.md](../orders/live-screen.md#list-layout-tabela)) |
+| `orders-live-press-guard.js` | A press on the Live Screen counts only for the order that stood there before the orders moved ([../orders/lifecycle.md](../orders/lifecycle.md#confirmations-was-119)) |
 | `orders-live-detail-modal.js` | Lazy detail fetch, the one detail client of the Live Screen and the side window |
 | `orders-courier-arrival.js` | The line about the platform courier's expected arrival (WAS-357), on the Live Screen and in an order's details: its words and its countdown on the server's time |
 | `orders-detail-view.js` | What the side window and the order-path page share: the history filter, the elapsed minutes, noticing a newer receipt, and restoring the focused control after a fresh read |
 | `orders-delivery.js` | The courier steps in an order's details, on the order page and in the side window: take back, leave again, not delivered, close ([../orders/couriers.md](../orders/couriers.md#without-a-courier-app)) |
-| `wasla-press-hold.js` | Waits for the end of a press before a script replaces the part of the page under it: the Orders list (WAS-383) and Deliveries → Assignment (WAS-384) |
+| `wasla-press-hold.js` | Waits for the end of a press before a script replaces the part of the page under it: the Orders list (WAS-383), Deliveries → Assignment (WAS-384), an order that waited for an answer (WAS-399) and the Live Screen's Board and List |
 | `deliveries/deliveries-page.js` | Deliveries → Assignment: the choice, giving and taking back, reading the board again, the courier sheet on a phone. It sets `O.table.refreshOrdersTable`, so the order's window and its actions read the board again |
+| `orders-item-answer.js` | Lets the side window and the order-path page learn the platform's late answer to a removal, or that none came (WAS-399): it looks only while the order waits, shows nothing itself, and has the screen read its order again |
 | `orders-window.js` | The side window of the Orders list and of Deliveries (`_OrderWindow`): opening and closing, the address and Back, focus, and its re-read after an action (`O.orderWindow`) |
 | `orders-detail-page.js` | The order-path page: its re-read after a lifecycle action (`O.detailPage`, used by `orders-actions.js`), its history panel after a receipt change, and Back to the Orders list after its side window was reloaded, also while the page still loads |
 | `orders-live-display-page.js` | Live Display bootstrap |
@@ -105,13 +109,33 @@ Pass strings from Razor into a config object (`messages: { … }`). JS never emb
 ### Responsive, RTL, accessibility
 
 - Viewport meta on layouts; Live Screen has narrow Focus behavior.
-- RTL: `dir="rtl"` + `wwwroot/css/rtl.css` (+ logical properties in foundation/theme where applied).
+- RTL: `dir="rtl"` + `wwwroot/css/rtl.css` (+ logical properties in foundation/theme where applied). The panel's shell (`_TenantLayout`, `_AdminLayout`) lays its body and `.app-wrapper` out left to right and turns the sidebar and the main area back; what stands in the body beside the shell (the shared confirm dialog, the toasts) takes the document's direction through one rule in `wasla-foundation.css` (WAS-406). The Live Screen's layout has no such shell, so a check there says nothing about the panel.
 - Focus-visible styles on key controls; `aria-pressed` on view switch; live regions for connection/sound status.
 - A label's `for` names the id the input actually renders (an explicit `id` overrides the one `asp-for` would give it).
 - The collapsed tenant sidebar shows icons only: link and control text is visually hidden, never `display: none`, so it stays the accessible name; decorative icons are `aria-hidden` (WAS-132).
 - The tenant sidebar is grouped (Operations; Store status and Menu and products, without a heading; Receipt printing; Setup and settings; who sees what is in [../product/roles-and-permissions.md](../product/roles-and-permissions.md#sidebar-navigation)). Each group heading names its list (`aria-labelledby`). "Setup and settings" is a disclosure button (`aria-expanded`, `aria-controls`), rendered open by the server when the current page is one of its links; `sidebar-toggle.js` opens and closes it and stores nothing. The current link carries `aria-current="page"`. The main list scrolls on short screens while the foot (Help, language, theme, user) stays fixed; opening the group, or a current link below the fold, scrolls only that list.
 - A region rebuilt from polled markup is replaced only when its markup changed, and not while the user is selecting text in it or would lose the focused control; see the Print Bridge Devices page in [../integrations/print-bridge.md](../integrations/print-bridge.md#devices-page-presence-web-panel).
 - `prefers-reduced-motion`: Live view transitions and several theme animations disable/simplify when reduce is set.
+
+### Other open tabs follow a language change (WAS-405)
+
+The language is one cookie per browser and address (`CultureCookie`, set by `/culture/set`), not a setting of the account. It is changed in the panel's sidebar and Account settings, in Central Admin's sidebar and on the public pages. The texts come from the server, so a tab follows by loading its own address again (`wwwroot/js/wasla-language.js`). There is no server message: the page that opens in the new language writes it to `localStorage` (`Wasla.language`), whose `storage` event reaches the other tabs of the same address and nothing else. Another computer, another browser and another restaurant's address keep their language.
+
+**Which pages follow.** Every page of the panel (`_TenantLayout`), the Live Screen (`_OrdersDisplayLayout`), Central Admin (`_AdminLayout`), and the two sign-in pages and the forgotten-password page, through `_LanguageFollow`. Not: a page that answers a sent form, the Print Bridge setup (its element has `data-language-stays`), the reset-password, logout and error pages, signup, checkout, the registration status pages and the public site. Such a page shows the new language when it is next opened.
+
+**When.** At once, also in a hidden tab, unless something would be lost. Then the page looks again every second:
+
+- an open dialog, side window, menu or phone navigation, or a message that is still showing (`OPEN` in the script);
+- a control the user changed that no longer shows what the page brought. `data-saves-itself` marks controls whose change is saved at once;
+- a request that changes something is on its way (the script sees every `fetch` other than GET), a press is held, or either ended less than 3 seconds ago;
+- the page is already leaving, for example because a sent form is being answered;
+- the page's own reason, given with `WaslaLanguage.holdWhile`. `WaslaLanguage.beforeReload` runs right before the page goes.
+
+**It asks first.** The page reads its own address and loads again only when the answer is a page in the new language. Without a connection it asks again every 30 seconds; an ended session, an error or an address that no longer opens leaves the page as it is.
+
+**No loop.** A page acts only on another tab's change or when it is shown again, never because it was loaded.
+
+The Live Screen has rules of its own: [../orders/live-screen.md](../orders/live-screen.md#following-a-language-change-was-405).
 
 ### Browser-local vs server settings
 
@@ -120,6 +144,7 @@ Pass strings from Razor into a config object (`messages: { … }`). JS never emb
 | Notification sound enabled, sound name, volume, browser notification flag, highlight prefs | Server (notification settings endpoints) |
 | Confirm before Approve and Mark ready | Server (`/order-action-preference`, per employee and tenant) |
 | Live view mode | `localStorage` (`Wasla.liveScreen.viewMode`) |
+| UI language | Cookie (`.AspNetCore.Culture`); `localStorage` (`Wasla.language`) only tells the other tabs; see [above](#other-open-tabs-follow-a-language-change-was-405) |
 | Tenant app light/dark choice | `localStorage` (`Wasla.tenant.theme`); see [Theme](#theme) |
 | Central Admin light/dark choice | `localStorage` (`Wasla.theme`); see [Theme](#theme) |
 | Sound unlock flag write | `localStorage` (`Wasla.soundUnlocked`) — written; not restored on load today |
@@ -168,3 +193,4 @@ Not themed: every other page that does not use one of the three layouts above ha
 | Signup page (steps over the registration draft API) | `Views/Signup/Index.cshtml`, `Views/Shared/_Signup*.cshtml`, `wwwroot/js/signup/*.js` (`signup-flow.js` drives the steps, `signup-api.js` calls the API, `signup-draft.js` reads the draft, `signup-phone-step.js` the phone step); see [design-system.md](design-system.md#signup-page) and [../architecture/signup-registration.md](../architecture/signup-registration.md) |
 | Report page | `Areas/Tenant/Views/Reports/*`, `wwwroot/js/reports/reports-page.js`, `wwwroot/css/wasla-reports.css`; see [design-system.md](design-system.md#report-page) |
 | Localization | `Wasla.Web/Resources/SharedResource*.resx` |
+| Tabs that follow a language change | `wwwroot/js/wasla-language.js`, `Views/Shared/_LanguageFollow.cshtml`, `wwwroot/js/orders/orders-live-language.js` |

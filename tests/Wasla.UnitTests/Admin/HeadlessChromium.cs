@@ -358,6 +358,13 @@ internal sealed class HeadlessChromium : IAsyncDisposable
     public Task ReleaseMouseAsync(double x, double y, CancellationToken ct, int clickCount = 1) =>
         SendAsync("Input.dispatchMouseEvent", new { type = "mouseReleased", x, y, button = "left", buttons = 0, clickCount }, ct);
 
+    /// <summary>A real tap of a finger at a viewport point: touch events, from which the browser makes the click.</summary>
+    public async Task TapAtAsync(double x, double y, CancellationToken ct)
+    {
+        await SendAsync("Input.dispatchTouchEvent", new { type = "touchStart", touchPoints = new[] { new { x, y } } }, ct);
+        await SendAsync("Input.dispatchTouchEvent", new { type = "touchEnd", touchPoints = Array.Empty<object>() }, ct);
+    }
+
     /// <summary>Moves the mouse to a viewport point without pressing a button: whatever element is on top there is hovered.</summary>
     public Task MoveMouseAsync(double x, double y, CancellationToken ct) =>
         SendAsync("Input.dispatchMouseEvent", new { type = "mouseMoved", x, y }, ct);

@@ -12,8 +12,8 @@
 
 @* The selected order of the Live Screen Focus view (Figma 3031:2008), read by GET /orders/{id}/detail-panel?view=focus.
    The actions stay at the top end, or at the bottom of a phone; only the products scroll on a wide screen. Its styles
-   are in wasla-live-screen.css. orders-live-store.js keeps the elapsed time, the total and the order note in step with
-   the snapshot. The Live Screen's dialog has its own markup (_OrderDetailSheet). *@
+   are in wasla-live-screen.css. orders-live-store.js keeps the elapsed time, the time that counts (data-focus-when), the
+   total and the order note in step with the snapshot. The Live Screen's dialog has its own markup (_OrderDetailSheet). *@
 @{
     var canManageOrders = (await AuthorizationService.AuthorizeAsync(User, TenantPolicies.CanManageOrders)).Succeeded;
     // Receipts belong to the print permission, as on the order details page.
@@ -25,13 +25,11 @@
 
     var isPickup = Model.FulfillmentMode == OrderFulfillmentMode.CustomerPickup;
     var pickupCode = isPickup && !string.IsNullOrWhiteSpace(Model.PickupCode) ? Model.PickupCode.Trim() : null;
-    var hasPreOrderRow = Model.IsPreOrder;
-    var hasRequestedRow = !Model.IsPreOrder && Model.RequestedTimeLine is not null;
     var hasNote = !string.IsNullOrWhiteSpace(Model.CustomerNote);
     // A platform that delivers the order itself may send no address: nothing is shown then, not a dash on its own.
     var hasAddress = !string.IsNullOrWhiteSpace(Model.CustomerAddress);
     var hasAddressPart = hasAddress || !string.IsNullOrWhiteSpace(Model.CustomerDoorCode) || !string.IsNullOrWhiteSpace(Model.CustomerAddressDirections);
-    var hasInfo = hasPreOrderRow || hasRequestedRow || isPickup || hasNote;
+    var hasInfo = isPickup || hasNote;
 
     var steps = OrderDetailTimeline.LiveSteps(Model);
     var currentStep = OrderDetailTimeline.Current(steps) ?? steps[^1];
@@ -68,6 +66,16 @@
         <span class="wasla-focus-order__platform">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))</span>
         <span class="wasla-focus-order__status">@await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(Model.Status))</span>
         <span class="wasla-focus-order__elapsed" data-elapsed>@OrderUiHelper.FormatElapsed(Model.OrderedAtUtc, DateTime.UtcNow, L)</span>
+        @* When the order is collected or has to be there, and whose time that is (WAS-409); empty when the platform states
+           none. orders-live-store.js writes it, because it changes with every minute. *@
+        <div class="wasla-focus-when" data-focus-when hidden>
+            <span class="wasla-focus-when__label" data-when-label></span>
+            <span class="wasla-focus-when__row">
+                <bdi class="wasla-focus-when__time" data-when-time></bdi>
+                <span class="wasla-focus-when__left" data-when-left></span>
+                <span class="wasla-focus-when__travel" data-when-travel hidden>@L["Orders.FocusTime.Travel"]</span>
+            </span>
+        </div>
         <div class="wasla-focus-order__origin">
             @* WAS-125: the order time. Without a provider time the import time stands in under its own label, and a much
                later import is named beside the order time. *@
@@ -147,39 +155,13 @@
 
     <div class="wasla-focus-order__notices">
         <partial name="_OrderRefunds" model="Model" />
-        <partial name="_OrderCourierArrival" model="Model" />
         <partial name="_OrderItemChange" model="Model" />
     </div>
 
     <div class="wasla-focus-order__info" data-focus-info hidden="@(hasInfo ? null : "hidden")">
-        @if (hasPreOrderRow)
-        {
-            <div class="wasla-focus-info" data-focus-preorder>
-                <span class="wasla-focus-info__label">@L["Orders.PreOrder.Badge"]</span>
-                <div class="wasla-focus-info__value">
-                    @if (isPickup && Model.PickupAtUtc is { } preOrderPickupAt)
-                    {
-                        <p class="wasla-order-requested wasla-order-requested--preorder" data-pickup-time>
-                            <span class="wasla-order-requested__label">@L["Orders.Details.PickupTime"]</span>
-                            <bdi class="wasla-order-requested__time">@Time(preOrderPickupAt)</bdi>
-                        </p>
-                    }
-                    else
-                    {
-                        <partial name="_OrderRequestedTime" model="Model" />
-                    }
-                </div>
-            </div>
-        }
-        else if (hasRequestedRow)
-        {
-            <div class="wasla-focus-info">
-                <partial name="_OrderRequestedTime" model="Model" />
-            </div>
-        }
         @if (isPickup)
         {
-            @* What the customer gives at the counter and when they come (WAS-320), only what the platform sent. *@
+            @* What the customer gives at the counter (WAS-320); when they come stands beside the waiting time. *@
             <div class="wasla-focus-info wasla-focus-info--pickup" data-pickup>
                 <span class="wasla-focus-info__label">@L["Orders.Fulfillment.Pickup"]</span>
                 <div class="wasla-focus-info__value">
@@ -190,14 +172,7 @@
                             <bdi class="wasla-focus-info__strong" dir="ltr">@pickupCode</bdi>
                         </span>
                     }
-                    @if (!Model.IsPreOrder && Model.PickupAtUtc is { } pickupAt)
-                    {
-                        <span class="wasla-focus-info__part wasla-focus-info__part--end" data-pickup-time>
-                            <span class="wasla-order-requested__label">@L["Orders.Details.PickupTime"]</span>
-                            <bdi class="wasla-order-requested__time">@Time(pickupAt)</bdi>
-                        </span>
-                    }
-                    @if (pickupCode is null && (Model.IsPreOrder || Model.PickupAtUtc is null))
+                    else
                     {
                         <span class="wasla-order-requested__label">@L["Orders.Fulfillment.PickupHint"]</span>
                     }
@@ -231,15 +206,21 @@
                         <span class="wasla-focus-item__qty@(i.Quantity > 1 ? " wasla-focus-item__qty--multiple" : "")"><bdi dir="ltr">@i.Quantity×</bdi></span>
                         <div class="wasla-focus-item__body">
                             <span class="wasla-focus-item__name">@i.ProductName</span>
+                            @* "+" and a price say one thing: ordered on top, and paid. What belongs to the product, or was chosen
+                               for free, has neither; a platform does not tell those two apart (WAS-409). *@
                             @if (added.Count > 0)
                             {
                                 <ul class="wasla-focus-item__options">
                                     @foreach (var o in added)
                                     {
-                                        <li>@OrderItemOptionText.Sign(o.Name) @o.Name@if (o.Price > 0)
-                                            {
-                                                <text> </text><span class="wasla-focus-item__surcharge" data-money="@InvariantAmount(o.Price)" data-money-wrap="surcharge">(+@OrderUiHelper.FormatAmount(o.Price))</span>
-                                            }</li>
+                                        if (o.Price > 0)
+                                        {
+                                            <li class="is-paid">@OrderItemOptionText.Sign(o.Name) @o.Name <span class="wasla-focus-item__surcharge" data-money="@InvariantAmount(o.Price)">@OrderUiHelper.FormatAmount(o.Price)</span></li>
+                                        }
+                                        else
+                                        {
+                                            <li>@o.Name</li>
+                                        }
                                     }
                                 </ul>
                             }

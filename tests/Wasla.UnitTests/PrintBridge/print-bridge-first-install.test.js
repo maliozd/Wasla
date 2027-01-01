@@ -152,6 +152,22 @@ test("an address pointing at the manual section does not skip ahead in the first
   assert.equal(ordinary.els.pbManualSetup.hidden, false);
 });
 
+test("a setup that was left after its token was made goes on at the manual step, and creates nothing by itself", async () => {
+  const p = page({ firstInstall: true, continuesManually: true });
+  await p.settle();
+
+  assert.deepEqual(shown(p), ["pbManualSetup"]);
+  assert.equal(p.els.pbFirstInstallScene.getAttribute("data-stage"), "2");
+  assert.deepEqual(p.requests, [], "the new token waits for its button");
+  assert.deepEqual(p.focused, [], "opening a page moves no focus");
+
+  await p.issueToken();
+  assert.equal(p.els.pbManualTokenValue.value, TOKEN);
+  // The way back to the button and to the start stays.
+  p.els.pbRetryAutomaticBtn.click();
+  assert.deepEqual(shown(p), ["pbStepConnect"]);
+});
+
 test("the manual token is created only by its own action, for a new device, masked and never a connection", async () => {
   const p = page({ firstInstall: true });
   p.els.pbAlreadyInstalledBtn.click();

@@ -43,7 +43,7 @@ else
                         <partial name="_OrderItemUnavailability" model="item.UnavailabilityHandling" />
                     }
                 </div>
-                <span class="wasla-od-item__amount">@OrderUiHelper.FormatMoney(item.TotalPrice)@if (Model.InDialog && item.Quantity > 1 && !line.IsOut)
+                <span class="wasla-od-item__amount">@OrderUiHelper.FormatMoney(item.TotalPrice)@if (Model.InDialog && item.Quantity > 1 && item.IsUnitPriceTimesQuantity && !line.IsOut)
                     {<span class="wasla-od-item__unit" data-order-unit-price>@item.Quantity × @OrderUiHelper.FormatMoney(item.UnitPrice)</span>}</span>
             </li>
         }

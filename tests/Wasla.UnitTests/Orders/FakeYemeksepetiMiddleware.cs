@@ -26,8 +26,9 @@ namespace Wasla.UnitTests.Orders;
 /// <summary>
 /// One product of a synthetic Yemeksepeti order. <paramref name="Extra"/> is a paid topping beside its price, which counts for
 /// each unit of the product, as in the real orders of 2026-12-31. <paramref name="HasCode"/>: with a <c>remoteCode</c>.
+/// <paramref name="Comment"/>: the customer's note about the product.
 /// </summary>
-internal sealed record YsProduct(string Id, string Name, int Quantity, decimal UnitPrice, string? Wish = "REMOVE", decimal Extra = 0m, bool HasCode = true);
+internal sealed record YsProduct(string Id, string Name, int Quantity, decimal UnitPrice, string? Wish = "REMOVE", decimal Extra = 0m, bool HasCode = true, string? Comment = null);
 
 /// <summary>
 /// The Delivery Hero middleware behind the real Yemeksepeti client (WAS-375). A product modification is answered with 202 and
@@ -176,6 +177,12 @@ internal sealed class FakeYemeksepetiMiddleware : HttpMessageHandler
                 ["orderProductModificationUrl"] = $"{Host}/v2/order/{token}/modifications/product"
             }
         };
+        foreach (var (product, sent) in products.Zip(order["products"]!.AsArray()))
+        {
+            if (product.Comment is not null)
+                sent!["comment"] = product.Comment;
+        }
+
         return order.ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
     }
 

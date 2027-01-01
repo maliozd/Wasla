@@ -13,9 +13,9 @@ using Wasla.Web.Routing;
 namespace Wasla.Web.Reports.Mail;
 
 /// <summary>
-/// Writes a report for an email (WAS-215) with the report page's labels and formats and the export's own file writers, in
-/// the reader's email language. It runs outside a request, so it sets that language for its own work and puts the thread's
-/// back. It calculates no figure.
+/// Writes a report for an email (WAS-215) with the report page's formats and the export's own file writers, in the reader's
+/// email language. It runs outside a request, so it sets that language for its own work and puts the thread's back. It
+/// calculates no figure, only each platform's share of the order value for its bar.
 /// </summary>
 public sealed class ReportMailComposer(IStringLocalizer<SharedResource> localizer) : IReportMailComposer
 {
@@ -34,7 +34,7 @@ public sealed class ReportMailComposer(IStringLocalizer<SharedResource> localize
             return new ReportMailContent(
                 ReportExportText.Clean(restaurantName),
                 ReportFormat.Range(period.StartDate, period.EndDate),
-                hasOrders ? Figures(report) : [],
+                hasOrders ? Figures(report) : null,
                 hasOrders ? File(report, restaurantName, format) : null,
                 TenantWelcomeUrlBuilder.BuildMailUrl(tenantHost, PageUrl(period)),
                 TenantWelcomeUrlBuilder.BuildMailUrl(tenantHost, SettingsPath));
@@ -46,26 +46,33 @@ public sealed class ReportMailComposer(IStringLocalizer<SharedResource> localize
         }
     }
 
-    private List<ReportMailFigure> Figures(OrderReport report)
+    private ReportMailFigures Figures(OrderReport report)
     {
         var f = report.Summary;
-        var figures = new List<ReportMailFigure>
-        {
-            new(L("Reports.TotalOrders"), ReportFormat.Count(f.OrderCount)),
-            new(L("Reports.Outcome.Delivered"), ReportFormat.Count(f.CompletedOrderCount)),
-            new(L("Reports.Outcome.Cancelled"), Text("Reports.Mail.CancelledValue", ReportFormat.Count(f.CancelledOrderCount), ReportFormat.Percent(f.CancellationRate))),
-            new(L("Reports.CompletedValue"), ReportFormat.Money(f.CompletedOrderValue)),
-            new(L("Reports.AverageCompletedValue"), ReportFormat.Money(f.AverageCompletedOrderValue))
-        };
-        if (report.Platforms.Count > 1)
-        {
-            figures.AddRange(report.Platforms.Select(p => new ReportMailFigure(
-                L(ReportFormat.PlatformKey(p.Platform)),
-                Text("Reports.Mail.PlatformValue", ReportFormat.Count(p.Figures.OrderCount), ReportFormat.Money(p.Figures.CompletedOrderValue)))));
-        }
-
-        return figures;
+        return new ReportMailFigures(
+            ReportFormat.Money(f.OrderValue),
+            ReportFormat.Count(f.OrderCount),
+            ReportFormat.Count(f.CompletedOrderCount),
+            ReportFormat.Count(f.CancelledOrderCount),
+            ReportFormat.Percent(f.CancellationRate),
+            ReportFormat.Money(f.CompletedOrderValue),
+            ReportFormat.Money(f.AverageCompletedOrderValue),
+            report.Platforms.Count > 1 ? report.Platforms.Select(p => Platform(p, f.OrderValue)).ToList() : []);
     }
+
+    private ReportMailPlatform Platform(OrderReportPlatformRow row, decimal total) => new(
+        row.Platform,
+        L(ReportFormat.PlatformKey(row.Platform)),
+        string.Format(CultureInfo.CurrentCulture, L("Reports.Mail.PlatformOrders"), ReportFormat.Count(row.Figures.OrderCount)),
+        ReportFormat.Money(row.Figures.OrderValue),
+        SharePercent(row.Figures.OrderValue, total));
+
+    private static int SharePercent(decimal part, decimal total) => (ReportPresenter.Share(part, total) ?? 0m) switch
+    {
+        <= 0m => 0,
+        >= 1m => 100,
+        var share => Math.Clamp((int)Math.Round(share * 100m), 1, 99)
+    };
 
     private EmailAttachment File(OrderReport report, string restaurantName, ReportMailFormat format)
     {
@@ -81,8 +88,6 @@ public sealed class ReportMailComposer(IStringLocalizer<SharedResource> localize
     /// <summary>The panel's culture of an email language, with the panel's Gregorian calendar.</summary>
     private static CultureInfo CultureOf(EmailLanguage language) =>
         SupportedCultures.AllCultureInfos.First(c => string.Equals(c.TwoLetterISOLanguageName, EmailLanguages.Code(language), StringComparison.Ordinal));
-
-    private string Text(string key, params object[] values) => string.Format(CultureInfo.CurrentCulture, L(key), values);
 
     private string L(string key) => localizer[key].Value;
 }

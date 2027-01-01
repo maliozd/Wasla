@@ -4,7 +4,7 @@ namespace Wasla.Integrations.Platform.TrendyolGo;
 /// Decides which Trendyol GO API one connection's requests go to: the deployment's <see cref="TrendyolGoOptions.BaseUrl"/>
 /// or another API the host routes that connection to. The client asks before every request and before it reads the
 /// connection's credentials, so a connection the router refuses sends no request and has no credential read. The host owns
-/// the rule (Orders: the Trendyol GO Meal webhook pilot's stage routing, WAS-233). A host that registers none gets
+/// the rule (Orders: the test shop's stage API routing, WAS-233). A host that registers none gets
 /// <see cref="TrendyolGoDeploymentApiRouter"/>.
 /// </summary>
 public interface ITrendyolGoApiRouter

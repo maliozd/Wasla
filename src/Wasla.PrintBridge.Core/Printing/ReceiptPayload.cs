@@ -40,6 +40,13 @@ internal sealed class ReceiptPayload
     public string? DeliveryAddress { get; set; }
     public string? DeliveryAddressWithoutDirections { get; set; }
     public string? DeliveryAddressDirections { get; set; }
+
+    /// <summary>
+    /// The label of <see cref="DeliveryAddressDirections"/> in the receipt's language, without a colon, only when it is not
+    /// "address directions": a Yemeksepeti order's text is a note for the courier (WAS-394). Only the text receipt has a
+    /// label there; the image receipt prints the text under the address without one.
+    /// </summary>
+    public string? DeliveryAddressDirectionsLabel { get; set; }
     public string? CustomerDoorCode { get; set; }
     public string? CustomerNote { get; set; }
     public decimal? Subtotal { get; set; }
@@ -136,6 +143,12 @@ internal sealed class ReceiptTemplatePayload
     /// payload from a server that does not know it.
     /// </summary>
     public bool ShowWaslaLogo { get; set; } = true;
+
+    /// <summary>
+    /// One of <see cref="ReceiptTextSizes"/>, only for the image receipt. Text, so a value this version does not know is
+    /// Normal and the receipt is still read.
+    /// </summary>
+    public string? TextSize { get; set; }
 
     public bool ShowRestaurantName { get; set; } = true;
     public bool ShowPlatformName { get; set; } = true;

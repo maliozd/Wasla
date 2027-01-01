@@ -10,7 +10,7 @@ const script = (name) => require(path.join(__dirname, "../../../src/Wasla.Web/ww
 const removal = script("orders-item-removal.js");
 const change = script("orders-item-change.js");
 
-const line = (quantity, unitPrice, units) => ({ quantity, unitPrice, picked: units !== undefined, units: units || 0 });
+const line = (quantity, unitPrice, units, linePrice) => ({ quantity, unitPrice, linePrice: linePrice || quantity * unitPrice, picked: units !== undefined, units: units || 0 });
 const MESSAGES = {
   itemChangeItemOut: "Ürün çıkarıldı", itemChangeUnitsOut: "{0} adet çıkarıldı",
   itemChangeItemWaiting: "Cevap bekleniyor", itemChangeUnitsWaiting: "{0} adet için cevap bekleniyor",
@@ -31,6 +31,15 @@ test("nothing, a missing number and everything are told apart, and one unit has 
 
 test("the amount that goes stays exact", () => {
   assert.equal(removal.evaluate([line(5, 0.1, 3), line(2, 0.2, 1), line(1, 1)]).amount, 0.5);
+});
+
+test("a whole line costs what it adds to the total, a part of it so many units", () => {
+  // Two of 100 with an extra of 30 that counts once: 230, and one of the two leaves the extra behind.
+  assert.equal(removal.evaluate([line(2, 100, 2, 230), line(1, 50)]).amount, 230);
+  assert.equal(removal.evaluate([line(2, 100, 1, 230), line(1, 50)]).amount, 100);
+  // Three for 100 are not three times 33,33.
+  assert.equal(removal.evaluate([line(3, 33.33, 3, 100), line(1, 50)]).amount, 100);
+  assert.equal(removal.evaluate([line(3, 33.33, 2, 100), line(1, 50)]).amount, 66.66);
 });
 
 test("an unchanged order keeps its own list", () => {

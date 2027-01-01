@@ -296,7 +296,8 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
     /// <summary>
     /// The whole text, inside the window and not cut, readable on its ground, without scrolling the page sideways. A brand
     /// with a logo shows it instead of its name, on a light ground at night, and makes no row higher than one of words. In
-    /// Turkish everything stands on one row; the longer languages may take a second one in the Focus panel on a phone.
+    /// Turkish everything stands on one row; the longer languages may take a second one in the Focus panel on a phone and in
+    /// its narrow column on a tablet.
     /// </summary>
     private async Task AssertPaymentAsync(HeadlessChromium browser, string root, string expected, string context, CancellationToken ct)
     {
@@ -318,7 +319,7 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
                 logoWhole: !logo || (logo.complete && logo.naturalWidth > 0 && b.width >= 40 && b.left >= 0 && b.right <= document.documentElement.clientWidth),
                 oneRow: !logo || [...words.getClientRects()].every(q => q.width === 0 || (q.top < b.bottom && q.bottom > b.top)),
                 logoGround: logo ? getComputedStyle(logo).backgroundColor : null,
-                height: r.height, rowHeight: parseFloat(style.lineHeight),
+                height: r.height / (e.currentCSSZoom ?? 1), rowHeight: parseFloat(style.lineHeight),
                 whole: e.scrollWidth <= e.clientWidth + 1 && r.left >= 0 && r.right <= document.documentElement.clientWidth,
                 size: parseFloat(style.fontSize),
                 contrast: ratio(parse(style.color), behind(e)),
@@ -338,7 +339,7 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
             Assert.Equal(context.EndsWith("dark", StringComparison.Ordinal) ? "rgb(255, 255, 255)" : "rgba(0, 0, 0, 0)", shown.GetProperty("logoGround").GetString());
             var (height, row) = (shown.GetProperty("height").GetDouble(), shown.GetProperty("rowHeight").GetDouble());
             Assert.True(height <= (row * 2) + 1 && Math.Abs(height - (Math.Round(height / row) * row)) <= 1, $"{context}: the logo makes a row higher: {shown}");
-            Assert.True(shown.GetProperty("oneRow").GetBoolean() || (context.StartsWith("focus", StringComparison.Ordinal) && context.Contains(" 390 ", StringComparison.Ordinal) && !context.Contains("tr-TR", StringComparison.Ordinal)),
+            Assert.True(shown.GetProperty("oneRow").GetBoolean() || (context.StartsWith("focus", StringComparison.Ordinal) && !context.Contains(" 1440 ", StringComparison.Ordinal) && !context.Contains("tr-TR", StringComparison.Ordinal)),
                 $"{context}: the logo is not beside its words: {shown}");
         }
 

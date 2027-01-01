@@ -44,8 +44,10 @@ dt > .wasla-item-change__before { margin-inline: 12px 0; }
 }
 .is-out :is(.wasla-od-item__qty, .wasla-focus-item__qty) { background: none; }
 
-/* The customer's wish and the action, under the products. */
-.wasla-item-removal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-block-start: 8px; }
+/* Under the products: the customer's wish and the action together at the end, cancelling at the start. The wish alone stands at
+   the start. */
+.wasla-item-removal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block-start: 8px; }
+.wasla-item-removal:has(.wasla-item-removal__open) { justify-content: flex-end; }
 .wasla-item-removal .wasla-order-unavailable { padding: 0; margin: 0; }
 body.wasla-tenant.wasla-app :is(.wasla-item-removal__open, .wasla-item-change__step) {
   display: inline-flex;
@@ -63,7 +65,21 @@ body.wasla-tenant.wasla-app :is(.wasla-item-removal__open, .wasla-item-change__s
   font-weight: 600;
   line-height: 20px;
 }
-body.wasla-tenant.wasla-app .wasla-item-removal__open { margin-inline-start: auto; }
+/* Cancelling an accepted order (WAS-302) is plain words: it is rare, and must not look like the next step. */
+body.wasla-tenant.wasla-app .wasla-item-removal__cancel {
+  min-height: 40px;
+  margin: 0;
+  margin-inline: -8px auto;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--oi-muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+body.wasla-tenant.wasla-app .wasla-item-removal__cancel:hover { color: var(--oi-out); text-decoration: underline; }
 body.wasla-tenant.wasla-app .wasla-item-change__step { margin-block-start: 10px; font-size: 15px; }
 body.wasla-tenant.wasla-app :is(.wasla-item-removal__open, .wasla-item-change__step):hover { border-color: var(--oi-ink); }
 :is(.wasla-item-removal__open, .wasla-item-change__step) .bi { color: var(--oi-muted); font-size: 16px; line-height: 1; }
@@ -83,11 +99,16 @@ body.wasla-tenant.wasla-app .wasla-order-print-btn.is-due { border: 2px solid va
 .wasla-removal__pick { display: flex; align-items: center; gap: 12px; min-height: 52px; padding-block: 8px; cursor: pointer; }
 .wasla-removal__pick .form-check-input { flex: none; width: 22px; height: 22px; margin: 0; border-color: var(--oi-line-strong); }
 :is(.wasla-removal__pick, .wasla-removal__call) .form-check-input:checked { border-color: var(--oi-out); background-color: var(--oi-out); }
+/* A product that cannot be taken out: nothing to press, so it has no box and no frame. */
+.wasla-removal__line.is-blocked { border-color: transparent; background: var(--wasla-surface-muted); }
 .wasla-removal__line.is-blocked .wasla-removal__pick { cursor: default; }
 .wasla-removal__line.is-blocked :is(.wasla-removal__qty, .wasla-removal__name) { color: var(--oi-muted); }
+.wasla-removal__stays { flex: none; width: 22px; color: var(--oi-muted); font-size: 18px; line-height: 1; text-align: center; }
 .wasla-removal__qty { flex: none; min-width: 34px; font-size: 16px; font-weight: 700; }
 .wasla-removal__text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .wasla-removal__name { display: block; font-size: 16px; font-weight: 600; line-height: 22px; }
+/* The note has the look it has in an order's details; here it only takes a line of its own. */
+:where(.wasla-removal__text > .wasla-od-item__note) { display: block; }
 .wasla-removal__text small { display: block; color: var(--oi-muted); font-size: 14px; line-height: 20px; }
 .wasla-removal__text small.is-wish { color: var(--oi-warn); font-weight: 500; }
 .wasla-removal__price { flex: none; color: var(--oi-muted); font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -126,19 +147,17 @@ body.wasla-tenant.wasla-app .wasla-order-print-btn.is-due { border: 2px solid va
 .wasla-removal__actions[hidden] { display: none; }
 .wasla-removal__actions .btn { min-width: 96px; min-height: 44px; font-weight: 600; }
 
-/* The Live Screen: a line across the Board card, a chip in the List row. */
+/* The Live Screen: a line across the Board card. */
 .wasla-live-screen-page .wasla-item-strip { --oi-tone: var(--oi-warn); --oi-tone-bg: var(--oi-warn-bg); display: flex; align-items: center; gap: 8px; margin: 0 -.875rem; padding: 5px .875rem; background: var(--oi-tone-bg); color: var(--oi-tone); font-size: 14px; font-weight: 700; line-height: 20px; }
 .wasla-live-screen-page .wasla-item-strip--wait { --oi-tone: var(--oi-wait); --oi-tone-bg: var(--oi-wait-bg); }
 .wasla-live-screen-page .wasla-item-strip--no { --oi-tone: var(--oi-out); --oi-tone-bg: var(--oi-out-bg); }
 .wasla-live-screen-page .wasla-item-strip bdi { margin-inline-start: auto; font-weight: 600; }
-.wasla-live-screen-page .wasla-item-strip--chip { display: inline-flex; gap: 6px; margin: 0; padding: 2px 8px; border-radius: 6px; font-size: 13px; line-height: 18px; }
 .wasla-live-screen-card .wasla-item-mark { font-size: 15px; font-weight: 700; line-height: 20px; }
 .wasla-live-screen-card__item.is-out :is(.wasla-live-screen-card__product, .wasla-live-screen-card__qty) { opacity: .62; text-decoration: line-through; }
 .wasla-live-screen-card__item.is-out .wasla-live-screen-card__qty.is-multiple { background: none; color: inherit; }
 
 @media (max-width: 767.98px) {
-  body.wasla-tenant.wasla-app :is(.wasla-item-removal__open, .wasla-item-change__step) { min-height: 44px; }
-  .wasla-item-removal .wasla-order-unavailable { flex: 0 0 100%; }
+  body.wasla-tenant.wasla-app :is(.wasla-item-removal__open, .wasla-item-removal__cancel, .wasla-item-change__step) { min-height: 44px; }
   .wasla-removal__actions { flex: 1 1 100%; flex-wrap: nowrap; }
   .wasla-removal__actions .btn { flex: 1 1 0; min-width: 0; }
   .wasla-removal__count { padding-inline-start: 0; }

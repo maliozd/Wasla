@@ -25,12 +25,12 @@
   "use strict";
 
   const MINUTE_MS = 60000;
-  /** What is said without a time, and its message; short: the List's chip, where one language needs fewer words. */
+  /** What is said without a time, and its message. */
   const STANDING = {
     NotAssigned: { phase: "unassigned", message: "courierNotAssigned" },
     Nearby: { phase: "nearby", message: "courierNearby" },
     AtRestaurant: { phase: "arrived", message: "courierAtRestaurant" },
-    Waiting: { phase: "waiting", message: "courierWaiting", short: "courierWaitingShort" }
+    Waiting: { phase: "waiting", message: "courierWaiting" }
   };
 
   /** Far below what a browser's timer can hold, whatever time a platform sends. */
@@ -69,11 +69,11 @@
     return fill(getMessage("elapsedHoursMinutes"), String(Math.floor(minutes / 60))).replace("{1}", String(minutes % 60));
   }
 
-  /** The same words the server renders (OrderUiHelper.CourierArrivalText); short for the List's chip. */
-  function textOf(view, getMessage, short) {
-    if (view.message) return getMessage((short && view.short) || view.message);
+  /** The same words the server renders (OrderUiHelper.CourierArrivalText). */
+  function textOf(view, getMessage) {
+    if (view.message) return getMessage(view.message);
     if (view.phase === "soon") return getMessage("courierSoon");
-    return fill(getMessage(short ? "courierExpectedShort" : "courierExpected"), duration(view.minutes, getMessage));
+    return fill(getMessage("courierExpected"), duration(view.minutes, getMessage));
   }
 
   /**
@@ -81,7 +81,7 @@
    * icon, words and times are built here or were rendered by the server.
    */
   function createClock(deps) {
-    const shown = new Map(); // host -> { entry, short }
+    const shown = new Map(); // host -> { key, entry }
     let timer = null;
 
     function part(host, name, tag) {
@@ -107,7 +107,7 @@
       if (!view) return;
       if (host.getAttribute("data-courier-arrival") !== view.phase) host.setAttribute("data-courier-arrival", view.phase);
       const text = part(host, "text", "span");
-      const words = textOf(view, deps.getMessage, item.short);
+      const words = textOf(view, deps.getMessage);
       if (text.textContent !== words) text.textContent = words;
       const times = part(host, "times", "bdi");
       const noTimes = !!item.entry.standing;
@@ -146,9 +146,9 @@
 
     /**
      * Shows a snapshot's estimate (courierArrival) in the host, or hides the host without one. times: the two times as the
-     * page writes them; short: the List's chip.
+     * page writes them.
      */
-    function show(host, arrival, serverTimeUtc, times, short) {
+    function show(host, arrival, serverTimeUtc, times) {
       const server = Date.parse(serverTimeUtc);
       const entry = arrival
         ? plan(arrival.state, Date.parse(arrival.earliestAtUtc) - server, Date.parse(arrival.latestAtUtc) - server, deps.now())
@@ -159,7 +159,7 @@
         const key = [arrival.state, arrival.earliestAtUtc, arrival.latestAtUtc].join("|");
         const written = part(host, "times", "bdi");
         if (written.textContent !== times) written.textContent = times;
-        shown.set(host, { key: key, entry: settled(host, key, entry), short: !!short });
+        shown.set(host, { key: key, entry: settled(host, key, entry) });
         draw(host, shown.get(host));
       }
       schedule();
@@ -174,7 +174,7 @@
         const ms = function (name) { return parseFloat(host.getAttribute(name)); };
         const entry = plan(host.getAttribute("data-courier-state"), ms("data-courier-starts"), ms("data-courier-ends"), deps.now());
         if (!entry) continue;
-        shown.set(host, { key: "", entry: entry, short: false });
+        shown.set(host, { key: "", entry: entry });
         draw(host, shown.get(host));
       }
       schedule();

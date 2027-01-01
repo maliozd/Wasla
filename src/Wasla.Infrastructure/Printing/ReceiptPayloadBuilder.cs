@@ -35,6 +35,7 @@ internal static class ReceiptPayloadBuilder
         var amountsAreUnknown = order.ItemRemovalState == OrderItemRemovalState.AmountsUnknown;
         if (amountsAreUnknown)
             (totalRows, subtotal) = (default, null);
+        var lineAmounts = OrderTotalRows.LineAmounts(order);
 
         var payload = new ReceiptPayloadSnapshot
         {
@@ -68,12 +69,12 @@ internal static class ReceiptPayloadBuilder
             TotalAmount = amountsAreUnknown ? 0m : order.TotalAmount,
             PaymentMethod = ReceiptPaymentTexts.For(order, template?.ReceiptLanguage),
             Template = template is null ? null : MapTemplate(template, order),
-            Items = order.Items.Select(item => new ReceiptItemSnapshot
+            Items = order.Items.Select((item, line) => new ReceiptItemSnapshot
             {
                 ProductName = item.ProductName,
                 Quantity = item.Quantity,
                 UnitPrice = item.UnitPrice,
-                LineTotal = item.TotalPrice,
+                LineTotal = lineAmounts[line].Line,
                 Notes = NullIfEmpty(item.Notes),
                 Options = item.Options.Count == 0
                     ? null
@@ -109,7 +110,8 @@ internal static class ReceiptPayloadBuilder
             // installed version prints the line.
             ShowPaymentMethod = template.ShowPaymentMethod || OrderPaymentWordings.IsToCollect(order.PaymentMethod, order.PaymentStatus),
             ShowFooterMessage = template.ShowFooterMessage,
-            Language = template.ReceiptLanguage
+            Language = template.ReceiptLanguage,
+            TextSize = template.ReceiptTextSize
         };
 
     /// <summary>
@@ -312,13 +314,24 @@ internal static class ReceiptPayloadBuilder
         public bool ShowPaymentMethod { get; init; }
         public bool ShowFooterMessage { get; init; } = true;
         public string Language { get; init; } = ReceiptLanguageCodes.Turkish;
+
+        /// <summary>One of <see cref="ReceiptTextSizes"/>. A Print Bridge that does not know it skips it and prints Normal.</summary>
+        public string TextSize { get; init; } = ReceiptTextSizes.Normal;
     }
 
     private sealed class ReceiptItemSnapshot
     {
         public string ProductName { get; init; } = string.Empty;
         public int Quantity { get; init; }
+
+        /// <summary>The platform's price of one unit, without paid extras on Yemeksepeti. No Print Bridge prints it.</summary>
         public decimal UnitPrice { get; init; }
+
+        /// <summary>
+        /// WAS-408: what the line adds to the total, its paid extras included (<see cref="OrderTotalRows.LineAmounts"/>), so
+        /// the printed lines come to <see cref="ReceiptPayloadSnapshot.Subtotal"/>. An extra's own price stands beside its
+        /// name for information. Without paid extras beside the line it is the stored amount, unchanged.
+        /// </summary>
         public decimal LineTotal { get; init; }
         public string? Notes { get; init; }
         public List<ReceiptItemOptionSnapshot>? Options { get; init; }

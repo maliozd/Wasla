@@ -34,7 +34,7 @@ public interface IReceiptPrintJobService
 
     /// <summary>
     /// The automatic receipt when an order is accepted (WAS-178): created only while the order has no receipt job at all,
-    /// in any status, and is not cancelled (WAS-341), decided inside the transaction that inserts it. The same transaction
+    /// in any status, and has not ended (WAS-341), decided inside the transaction that inserts it. The same transaction
     /// clears the order's <c>FirstReceiptDue</c>, whether it creates the receipt or finds one, so the pending receipt and
     /// the created one can never both exist and a repeated or concurrent attempt creates nothing.
     /// </summary>
@@ -61,6 +61,16 @@ public interface IReceiptPrintJobService
 
 public sealed class ReceiptPrintJobService : IReceiptPrintJobService
 {
+    /// <summary>
+    /// How many times one receipt is tried in all when SQL Server picks it as a deadlock victim. Receipts of different
+    /// orders meet too: with few receipts stored, their serializable reads lock the same gap in the index. Of the
+    /// transactions that met, one at least gets through each time, so four at once need up to four attempts in step.
+    /// </summary>
+    internal const int MaxDeadlockAttempts = 5;
+
+    /// <summary>The longest pause before the second attempt; it grows with each attempt.</summary>
+    internal static readonly TimeSpan DeadlockPause = TimeSpan.FromMilliseconds(100);
+
     private readonly ITenantDbContextFactory _dbFactory;
     private readonly IReceiptTemplateSettingsService _templateSettings;
     private readonly ITenantChangeNotifier _notifier;
@@ -120,7 +130,7 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
         FirstPrint,
 
         /// <summary>
-        /// Unless the order has any receipt, in any status, or is cancelled (WAS-341); clears <c>FirstReceiptDue</c> (WAS-178).
+        /// Unless the order has any receipt, in any status, or has ended (WAS-341); clears <c>FirstReceiptDue</c> (WAS-178).
         /// </summary>
         AutomaticFirst,
 
@@ -144,6 +154,35 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
             .GetAsync(tenantId, tenantDisplayName, null, ct)
             .ConfigureAwait(false);
 
+        return await DeadlockRetry.RunAsync(
+                MaxDeadlockAttempts,
+                () => TryCreateAsync(tenantId, orderId, copyCount, tenantDisplayName, template, rule, ct),
+                attempt => _logger.LogWarning(
+                    "Receipt PrintJob creation was chosen as a deadlock victim (SQL Server error {SqlErrorNumber}); trying again, attempt {Attempt} of {MaxAttempts}. TenantId={TenantId}, OrderId={OrderId}",
+                    DeadlockRetry.VictimError,
+                    attempt,
+                    MaxDeadlockAttempts,
+                    tenantId,
+                    orderId),
+                DeadlockPause,
+                ct)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// One attempt: the decision and the insert in one serializable transaction, and the notifications after its commit. A
+    /// database error is thrown: nothing was created and what the order owes is still stored. No index refuses a second
+    /// receipt, so an error here never means that the order has one.
+    /// </summary>
+    private async Task<bool> TryCreateAsync(
+        Guid tenantId,
+        Guid orderId,
+        int copyCount,
+        string? tenantDisplayName,
+        ReceiptTemplateSettings template,
+        ReceiptRule rule,
+        CancellationToken ct)
+    {
         await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
 
         await using var tx = await SerializableTransaction.BeginAsync(db.Database, ct)
@@ -237,16 +276,16 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
             return false;
         }
 
-        // WAS-341: an order cancelled before its automatic receipt was created gets none, and its pending receipt is
-        // settled. A receipt created after the cancellation is printed (PrintBridgeJobService), so only an operator's own
-        // print may create one then.
-        if (rule == ReceiptRule.AutomaticFirst && order.InternalStatus == OrderStatus.Cancelled)
+        // WAS-341: an order that ended before its automatic receipt was created gets none, and its pending receipt is
+        // settled. A receipt created after the end is printed (PrintBridgeJobService), so only an operator's own print may
+        // create one then.
+        if (rule == ReceiptRule.AutomaticFirst && order.InternalStatus is OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Failed)
         {
             await ClearFirstReceiptDueAsync(db, orderId, ct).ConfigureAwait(false);
             await tx.CommitAsync(ct).ConfigureAwait(false);
 
             _logger.LogInformation(
-                "Automatic receipt PrintJob skipped because the order is cancelled. TenantId={TenantId}, OrderId={OrderId}",
+                "Automatic receipt PrintJob skipped because the order has ended. TenantId={TenantId}, OrderId={OrderId}",
                 tenantId,
                 orderId);
             return false;
@@ -270,28 +309,13 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
         };
 
         db.PrintJobs.Add(job);
-
-        try
-        {
-            await db.SaveChangesAsync(ct).ConfigureAwait(false);
-            // The created receipt settles the pending one in the same transaction: both commit or neither does.
-            if (rule == ReceiptRule.AutomaticFirst)
-                await ClearFirstReceiptDueAsync(db, orderId, ct).ConfigureAwait(false);
-            if (rule == ReceiptRule.ItemsChanged)
-                await ClearChangedReceiptDueAsync(db, orderId, ct).ConfigureAwait(false);
-            await tx.CommitAsync(ct).ConfigureAwait(false);
-        }
-        catch (DbUpdateException ex)
-        {
-            await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-
-            _logger.LogInformation(
-                ex,
-                "Receipt PrintJob skipped because a duplicate was created concurrently. TenantId={TenantId}, OrderId={OrderId}",
-                tenantId,
-                orderId);
-            return false;
-        }
+        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        // The created receipt settles the pending one in the same transaction: both commit or neither does.
+        if (rule == ReceiptRule.AutomaticFirst)
+            await ClearFirstReceiptDueAsync(db, orderId, ct).ConfigureAwait(false);
+        if (rule == ReceiptRule.ItemsChanged)
+            await ClearChangedReceiptDueAsync(db, orderId, ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
 
         _logger.LogInformation(
             "Receipt PrintJob created. TenantId={TenantId}, OrderId={OrderId}, PrintJobId={PrintJobId}, CopyCount={CopyCount}",

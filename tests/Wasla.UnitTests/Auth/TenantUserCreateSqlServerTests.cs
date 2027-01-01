@@ -184,6 +184,75 @@ public sealed class TenantUserCreateSqlServerTests(SqlServerTenantDatabase datab
         Assert.Contains("1205", Assert.Single(log.Entries).Text, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// WAS-250: two Owners make the same change to each other at the same moment. Each transaction has read both users
+    /// before either writes, so SQL Server ends one as a deadlock victim. It is tried again and finds its own actor
+    /// changed: one change is stored, and nobody gets the database error.
+    /// </summary>
+    [Theory]
+    [InlineData("role change")]
+    [InlineData("activation change")]
+    [InlineData("removal")]
+    public async Task TwoOwnersWhoChangeEachOtherAtTheSameMoment_StoreOneChange_AndRefuseTheOther(string operation)
+    {
+        var owners = new[] { await SeedOwnerAsync(), await SeedOwnerAsync() };
+        var arrived = 0;
+        var bothRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var log = new CapturingLogger<TenantUserRoleService>();
+
+        var changes = owners.Select((owner, i) => Task.Run(() => ChangeAsync(
+            Service(
+                $"Change-{i}",
+                new BeforeUserWrite(WriteOf(operation), async (_, ct) =>
+                {
+                    if (Interlocked.Increment(ref arrived) == 2)
+                        bothRead.SetResult();
+                    await bothRead.Task.WaitAsync(Deadline, ct);
+                }),
+                log),
+            operation,
+            owner,
+            owners[1 - i].Id), Ct)).ToList();
+        var results = await Task.WhenAll(changes).WaitAsync(Deadline * 2, Ct);
+
+        var winner = Array.FindIndex(results, r => r.Outcome == TenantUserRoleUpdateOutcome.Updated);
+        Assert.True(winner >= 0, "Neither change was stored.");
+        Assert.Equal(TenantUserRoleUpdateOutcome.ActorNotAuthorized, results[1 - winner].Outcome);
+        Assert.True(await IsUntouchedAsync(owners[winner]));
+        Assert.False(await IsUntouchedAsync(owners[1 - winner]));
+        var retry = Assert.Single(log.Entries);
+        Assert.Equal(LogLevel.Warning, retry.Level);
+        Assert.Contains($"Tenant user {operation} in tenant {TenantId}", retry.Text, StringComparison.Ordinal);
+        Assert.Contains("1205", retry.Text, StringComparison.Ordinal);
+        Assert.All(owners, owner => Assert.DoesNotContain(owner.Email, retry.Text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// A change that loses every attempt fails with the database error and stores nothing; another error is not tried
+    /// again. The errors stand in for SQL Server's own, raised right before the write.
+    /// </summary>
+    [Theory]
+    [InlineData("role change", SqlServerErrors.DeadlockVictim, TenantUserRoleService.MaxDeadlockAttempts)]
+    [InlineData("activation change", SqlServerErrors.DeadlockVictim, TenantUserRoleService.MaxDeadlockAttempts)]
+    [InlineData("removal", SqlServerErrors.DeadlockVictim, TenantUserRoleService.MaxDeadlockAttempts)]
+    [InlineData("role change", 4060, 1)]
+    public async Task AChangeThatKeepsFailing_IsTriedAgainOnlyForADeadlock_AFewTimes(string operation, int errorNumber, int expectedAttempts)
+    {
+        var owner = await SeedOwnerAsync();
+        var target = await SeedOwnerAsync();
+        var factory = new InstanceFactory(
+            database.ConnectionString("KeepsFailing"),
+            new BeforeUserWrite(WriteOf(operation), (_, _) => throw SqlServerErrors.Create(errorNumber)));
+        var log = new CapturingLogger<TenantUserRoleService>();
+        var service = new TenantUserRoleService(factory, new DefaultPasswordPolicy(), log);
+
+        await Assert.ThrowsAnyAsync<Exception>(() => ChangeAsync(service, operation, owner, target.Id));
+
+        Assert.Equal(expectedAttempts, factory.Created);
+        Assert.Equal(expectedAttempts - 1, log.Entries.Count);
+        Assert.True(await IsUntouchedAsync(target));
+    }
+
     [Fact]
     public async Task ADuplicateKeyOnTheEmailIndexAtTheInsert_IsAnsweredWithDuplicateEmail_AndStoresNothing()
     {
@@ -234,6 +303,29 @@ public sealed class TenantUserCreateSqlServerTests(SqlServerTenantDatabase datab
             new InstanceFactory(database.ConnectionString(instance), interceptor),
             new DefaultPasswordPolicy(),
             log ?? new CapturingLogger<TenantUserRoleService>());
+
+    private static string WriteOf(string operation) =>
+        operation == "removal" ? "DELETE FROM [AppUsers]" : "UPDATE [AppUsers]";
+
+    private static Task<TenantUserRoleUpdateResult> ChangeAsync(
+        TenantUserRoleService service,
+        string operation,
+        AppUser actor,
+        Guid userId) => operation switch
+    {
+        "role change" => service.ChangeRoleAsync(TenantId, Actor(actor), userId, UserRole.Manager, Ct),
+        "activation change" => service.SetActiveAsync(TenantId, Actor(actor), userId, isActive: false, Ct),
+        "removal" => service.RemoveAsync(TenantId, Actor(actor), userId, Ct),
+        _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, null)
+    };
+
+    private async Task<bool> IsUntouchedAsync(AppUser user)
+    {
+        await using var db = database.Open();
+        return await db.AppUsers.AsNoTracking().AnyAsync(
+            u => u.Id == user.Id && u.Role == user.Role && u.IsActive == user.IsActive && u.SecurityStamp == user.SecurityStamp,
+            Ct);
+    }
 
     private static TenantUserActor Actor(AppUser user) => new(user.Id, user.SecurityStamp);
 

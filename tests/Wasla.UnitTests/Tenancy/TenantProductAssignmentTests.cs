@@ -240,19 +240,22 @@ public sealed class TenantProductAssignmentTests : IDisposable
     }
 
     [Fact]
-    public async Task WebhookEvents_OfAPilotTenantNotOnOrders_StayPendingAndUnread()
+    public async Task WebhookEvents_OfATenantNotOnOrders_AreNotTaken_AndItsDatabaseIsNotOpened()
     {
-        var tenant = Guid.NewGuid();
+        var tenant = await AddTenantAsync(TenantProduct.MovingToPos);
         var factory = new ThrowingTenantFactory();
+        await using var central = Central();
         var processor = new TrendyolGoMealWebhookProcessor(
-            Options.Create(new TrendyolGoMealWebhookPilotOptions { Enabled = true, TenantId = tenant }),
+            central,
             factory,
             Sync(factory, [], new FixedProducts(served: false)),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
+            new TrendyolGoWebhookReadLimit(TimeProvider.System),
             NullLogger<TrendyolGoMealWebhookProcessor>.Instance,
             TimeProvider.System);
 
-        Assert.Equal(0, await processor.ProcessDueAsync(10, Ct));
+        Assert.Empty(await processor.FindDueAsync([], 5, Ct));
+        Assert.Equal(0, await processor.ProcessAsync(new TrendyolGoWebhookDueConnection(tenant.Id, Guid.NewGuid()), Ct));
     }
 
     [Theory]

@@ -24,7 +24,8 @@ namespace Wasla.Infrastructure.Diagnostics;
 /// The request body is written only when the endpoint read it itself, that is when the caller passed the endpoint's
 /// own checks (switch, secret, size limit). A refused request is written without its body, so an anonymous caller
 /// cannot store data through it, and the endpoint's own size limit still applies because the body is only buffered as
-/// the endpoint reads it.
+/// the endpoint reads it. An endpoint that reads a body and finds that it is about no restaurant on Wasla keeps it out of
+/// the file with <see cref="LeaveBodyOut"/>.
 /// </para>
 /// <para>
 /// The answer is collected in memory and then sent on unchanged; webhook answers are small. The file is written after
@@ -41,6 +42,17 @@ public sealed class ProviderWebhookCaptureMiddleware(RequestDelegate next, Provi
     internal const int InMemoryBufferBytes = 1024 * 1024;
 
     private static readonly PathString[] WebhookRoots = [new("/webhooks"), new("/api/webhooks")];
+
+    private static readonly object BodyLeftOutKey = new();
+
+    /// <summary>
+    /// Keeps this request's body out of the capture: it may hold the order of another business's customer (WAS-175). An
+    /// endpoint calls it before it reads the body, so a failure on the way leaves the body out too.
+    /// </summary>
+    public static void LeaveBodyOut(HttpContext context) => context.Items[BodyLeftOutKey] = BodyLeftOutKey;
+
+    /// <summary>Takes <see cref="LeaveBodyOut"/> back, once the endpoint knows that the body is about a restaurant on Wasla.</summary>
+    public static void KeepBody(HttpContext context) => context.Items.Remove(BodyLeftOutKey);
 
     public async Task InvokeAsync(HttpContext context, ILogger<ProviderWebhookCaptureMiddleware> logger)
     {
@@ -77,7 +89,9 @@ public sealed class ProviderWebhookCaptureMiddleware(RequestDelegate next, Provi
             if (error is null)
                 await answer.CopyToAsync(original, context.RequestAborted);
 
-            var requestBody = await ReadRequestBodyAsync(request, logger);
+            var requestBody = context.Items.ContainsKey(BodyLeftOutKey)
+                ? "[not captured: not about a restaurant on Wasla]"
+                : await ReadRequestBodyAsync(request, logger);
             var record = new JsonObject
             {
                 ["capturedAtUtc"] = started.UtcDateTime.ToString("O", CultureInfo.InvariantCulture),

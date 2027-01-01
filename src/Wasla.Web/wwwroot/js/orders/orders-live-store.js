@@ -3,8 +3,9 @@
 (function (root, factory) {
   "use strict";
 
-  const api = factory((root && root.WaslaNewOrderTones)
-    || (typeof require === "function" ? require("./orders-new-order-tones.js") : null));
+  const api = factory(
+    (root && root.WaslaNewOrderTones) || (typeof require === "function" ? require("./orders-new-order-tones.js") : null),
+    (root && root.WaslaLiveList) || (typeof require === "function" ? require("./orders-live-list.js") : null));
   api.attachBrowser = attachBrowser;
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
@@ -16,7 +17,7 @@
   O.applyDetailCurrency = api.applyDetailCurrency;
   const browser = attachBrowser(O, root, api);
   O.liveStore = browser;
-})(typeof window !== "undefined" ? window : globalThis, function (tones) {
+})(typeof window !== "undefined" ? window : globalThis, function (tones, list) {
   "use strict";
 
   const ACTIVE_STATUSES = {
@@ -65,7 +66,8 @@
 
   /**
    * The codes people read (WAS-358): the restaurant's own number with the platform's codes below it, or, for an order
-   * without an own number, the platform's order number alone. The own number is never shown without the platform's.
+   * without an own number, the platform's order number alone. The own number is never shown without the platform's; only a
+   * List line has them in its tooltip instead.
    */
   function orderCodes(order) {
     const orderNumber = String((order && order.displayNumber) || "");
@@ -108,17 +110,6 @@
     return itemOptionGroups(item, removedMark).map(function (group) {
       return group.removed ? "- " + group.names[0] : group.names.join(" \u00b7 ");
     });
-  }
-
-  /** How many of an order's products the Board card and the List row leave out, and how many of those have a removed ingredient. */
-  function hiddenItems(items, removedMark) {
-    const hidden = items.slice(boardItemsShown(items.length));
-    return {
-      count: hidden.length,
-      removed: hidden.filter(function (item) {
-        return itemOptionGroups(item, removedMark).some(function (group) { return group.removed; });
-      }).length
-    };
   }
 
   // The steps after Ready the server lets the restaurant report for this order (OrderDeliveryPolicy: WAS-320, WAS-319).
@@ -206,9 +197,7 @@
       if (raw == null || String(raw).trim() === "") continue;
       const formatted = formatAmount(raw, culture);
       if (!formatted) continue;
-      node.textContent = node.getAttribute("data-money-wrap") === "surcharge"
-        ? "(+" + formatted + ")"
-        : formatted;
+      node.textContent = formatted;
     }
   }
 
@@ -263,10 +252,6 @@
   // counts and sorts by when Wasla received it, under that label, never as the order time.
   function orderTimeUtc(order) {
     return isTimestamp(order.placedAtUtc) ? order.placedAtUtc : order.receivedAtUtc;
-  }
-
-  function hasPlacedTime(order) {
-    return isTimestamp(order.placedAtUtc);
   }
 
   function isWholeNumber(value) {
@@ -355,13 +340,15 @@
     const timeoutMs = options.timeoutMs || 15000;
     const maxBackoffMs = options.maxBackoffMs || 30000;
     const now = options.now || function () { return Date.now(); };
-    const known = new Set();
+    // The orders the page before this one had shown, when it loaded itself again (orders-live-language.js): the first
+    // snapshot then goes on from them, and an order that came in between is new.
+    const known = new Set(options.knownOrders || []);
     let generation = 0;
     let current = null;
     let timer = null;
     let retryAttempt = 0;
     let stopped = false;
-    let baselineReady = false;
+    let baselineReady = !!options.knownOrders;
     let lastSnapshot = null;
     let pendingMutations = 0;
 
@@ -581,7 +568,7 @@
   }
 
   /**
-   * A Board card and a List row list up to this many products, each with its options and note; a longer order lists one
+   * A Board card lists up to this many products, each with its options and note; a longer order lists one
    * fewer and "+N" for the rest. The card grows with its content (no fixed height), so the cap is a count, not a measurement;
    * the details show every product.
    */
@@ -607,7 +594,7 @@
     itemOptions: itemOptions,
     itemOptionGroups: itemOptionGroups,
     itemOptionLines: itemOptionLines,
-    hiddenItems: hiddenItems,
+    list: list,
     demoImageUrl: demoImageUrl,
     orderCodes: orderCodes,
     orderContentSignature: orderContentSignature,
@@ -618,7 +605,6 @@
     applyDetailCurrency: applyDetailCurrency,
     elapsedMinutes: elapsedMinutes,
     orderTimeUtc: orderTimeUtc,
-    hasPlacedTime: hasPlacedTime,
     collectNewIds: collectNewIds,
     activeOrderCount: activeOrderCount,
     validateSnapshot: validateSnapshot,
@@ -631,16 +617,18 @@
 
 function attachBrowser(O, global, api) {
   const hostId = "ordersLiveScreenHost";
+  /** One order on the Board (a card, or a summary's line) or in the List. */
+  const CARDS = ".wasla-live-screen-card, .wasla-live-summary-row, .wasla-live-line";
   const orderTimeUtc = api.orderTimeUtc;
   let coordinator = null;
   let timeFormat = null;
   let dateTimeFormat = null;
   let dayFormat = null;
+  let shortDayFormat = null;
   let actionFocus = null;
   let selectedOrderId = null;
-  let selectionDismissed = false;
+  let openPause = null;
   let focusActive = false;
-  let focusHadOrders = false;
   let narrowDetail = false;
   let focusOpener = null;
   let queueScrollTop = 0;
@@ -664,8 +652,7 @@ function attachBrowser(O, global, api) {
     clearTimeout: function (id) { global.clearTimeout(id); },
     refresh: function () { return ensureCoordinator().requestRefresh(); },
     ring: playOrderSound,
-    // Not while an action is being sent: the refresh after it draws the orders, and gives the keyboard focus back.
-    changed: function () { if (renderedSnapshot && !(coordinator && coordinator.isMutating())) renderSnapshot(renderedSnapshot); },
+    changed: drawAgain,
     announce: announceDeadlines,
     storage: sessionStore()
   }) : null;
@@ -680,6 +667,17 @@ function attachBrowser(O, global, api) {
       if (host) host.focus({ preventScroll: true });
     }
   }) : null;
+  // A press never reaches another order than the one the user aimed at (orders-live-press-guard.js). Focus is left out:
+  // the next step there belongs to the one selected order, and a press on a line only selects.
+  const pressGuard = O.createPressGuard ? O.createPressGuard({
+    document: document,
+    now: function () { return global.performance.now(); },
+    orders: movingOrders,
+    settleMs: function () { return O.opts.livePressSettleMs; }
+  }) : null;
+  const pressHold = pressGuard && global.WaslaPressHold ? global.WaslaPressHold.on(function () {
+    return currentLayout() === "focus" ? null : document.getElementById(hostId);
+  }) : null;
   const lastTimings = {
     payloadBytes: 0,
     parseMs: 0,
@@ -692,8 +690,22 @@ function attachBrowser(O, global, api) {
     movedCards: 0
   };
 
-  function orderTimeLabel(order) {
-    return message(api.hasPlacedTime(order) ? "ordersFullscreenOrderTime" : "ordersFullscreenReceived");
+  function movingOrders() {
+    const host = currentLayout() === "focus" ? null : document.getElementById(hostId);
+    return host ? Array.from(host.querySelectorAll(CARDS)) : [];
+  }
+
+  /** Draws orders that nobody asked to move: a new snapshot, or one whose time to be accepted runs out. */
+  function drawMoving(snapshot) {
+    return pressGuard ? pressGuard.around(function () { return renderSnapshot(snapshot); }) : renderSnapshot(snapshot);
+  }
+
+  /** The same orders again, because a deadline came closer. */
+  function drawAgain() {
+    // Not while an action is being sent: the refresh after it draws the orders, and gives the keyboard focus back.
+    const draw = function () { if (renderedSnapshot && !(coordinator && coordinator.isMutating())) drawMoving(renderedSnapshot); };
+    if (pressHold) pressHold.ended().then(draw);
+    else draw();
   }
 
   function message(key) {
@@ -728,6 +740,7 @@ function attachBrowser(O, global, api) {
     // Gregorian in every language: ar-SA would otherwise default to the Umm al-Qura calendar.
     timeFormat = new Intl.DateTimeFormat(culture(), { timeZone: zone, calendar: "gregory", timeStyle: "short" });
     dateTimeFormat = new Intl.DateTimeFormat(culture(), { timeZone: zone, calendar: "gregory", dateStyle: "short", timeStyle: "short" });
+    shortDayFormat = new Intl.DateTimeFormat(culture(), { timeZone: zone, calendar: "gregory", day: "numeric", month: "short" });
     dayFormat = new Intl.DateTimeFormat("en-CA", {
       timeZone: zone,
       year: "numeric",
@@ -746,20 +759,12 @@ function attachBrowser(O, global, api) {
     return receivedDay === serverDay ? timeFormat.format(received) : dateTimeFormat.format(received);
   }
 
-  function markReceivedDay(row, receivedAtUtc, serverTimeUtc) {
-    if (!row) return;
-    const received = new Date(receivedAtUtc);
-    const server = new Date(serverTimeUtc);
-    if (isNaN(received.getTime()) || isNaN(server.getTime())) {
-      row.setAttribute("data-same-day", "false");
-      return;
-    }
-    ensureDateFormatters();
-    row.setAttribute("data-same-day", dayFormat.format(received) === dayFormat.format(server) ? "true" : "false");
+  function formatElapsed(serverTimeUtc, receivedAtUtc) {
+    return formatMinutes(api.elapsedMinutes(serverTimeUtc, receivedAtUtc));
   }
 
-  function formatElapsed(serverTimeUtc, receivedAtUtc) {
-    const minutes = api.elapsedMinutes(serverTimeUtc, receivedAtUtc);
+  /** "49 dk", from an hour on "1 sa 5 dk". */
+  function formatMinutes(minutes) {
     if (minutes >= 60) {
       const template = message("elapsedHoursMinutes");
       const hours = Math.floor(minutes / 60);
@@ -916,19 +921,21 @@ function attachBrowser(O, global, api) {
       return;
     }
     container.hidden = false;
-    buttons.forEach(function (spec) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = spec.className;
-      button.setAttribute("data-order-action", spec.action);
-      if (spec.variant) button.setAttribute("data-order-variant", spec.variant);
-      button.setAttribute("data-order-id", String(order.id));
-      setDialogOrder(button, order);
-      // Reject opens the reason dialog of the order's platform when it has one (orders-actions.js).
-      if (spec.action === "reject") button.setAttribute("data-order-platform", String(order.platform || ""));
-      button.textContent = spec.label;
-      container.appendChild(button);
-    });
+    buttons.forEach(function (spec) { container.appendChild(createActionButton(spec, order)); });
+  }
+
+  function createActionButton(spec, order) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = spec.className;
+    button.setAttribute("data-order-action", spec.action);
+    if (spec.variant) button.setAttribute("data-order-variant", spec.variant);
+    button.setAttribute("data-order-id", String(order.id));
+    setDialogOrder(button, order);
+    // Reject opens the reason dialog of the order's platform when it has one (orders-actions.js).
+    if (spec.action === "reject") button.setAttribute("data-order-platform", String(order.platform || ""));
+    button.textContent = spec.label;
+    return button;
   }
 
   /** The Board card's waiting time: a clock, or a warning sign while the order is about to be lost, and the elapsed time. */
@@ -1016,8 +1023,6 @@ function attachBrowser(O, global, api) {
       const icon = card.querySelector("[data-wait-icon]");
       const iconClass = "wasla-live-card__wait-icon bi " + (isExpiring(deadlineOf(order)) ? "bi-exclamation-circle-fill" : "bi-clock");
       if (icon && icon.className !== iconClass) icon.className = iconClass;
-    } else if (layout === "list") {
-      syncDeadlineLine(card, card.querySelector(".wasla-live-list-row__identity"), order);
     }
   }
 
@@ -1031,8 +1036,8 @@ function attachBrowser(O, global, api) {
     return from === to ? from : from + "-" + to;
   }
 
-  function showCourier(host, order, serverTimeUtc, short) {
-    if (O.courierArrival) O.courierArrival.show(host, order.courierArrival, serverTimeUtc, courierTimes(order.courierArrival), short);
+  function showCourier(host, order, serverTimeUtc) {
+    if (O.courierArrival) O.courierArrival.show(host, order.courierArrival, serverTimeUtc, courierTimes(order.courierArrival));
   }
 
   /** WAS-375: the products a card lists, with the ones that were taken out of the order (orders-item-change.js). */
@@ -1046,9 +1051,8 @@ function attachBrowser(O, global, api) {
     O.itemChange.syncCard(card, order, order.itemChange ? timeFormat.format(new Date(order.itemChange.atUtc)) : "", message);
   }
 
-  /** On the Board a line across the card under its number, in the List a chip among the row's markers; no element without one. */
+  /** A line across the Board card under its number; no element without one. */
   function syncCardCourier(card, order, serverTimeUtc) {
-    const list = card.getAttribute("data-live-layout") === "list";
     let host = card.querySelector("[data-courier-host]");
     if (!order.courierArrival) {
       if (host) {
@@ -1058,20 +1062,91 @@ function attachBrowser(O, global, api) {
       return;
     }
     if (!host) {
-      const place = card.querySelector(list ? ".wasla-live-list-row__marks" : ".orders-card-body");
+      const place = card.querySelector(".orders-card-body");
       if (!place) return;
-      host = document.createElement(list ? "span" : "p");
-      host.className = "wasla-courier-arrival" + (list ? " wasla-courier-arrival--chip" : "");
+      host = document.createElement("p");
+      host.className = "wasla-courier-arrival";
       host.setAttribute("data-courier-host", "");
-      place.insertBefore(host, list ? null : place.querySelector(".wasla-live-board-items"));
+      place.insertBefore(host, place.querySelector(".wasla-live-board-items"));
     }
-    showCourier(host, order, serverTimeUtc, list);
+    showCourier(host, order, serverTimeUtc);
   }
 
-  /** The line the server rendered in the Focus panel or in the open dialog, kept in step with the snapshot. */
+  // What the platform says about its courier without a time (OrderCourierArrival), as the other screens say it. One that is
+  // not assigned yet, or that waits, is what the kitchen has to act on.
+  const COURIER_WORDS = {
+    NotAssigned: { message: "courierNotAssigned", tone: "near" },
+    Nearby: { message: "courierNearby", tone: "" },
+    AtRestaurant: { message: "courierAtRestaurant", tone: "" },
+    Waiting: { message: "courierWaiting", tone: "near" }
+  };
+  /** Whose time it is, and until which status the order waits for it. */
+  const FOCUS_TIMES = {
+    CourierPickup: { message: "focusTimeCourierPickup", until: { New: true, Preparing: true, ReadyForPickup: true } },
+    CustomerPickup: { message: "focusTimeCustomerPickup", until: { New: true, Preparing: true, ReadyForPickup: true } },
+    Delivery: { message: "focusTimeDelivery", until: { New: true, Preparing: true, ReadyForPickup: true, OnTheWay: true } }
+  };
+  /** From here on the time left stands out. */
+  const NEAR_MINUTES = 10;
+
+  /**
+   * The time that counts for an order (owner, 2027-01-01): whose it is, when, and how long until then. Only what the
+   * platform stated, never a time Wasla made up; null when it stated none. The courier's own news comes first.
+   */
+  function focusTimeOf(order, serverTimeUtc) {
+    const now = Date.parse(serverTimeUtc);
+    const arrival = order.courierArrival;
+    if (arrival && COURIER_WORDS[arrival.state]) return { words: message(COURIER_WORDS[arrival.state].message), tone: COURIER_WORDS[arrival.state].tone };
+    if (arrival && arrival.state === "Estimated" && Date.parse(arrival.latestAtUtc) > now) {
+      const until = Date.parse(arrival.earliestAtUtc) - now;
+      const times = courierTimes(arrival);
+      return until > 0
+        ? Object.assign({ label: message("focusTimeCourierEstimate"), time: times }, timeUntil(until))
+        : { label: message("courierSoon"), time: times, tone: "near" };
+    }
+    const requested = order.requestedTime;
+    const kind = requested ? FOCUS_TIMES[requested.kind] : null;
+    if (!kind || !kind.until[order.status]) return null;
+    ensureDateFormatters();
+    const at = new Date(requested.atUtc);
+    // A pre-order can be for another day: then its date says enough.
+    const otherDay = order.isPreOrder === true && dayFormat.format(at) !== dayFormat.format(new Date(now));
+    return Object.assign({
+      label: (order.isPreOrder === true ? message("preOrder") + " \u00b7 " : "") + message(kind.message),
+      time: otherDay ? dateTimeFormat.format(at) : timeFormat.format(at),
+      // The restaurant's own courier needs a part of this time for the way.
+      travel: requested.kind === "Delivery" && order.fulfillmentMode === "RestaurantCourier" && order.status !== "OnTheWay" && at.getTime() > now && !otherDay
+    }, otherDay ? { tone: "" } : timeUntil(at.getTime() - now));
+  }
+
+  /** "49 dk var", or "4 dk geçti". */
+  function timeUntil(ms) {
+    if (ms <= 0) return { left: fillTemplate(message("focusTimePassed"), [formatMinutes(Math.max(1, Math.floor(-ms / 60000)))]), tone: "late" };
+    const minutes = Math.ceil(ms / 60000);
+    return { left: fillTemplate(message("focusTimeLeft"), [formatMinutes(minutes)]), tone: minutes <= NEAR_MINUTES ? "near" : "" };
+  }
+
+  /** Writes it beside the waiting time of the open order, with every snapshot like that one. */
+  function syncFocusTime(panel, order, serverTimeUtc) {
+    const host = panel.querySelector("[data-focus-when]");
+    if (!host) return;
+    const view = focusTimeOf(order, serverTimeUtc);
+    host.hidden = !view;
+    if (!view) return;
+    host.setAttribute("data-tone", view.tone);
+    [["label", view.label], ["time", view.words || view.time], ["left", view.left]].forEach(function (part) {
+      const el = host.querySelector("[data-when-" + part[0] + "]");
+      if (el.textContent !== (part[1] || "")) el.textContent = part[1] || "";
+      el.hidden = !part[1];
+    });
+    host.classList.toggle("wasla-focus-when--words", !!view.words);
+    host.querySelector("[data-when-travel]").hidden = !view.travel;
+  }
+
+  /** The line the server rendered in the open dialog, kept in step with the snapshot. */
   function syncOpenCourier(root, order, serverTimeUtc) {
     const host = root ? root.querySelector("[data-courier-host]") : null;
-    if (host) showCourier(host, order, serverTimeUtc, false);
+    if (host) showCourier(host, order, serverTimeUtc);
   }
 
   function syncDialogCourier() {
@@ -1108,11 +1183,23 @@ function attachBrowser(O, global, api) {
     if (spoken.textContent !== text) spoken.textContent = text;
   }
 
+  /**
+   * Whether the order's whole line is on the screen in the List, where it is on top and red: the toast would only say the
+   * same again, over the lines below. The other views keep their toast.
+   */
+  function isInSight(id) {
+    const host = currentLayout() === "list" ? document.getElementById(hostId) : null;
+    const line = host ? host.querySelector('.wasla-live-line[data-order-id="' + id + '"]') : null;
+    if (!line || !toast) return false;
+    const box = line.getBoundingClientRect();
+    return box.height > 0 && box.top >= toast.barBottom() && box.bottom <= document.documentElement.clientHeight;
+  }
+
   /** The orders about to be lost for the toast (orders-accept-toast.js), the one with the least time first. */
   function expiringOrders() {
     return deadlines.expiringIds().map(findOrder).filter(Boolean).map(function (order) {
       const view = deadlineOf(order);
-      return { id: String(order.id), phase: view.phase, code: api.orderCodes(order).main, platform: platformSpec(order.platform).label, left: timeLeftText(view, false) };
+      return { id: String(order.id), phase: view.phase, inSight: isInSight(order.id), code: api.orderCodes(order).main, platform: platformSpec(order.platform).label, left: timeLeftText(view, false) };
     });
   }
 
@@ -1145,7 +1232,7 @@ function attachBrowser(O, global, api) {
     if (!host || !findOrder(id)) return;
     openGroupsOf([id]);
     const find = function () {
-      const cards = host.querySelectorAll(".wasla-live-screen-card, .wasla-live-focus-entry");
+      const cards = host.querySelectorAll(CARDS + ", .wasla-live-focus-entry");
       for (let i = 0; i < cards.length; i++) if (cards[i].getAttribute("data-order-id") === String(id)) return cards[i];
       return null;
     };
@@ -1272,11 +1359,13 @@ function attachBrowser(O, global, api) {
 
   function toggleSummary(key) {
     if (SUMMARY_DEFAULTS[key] === undefined) return;
+    const host = document.getElementById(hostId);
+    const column = host ? host.querySelector('[data-board-column="' + key + '"]') : null;
+    // An empty Focus group is its heading alone: there is nothing to open or close.
+    if (column && column.classList.contains("is-empty")) return;
     const state = readSummaryOpen();
     state[key] = !state[key];
     writeSummaryOpen();
-    const host = document.getElementById(hostId);
-    const column = host ? host.querySelector('[data-board-column="' + key + '"]') : null;
     if (!column) return;
     // An opened summary shows the orders of the snapshot on screen; no request is made.
     if (state[key] && renderedSnapshot) renderSnapshot(renderedSnapshot);
@@ -1302,7 +1391,7 @@ function attachBrowser(O, global, api) {
   /**
    * Writes an order's codes into its code element: the main code in the main element, whole in its tooltip and link
    * name, and the platform's codes below it (same markup as _OrderPlatformCodes.cshtml), or in codesHost when they stand
-   * elsewhere (the List row's line under the number).
+   * elsewhere (the Focus line's line under the number).
    */
   function syncCodes(host, main, order, codesHost) {
     if (!host || !main) return;
@@ -1460,7 +1549,7 @@ function attachBrowser(O, global, api) {
     itemsViewport.appendChild(items);
     itemsShell.appendChild(itemsViewport);
     itemsShell.appendChild(itemsMore);
-    fillItems(items, cardLines(order));
+    fillBoardItems(items, cardLines(order));
 
     const footer = document.createElement("div");
     footer.className = "wasla-live-card__footer";
@@ -1501,130 +1590,46 @@ function attachBrowser(O, global, api) {
     return article;
   }
 
-  function createListRow(order, serverTimeUtc) {
-    const article = document.createElement("article");
-    const muted = order.status === "Delivered" || order.status === "Cancelled" || order.status === "Failed";
-    article.className = "wasla-live-screen-card wasla-live-list-row" + (muted ? " orders-card--muted" : "");
-    article.setAttribute("role", "listitem");
-    article.setAttribute("data-order-id", String(order.id));
-    article.setAttribute("data-order-status", order.status || "");
-    article.setAttribute("data-received-at", order.receivedAtUtc || "");
-    article.setAttribute("data-live-layout", "list");
+  // The List's own part, "Tabela" on the screen, is orders-live-list.js; this is what it takes from here.
+  const listView = api.list ? api.list.createView({
+    document: document,
+    message: message,
+    fill: fillTemplate,
+    count: formatCount,
+    removedMark: function () { return O.opts.removedOptionMark; },
+    codes: api.orderCodes,
+    platformBadge: function (order) { return createPlatformBadge(order.platform, order); },
+    platformName: function (order) { return platformSpec(order.platform).label; },
+    deadline: deadlineOf,
+    requestedTime: requestedTimeParts,
+    requestedTimeLabel: requestedTimeLabel,
+    isUnconfirmed: isAutoApproveUnconfirmed,
+    nextStep: function (order) { return actionButtons(order)[0] || null; },
+    stepButton: createActionButton,
+    nameOrder: setDialogOrder
+  }) : null;
 
-    // Who (Figma 3085:6146): the number, the platform and how long the order has waited; under them the order time with
-    // the platform's codes, and the markers. The group's heading names the status, so the row does not repeat it.
-    const identity = document.createElement("div");
-    identity.className = "wasla-live-list-row__identity";
-    const headline = document.createElement("div");
-    headline.className = "wasla-live-list-row__headline";
-    const code = document.createElement("div");
-    code.className = "orders-card-code wasla-live-screen-card__code";
-    const link = document.createElement("a");
-    linkToOrderPage(link, order);
-    code.appendChild(link);
-    const platformHost = document.createElement("div");
-    platformHost.className = "orders-card-platform";
-    platformHost.appendChild(createPlatformBadge(order.platform, order));
-    const elapsed = document.createElement("span");
-    elapsed.className = "wasla-live-screen-card__elapsed wasla-live-list-row__elapsed";
-    elapsed.setAttribute("data-elapsed", "");
-    elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
-    headline.appendChild(code);
-    headline.appendChild(platformHost);
-    headline.appendChild(elapsed);
-    const meta = document.createElement("div");
-    meta.className = "wasla-live-list-row__meta";
-    meta.setAttribute("data-codes-host", "");
-    const received = document.createElement("span");
-    received.className = "wasla-live-list-row__received";
-    received.setAttribute("data-received-row", "");
-    const receivedLabel = document.createElement("span");
-    receivedLabel.setAttribute("data-order-time-label", "");
-    const receivedValue = document.createElement("span");
-    receivedValue.setAttribute("data-received", "");
-    receivedValue.textContent = formatReceived(orderTimeUtc(order), serverTimeUtc);
-    received.appendChild(receivedLabel);
-    received.appendChild(document.createTextNode(" "));
-    received.appendChild(receivedValue);
-    markReceivedDay(received, orderTimeUtc(order), serverTimeUtc);
-    meta.appendChild(received);
-    syncListTimeLabel(meta, order);
-    syncCodes(code, link, order, meta);
-    const marks = document.createElement("div");
-    marks.className = "wasla-live-list-row__marks";
-    marks.setAttribute("data-fulfillment-host", "");
-    marks.setAttribute("data-preorder-host", "");
-    const fresh = document.createElement("span");
-    fresh.className = "badge text-bg-primary d-none wasla-orders-new-badge";
-    fresh.setAttribute("data-new-badge", "");
-    fresh.textContent = message("statusNewBadge");
-    // The group's heading already says "New"; the arrival badge would repeat it (WAS-129).
-    fresh.hidden = order.status === "New";
-    marks.appendChild(fresh);
-    syncFulfillmentBadge(marks, order);
-    syncPreOrderBadge(marks, order, serverTimeUtc);
-    identity.appendChild(headline);
-    identity.appendChild(meta);
-    identity.appendChild(marks);
+  /** A pre-order's requested time, with its day when that is not today: { day, time }. */
+  function requestedTimeParts(order, serverTimeUtc) {
+    const at = new Date(order.requestedTime.atUtc);
+    ensureDateFormatters();
+    const today = dayFormat.format(at) === dayFormat.format(new Date(serverTimeUtc));
+    return { day: today ? "" : shortDayFormat.format(at), time: timeFormat.format(at) };
+  }
 
-    // What: the products, and the order note beside a short list or under a longer one.
-    const content = document.createElement("div");
-    content.className = "wasla-live-list-row__content";
-    const items = document.createElement("ul");
-    items.className = "wasla-live-screen-card__items wasla-live-list-row__items list-unstyled";
-    content.appendChild(items);
-    fillItems(items, cardLines(order));
-    syncListOrderNote(content, order);
+  /** Whose time a requested time is, as Focus says it; "" once the order no longer waits for it. */
+  function requestedTimeLabel(order) {
+    const kind = order.requestedTime ? FOCUS_TIMES[order.requestedTime.kind] : null;
+    return kind && kind.until[order.status] ? message(kind.message) : "";
+  }
 
-    // For whom: the total, the name and the whole address.
-    const customer = document.createElement("div");
-    customer.className = "wasla-live-list-row__customer";
-    const total = document.createElement("p");
-    total.className = "wasla-live-list-row__total";
-    const totalLabel = document.createElement("span");
-    totalLabel.className = "visually-hidden";
-    totalLabel.textContent = message("listTotal") + ": ";
-    const totalValue = document.createElement("span");
-    totalValue.setAttribute("data-total", "");
-    totalValue.textContent = totalText(order);
-    total.appendChild(totalLabel);
-    total.appendChild(totalValue);
-    const customerName = document.createElement("p");
-    customerName.className = "wasla-live-list-row__customer-name";
-    customerName.setAttribute("data-customer-name", "");
-    const customerAddress = document.createElement("p");
-    customerAddress.className = "wasla-live-list-row__customer-address";
-    customerAddress.setAttribute("data-customer-address", "");
-    customer.appendChild(total);
-    customer.appendChild(customerName);
-    customer.appendChild(customerAddress);
-    syncListCustomer(customer, order);
-
-    const actions = document.createElement("div");
-    actions.className = "orders-card-actions wasla-orders-card__actions wasla-live-list-row__actions";
-    const actionGroup = document.createElement("div");
-    actionGroup.className = "wasla-orders-actions";
-    actionGroup.setAttribute("role", "group");
-    actionGroup.setAttribute("aria-label", message("ordersActions"));
-    actionGroup.setAttribute("data-order-actions", "");
-    fillActions(actionGroup, order);
-    const details = document.createElement("button");
-    details.type = "button";
-    details.className = "btn btn-outline-secondary wasla-live-screen-card__details";
-    details.setAttribute("data-order-detail", String(order.id));
-    details.textContent = message("viewDetails");
-    actions.appendChild(actionGroup);
-    actions.appendChild(details);
-
-    article.appendChild(identity);
-    article.appendChild(content);
-    article.appendChild(customer);
-    article.appendChild(actions);
-    syncListDetails(article, order);
-    article.setAttribute("data-live-signature", api.orderContentSignature(order));
-    cardItems.set(article, JSON.stringify(cardLines(order)));
-    cardTimes.set(article, timeKey(order, serverTimeUtc));
-    return article;
+  /** Brings a List line up to date; returns whether the order itself changed. */
+  function updateLine(line, order, serverTimeUtc) {
+    const signature = api.orderContentSignature(order);
+    const changed = line.getAttribute("data-live-signature") !== signature;
+    if (changed) line.setAttribute("data-live-signature", signature);
+    listView.sync(line, order, serverTimeUtc);
+    return changed;
   }
 
   function createPlatformBadge(platform, order) {
@@ -1811,14 +1816,13 @@ function attachBrowser(O, global, api) {
   }
 
   /**
-   * The receipt marker of a rendered Board card, Board summary line or List row. It is not part of the card's content
+   * The receipt marker of a rendered Board card or Board summary line. It is not part of the card's content
    * signature, so a change of the receipt alone neither rebuilds the card nor reloads an open order detail.
    */
   function syncCardReceipt(card, order) {
     const layout = card.getAttribute("data-live-layout");
     if (layout === "board") syncReceiptBadge(card.querySelector("[data-fulfillment-host]"), order, false);
     else if (layout === "board-summary") syncReceiptBadge(card.querySelector(".orders-card-platform"), order, true);
-    else if (layout === "list") syncReceiptBadge(card.querySelector("[data-fulfillment-host]"), order, false);
   }
 
   function metaRow(label, value, valueAttr) {
@@ -1893,109 +1897,6 @@ function attachBrowser(O, global, api) {
     }
   }
 
-  function fillItems(list, items) {
-    if (list.className.indexOf("wasla-live-list-row__items") >= 0) fillListItems(list, items);
-    else fillBoardItems(list, items);
-  }
-
-  /**
-   * A List row's products: as many as on a Board card, each with its added options, its removed ingredients and its note.
-   * A longer order ends with "+N", and says when a product left out has a removed ingredient.
-   */
-  function fillListItems(list, items) {
-    while (list.firstChild) list.removeChild(list.firstChild);
-    const removedMark = O.opts.removedOptionMark;
-    items.slice(0, api.boardItemsShown(items.length)).forEach(function (item) {
-      const li = document.createElement("li");
-      li.className = "wasla-live-screen-card__item";
-      const qty = document.createElement("span");
-      qty.className = "wasla-live-screen-card__qty" + (Number(item.quantity) > 1 ? " is-multiple" : "");
-      qty.textContent = String(item.quantity) + "\u00d7";
-      const line = document.createElement("div");
-      line.className = "wasla-live-screen-card__line";
-      const product = document.createElement("span");
-      product.className = "wasla-live-screen-card__product";
-      product.textContent = item.productName || "";
-      line.appendChild(product);
-      api.itemOptionGroups(item, removedMark).forEach(function (group) {
-        const options = document.createElement("span");
-        options.className = "wasla-live-screen-card__options" + (group.removed ? " is-removed" : "");
-        group.names.forEach(function (name, index) {
-          if (index) options.appendChild(document.createTextNode(" "));
-          const option = document.createElement("span");
-          option.textContent = (group.removed ? "- " : "+ ") + name;
-          options.appendChild(option);
-        });
-        line.appendChild(options);
-      });
-      const noteText = item.notes == null ? "" : String(item.notes).trim();
-      if (noteText) {
-        const label = document.createElement("span");
-        label.className = "visually-hidden";
-        label.textContent = message("itemNote") + ": ";
-        const note = document.createElement("span");
-        note.className = "wasla-live-screen-card__note wasla-live-list-row__item-note";
-        note.textContent = noteText;
-        line.appendChild(label);
-        line.appendChild(note);
-      }
-      li.appendChild(qty);
-      li.appendChild(document.createTextNode(" "));
-      li.appendChild(line);
-      if (O.itemChange) O.itemChange.markItem(li, line, item);
-      list.appendChild(li);
-    });
-    const hidden = api.hiddenItems(items, removedMark);
-    if (hidden.count) {
-      const more = document.createElement("li");
-      more.className = "wasla-live-list-row__more";
-      more.setAttribute("data-items-more", "");
-      const count = document.createElement("span");
-      count.textContent = fillTemplate(message("boardItemsHidden"), [formatCount(hidden.count)]);
-      more.appendChild(count);
-      if (hidden.removed) {
-        const removed = document.createElement("span");
-        removed.className = "is-removed";
-        removed.setAttribute("data-items-more-removed", "");
-        removed.textContent = fillTemplate(message("hiddenItemsRemoved"), [formatCount(hidden.removed)]);
-        more.appendChild(document.createTextNode(" "));
-        more.appendChild(removed);
-      }
-      list.appendChild(more);
-    }
-    list.hidden = items.length === 0;
-    // Two columns from four products on; the order note then goes under them.
-    const content = list.parentElement;
-    if (content) content.classList.toggle("wasla-live-list-row__content--long", items.length > 3);
-  }
-
-  // The orders whose details button has already pulsed: a poll, another view or a new row of the same order never repeats it.
-  const pulsedDetails = new Set();
-
-  /**
-   * Marks "View details" when the row leaves products out. The mark pulses three times when the order first shows it
-   * (wasla-live-screen.css; not with reduced motion) and then stays.
-   */
-  function syncListDetails(row, order) {
-    const details = row.querySelector("[data-order-detail]");
-    if (!details) return;
-    const marked = api.hiddenItems(cardLines(order), O.opts.removedOptionMark).count > 0;
-    details.classList.toggle("is-marked", marked);
-    const id = String(order.id);
-    if (!marked || pulsedDetails.has(id)) return;
-    pulsedDetails.add(id);
-    details.classList.add("is-pulsing");
-    details.addEventListener("animationend", function () { details.classList.remove("is-pulsing"); }, { once: true });
-  }
-
-  /** The order time stands without its label; the import time, which stands in for a missing one, keeps its own. */
-  function syncListTimeLabel(root, order) {
-    const label = root.querySelector("[data-order-time-label]");
-    if (!label) return;
-    setText(label, orderTimeLabel(order));
-    label.className = "wasla-live-list-row__received-label" + (api.hasPlacedTime(order) ? " visually-hidden" : "");
-  }
-
   function orderNoteText(order) {
     if (!order || order.customerNote == null) return "";
     return String(order.customerNote).trim();
@@ -2044,98 +1945,6 @@ function attachBrowser(O, global, api) {
     if (textEl) textEl.title = note;
   }
 
-  function syncListOrderNote(content, order) {
-    const note = orderNoteText(order);
-    let block = content.querySelector("[data-order-note]");
-    if (!note) {
-      if (block) block.remove();
-      return;
-    }
-    if (!block) {
-      block = document.createElement("div");
-      block.className = "wasla-live-list-row__order-note";
-      block.setAttribute("data-order-note", "");
-      const label = document.createElement("span");
-      label.className = "wasla-live-list-row__order-note-label";
-      label.textContent = message("orderNote");
-      const text = document.createElement("p");
-      text.className = "wasla-live-list-row__order-note-text";
-      text.setAttribute("data-order-note-text", "");
-      block.appendChild(label);
-      block.appendChild(text);
-      content.appendChild(block);
-    }
-    setText(block.querySelector("[data-order-note-text]"), note);
-  }
-
-  function syncListCustomer(root, order) {
-    const customer = root.className && root.className.indexOf("wasla-live-list-row__customer") >= 0
-      ? root
-      : root.querySelector(".wasla-live-list-row__customer");
-    if (!customer) return;
-    const name = order.customerName == null ? "" : String(order.customerName).trim();
-    const address = order.customerAddress == null ? "" : String(order.customerAddress).trim();
-    const nameEl = customer.querySelector("[data-customer-name]");
-    setText(nameEl, name);
-    if (nameEl) nameEl.hidden = !name;
-    const addressEl = customer.querySelector("[data-customer-address]");
-    setText(addressEl, address);
-    if (addressEl) addressEl.hidden = !address;
-    syncListAddressDirections(customer, addressEl, order);
-    syncListDoorCode(customer, addressEl, order);
-  }
-
-  // WAS-330: the address directions, as the platform sent them, right under the address, with the platform's own label.
-  function syncListAddressDirections(customer, addressEl, order) {
-    const directions = order.customerAddressDirections == null ? "" : String(order.customerAddressDirections).trim();
-    let block = customer.querySelector("[data-customer-address-directions]");
-    if (!directions || !addressEl) {
-      if (block) block.remove();
-      return;
-    }
-    if (!block) {
-      block = document.createElement("p");
-      block.className = "wasla-live-list-row__customer-directions";
-      block.setAttribute("data-customer-address-directions", "");
-      const label = document.createElement("span");
-      label.className = "wasla-live-list-row__customer-directions-label";
-      label.textContent = message("addressDirections." + order.platform) + ": ";
-      const text = document.createElement("span");
-      text.setAttribute("data-customer-address-directions-text", "");
-      text.dir = "auto";
-      block.appendChild(label);
-      block.appendChild(text);
-    }
-    if (block.previousElementSibling !== addressEl) addressEl.insertAdjacentElement("afterend", block);
-    const textEl = block.querySelector("[data-customer-address-directions-text]");
-    if (textEl && textEl.textContent !== directions) textEl.textContent = directions;
-    block.title = directions;
-  }
-
-  // The code or name for the customer's door, right under the address and before its directions.
-  function syncListDoorCode(customer, addressEl, order) {
-    const code = order.customerDoorCode == null ? "" : String(order.customerDoorCode).trim();
-    let block = customer.querySelector("[data-customer-door-code]");
-    if (!code || !addressEl) {
-      if (block) block.remove();
-      return;
-    }
-    if (!block) {
-      block = document.createElement("p");
-      block.className = "wasla-live-list-row__customer-directions";
-      block.setAttribute("data-customer-door-code", "");
-      const label = document.createElement("span");
-      label.className = "wasla-live-list-row__customer-directions-label";
-      label.textContent = message("doorCode") + ": ";
-      block.appendChild(label);
-      block.appendChild(document.createElement("bdi"));
-    }
-    if (block.previousElementSibling !== addressEl) addressEl.insertAdjacentElement("afterend", block);
-    const value = block.querySelector("bdi");
-    if (value.textContent !== code) value.textContent = code;
-    block.title = code;
-  }
-
   const ORDER_NOTE_ATTENTION_MS = 10000;
   const ORDER_NOTE_ATTENTION_CLASS = "wasla-order-note-attention";
   const ORDER_NOTE_ATTENTION_STATIC_CLASS = "wasla-order-note-attention-static";
@@ -2176,9 +1985,7 @@ function attachBrowser(O, global, api) {
       const card = cards[i];
       if (card.getAttribute("data-order-id") !== id) continue;
       if (card.classList.contains("wasla-live-detail")) return card.querySelector("[data-order-note]");
-      const layout = card.getAttribute("data-live-layout");
-      if (layout !== "list" && layout !== "board") return null;
-      return card.querySelector("[data-order-note]");
+      return card.getAttribute("data-live-layout") === "board" ? card.querySelector("[data-order-note]") : null;
     }
     return null;
   }
@@ -2332,20 +2139,12 @@ function attachBrowser(O, global, api) {
     const key = timeKey(order, serverTimeUtc);
     if (cardTimes.get(card) === key) return false;
     const elapsed = formatElapsed(serverTimeUtc, orderTimeUtc(order));
-    const received = (card.getAttribute("data-live-layout") === "list" ? "" : " ") + formatReceived(orderTimeUtc(order), serverTimeUtc);
     let changed = false;
     const elapsedEl = card.querySelector("[data-elapsed]");
     if (elapsedEl && elapsedEl.textContent !== elapsed) {
       elapsedEl.textContent = elapsed;
       changed = true;
     }
-    const receivedEl = card.querySelector("[data-received]");
-    if (receivedEl && receivedEl.textContent !== received) {
-      receivedEl.textContent = received;
-      changed = true;
-    }
-    markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
-    syncListTimeLabel(card, order);
     syncPreOrderBadge(card, order, serverTimeUtc);
     cardTimes.set(card, key);
     return changed;
@@ -2376,17 +2175,11 @@ function attachBrowser(O, global, api) {
     }
     const codeHost = card.querySelector(".wasla-live-screen-card__code");
     const mainCode = codeHost ? codeHost.firstElementChild : null;
-    syncCodes(codeHost, mainCode, order, card.querySelector("[data-codes-host]"));
+    syncCodes(codeHost, mainCode, order);
     if (mainCode && card.getAttribute("data-live-layout") === "board") mainCode.title = api.orderCodes(order).line;
     syncFulfillmentBadge(card.querySelector("[data-fulfillment-host]") || card.querySelector(".orders-card-platform"), order);
     syncPreOrderBadge(card, order, serverTimeUtc);
-    if (card.getAttribute("data-live-layout") === "list") {
-      syncListCustomer(card, order);
-      syncListOrderNote(card.querySelector(".wasla-live-list-row__content"), order);
-      syncListDetails(card, order);
-      const fresh = card.querySelector("[data-new-badge]");
-      if (fresh) fresh.hidden = order.status === "New";
-    } else if (card.getAttribute("data-live-layout") === "board") {
+    if (card.getAttribute("data-live-layout") === "board") {
       const customer = card.querySelector(".orders-card-customer");
       if (customer) customer.remove();
       syncBoardOrderNote(card, order);
@@ -2394,16 +2187,11 @@ function attachBrowser(O, global, api) {
     const items = card.querySelector(".wasla-live-screen-card__items");
     const itemsSignature = JSON.stringify(cardLines(order));
     if (items && cardItems.get(card) !== itemsSignature) {
-      fillItems(items, cardLines(order));
+      fillBoardItems(items, cardLines(order));
       cardItems.set(card, itemsSignature);
     }
-    setText(
-      card.querySelector("[data-total]"),
-      (card.getAttribute("data-live-layout") === "list" ? "" : " ") + totalText(order));
-    setText(card.querySelector("[data-received]"), (card.getAttribute("data-live-layout") === "list" ? "" : " ") + formatReceived(orderTimeUtc(order), serverTimeUtc));
+    setText(card.querySelector("[data-total]"), " " + totalText(order));
     setText(card.querySelector("[data-elapsed]"), formatElapsed(serverTimeUtc, orderTimeUtc(order)));
-    markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
-    syncListTimeLabel(card, order);
     const actions = card.querySelector("[data-order-actions]");
     const noticeChanged = !!actions
       && ((actions.getAttribute("data-auto-approve-unconfirmed") === "true") !== isAutoApproveUnconfirmed(order)
@@ -2470,35 +2258,35 @@ function attachBrowser(O, global, api) {
     return orders.slice().sort(comparePresentation);
   }
 
+  /** The Board's columns or the groups of the Focus queue; the List has its own sections (orders-live-list.js). */
   function createGroupedLayout(mode) {
     const board = mode === "board";
-    const focus = mode === "focus";
     const root = document.createElement("div");
-    root.className = board ? "wasla-live-board" : (focus ? "wasla-live-focus__groups" : "wasla-live-groups");
-    const prefix = board ? "live-board-" : (focus ? "live-focus-" : "live-list-");
+    root.className = board ? "wasla-live-board" : "wasla-live-focus__groups";
+    const prefix = board ? "live-board-" : "live-focus-";
     // Board (3+2): New, Preparing and Ready are the three working columns; On the way and Completed are summaries on
     // the side, each with its own heading and count, opened and closed by the heading.
     const summaries = board ? document.createElement("div") : null;
     if (summaries) summaries.className = "wasla-live-board__summaries";
     boardColumns.forEach(function (spec) {
-      const summary = focus || (board && SUMMARY_COLUMNS[spec.key]);
+      const summary = !board || SUMMARY_COLUMNS[spec.key];
       const column = document.createElement("section");
       column.className = board
         ? "wasla-live-board__column" + (summary ? " wasla-live-board__summary" : "")
-        : (focus ? "wasla-live-focus__group" : "wasla-live-group");
+        : "wasla-live-focus__group";
       column.setAttribute("data-board-column", spec.key);
       const heading = document.createElement("h2");
       heading.id = prefix + spec.key;
-      heading.className = board ? "wasla-live-board__heading" : (focus ? "wasla-live-focus__heading" : "wasla-live-group__heading");
+      heading.className = board ? "wasla-live-board__heading" : "wasla-live-focus__heading";
       column.setAttribute("aria-labelledby", heading.id);
       const title = document.createElement("span");
-      title.className = board ? "wasla-live-board__title" : (focus ? "wasla-live-focus__title" : "");
+      title.className = board ? "wasla-live-board__title" : "wasla-live-focus__title";
       title.textContent = message(spec.label);
       const count = document.createElement("span");
-      count.className = board ? "wasla-live-board__count" : (focus ? "wasla-live-focus__count" : "wasla-live-group__count");
+      count.className = board ? "wasla-live-board__count" : "wasla-live-focus__count";
       count.setAttribute("data-board-count", "");
       const list = document.createElement("div");
-      list.className = board ? "wasla-live-board__orders" : (focus ? "wasla-live-focus__orders" : "wasla-live-group__orders");
+      list.className = board ? "wasla-live-board__orders" : "wasla-live-focus__orders";
       list.id = prefix + spec.key + "-orders";
       list.setAttribute("data-board-list", spec.key);
       list.setAttribute("role", "list");
@@ -2522,7 +2310,7 @@ function attachBrowser(O, global, api) {
         heading.appendChild(count);
       }
       const empty = document.createElement("p");
-      empty.className = board ? "wasla-live-board__empty" : (focus ? "wasla-live-focus__empty" : "wasla-live-group__empty");
+      empty.className = board ? "wasla-live-board__empty" : "wasla-live-focus__empty";
       empty.setAttribute("data-board-empty", "");
       empty.textContent = message("boardEmpty");
       column.appendChild(heading);
@@ -2632,13 +2420,14 @@ function attachBrowser(O, global, api) {
     const host = document.getElementById(hostId);
     const column = host ? host.querySelector('[data-board-column="' + key + '"]') : null;
     const list = column ? column.querySelector("[data-board-list]") : null;
-    const before = list ? list.children.length : 0;
+    const before = new Set(list ? Array.from(list.children) : []);
     groupLimits[key] = groupLimit(key) + groupPageSize();
     renderSnapshot(renderedSnapshot);
     // The button keeps focus while there is more; once everything is shown, focus moves to the first order it revealed.
     const button = column && column.querySelector("[data-live-show-more]");
     if (button || !list || !list.isConnected) return;
-    const revealed = list.children[before];
+    // The List shows them on top: they wait longest.
+    const revealed = Array.from(list.children).filter(function (el) { return !before.has(el); })[0];
     const target = revealed && (revealed.hasAttribute("data-focus-select") ? revealed
       : (revealed.querySelector("[data-order-action]") || revealed.querySelector("[data-order-detail]")));
     if (target && typeof target.focus === "function") target.focus({ preventScroll: false });
@@ -2744,7 +2533,7 @@ function attachBrowser(O, global, api) {
     const loading = host.querySelector("[data-live-loading]");
     if (loading) loading.remove();
     Array.from(host.querySelectorAll(".wasla-live-board")).forEach(function (el) { el.remove(); });
-    Array.from(host.querySelectorAll(".wasla-live-groups")).forEach(function (el) { el.remove(); });
+    Array.from(host.querySelectorAll(".wasla-live-lines")).forEach(function (el) { el.remove(); });
     Array.from(host.querySelectorAll(".wasla-live-focus")).forEach(function (el) { el.remove(); });
     Array.from(host.querySelectorAll(".orders-card-grid")).forEach(function (el) { el.remove(); });
     Array.from(host.querySelectorAll(".wasla-orders-empty")).forEach(function (el) { el.remove(); });
@@ -3037,7 +2826,7 @@ function attachBrowser(O, global, api) {
     const elapsedEl = panel.querySelector("[data-elapsed]");
     if (elapsedEl && elapsedEl.textContent !== elapsed) elapsedEl.textContent = elapsed;
     syncDeadlineLine(panel, panel.querySelector(".wasla-focus-order__head"), order);
-    syncOpenCourier(panel, order, serverTimeUtc);
+    syncFocusTime(panel, order, serverTimeUtc);
     if (typeof order.totalAmount === "number" && isFinite(order.totalAmount)) {
       const totalEl = panel.querySelector(".wasla-live-detail__grand dd");
       const total = totalText(order, "totalUnknown");
@@ -3254,7 +3043,6 @@ function attachBrowser(O, global, api) {
     const next = String(id);
     const host = document.getElementById(hostId);
     const changed = selectedOrderId !== next;
-    selectionDismissed = false;
     selectedOrderId = next;
     if (fromUser && host) {
       focusOpener = selectedEntry(host);
@@ -3276,15 +3064,66 @@ function attachBrowser(O, global, api) {
     }
   }
 
-  function showQueue() {
-    narrowDetail = false;
+  // How long the panel stays empty after the open order left the screen, after a dialog closed and after each press in the
+  // empty view: a press that was meant for what stood there finds nothing, not the buttons of another order. As long as the
+  // pause after an action (orders-actions.js).
+  const OPEN_PAUSE_MS = 3000;
+
+  function pauseOpening() {
+    noteCancel(openPause);
+    openPause = noteLater(function () {
+      openPause = null;
+      try {
+        if (!focusActive || selectedOrderId) return;
+        const root = uncoverQueue();
+        if (root) moveFocusOutOfHidden(root);
+        openWaitingOrder();
+      } catch (error) {
+        if (typeof O.debugWarn === "function") O.debugWarn("openWaitingOrder", error);
+      }
+    }, OPEN_PAUSE_MS);
+  }
+
+  /**
+   * While no order is open, the first one of the queue opens by itself: the newest new order, otherwise the newest of the
+   * next group (owner, 2026-12-31). A finished order does not: it would take the place of the next one that arrives. On a
+   * phone nothing does, because an order covers the queue. It waits for the pause, for an open dialog and for an action
+   * that is being sent, whose refresh draws the view again.
+   */
+  function openWaitingOrder() {
+    if (!focusActive || selectedOrderId || openPause !== null || isNarrow()) return;
+    const order = presentationOrders((renderedSnapshot && renderedSnapshot.orders) || [])[0];
+    if (!order || columnKey(order.status) === "completed") return;
+    if (document.body.classList.contains("modal-open") || (coordinator && coordinator.isMutating())) return;
+    selectOrder(order.id);
+  }
+
+  /** The open order is no longer on the screen: finished, cancelled, or gone while another view was shown (entering). */
+  function closeLostOrder(entering) {
+    if (!selectedOrderId || findOrder(selectedOrderId)) return;
+    selectedOrderId = null;
+    focusOpener = null;
+    abandonDetail();
+    if (!entering) pauseOpening();
+  }
+
+  /** On a phone: the queue takes the screen back from the order, where it was. */
+  function uncoverQueue() {
     const host = document.getElementById(hostId);
-    if (!host) return;
-    const root = host.querySelector(".wasla-live-focus");
-    if (root) root.classList.toggle("wasla-live-focus--show-detail", false);
-    const queue = host.querySelector(".wasla-live-focus__queue");
+    const root = host && host.querySelector(".wasla-live-focus");
+    narrowDetail = false;
+    if (!root || !root.classList.contains("wasla-live-focus--show-detail")) return root;
+    root.classList.remove("wasla-live-focus--show-detail");
+    const queue = root.querySelector(".wasla-live-focus__queue");
     if (queue) queue.scrollTop = queueScrollTop;
-    if (isNarrow()) scrollPage(pageScrollTop);
+    scrollPage(pageScrollTop);
+    return root;
+  }
+
+  function showQueue() {
+    const root = uncoverQueue();
+    if (!root) return;
+    const host = document.getElementById(hostId);
     const target = queueFocusTarget(host, (focusOpener && focusOpener.parentElement && focusOpener) || selectedEntry(host));
     if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
   }
@@ -3329,6 +3168,7 @@ function attachBrowser(O, global, api) {
     if (!root) return;
     root.classList.toggle("wasla-live-focus--show-detail", !!(narrowDetail && isNarrow()));
     moveFocusOutOfHidden(root);
+    openWaitingOrder();
   }
 
   function bindNarrowWatcher() {
@@ -3349,7 +3189,7 @@ function attachBrowser(O, global, api) {
     if (!host) return { added: 0, removed: 0, changed: 0, unchanged: 0, timeUpdates: 0, moved: 0 };
     const orders = presentationOrders(snapshot.orders || []);
     const serverTimeUtc = snapshot.serverTimeUtc;
-    const entering = !focusActive;
+    closeLostOrder(!focusActive);
     focusActive = true;
     const focused = document.activeElement === document.body && actionFocus ? actionFocus : document.activeElement;
     actionFocus = null;
@@ -3358,21 +3198,15 @@ function attachBrowser(O, global, api) {
     const loading = host.querySelector("[data-live-loading]");
     if (loading) loading.remove();
     Array.from(host.querySelectorAll(".wasla-live-board")).forEach(function (el) { el.remove(); });
-    Array.from(host.querySelectorAll(".wasla-live-groups")).forEach(function (el) { el.remove(); });
+    Array.from(host.querySelectorAll(".wasla-live-lines")).forEach(function (el) { el.remove(); });
     Array.from(host.querySelectorAll(".orders-card-grid")).forEach(function (el) { el.remove(); });
 
     if (!orders.length) {
-      focusHadOrders = false;
-      abandonDetail();
-      selectedOrderId = null;
-      selectionDismissed = false;
       showAcceptedEmpty(host, snapshot);
       if (focusedId && document.activeElement !== focused) host.focus({ preventScroll: true });
       return finishRender({ added: 0, removed: 0, changed: 0, unchanged: 0, timeUpdates: 0, moved: 0 });
     }
 
-    const hadOrders = focusHadOrders;
-    focusHadOrders = true;
     const hostLevelEmpty = hostEmpty(host);
     if (hostLevelEmpty) removeKeepingFocus(hostLevelEmpty, host);
     const legacyEmpty = host.querySelector(".wasla-orders-empty");
@@ -3381,9 +3215,6 @@ function attachBrowser(O, global, api) {
     if (!root) {
       root = createFocusShell();
       host.appendChild(root);
-    }
-    if (!selectedOrderId && !selectionDismissed && !isNarrow() && (entering || !hadOrders)) {
-      selectedOrderId = String(orders[0].id);
     }
     root.classList.toggle("wasla-live-focus--show-detail", !!(narrowDetail && isNarrow()));
 
@@ -3448,25 +3279,19 @@ function attachBrowser(O, global, api) {
       if (count.textContent !== text) count.textContent = text;
       var hasCard = !!column.querySelector("[data-order-id]");
       column.querySelector("[data-board-empty]").hidden = counts[spec.key] !== 0 || hasCard;
+      column.classList.toggle("is-empty", counts[spec.key] === 0 && !hasCard);
       syncGroupMore(column, spec.key, pager);
       if (column.querySelector("[data-board-summary-toggle]")) applySummaryState(column, spec.key);
     });
     markPressed();
 
-    if (selectedOrderId && !seen.has(selectedOrderId)) {
-      selectedOrderId = null;
-      selectionDismissed = true;
-      focusOpener = null;
-      abandonDetail();
-      showDetailMessage("selectOrder");
-    } else if (!selectedOrderId) {
-      showDetailMessage("selectOrder");
-    } else {
+    openWaitingOrder();
+    if (selectedOrderId) {
       const order = findOrder(selectedOrderId);
-      if (order) {
-        ensureDetail(order, false);
-        syncDetailElapsed(order, serverTimeUtc);
-      }
+      ensureDetail(order, false);
+      syncDetailElapsed(order, serverTimeUtc);
+    } else {
+      showDetailMessage("selectOrder");
     }
 
     if (focusedId && document.activeElement !== focused) {
@@ -3494,11 +3319,13 @@ function attachBrowser(O, global, api) {
     }
     const focusShell = host.querySelector(".wasla-live-focus");
     if (focusShell) focusShell.remove();
-    const orders = presentationOrders(snapshot.orders || []);
+    // The List has no section for orders that are done: they leave it.
+    const inList = layout === "list";
+    const orders = presentationOrders(snapshot.orders || []).filter(function (order) { return !inList || columnKey(order.status) !== "completed"; });
     const serverTimeUtc = snapshot.serverTimeUtc;
     const focused = document.activeElement === document.body && actionFocus ? actionFocus : document.activeElement;
     actionFocus = null;
-    const focusedCard = focused && focused.closest ? focused.closest(".wasla-live-screen-card, .wasla-live-summary-row") : null;
+    const focusedCard = focused && focused.closest ? focused.closest(CARDS) : null;
     const focusedId = focusedCard && focusedCard.getAttribute("data-order-id");
     if (!orders.length) {
       showAcceptedEmpty(host, snapshot);
@@ -3511,16 +3338,17 @@ function attachBrowser(O, global, api) {
     if (hostLevelEmpty) removeKeepingFocus(hostLevelEmpty, host);
     const legacyEmpty = host.querySelector(".wasla-orders-empty");
     if (legacyEmpty) legacyEmpty.remove();
-    let grid = host.querySelector(layout === "board" ? ".wasla-live-board" : ".wasla-live-groups");
+    const sections = inList ? boardColumns.filter(function (spec) { return spec.key !== "completed"; }) : boardColumns;
+    let grid = host.querySelector(inList ? ".wasla-live-lines" : ".wasla-live-board");
     if (!grid) {
-      grid = createGroupedLayout(layout);
+      grid = inList ? listView.createLayout(sections) : createGroupedLayout(layout);
       host.appendChild(grid);
     }
-    const cards = Array.from(host.querySelectorAll(".wasla-live-screen-card, .wasla-live-summary-row"));
+    const cards = Array.from(host.querySelectorAll(CARDS));
     const lists = {};
     const counts = {};
     const anchors = {};
-    boardColumns.forEach(function (spec) {
+    sections.forEach(function (spec) {
       lists[spec.key] = grid.querySelector('[data-board-list="' + spec.key + '"]');
       counts[spec.key] = 0;
     });
@@ -3541,16 +3369,24 @@ function attachBrowser(O, global, api) {
       const kind = entryLayout(order);
       if (kind === "board") return createCard(order, serverTimeUtc);
       if (kind === "board-summary") return createSummaryRow(order, serverTimeUtc);
-      return createListRow(order, serverTimeUtc);
+      const line = listView.create(order);
+      updateLine(line, order, serverTimeUtc);
+      return line;
     }
     const pager = createGroupPager();
     const pinned = pinnedOrderIds(focusedId);
-    orders.forEach(function (order) {
-      const id = String(order.id);
+    // The page of a group holds the same orders in every view, the newest ones. An existing card of an order that is not
+    // on it is removed below like any order that left.
+    const shown = orders.filter(function (order) {
       const key = columnKey(order.status);
       counts[key] += 1;
-      // Not rendered on this page of its group: an existing card is removed below like any order that left.
-      if (!pageOrder(pager, key, order, pinned)) return;
+      return pageOrder(pager, key, order, pinned);
+    });
+    // The List has the longest wait on top. Each section takes only its own orders, so one sort serves them all.
+    if (inList) shown.sort(function (a, b) { return api.list.compare(a, b, function (order) { return isExpiring(deadlineOf(order)); }); });
+    shown.forEach(function (order) {
+      const id = String(order.id);
+      const key = columnKey(order.status);
       seen.add(id);
       let card = byId.get(id);
       const kind = entryLayout(order);
@@ -3562,6 +3398,9 @@ function attachBrowser(O, global, api) {
         card.replaceWith(replacement);
         card = replacement;
         changed += 1;
+      } else if (inList) {
+        if (updateLine(card, order, serverTimeUtc)) changed += 1;
+        else unchanged += 1;
       } else if (card.getAttribute("data-live-signature") === api.orderContentSignature(order)) {
         if (syncTimeLabels(card, order, serverTimeUtc)) timeUpdates += 1;
         unchanged += 1;
@@ -3582,9 +3421,11 @@ function attachBrowser(O, global, api) {
       } else {
         unchanged += 1;
       }
-      syncCardReceipt(card, order);
-      syncCardDeadline(card, order);
-      if (kind !== "board-summary") {
+      if (!inList) {
+        syncCardReceipt(card, order);
+        syncCardDeadline(card, order);
+      }
+      if (kind === "board") {
         syncCardCourier(card, order, serverTimeUtc);
         syncCardItemChange(card, order);
       }
@@ -3592,9 +3433,6 @@ function attachBrowser(O, global, api) {
       const anchor = anchors[key];
       const expected = anchor ? anchor.nextElementSibling : list.firstElementChild;
       if (card !== expected) {
-        // Moving a row would start its details button's pulse again.
-        const pulsing = kind === "list" && byId.get(id) === card ? card.querySelector(".is-pulsing") : null;
-        if (pulsing) pulsing.classList.remove("is-pulsing");
         list.insertBefore(card, expected);
         moved += 1;
       }
@@ -3608,15 +3446,19 @@ function attachBrowser(O, global, api) {
         removed += 1;
       }
     });
-    Array.from(host.querySelectorAll(layout === "board" ? ".wasla-live-groups" : ".wasla-live-board")).forEach(function (el) { el.remove(); });
+    Array.from(host.querySelectorAll(inList ? ".wasla-live-board" : ".wasla-live-lines")).forEach(function (el) { el.remove(); });
     Array.from(host.querySelectorAll(".orders-card-grid")).forEach(function (el) { el.remove(); });
-    boardColumns.forEach(function (spec) {
+    sections.forEach(function (spec) {
       const column = grid.querySelector('[data-board-column="' + spec.key + '"]');
       const count = column.querySelector("[data-board-count]");
       const text = String(counts[spec.key]);
       if (count.textContent !== text) count.textContent = text;
-      var hasCard = !!column.querySelector("[data-order-id]");
-      column.querySelector("[data-board-empty]").hidden = counts[spec.key] !== 0 || hasCard;
+      if (inList) {
+        column.hidden = counts[spec.key] === 0;
+      } else {
+        const hasCard = !!column.querySelector("[data-order-id]");
+        column.querySelector("[data-board-empty]").hidden = counts[spec.key] !== 0 || hasCard;
+      }
       syncGroupMore(column, spec.key, pager);
       if (layout === "board") applySummaryState(column, spec.key);
     });
@@ -3647,6 +3489,9 @@ function attachBrowser(O, global, api) {
       classified.parseMs = parseMs;
       classified.fetchMs = parseStarted - started;
     }
+    // While an order is being pressed the orders stay where they are. The coordinator looks after this whether the answer
+    // still counts: the press may have started an action.
+    if (pressHold) await pressHold.ended();
     return classified;
   }
 
@@ -3654,7 +3499,7 @@ function attachBrowser(O, global, api) {
     const renderStarted = (global.performance && performance.now) ? performance.now() : Date.now();
     let diff;
     try {
-      diff = renderSnapshot(snapshot);
+      diff = drawMoving(snapshot);
     } catch (error) {
       if (typeof O.debugWarn === "function") O.debugWarn("renderSnapshot", error);
       return { accepted: false };
@@ -3715,6 +3560,8 @@ function attachBrowser(O, global, api) {
     if (meta.isBaseline || !meta.newIds || !meta.newIds.length) return;
 
     try {
+      // The first read can be faster than the notification settings, and can have a new order (orders-live-language.js).
+      if (O.notificationSettingsReady) await O.notificationSettingsReady;
       openGroupsOf(meta.newIds);
       if (O.table && typeof O.table.markOrdersAsRecentlyNew === "function") {
         O.table.markOrdersAsRecentlyNew(meta.newIds);
@@ -3745,7 +3592,8 @@ function attachBrowser(O, global, api) {
       fetchSnapshot: fetchSnapshot,
       onStatus: onStatus,
       onAccepted: onAccepted,
-      onNotify: onNotify
+      onNotify: onNotify,
+      knownOrders: O.liveHandover ? O.liveHandover.knownOrders() : null
     });
     return coordinator;
   }
@@ -3766,8 +3614,28 @@ function attachBrowser(O, global, api) {
     api.applyNewOrderTone(document.getElementById(hostId), settings ? settings.newOrderHighlightColor : null);
   }
 
+  if (toast && typeof global.addEventListener === "function") {
+    // Scrolling takes an order that is about to be lost out of sight, or brings it back.
+    let waiting = false;
+    const follow = function () {
+      if (waiting || currentLayout() !== "list" || !deadlines.expiringIds().length) return;
+      waiting = true;
+      global.requestAnimationFrame(function () {
+        waiting = false;
+        toast.sync();
+      });
+    };
+    global.addEventListener("scroll", follow, { passive: true });
+    global.addEventListener("resize", follow, { passive: true });
+  }
+
   if (typeof document.addEventListener === "function") {
     document.addEventListener("wasla:order-action-completed", onOrderAction);
+    // With no order open: the next one waits after a dialog and after every press in the view.
+    document.addEventListener("hidden.bs.modal", function () { if (focusActive && !selectedOrderId) pauseOpening(); });
+    document.addEventListener("pointerdown", function (ev) {
+      if (focusActive && !selectedOrderId && ev.target.closest("#" + hostId)) pauseOpening();
+    }, true);
     // Delegated once: the "Show more" controls are rebuilt with their column, and Try again with the first-load error.
     document.addEventListener("click", function (ev) {
       const target = ev && ev.target;
@@ -3833,6 +3701,7 @@ function attachBrowser(O, global, api) {
       if (snapshot) renderSnapshot(snapshot);
     },
     selectOrder: selectOrder,
+    pressGuard: pressGuard,
     goToOrder: goToOrder,
     closeAcceptToast: function () { if (toast) toast.close(); },
     showMoreInGroup: showMoreInGroup,

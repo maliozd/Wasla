@@ -59,7 +59,7 @@
 
     <div class="card wasla-card wasla-settings-card mb-3">
         <div class="card-body p-0">
-            <section class="wasla-settings-section wasla-receipt-timing-section">
+            <section class="wasla-settings-section wasla-receipt-timing-section" data-saves-itself>
                 <div class="receipt-timing-section">
                     <div class="receipt-timing-section__intro">
                         <h2 class="h6 mb-1">@L["Settings.ReceiptCreation.Title"]</h2>
@@ -109,7 +109,7 @@
                     </div>
                     <div class="wasla-settings-section-controls">
                         <label class="small text-muted mb-0 text-nowrap" for="receiptPrintCopyCountSelect">@L["Settings.PrintCopies.ReceiptCopyCount"]</label>
-                        <select id="receiptPrintCopyCountSelect" class="form-select form-select-sm wasla-settings-copy-select"
+                        <select id="receiptPrintCopyCountSelect" class="form-select form-select-sm wasla-settings-copy-select" data-saves-itself
                                 aria-label="@L["Settings.PrintCopies.ReceiptCopyCount"]"
                                 title="@L["Orders.ReceiptPrintCopyCountHelp"]">
                             @* Empty until the saved count is read. *@
@@ -139,6 +139,27 @@
                             <option value="ru">@L["Settings.ReceiptLanguage.Russian"]</option>
                         </select>
                         <p class="form-text mb-0 wasla-receipt-language-note d-none" id="receiptArabicPrinterNote">@L["Settings.ReceiptLanguage.ArabicPrinterNote"]</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="wasla-settings-section opacity-50" data-receipt-template-part inert aria-busy="true">
+                <div class="wasla-settings-section-row">
+                    <div class="wasla-settings-section-text">
+                        <h2 class="h6 mb-1">@L["Settings.ReceiptTextSize.Title"]</h2>
+                        <p class="text-muted small mb-1" id="receiptTextSizeHelp">@L["Settings.ReceiptTextSize.Description"]</p>
+                        <p class="text-muted small mb-0" id="receiptTextSizePlainNote">@L["Settings.ReceiptTextSize.PlainTextNote"]</p>
+                    </div>
+                    <div class="wasla-settings-section-controls wasla-settings-section-controls--stacked">
+                        <label class="small text-muted mb-0 text-nowrap" for="receiptTextSizeSelect">@L["Settings.ReceiptTextSize.Title"]</label>
+                        <select id="receiptTextSizeSelect" class="form-select form-select-sm wasla-receipt-language-select"
+                                aria-describedby="receiptTextSizeHelp receiptTextSizePlainNote">
+                            <option value="@ReceiptTextSizes.ExtraSmall">@L["Settings.ReceiptTextSize.ExtraSmall"]</option>
+                            <option value="@ReceiptTextSizes.Small">@L["Settings.ReceiptTextSize.Small"]</option>
+                            <option value="@ReceiptTextSizes.Normal">@L["Settings.ReceiptTextSize.Normal"]</option>
+                            <option value="@ReceiptTextSizes.Large">@L["Settings.ReceiptTextSize.Large"]</option>
+                            <option value="@ReceiptTextSizes.ExtraLarge">@L["Settings.ReceiptTextSize.ExtraLarge"]</option>
+                        </select>
                     </div>
                 </div>
             </section>
@@ -272,6 +293,7 @@
             receiptLabels: @Html.Raw(JsonSerializer.Serialize(ReceiptLabelLocalizer.GetAllLabels())),
             defaultFooters: @Html.Raw(JsonSerializer.Serialize(ReceiptLabelLocalizer.GetDefaultFooters())),
             logoUrl: @Html.Raw(JsonSerializer.Serialize(Url.Content("~/images/brand/wasla-logo.svg"))),
+            textPercents: @Html.Raw(JsonSerializer.Serialize(ReceiptTextSizes.All.ToDictionary(size => size, size => ReceiptTextSizes.Percent(size, isNarrowPaper: false)))),
             preOrderTime: "20:30",
             sample: {
                 platform: @Html.Raw(JsonSerializer.Serialize(ReceiptPlatformNames.TrendyolGo)),

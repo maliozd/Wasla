@@ -89,6 +89,9 @@ internal sealed class FakeTrendyolGoStore : HttpMessageHandler
     /// <summary>Runs while a cancel request is on its way, before it changes anything.</summary>
     public Func<Task>? DuringCancel { get; set; }
 
+    /// <summary>Runs after a cancel request was carried out, before its answer arrives.</summary>
+    public Func<Task>? AfterCancel { get; set; }
+
     public IReadOnlyList<(string Path, string Body)> Writes
     {
         get { lock (_gate) return [.. _writes]; }
@@ -308,8 +311,8 @@ internal sealed class FakeTrendyolGoStore : HttpMessageHandler
             }
         }
 
-        if (!isCancel && AfterStep is { } afterStep)
-            await afterStep();
+        if ((isCancel ? AfterCancel : AfterStep) is { } after)
+            await after();
         return answer == CancelAnswer.AcceptButLoseTheAnswer
             ? throw new HttpRequestException("The connection was lost.")
             : Json(HttpStatusCode.OK, "");

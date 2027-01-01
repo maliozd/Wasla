@@ -151,6 +151,7 @@ public sealed class PrintBridgeController : BaseController
 
         var deviceRows = await _devices.ListDevicesAsync(tenant.Id, ct).ConfigureAwait(false);
         var activeDevice = deviceRows.FirstOrDefault(d => d.IsActive);
+        var isFirstInstall = deviceRows.All(d => d.IsUnused);
         var packageFileName = PrintBridgePackagePaths.GetPackageFileName(_configuration);
         var packageAvailable = PrintBridgePackagePaths.PackageExists(_configuration, _environment);
         // The device pages need their own policy; link to them only for users they will let in.
@@ -160,7 +161,8 @@ public sealed class PrintBridgeController : BaseController
 
         return View(new PrintBridgeSetupViewModel
         {
-            IsFirstInstall = deviceRows.Count == 0,
+            IsFirstInstall = isFirstInstall,
+            ContinuesManually = isFirstInstall && activeDevice is not null,
             CanManageDevices = canManageDevices,
             PackageDownloadUrl = Url.Action(nameof(DownloadPackage), "PrintBridge", new { area = AreaNames.Tenant })
                 ?? "/print-bridge/download/package",
@@ -273,7 +275,8 @@ public sealed class PrintBridgeController : BaseController
     /// the existing device service and returns its raw token once, in this response body only. Only the token's
     /// hash is stored, so it can never be shown again; replacing it later uses the device's regenerate action.
     /// Creating a token does not connect Print Bridge: readiness still comes from the device's own heartbeat.
-    /// However often one setup attempt is sent, it has one device; a repeat gets a new token for it.
+    /// However often one setup attempt is sent, it has one device; a repeat gets a new token for it. While no device was
+    /// ever used the setup is still the same one, also after a reload: its unused device gets the new token.
     /// </summary>
     /// <param name="setupAttemptId">Random, made by the page and sent again with every repeat of the same attempt.</param>
     [ValidateAntiForgeryToken]
@@ -296,7 +299,8 @@ public sealed class PrintBridgeController : BaseController
         try
         {
             // An empty name gets the same default as a device created by the automatic setup.
-            var created = await _devices.CreateDeviceAsync(tenant.Id, string.Empty, attemptId, ct).ConfigureAwait(false);
+            var created = await _devices.RenewUnusedDeviceAsync(tenant.Id, ct).ConfigureAwait(false)
+                ?? await _devices.CreateDeviceAsync(tenant.Id, string.Empty, attemptId, ct).ConfigureAwait(false);
 
             return Ok(new
             {

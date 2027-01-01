@@ -422,7 +422,7 @@ public sealed class OrderSyncService : IOrderSyncService
     /// <paramref name="sinceUtc"/> (less the checkpoint overlap, at most one fetch window back) to now with the connection's
     /// own credentials, and ingests every order through the shared path. It never moves the checkpoint, the last attempt
     /// or the failure counters, so the polling pass and its outage recovery are unaffected; a failure is thrown to the
-    /// caller. Used by the Trendyol GO Meal webhook stage pilot to read back what an event announced.
+    /// caller. Used to read what a Trendyol GO webhook event announced (WAS-175).
     /// </summary>
     /// <param name="retry">False for a caller that somebody waits for: one attempt instead of several with pauses.</param>
     internal async Task<OrderReconcileResult> ReconcileConnectionAsync(Guid tenantId, Guid connectionId, DateTime sinceUtc, CancellationToken ct, bool retry = true)

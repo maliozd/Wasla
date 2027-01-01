@@ -48,6 +48,51 @@ public sealed class ReceiptTemplateSettingsServiceTests : IDisposable
         Assert.Equal((false, false, true), (settings.ShowWaslaLogo, settings.ShowCustomerPhone, settings.ShowRestaurantName));
     }
 
+    /// <summary>Settings saved before the text size existed, and a value this version does not know, are Normal.</summary>
+    [Theory]
+    [InlineData("{\"showSubtotal\":false}")]
+    [InlineData("{\"showSubtotal\":false,\"receiptTextSize\":\"huge\"}")]
+    [InlineData("{\"showSubtotal\":false,\"receiptTextSize\":null}")]
+    public async Task TheTextSize_IsNormalUntilItIsChosen(string stored)
+    {
+        await using (var db = await _db.CreateAsync(_tenantId, Ct))
+        {
+            db.TenantOperationalSettings.Add(new() { Id = Guid.Parse("00000000-0000-0000-0000-000000000001"), ReceiptTemplateSettingsJson = stored });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var settings = await ReadAsync();
+
+        Assert.Equal(("normal", false), (settings.ReceiptTextSize, settings.ShowSubtotal));
+    }
+
+    [Theory]
+    [InlineData("extraSmall")]
+    [InlineData("small")]
+    [InlineData("large")]
+    [InlineData("extraLarge")]
+    public async Task TheTextSize_IsSavedByItself(string size)
+    {
+        Assert.Equal("normal", (await ReadAsync()).ReceiptTextSize);
+
+        await SaveAsync(new(ReceiptTextSize: size));
+        await SaveAsync(new(ShowCustomerPhone: false));
+
+        var settings = await ReadAsync();
+        Assert.Equal((size, false), (settings.ReceiptTextSize, settings.ShowCustomerPhone));
+    }
+
+    [Theory]
+    [InlineData("huge")]
+    [InlineData("")]
+    [InlineData("Large")]
+    public async Task AnUnknownTextSize_IsRefused(string size)
+    {
+        var refused = await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => SaveAsync(new(ReceiptTextSize: size)));
+
+        Assert.Equal("Settings.ReceiptTextSize.Invalid", Assert.Single(refused.Errors).ErrorMessage);
+    }
+
     [Fact]
     public async Task AnEmptyText_ClearsIt()
     {

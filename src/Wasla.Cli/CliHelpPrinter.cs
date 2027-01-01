@@ -36,7 +36,7 @@ internal static class CliHelpPrinter
         "generate-print-bridge-token",
         "seed-print-job",
         "list-print-jobs",
-        "meal-webhook-integrator",
+        "meal-webhook-registration",
         "meal-webhook-inbox",
         "help"
     ];
@@ -122,8 +122,8 @@ internal static class CliHelpPrinter
         Console.WriteLine("  generate-print-bridge-token Register a Print Bridge device and print a one-time agent token.");
         Console.WriteLine("  seed-print-job            Create a pending receipt PrintJob for Print Bridge testing.");
         Console.WriteLine("  list-print-jobs           List recent PrintJobs for a tenant (dev/testing).");
-        Console.WriteLine("  meal-webhook-integrator   Trendyol GO Meal webhook stage pilot: manage its integrator or request a test order.");
-        Console.WriteLine("  meal-webhook-inbox        Trendyol GO Meal webhook stage pilot: list received events or replay one.");
+        Console.WriteLine("  meal-webhook-registration Trendyol GO Meal webhook: compare the registration with the restaurants' sellers, or change it.");
+        Console.WriteLine("  meal-webhook-inbox        Trendyol GO Meal webhook: list the stored events or replay one.");
         Console.WriteLine("  help                      Show CLI help.");
         Console.WriteLine();
 
@@ -412,20 +412,27 @@ internal static class CliHelpPrinter
                 Console.WriteLine("  dotnet run --project src\\Wasla.Cli\\Wasla.Cli.csproj -- reset-password --scope central --email user@example.com --dry-run");
                 return;
 
-            case "meal-webhook-integrator":
-                Console.WriteLine("meal-webhook-integrator");
+            case "meal-webhook-registration":
+                Console.WriteLine("meal-webhook-registration");
                 Console.WriteLine();
-                Console.WriteLine("Trendyol GO Meal webhook stage pilot only: runs against exactly TrendyolGoMealWebhookPilot:ProviderApiBaseUrl (the stage API) with the pilot's platform connection.");
-                Console.WriteLine("create prints the SHA-256 to configure as TrendyolGoMealWebhookPilot:SecretSha256 and writes the token to --token-file.");
-                Console.WriteLine("create registers TrendyolGoMealWebhookPilot:ReceiverBaseUrl, the documented event types and a 5000 ms timeout.");
-                Console.WriteLine("update moves an existing integrator of exactly the configured seller to that registration with a new header");
-                Console.WriteLine("secret and prints its SHA-256; it sends nothing when the registration is already exactly that.");
-                Console.WriteLine("show, enable and test-order fail unless Get Integrator reports exactly that registration for exactly");
-                Console.WriteLine("the configured seller; enable and update read the integrator back and disable it if it differs.");
+                Console.WriteLine("Without an action: reads the registration at Trendyol GO, prints whether it is on and every difference from what Wasla");
+                Console.WriteLine("wants, and changes nothing. The wanted sellers are those of the restaurants with an active Trendyol GO connection.");
+                Console.WriteLine("Exit code 0: on and without a difference. 3: a difference, or switched off. Any other code: it could not be read.");
+                Console.WriteLine();
+                Console.WriteLine("  --apply                 Add the missing sellers, each with its restaurant's stored key, and remove those no restaurant uses.");
+                Console.WriteLine("                          The last seller is never removed.");
+                Console.WriteLine("  --enable, --disable     Switch the registration on (only when address and events are right) or off.");
+                Console.WriteLine("  --new-secret <file>     Write a new header secret to a new file and print its SHA-256. Asks Trendyol GO nothing.");
+                Console.WriteLine("  --send-secret <file>    Register TrendyolGoMealWebhook:PublicBaseUrl, the events and that secret, then delete the file.");
+                Console.WriteLine("                          Refused until the secret's SHA-256 is in TrendyolGoMealWebhook:SecretSha256.");
+                Console.WriteLine("  --refresh-token         Replace the token in --token-file with a new one.");
+                Console.WriteLine("  --print-request <slug>  Print the text Trendyol GO makes a registration from. It holds nothing secret.");
+                Console.WriteLine("  --stage                 The test shop's registration at the stage API; with it also --test-order.");
                 Console.WriteLine();
                 Console.WriteLine("Usage:");
-                Console.WriteLine("  meal-webhook-integrator --action create --name <name> --token-file <path>");
-                Console.WriteLine("  meal-webhook-integrator --action update|show|enable|disable|test-order --name <name> --token-file <path>");
+                Console.WriteLine("  meal-webhook-registration --name <name> --token-file <path> [--stage] [one action]");
+                Console.WriteLine("  meal-webhook-registration --name <name> --print-request <slug>");
+                Console.WriteLine("  meal-webhook-registration --new-secret <file>");
                 return;
 
             case "pilot-applications-retention":
@@ -455,11 +462,11 @@ internal static class CliHelpPrinter
             case "meal-webhook-inbox":
                 Console.WriteLine("meal-webhook-inbox");
                 Console.WriteLine();
-                Console.WriteLine("Lists the stage pilot's newest webhook events: delivery, processing state and outcome, never payloads.");
+                Console.WriteLine("Lists the newest stored webhook events of every restaurant, or of --slug: deliveries, processing state and outcome. Identifiers only.");
                 Console.WriteLine("--replay queues a Failed or Processed event again; processing is idempotent.");
                 Console.WriteLine();
                 Console.WriteLine("Usage:");
-                Console.WriteLine("  meal-webhook-inbox [--limit <n>] [--replay <event-id>]");
+                Console.WriteLine("  meal-webhook-inbox [--limit <n>] [--slug <slug>] [--replay <event-id>]");
                 return;
 
             case "list-central-admins":

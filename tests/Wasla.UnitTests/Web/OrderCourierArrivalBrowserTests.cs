@@ -12,7 +12,7 @@ namespace Wasla.UnitTests.Web;
 
 /// <summary>
 /// The platform courier's expected arrival (WAS-357) in a real headless browser against <see cref="TenantVisualWebHost"/>:
-/// its three texts on the Board card, the List row, the Focus panel, the Live Screen's dialog, the side window and the
+/// its three texts on the Board card, the Focus panel, the Live Screen's dialog, the side window and the
 /// order's page, nothing for every order without it, and a new estimate that changes the line and nothing around it. With
 /// <c>WASLA_TEST_SCREENSHOTS</c> set to a folder, the views are saved there. The countdown itself is
 /// <c>Orders/live-screen-courier-arrival.test.js</c>. Same browser and CDN prerequisites as the other headless-browser tests.
@@ -42,10 +42,6 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
     [InlineData("board", "ar-SA", 1100, "dark")]
     [InlineData("board", "ru-RU", 390, "light")]
     [InlineData("board", "tr-TR", 390, "dark")]
-    [InlineData("list", "tr-TR", 1440, "light")]
-    [InlineData("list", "en-US", 1100, "dark")]
-    [InlineData("list", "ar-SA", 390, "light")]
-    [InlineData("list", "ru-RU", 390, "dark")]
     public async Task TheCards_SayWhenTheCourierComes_AndTheOthersSayNothing(string view, string culture, int width, string theme)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -53,7 +49,7 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         await LoadAsync(browser, "/orders/live-display", $"!!document.querySelector('{Card(ExpectedId)} [data-courier-text]')", ct);
         var context = $"{view} {culture} {width} {theme}";
 
-        await AssertLineAsync(browser, Card(ExpectedId), Expected(culture, view == "list"), hasTimes: true, context, ct);
+        await AssertLineAsync(browser, Card(ExpectedId), Expected(culture), hasTimes: true, context, ct);
         await AssertLineAsync(browser, Card(SoonId), Text(culture, "Orders.CourierArrival.Soon"), hasTimes: true, context, ct);
         await AssertLineAsync(browser, Card(UnassignedId), Text(culture, "Orders.CourierArrival.NotAssigned"), hasTimes: false, context, ct);
         await AssertLineAsync(browser, Card(ReadyId), null, hasTimes: true, context, ct);
@@ -87,9 +83,28 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         await using var browser = await BrowserAsync(culture, width, theme, place == "focus" ? "focus" : "board", ct);
         var context = $"{place} {culture} {width} {theme}";
 
+        if (place == "focus")
+        {
+            // The Focus panel says it beside the waiting time, in the place of every other time that counts (WAS-409).
+            foreach (var (id, expected, tone) in new (Guid, string?, string)[]
+            {
+                (ExpectedId, $"{Text(culture, "Orders.FocusTime.CourierEstimate")} {Times} {string.Format(CultureInfo.InvariantCulture, Text(culture, "Orders.FocusTime.Left"), string.Format(CultureInfo.InvariantCulture, Text(culture, "Orders.LiveScreen.ElapsedMinutes"), "[78]"))}", "near"),
+                (UnassignedId, Text(culture, "Orders.CourierArrival.NotAssigned"), "near"),
+                (SoonId, $"{Text(culture, "Orders.CourierArrival.Soon")} {Times}", "near"),
+                (WithoutIds[0], null, "")
+            })
+            {
+                await AssertFocusTimeAsync(browser, await OpenAsync(browser, place, id, ct), expected, tone, context, ct);
+                await SaveScreenshotAsync(browser, $"{place}-{culture}-{width}-{theme}-{id.ToString("N")[^1..]}", ct);
+            }
+
+            Assert.Null(_host.ServerErrors);
+            return;
+        }
+
         foreach (var (id, words, times) in new (Guid, string?, bool)[]
         {
-            (ExpectedId, Expected(culture, false), true),
+            (ExpectedId, Expected(culture), true),
             (UnassignedId, Text(culture, "Orders.CourierArrival.NotAssigned"), false),
             (SoonId, Text(culture, "Orders.CourierArrival.Soon"), true),
             (WithoutIds[0], null, false)
@@ -108,8 +123,8 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
 
     /// <summary>
     /// WAS-376: near (Trendyol Go), at the restaurant and waiting (Yemeksepeti), in the same places, without times. Each
-    /// is set on the orders the other checks use, so what it replaces was there before. The Board and the List are the
-    /// narrow places, so every language is measured there on a phone, and in the List on a tablet, where its column is narrowest.
+    /// is set on the orders the other checks use, so what it replaces was there before. The Board is the
+    /// narrow place, so every language is measured there on a phone.
     /// </summary>
     [Theory]
     [InlineData("board", "tr-TR", 1440, "light")]
@@ -118,15 +133,6 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
     [InlineData("board", "en-US", 390, "light")]
     [InlineData("board", "ar-SA", 390, "light")]
     [InlineData("board", "ru-RU", 390, "light")]
-    [InlineData("list", "tr-TR", 1440, "light")]
-    [InlineData("list", "tr-TR", 1100, "light")]
-    [InlineData("list", "en-US", 1100, "light")]
-    [InlineData("list", "ar-SA", 1100, "light")]
-    [InlineData("list", "ru-RU", 1100, "light")]
-    [InlineData("list", "tr-TR", 390, "light")]
-    [InlineData("list", "en-US", 390, "light")]
-    [InlineData("list", "ar-SA", 390, "light")]
-    [InlineData("list", "ru-RU", 390, "light")]
     [InlineData("focus", "tr-TR", 1440, "light")]
     [InlineData("focus", "ru-RU", 390, "dark")]
     [InlineData("dialog", "en-US", 1440, "light")]
@@ -137,7 +143,7 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         var states = new (Guid Id, OrderCourierArrivalState State, FoodPlatform Platform, string Key)[]
         {
             (ExpectedId, OrderCourierArrivalState.Nearby, FoodPlatform.TrendyolYemek, "Orders.CourierArrival.Nearby"),
-            (UnassignedId, OrderCourierArrivalState.Waiting, FoodPlatform.Yemeksepeti, place == "list" ? "Orders.CourierArrival.WaitingShort" : "Orders.CourierArrival.Waiting"),
+            (UnassignedId, OrderCourierArrivalState.Waiting, FoodPlatform.Yemeksepeti, "Orders.CourierArrival.Waiting"),
             (ReadyId, OrderCourierArrivalState.AtRestaurant, FoodPlatform.Yemeksepeti, "Orders.CourierArrival.AtRestaurant")
         };
         await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
@@ -146,9 +152,9 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
                 await db.Orders.Where(o => o.Id == id).ExecuteUpdateAsync(s => s.SetProperty(o => o.CourierArrivalState, state).SetProperty(o => o.Platform, platform), ct);
         }
 
-        await using var browser = await BrowserAsync(culture, width, theme, place is "list" or "focus" ? place : "board", ct);
+        await using var browser = await BrowserAsync(culture, width, theme, place == "focus" ? place : "board", ct);
         var context = $"{place} {culture} {width} {theme}";
-        if (place is "board" or "list")
+        if (place == "board")
         {
             await LoadAsync(browser, "/orders/live-display", $"!!document.querySelector('{Card(ExpectedId)} [data-courier-text]')", ct);
             foreach (var (id, _, _, key) in states)
@@ -162,7 +168,11 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         {
             foreach (var (id, state, _, key) in states)
             {
-                await AssertLineAsync(browser, await OpenAsync(browser, place, id, ct), Text(culture, key), hasTimes: false, context, ct);
+                var root = await OpenAsync(browser, place, id, ct);
+                if (place == "focus")
+                    await AssertFocusTimeAsync(browser, root, Text(culture, key), state == OrderCourierArrivalState.Waiting ? "near" : "", context, ct);
+                else
+                    await AssertLineAsync(browser, root, Text(culture, key), hasTimes: false, context, ct);
                 await SaveScreenshotAsync(browser, $"there-{place}-{culture}-{width}-{theme}-{state}", ct);
             }
         }
@@ -177,7 +187,6 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
     /// </summary>
     [Theory]
     [InlineData("board")]
-    [InlineData("list")]
     [InlineData("focus")]
     public async Task ANewEstimate_ChangesTheLine_AndNothingAroundIt(string view)
     {
@@ -185,7 +194,7 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         await using var browser = await BrowserAsync("tr-TR", 1440, "light", view, ct);
         var root = await OpenAsync(browser, view == "focus" ? "focus" : "dialog", UnassignedId, ct);
         var card = view == "focus" ? null : Card(UnassignedId);
-        await AssertTextsAsync("Kurye henüz atanmadı");
+        await AssertTextsAsync("Kurye henüz atanmadı", inFocus: "Kurye henüz atanmadı");
         await browser.EvaluateAsync<bool>($$"""
             (() => {
               window.__kept = [document.querySelector('{{card ?? root}}'), document.querySelector('{{root}}')];
@@ -198,9 +207,9 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
 
         var now = DateTime.UtcNow;
         await ChangeAsync(OrderCourierArrivalState.Estimated, now.AddMinutes(20.5), now.AddMinutes(25));
-        await AssertTextsAsync("Kurye yaklaşık 21 dk sonra", "Kurye ~21 dk");
+        await AssertTextsAsync("Kurye yaklaşık 21 dk sonra", inFocus: "21 dk var");
         await ChangeAsync(OrderCourierArrivalState.Estimated, now.AddMinutes(12.5), now.AddMinutes(17));
-        await AssertTextsAsync("Kurye yaklaşık 13 dk sonra", "Kurye ~13 dk");
+        await AssertTextsAsync("Kurye yaklaşık 13 dk sonra", inFocus: "13 dk var");
         await ChangeAsync(null, null, null);
         await AssertTextsAsync(null);
 
@@ -219,20 +228,55 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
             await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
         }
 
-        async Task AssertTextsAsync(string? words, string? chip = null)
+        async Task AssertTextsAsync(string? words, string? inFocus = null)
         {
-            await AssertShownAsync(root, words);
+            await AssertShownAsync(root, view == "focus" ? inFocus : words);
             if (card is not null)
-                await AssertShownAsync(card, view == "list" ? chip ?? words : words);
+                await AssertShownAsync(card, words);
         }
 
         async Task AssertShownAsync(string scope, string? words)
         {
-            var shown = $"(() => {{ const e = [...document.querySelectorAll('{scope} [data-courier-text]')].filter(x => x.getClientRects().length)[0]; return e ? e.textContent : null; }})()";
+            // In Focus the last thing it says: how long is left, or the words alone.
+            var texts = view == "focus" ? "[data-focus-when] :is([data-when-time], [data-when-left])" : "[data-courier-text]";
+            var shown = $"(() => {{ const e = [...document.querySelectorAll('{scope} {texts}')].filter(x => x.getClientRects().length).at(-1); return e ? e.textContent : null; }})()";
             var expected = words is null ? "null" : $"'{words}'";
             Assert.True(await browser.WaitForAsync($"{shown} === {expected}", Wait, ct),
                 $"{view}, {scope}: expected {expected}, shown {await browser.EvaluateAsync<string?>(shown, ct)}. {_host.ServerErrors}");
         }
+    }
+
+    /// <summary>Two times with a dash, in any of the languages' digits.</summary>
+    private const string Times = @"\S[^-]*[:٫.][^-]*-[^-]*[:٫.][^-]*\S";
+
+    /// <summary>
+    /// The time that counts in the Focus panel: its words and tone, whole and inside the order's head, at least 12 px,
+    /// readable, and without scrolling the page sideways. Null: nothing, and no room kept for it.
+    /// </summary>
+    private static async Task AssertFocusTimeAsync(HeadlessChromium browser, string root, string? expected, string tone, string context, CancellationToken ct)
+    {
+        var time = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const { parse, ratio, behind } = (() => { {{TenantDarkModeBrowserTests.Library}} return { parse, ratio, behind }; })();
+              const host = document.querySelector('{{root}} [data-focus-when]'), parts = [...host.querySelectorAll('[data-when-label], [data-when-time], [data-when-left], [data-when-travel]')].filter(e => e.getClientRects().length);
+              const head = host.closest('.wasla-focus-order__head').getBoundingClientRect();
+              return {
+                shown: host.getClientRects().length > 0, text: parts.map(e => e.textContent.trim()).join(' '), tone: host.getAttribute('data-tone') || '',
+                whole: parts.every(e => { const r = e.getBoundingClientRect(); return r.left >= head.left - 1 && r.right <= head.right + 1 && e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'; }),
+                size: Math.min(99, ...parts.map(e => parseFloat(getComputedStyle(e).fontSize))), contrast: Math.min(99, ...parts.map(e => ratio(parse(getComputedStyle(e).color), behind(e)))),
+                sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth
+              };
+            })()
+            """, ct);
+
+        Assert.True(time.GetProperty("sideways").GetDouble() <= 0, $"{context}: the page scrolls sideways.");
+        Assert.True(time.GetProperty("shown").GetBoolean() == expected is not null, $"{context}: {time}");
+        if (expected is null)
+            return;
+        Assert.Matches("^" + expected + "$", time.GetProperty("text").GetString()!);
+        Assert.True(time.GetProperty("tone").GetString() == tone, $"{context}: {time}");
+        Assert.True(time.GetProperty("whole").GetBoolean(), $"{context}: a part of it is cut: {time}");
+        Assert.True(time.GetProperty("size").GetDouble() >= 12 && time.GetProperty("contrast").GetDouble() >= 4.5, $"{context}: hard to read: {time}");
     }
 
     private static string Card(Guid id) => $"#ordersLiveScreenHost .wasla-live-screen-card[data-order-id=\"{id}\"]";
@@ -240,10 +284,10 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
     private static string Text(string culture, string key) => ReceiptPayloadCustomerTextTests.Resource(culture, key)!;
 
     /// <summary>The seeded estimate is seven and a half minutes away: eight, or seven when the test took its time.</summary>
-    private static string Expected(string culture, bool shortForm)
+    private static string Expected(string culture)
     {
         var minutes = string.Format(CultureInfo.InvariantCulture, Text(culture, "Orders.LiveScreen.ElapsedMinutes"), "[78]");
-        return string.Format(CultureInfo.InvariantCulture, Text(culture, shortForm ? "Orders.CourierArrival.ExpectedShort" : "Orders.CourierArrival.Expected"), minutes);
+        return string.Format(CultureInfo.InvariantCulture, Text(culture, "Orders.CourierArrival.Expected"), minutes);
     }
 
     /// <summary>

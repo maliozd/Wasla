@@ -83,7 +83,7 @@ public sealed class LiveScreenFirstLoadBrowserTests : IClassFixture<LiveScreenFi
         """;
 
     private const string ScreenRendered =
-        "!!document.querySelector('#ordersLiveScreenHost .wasla-live-board, #ordersLiveScreenHost .wasla-live-groups, #ordersLiveScreenHost .wasla-live-focus')";
+        "!!document.querySelector('#ordersLiveScreenHost .wasla-live-board, #ordersLiveScreenHost .wasla-live-lines, #ordersLiveScreenHost .wasla-live-focus')";
 
     [Theory]
     [InlineData("tr-TR", "ltr", 1280)]
@@ -229,7 +229,7 @@ public sealed class LiveScreenFirstLoadBrowserTests : IClassFixture<LiveScreenFi
 
             var newLabel = Resource(culture, "OrderStatus.New");
             Assert.Equal(newLabel, Resource(culture, "Orders.StatusNewBadge"));
-            // A List row leaves the word to its group's heading; a card and a Focus entry carry it themselves.
+            // A List line leaves the word to its section's name; a card and a Focus entry carry it themselves.
             var list = await browser.EvaluateAsync<string[]>($$"""
                 (() => {
                   const row = document.querySelector('#ordersLiveScreenHost [data-order-id="{{orderId}}"]');

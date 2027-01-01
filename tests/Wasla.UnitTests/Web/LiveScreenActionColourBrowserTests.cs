@@ -4,10 +4,10 @@ using Wasla.UnitTests.Admin;
 namespace Wasla.UnitTests.Web;
 
 /// <summary>
-/// The owner's colour rule of 2026-12-26 for the restaurant's last action, in a real headless browser on every Live Screen
-/// layout and in the order dialog: "Mark ready" and "Picked up by customer" are black in light mode and the night orange in
-/// dark mode. The current step of the Focus panel is orange in both, and a pickup's List row shows the whole platform
-/// logo. Orders from <see cref="LiveScreenFocusSeed"/>; with <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the
+/// The owner's colour rule of 2026-12-26 for the restaurant's last action, in a real headless browser on the Board,
+/// in Focus and in the order dialog: "Mark ready" and "Picked up by customer" are black in light mode and the night orange in
+/// dark mode (the List's steps are outlined, <see cref="LiveScreenListBrowserTests"/>). The current step of the Focus panel
+/// is orange in both. Orders from <see cref="LiveScreenFocusSeed"/>; with <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the
 /// screens are saved as PNG files. Same browser and CDN prerequisites as the other headless-browser tests.
 /// </summary>
 [Trait("Category", "Browser")]
@@ -31,8 +31,6 @@ public sealed class LiveScreenActionColourBrowserTests : IAsyncLifetime
     [Theory]
     [InlineData("board", "light")]
     [InlineData("board", "dark")]
-    [InlineData("list", "light")]
-    [InlineData("list", "dark")]
     [InlineData("focus", "light")]
     [InlineData("focus", "dark")]
     public async Task MarkReadyAndPickedUp_AreBlackInLight_AndTheNightOrangeInDark(string view, string theme)
@@ -103,57 +101,6 @@ public sealed class LiveScreenActionColourBrowserTests : IAsyncLifetime
         }
         Assert.Null(_host.ServerErrors);
     }
-
-    /// <summary>The "Pickup" marker of a List row stands on the line under the number, and leaves the platform's logo whole.</summary>
-    [Theory]
-    [InlineData("tr-TR", 1440, 900)]
-    [InlineData("tr-TR", 1024, 768)]
-    [InlineData("tr-TR", 390, 844)]
-    [InlineData("ar-SA", 1440, 900)]
-    [InlineData("ru-RU", 1440, 900)]
-    [InlineData("ru-RU", 390, 844)]
-    public async Task APickupInTheList_ShowsTheWholePlatformLogo(string culture, int width, int height)
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await using var browser = await BrowserAsync(culture, width, height, "light", "list", ct);
-        await LoadAsync(browser, "list", ct);
-        await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('{Row(LiveScreenFocusSeed.PickupId)}').scrollIntoView({{ block: 'center', behavior: 'instant' }}); return true; }})()", ct);
-        await SaveScreenshotAsync(browser, $"list-{width}-light-{culture[..2]}-pickup", ct);
-
-        var row = await browser.EvaluateAsync<JsonElement>($$"""
-            (() => {
-              const of = selector => {
-                const row = document.querySelector(selector), host = row.querySelector('.orders-card-platform').getBoundingClientRect();
-                const box = e => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
-                const badge = row.querySelector('.platform-badge'), icon = badge.querySelector('.platform-badge__icon'), marker = row.querySelector('[data-fulfillment-badge]');
-                return { host: { left: host.left, right: host.right, top: host.top, bottom: host.bottom }, badge: box(badge), icon: box(icon), marker: marker ? box(marker) : null, column: box(row.querySelector('.wasla-live-list-row__identity')),
-                         others: [...row.querySelectorAll('.wasla-live-screen-card__code, [data-elapsed], .wasla-live-list-row__received, .wasla-live-list-row__items')].map(box) };
-              };
-              return { pickup: of('{{Row(LiveScreenFocusSeed.PickupId)}}'), plain: of('{{Row(LiveScreenFocusSeed.PreparingId)}}') };
-            })()
-            """, ct);
-        var pickup = row.GetProperty("pickup");
-        var described = row.ToString();
-        static double Of(JsonElement box, string edge) => box.GetProperty(edge).GetDouble();
-        bool Inside(JsonElement inner, JsonElement outer) => Of(inner, "left") >= Of(outer, "left") - 0.5 && Of(inner, "right") <= Of(outer, "right") + 0.5
-            && Of(inner, "top") >= Of(outer, "top") - 0.5 && Of(inner, "bottom") <= Of(outer, "bottom") + 0.5;
-        bool Apart(JsonElement a, JsonElement b) => Of(a, "right") <= Of(b, "left") + 0.5 || Of(b, "right") <= Of(a, "left") + 0.5
-            || Of(a, "bottom") <= Of(b, "top") + 0.5 || Of(b, "bottom") <= Of(a, "top") + 0.5;
-
-        // As large as on the row of a delivery by the same platform, inside its own badge and inside the row's column.
-        foreach (var part in new[] { "badge", "icon" })
-            Assert.True(Math.Abs(Of(pickup.GetProperty(part), "width") - Of(row.GetProperty("plain").GetProperty(part), "width")) < 0.5
-                && Math.Abs(Of(pickup.GetProperty(part), "height") - Of(row.GetProperty("plain").GetProperty(part), "height")) < 0.5, $"The {part} is not its own size: {described}");
-        Assert.True(Inside(pickup.GetProperty("icon"), pickup.GetProperty("badge")), $"The logo is cut by its badge: {described}");
-        Assert.True(Inside(pickup.GetProperty("badge"), pickup.GetProperty("host")), $"The logo is cut by its column: {described}");
-        Assert.True(Inside(pickup.GetProperty("marker"), pickup.GetProperty("column")), $"The marker is cut by its column: {described}");
-        Assert.True(Apart(pickup.GetProperty("badge"), pickup.GetProperty("marker")), $"The marker covers the logo: {described}");
-        Assert.All(pickup.GetProperty("others").EnumerateArray(), other => Assert.True(Apart(pickup.GetProperty("marker"), other) && Apart(pickup.GetProperty("badge"), other),
-            $"The platform covers something else of the row: {described}"));
-        Assert.Null(_host.ServerErrors);
-    }
-
-    private static string Row(Guid id) => $"#ordersLiveScreenHost .wasla-live-list-row[data-order-id=\"{id}\"]";
 
     private static async Task CheckActionAsync(List<string> wrong, HeadlessChromium browser, string selector, string theme, string what, CancellationToken ct)
     {
