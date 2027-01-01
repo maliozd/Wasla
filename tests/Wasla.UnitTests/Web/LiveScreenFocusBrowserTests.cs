@@ -124,6 +124,7 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
               const grown = e => e.getClientRects().length ? e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight) : 1;
               return {
                 name: look(name), quantity: look(q('.wasla-focus-item__qty')), part: look(q('.wasla-focus-item__options li:not(.is-paid)')), paid: look(q('.is-paid')),
+                number: look(entry), products: look(document.querySelector('.wasla-live-focus-entry__summary')),
                 removed: look(q('.wasla-focus-item__options--removed')), amount: look(q('.wasla-focus-item__amount')), total: look(document.querySelector('.wasla-focus-order .wasla-live-detail__grand dd')),
                 bases: [name, q('.wasla-focus-item__qty'), q('.wasla-focus-item__amount')].map(base),
                 order: grown(name), list: grown(entry), sideways: document.documentElement.scrollWidth - innerWidth
@@ -140,6 +141,8 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         Assert.True(Weight("quantity") == Weight("name") && Size("quantity") == Size("name") && Size("name") > Size("paid") && Size("paid") == Size("part"), described);
         Assert.True(Ink("paid") == Ink("name") && Ink("part") != Ink("paid") && Ink("removed") != Ink("paid"), described);
         Assert.True(Size("total") > Size("name") && Size("amount") < Size("name"), described);
+        // In the list the number leads, then the products, in the same weight and colour (owner, 2027-01-02).
+        Assert.True(Size("number") > Size("products") && Weight("products") == Weight("number") && Ink("products") == Ink("number"), described);
         var bases = line.GetProperty("bases").EnumerateArray().Select(b => b.GetDouble()).ToArray();
         Assert.True(bases.Max() - bases.Min() < 1, $"The product, its quantity and its amount are not on one line: {described}");
         Assert.True(Math.Abs(line.GetProperty("order").GetDouble() - scale) < 0.04 && Math.Abs(line.GetProperty("list").GetDouble() - 1) < 0.04, $"The order is not {scale} times its size: {described}");
@@ -182,10 +185,14 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
-    /// <summary>However long an order's products are, its line ends with "…" and its waiting time stays in the list.</summary>
+    /// <summary>
+    /// However long an order's products are, its line ends with "…" and its waiting time stays in the list, also beside the
+    /// long platform code of an older order without a number.
+    /// </summary>
     [Theory]
     [InlineData("tr-TR", 1440, 900)]
     [InlineData("tr-TR", 1024, 768)]
+    [InlineData("tr-TR", 820, 1180)]
     [InlineData("ar-SA", 1024, 768)]
     [InlineData("tr-TR", 390, 844)]
     public async Task LongProducts_EndWithAnEllipsis_AndLeaveTheWaitingTimeInTheList(string culture, int width, int height)
@@ -199,6 +206,8 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
               const entry = document.querySelector('[data-focus-select][data-order-id="{{LiveScreenFocusSeed.LongId}}"]');
               const summary = entry.querySelector('.wasla-live-focus-entry__summary');
               summary.textContent = '3× Izgara Tavuk Burger, 1× Fasulyeli Pirinç Pilavı (1.5 Porsiyon), 1× Mercimek Çorbası, +1';
+              entry.querySelector('[data-order-code]').textContent = 'm8w4-2701-wm8m';
+              entry.querySelector('.wasla-live-focus-entry__elapsed').textContent = '11 sa 25 dk';
               const list = entry.closest('.wasla-live-focus__groups').getBoundingClientRect();
               const time = entry.querySelector('.wasla-live-focus-entry__elapsed').getBoundingClientRect();
               return {
