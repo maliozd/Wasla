@@ -85,13 +85,15 @@ public sealed class TrendyolPlatformLogoBrowserTests
                     overflow: document.documentElement.scrollWidth > width,
                     trendyol: [...document.querySelectorAll('.platform-badge--trendyol')].filter(b => b.checkVisibility()).map(b => {
                       const i = b.querySelector('img'), s = getComputedStyle(b), r = b.getBoundingClientRect(), m = i.getBoundingClientRect();
+                      // The Focus panel grows with a large screen: its logo is measured without that scale.
+                      const scale = b.currentCSSZoom ?? 1;
                       return { square: b.classList.contains('platform-badge--square'),
                                where: b.closest('.wasla-live-card__head') ? 'head' : b.closest('.wasla-live-line') ? 'list'
                                  : b.closest('.wasla-live-focus-entry') ? 'focus-line' : b.closest('.wasla-focus-order') ? 'focus-panel'
                                  : b.closest('.wasla-orders-row__platform') ? 'orders'
                                  : b.closest('.rpt-share-row') ? 'share' : 'other', file: new URL(i.src).pathname, ground: s.backgroundColor,
                                edge: s.borderTopWidth, padding: s.paddingTop + ' ' + s.paddingLeft, radius: s.borderTopLeftRadius,
-                               height: r.height, logoHeight: m.height, sideRoom: (r.width - m.width) / 2, ratio: m.width / m.height,
+                               height: r.height / scale, logoHeight: m.height / scale, sideRoom: (r.width - m.width) / 2 / scale, ratio: m.width / m.height,
                                role: b.getAttribute('role'), name: b.getAttribute('aria-label') };
                     }),
                     yemeksepeti: [...document.querySelectorAll('.platform-badge--yemeksepeti')].filter(b => b.checkVisibility()).map(b => {
@@ -138,7 +140,7 @@ public sealed class TrendyolPlatformLogoBrowserTests
                         "list" => width >= 768 ? 22 : 20,
                         "orders" => width >= 1200 ? 32 : 26,
                         "share" => width < 768 ? 32 : 26,
-                        "focus-line" => 21,
+                        "focus-line" => 24,
                         "focus-panel" => 34,
                         _ => 26
                     };

@@ -50,7 +50,9 @@ public sealed class LiveScreenProductNoteBrowserTests : IAsyncLifetime
               const options = [...order.querySelectorAll('{{(focus ? ".wasla-focus-item__options" : ".wasla-live-screen-card__options")}}')].filter(o => o.parentElement === notes[0].parentElement);
               notes[0].scrollIntoView({ block: 'center', behavior: 'instant' });
               const start = e => { const r = e.getBoundingClientRect(); return rtl ? r.right : r.left; };
-              const look = e => { const s = getComputedStyle(e); return { ground: s.backgroundColor, bar: parseFloat(s.borderInlineStartWidth), end: parseFloat(s.borderInlineEndWidth), weight: Number(s.fontWeight), size: parseFloat(s.fontSize), ink: s.color }; };
+              // A line is drawn in whole pixels, and the Focus panel grows with a large screen: its width with that scale is what is drawn.
+              const drawn = (e, width) => Number((parseFloat(width) * (e.currentCSSZoom ?? 1)).toFixed(2));
+              const look = e => { const s = getComputedStyle(e); return { ground: s.backgroundColor, bar: drawn(e, s.borderInlineStartWidth), end: drawn(e, s.borderInlineEndWidth), weight: Number(s.fontWeight), size: parseFloat(s.fontSize), ink: s.color }; };
               const long = notes[0], words = long.querySelector('.wasla-live-screen-card__note-text') || long, box = getComputedStyle(long);
               const inner = long.getBoundingClientRect().bottom - parseFloat(box.paddingBottom);
               return {
@@ -76,12 +78,8 @@ public sealed class LiveScreenProductNoteBrowserTests : IAsyncLifetime
             Assert.All(options, option =>
             {
                 Assert.NotEqual(option.GetProperty("ground").GetString(), note.GetProperty("ground").GetString());
-                Assert.True(option.GetProperty("bar").GetDouble() == 0, where);
-                // In Focus the options are what the kitchen makes: dark, and a step larger than the note (owner, 2027-01-01).
-                if (focus)
-                    return;
                 Assert.NotEqual(option.GetProperty("ink").GetString(), note.GetProperty("ink").GetString());
-                Assert.True(option.GetProperty("size").GetDouble() <= note.GetProperty("size").GetDouble(), where);
+                Assert.True(option.GetProperty("bar").GetDouble() == 0 && option.GetProperty("size").GetDouble() <= note.GetProperty("size").GetDouble(), where);
             });
             // The first options are what the customer added; a removed ingredient is as heavy as the note, in red.
             Assert.True(note.GetProperty("weight").GetInt32() > options[0].GetProperty("weight").GetInt32(), where);

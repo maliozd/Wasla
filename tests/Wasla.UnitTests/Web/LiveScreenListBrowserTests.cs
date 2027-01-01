@@ -205,7 +205,20 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
     public async Task TheBand_IsInTheUsersColour_AndLegible(string theme, string color)
     {
         var ct = TestContext.Current.CancellationToken;
+        // Saved for the user, as from the settings dialog. Set on the open page, the page's own first read of the settings could
+        // end afterwards and put the saved colour back.
+        await using (var db = await DbAsync(ct))
+        {
+            db.UserNotificationSettings.Add(new UserNotificationSettings
+            {
+                UserId = TenantVisualWebHost.OwnerId, NewOrderSoundEnabled = false, NewOrderHighlightColor = color, NewOrderHighlightBehavior = "none", NewOrderHighlightDurationSeconds = 60
+            });
+            await db.SaveChangesAsync(ct);
+        }
+
         await using var browser = await OpenAsync("tr-TR", 1440, 900, theme, ct);
+        // The lines can be there before the settings are.
+        Assert.True(await browser.WaitForAsync($"WaslaOrders.state.notificationSettings?.newOrderHighlightColor === '{color}'", Wait, ct), $"The page did not read the saved colour. {_host.ServerErrors}");
         await using (var db = await DbAsync(ct))
         {
             var arrived = LiveScreenFocusSeed.Order(LiveScreenListSeed.Id(250), 250, FoodPlatform.Yemeksepeti, "d3n3-2653-250k", "2A250", OrderStatus.Preparing, DateTime.UtcNow, 90m, LiveScreenFocusSeed.Item("Lahmacun", 1, 90m, "Soğan (çıkarıldı)"));
@@ -214,13 +227,12 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
             await db.SaveChangesAsync(ct);
         }
 
+        await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
+        Assert.True(await browser.WaitForAsync($"!!document.querySelector('{Line(LiveScreenListSeed.Id(250))}.order-row-new')", Wait, ct), $"The arrived order was not marked. {_host.ServerErrors}");
+
         var state = await browser.EvaluateAsync<JsonElement>($$"""
-            (async () => {
+            (() => {
               {{TenantDarkModeBrowserTests.Library}}
-              WaslaOrders.state.notificationSettings = Object.assign({}, WaslaOrders.state.notificationSettings, { newOrderHighlightColor: '{{color}}', newOrderHighlightBehavior: 'none', newOrderHighlightDurationSeconds: 60, newOrderSoundEnabled: false });
-              WaslaOrders.liveStore.applyNewOrderTones(WaslaOrders.state.notificationSettings);
-              await WaslaOrders.liveStore.requestRefresh();
-              await new Promise(r => setTimeout(r, 300));
               const ground = (e, part) => getComputedStyle(e, part).backgroundColor, arrived = document.querySelector('{{Line(LiveScreenListSeed.Id(250))}}');
               const probe = document.createElement('i'); probe.style.background = 'var(--lv-new-band)'; document.querySelector('.wasla-live-lines').append(probe);
               const band = ground(probe); probe.remove();
@@ -229,13 +241,15 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
               const bar = ground(arrived, '::before');
               // The same with a line's own ground: a bar drawn behind it.
               for (const l of document.querySelectorAll('.wasla-live-line')) if (getComputedStyle(l, '::before').content !== 'none') l.style.background = ground(l, '::before');
-              return { band, group: ground(document.querySelector('.wasla-live-lines__group[data-board-column="new"]')), arrived: bar, section: arrived.closest('section').dataset.boardColumn,
+              return { own: document.getElementById('ordersLiveScreenHost').hasAttribute('data-new-tone'), band, group: ground(document.querySelector('.wasla-live-lines__group[data-board-column="new"]')), arrived: bar, section: arrived.closest('section').dataset.boardColumn,
                        low: audit('#ordersLiveScreenHost').lowContrast.filter(t => !t.includes('wasla-live-line__button')), step: Math.min(...steps), number: document.querySelector('{{Line(New)}} .wasla-live-line__number').textContent };
             })()
             """, ct);
         await SaveScreenshotAsync(browser, $"bant-{theme}-{color.TrimStart('#')}", ct);
 
         var where = $"{theme} {color}: {state}";
+        // Without this every part could be equal in the default yellow.
+        Assert.True(state.GetProperty("own").GetBoolean() == (color != "yellow"), where);
         Assert.True(state.GetProperty("group").GetString() == state.GetProperty("band").GetString() && state.GetProperty("arrived").GetString() == state.GetProperty("band").GetString(), where);
         Assert.Equal("preparing", state.GetProperty("section").GetString());
         Assert.True(state.GetProperty("low").GetArrayLength() == 0 && state.GetProperty("step").GetDouble() >= 4.5, where);
