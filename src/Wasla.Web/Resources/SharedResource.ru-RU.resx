@@ -6716,7 +6716,7 @@
   <data name="Legal.Terms.S8.Heading" xml:space="preserve"><value>Ограничение ответственности</value></data>
   <data name="Legal.Terms.S8.Item1" xml:space="preserve"><value>За вред, причинённый умышленно или по грубой неосторожности, Wasla отвечает без ограничений. Это относится и к пропущенным заказам.</value></data>
   <data name="Legal.Terms.S8.Item2" xml:space="preserve"><value>При лёгкой неосторожности Wasla не отвечает за такие потери, как пропущенный заказ, штраф Платформы или упущенная прибыль. По другим видам вреда её общая ответственность ограничена суммой, которую Заведение заплатило за последние 12 месяцев.</value></data>
-  <data name="Legal.Terms.S8.Item3" xml:space="preserve"><value>Этот раздел применяется и к сбоям по вине хостинг-компании, услугами которой пользуется Wasla.</value></data>
+  <data name="Legal.Terms.S8.Item3" xml:space="preserve"><value>Этот раздел применяется и к сбоям, возникшим у хостинг-компании, услугами которой пользуется Wasla.</value></data>
   <data name="Legal.Terms.S8.Item4" xml:space="preserve"><value>В бесплатном пилоте Wasla не отвечает за вред, вызванный её лёгкой неосторожностью.</value></data>
   <data name="Legal.Terms.S8.Item5" xml:space="preserve"><value>Права, которые закон не разрешает ограничивать, сохраняются.</value></data>
   <data name="Legal.Terms.S9.Heading" xml:space="preserve"><value>Непреодолимая сила</value></data>
