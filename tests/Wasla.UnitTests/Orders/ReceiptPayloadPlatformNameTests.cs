@@ -47,8 +47,7 @@ public sealed class ReceiptPayloadPlatformNameTests
     }
 
     /// <summary>
-    /// A platform added to the enum needs its receipt name decided here, or this fails. The own channel's receipt name is
-    /// WAS-414.
+    /// A platform added to the enum needs its receipt name decided here, or this fails.
     /// </summary>
     [Fact]
     public void EveryPlatform_HasItsReceiptName()
@@ -56,16 +55,18 @@ public sealed class ReceiptPayloadPlatformNameTests
         var expected = new Dictionary<FoodPlatform, string>
         {
             [FoodPlatform.Yemeksepeti] = "Yemeksepeti",
-            [FoodPlatform.TrendyolYemek] = "Trendyol Go by Uber Eats"
+            [FoodPlatform.TrendyolYemek] = "Trendyol Go by Uber Eats",
+            [FoodPlatform.OwnChannel] = "Kendi Kanalı"
         };
 
-        Assert.Equal(expected.Keys.Order(), FoodPlatforms.WithProvider.Order());
+        Assert.Equal(expected.Keys.Order(), Enum.GetValues<FoodPlatform>().Order());
         Assert.All(expected, e => Assert.Equal(e.Value, ReceiptPlatformNames.Get(e.Key)));
     }
 
     [Theory]
     [InlineData("TrendyolYemek", ReceiptPlatformNames.TrendyolGo)]
     [InlineData(" Yemeksepeti ", ReceiptPlatformNames.Yemeksepeti)]
+    [InlineData("OwnChannel", ReceiptPlatformNames.OwnChannel)]
     [InlineData("trendyolyemek", null)]
     [InlineData("3", null)]
     [InlineData("NewPlatform", null)]

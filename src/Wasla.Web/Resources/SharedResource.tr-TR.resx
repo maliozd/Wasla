@@ -1180,6 +1180,9 @@
   <data name="Orders.ApproveConfirmMessage" xml:space="preserve">
     <value>Sipariş platformda onaylanır ve hazırlanmaya başlar.</value>
   </data>
+  <data name="Orders.ApproveConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Sipariş onaylanır ve hazırlanmaya başlar.</value>
+  </data>
   <data name="Orders.RejectConfirmTitle" xml:space="preserve">
     <value>Bu sipariş reddedilsin mi?</value>
   </data>
@@ -1206,6 +1209,9 @@
   </data>
   <data name="Orders.CancelConfirmMessage" xml:space="preserve">
     <value>Müşterinin siparişi Trendyol Go by Uber Eats üzerinde iptal edilir ve bu geri alınamaz.</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Müşterinin siparişi iptal edilir ve bu geri alınamaz.</value>
   </data>
   <data name="Orders.CancelReasonLegend" xml:space="preserve">
     <value>İptal nedeni</value>
@@ -1234,6 +1240,9 @@
   <data name="Orders.RejectReason.SentToPlatform" xml:space="preserve">
     <value>Seçtiğiniz neden, ret ile birlikte platforma iletilir.</value>
   </data>
+  <data name="Orders.RejectReason.ShownToCustomer" xml:space="preserve">
+    <value>Müşteri, seçtiğiniz nedeni siparişinin durum sayfasında görür.</value>
+  </data>
   <data name="Orders.RejectReason.TrendyolYemek.621" xml:space="preserve">
     <value>Tedarik problemi</value>
   </data>
@@ -1260,6 +1269,30 @@
   </data>
   <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
     <value>Menü veya fiyat hatası</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.1" xml:space="preserve">
+    <value>Restoran çok yoğun</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.2" xml:space="preserve">
+    <value>Ürün mevcut değil</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.3" xml:space="preserve">
+    <value>Restoran kapalı</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.4" xml:space="preserve">
+    <value>Diğer</value>
+  </data>
+  <data name="OwnChannel.Reason.1" xml:space="preserve">
+    <value>Restoran şu an çok yoğun.</value>
+  </data>
+  <data name="OwnChannel.Reason.2" xml:space="preserve">
+    <value>Siparişinizdeki bir ürün şu an mevcut değil.</value>
+  </data>
+  <data name="OwnChannel.Reason.3" xml:space="preserve">
+    <value>Restoran şu an kapalı.</value>
+  </data>
+  <data name="OwnChannel.Reason.4" xml:space="preserve">
+    <value>Restoran siparişinizi hazırlayamıyor.</value>
   </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Biten ürünü çıkar</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Hangi ürün bitti?</value></data>
@@ -1384,17 +1417,26 @@
   <data name="Orders.MarkReadyConfirmMessage" xml:space="preserve">
     <value>Sipariş platformda hazır olarak işaretlenir.</value>
   </data>
+  <data name="Orders.MarkReadyConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Sipariş hazır olarak işaretlenir.</value>
+  </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
     <value>Kurye siparişle yola çıktı mı?</value>
   </data>
   <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve">
     <value>Sipariş yolda olarak işaretlenir ve platforma yola çıktığı bildirilir.</value>
   </data>
+  <data name="Orders.HandToCourierConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Sipariş yolda olarak işaretlenir.</value>
+  </data>
   <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve">
     <value>Sipariş müşteriye teslim edildi mi?</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
     <value>Sipariş tamamlanır ve platforma teslim edildiği bildirilir.</value>
+  </data>
+  <data name="Orders.MarkDeliveredConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Sipariş teslim edildi olarak tamamlanır.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>Sipariş hazır olarak güncellendi.</value>
@@ -1894,6 +1936,9 @@
     <value>Trendyol Go by Uber Eats</value>
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
+  <data name="Orders.PlatformOwnChannel" xml:space="preserve">
+    <value>Kendi Kanalı</value>
+  </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>Trendyol Go by Uber Eats panelindeki Restoran ID’dir. Menü işlemleri için iki alanı da doldurun. Cari numarası boş bırakılırsa Wasla bu değeri satıcı kimliği olarak da kullanır.</value>
   </data>
@@ -3931,7 +3976,7 @@
   <data name="Reports.Ending.KnownRejected" xml:space="preserve"><value>Bilinen ret</value></data>
   <data name="Reports.Ending.KnownRejectedHint" xml:space="preserve"><value>Wasla üzerinden reddedildi.</value></data>
   <data name="Reports.Ending.KnownCancelled" xml:space="preserve"><value>Bilinen iptal</value></data>
-  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Wasla üzerinden iptal edildi ya da platform iptalin işletmeden kaynaklanmadığını bildirdi.</value></data>
+  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Wasla üzerinden iptal edildi, cevaplanmadığı için iptal oldu ya da platform iptalin işletmeden kaynaklanmadığını bildirdi.</value></data>
   <data name="Reports.Ending.Unknown" xml:space="preserve"><value>Ret mi iptal mi bilinmiyor</value></data>
   <data name="Reports.Ending.UnknownHint" xml:space="preserve"><value>Bu siparişlerin reddedildiği mi iptal edildiği mi bilinmiyor.</value></data>
   <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>İşletme platformda sonlandırdı</value></data>
@@ -4113,6 +4158,9 @@
   <data name="Orders.Rejecting" xml:space="preserve"><value>Reddediliyor…</value></data>
   <data name="Orders.ActionChecking" xml:space="preserve"><value>Sonuç doğrulanamadı. Sipariş durumu kontrol ediliyor…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>Sonuç doğrulanamadı. Sipariş hâlâ işlem bekliyor; tekrar denemeden önce platform panelini kontrol edin.</value></data>
+  <data name="Orders.ActionStillWaiting.OwnChannel" xml:space="preserve">
+    <value>Sonuç doğrulanamadı. Sipariş hâlâ işlem bekliyor; yeniden deneyebilirsiniz.</value>
+  </data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>Sonuç doğrulanamadı. Sipariş durumunu kontrol edin.</value></data>
   <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>Bu işlem için yetkiniz yok. Sipariş değişmedi.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>Yazdırma isteği doğrulanamadı. Tekrar denemeden önce fiş durumunu kontrol edin.</value></data>
@@ -5807,6 +5855,9 @@
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>İptal {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Teslim {0}</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>İşlem yok · sipariş iptal edildi</value></data>
+  <data name="Orders.Details.NoAction.NotAnswered" xml:space="preserve">
+    <value>İşlem yok · sipariş cevaplanmadığı için iptal edildi</value>
+  </data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>İşlem yok · sipariş teslim edildi</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>İşletmenin işlemi yok · kurye adımlarını platform bildirir</value></data>
   <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>İşletmenin işlemi yok · teslimi platform bildirir</value></data>
@@ -5897,6 +5948,9 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>{0} ürün</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>Ödeme</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>İptal edildi</value></data>
+  <data name="Orders.Details.Step.NotAnswered" xml:space="preserve">
+    <value>Cevaplanmadığı için iptal edildi</value>
+  </data>
   <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>{0} devre dışı bırakılsın mı?</value></data>
   <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>Kullanıcılar panele giremez, yeni siparişler Wasla'ya gelmez ve fişler yazdırılmaz. İşletmeyi bu sayfadan yeniden etkinleştirebilirsiniz.</value></data>
   <data name="Admin.DeactivateConfirm.Submit" xml:space="preserve"><value>Evet, devre dışı bırak</value></data>
@@ -6037,16 +6091,31 @@
   <data name="Deliveries.Order.Event.Closed" xml:space="preserve"><value>Sipariş kapatıldı</value></data>
   <data name="Deliveries.Order.Event.Waiting" xml:space="preserve"><value>{0}: cevap bekleniyor</value></data>
   <data name="Deliveries.Order.CameBackNote" xml:space="preserve"><value>Sipariş platformda yolda görünür. Yeniden kuryeye verebilir ya da kapatabilirsiniz.</value></data>
+  <data name="Deliveries.Order.CameBackNote.OwnChannel" xml:space="preserve">
+    <value>Sipariş yolda görünür. Yeniden kuryeye verebilir ya da kapatabilirsiniz.</value>
+  </data>
   <data name="Deliveries.Order.CameBackNoteClosed" xml:space="preserve"><value>Sipariş platformda yolda görünür. Siz kapatana kadar açık kalır.</value></data>
+  <data name="Deliveries.Order.CameBackNoteClosed.OwnChannel" xml:space="preserve">
+    <value>Sipariş yolda görünür. Siz kapatana kadar açık kalır.</value>
+  </data>
   <data name="Deliveries.Order.GiveAgain" xml:space="preserve"><value>Yeniden kuryeye ver</value></data>
   <data name="Deliveries.Order.Close" xml:space="preserve"><value>Siparişi kapat</value></data>
   <data name="Deliveries.Order.Close.Title" xml:space="preserve"><value>Sipariş kapatılsın mı?</value></data>
   <data name="Deliveries.Order.Close.Body" xml:space="preserve"><value>Sipariş Wasla’da başarısız olarak kapanır ve satışlara sayılmaz. Platforma bir şey gönderilmez, orada {0} panelinden sonuçlandırın.</value></data>
+  <data name="Deliveries.Order.Close.Body.OwnChannel" xml:space="preserve">
+    <value>Sipariş başarısız olarak kapanır ve satışlara sayılmaz.</value>
+  </data>
   <data name="Deliveries.Order.Close.Done" xml:space="preserve"><value>Sipariş kapatıldı.</value></data>
   <data name="Deliveries.Order.Leave.Body" xml:space="preserve"><value>Paket yeniden yolda olarak kaydedilir. Platform siparişi zaten yolda gördüğü için ona bir şey gönderilmez.</value></data>
+  <data name="Deliveries.Order.Leave.Body.OwnChannel" xml:space="preserve">
+    <value>Paket yeniden yolda olarak kaydedilir.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered" xml:space="preserve"><value>Teslim edilemedi</value></data>
   <data name="Deliveries.Order.Undelivered.Title" xml:space="preserve"><value>Paket teslim edilemedi mi?</value></data>
   <data name="Deliveries.Order.Undelivered.Body" xml:space="preserve"><value>Neden: {0}. Sipariş yolda kalır, siz yeniden kuryeye verene ya da kapatana kadar açık durur. Platforma bir şey gönderilmez.</value></data>
+  <data name="Deliveries.Order.Undelivered.Body.OwnChannel" xml:space="preserve">
+    <value>Neden: {0}. Sipariş yolda kalır, siz yeniden kuryeye verene ya da kapatana kadar açık durur.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered.Done" xml:space="preserve"><value>Teslim edilemedi olarak kaydedildi.</value></data>
   <data name="Deliveries.Order.TakeBack.Done" xml:space="preserve"><value>Paket kuryeden geri alındı.</value></data>
   <data name="Deliveries.Order.Leave.Done" xml:space="preserve"><value>Yolda olarak kaydedildi.</value></data>

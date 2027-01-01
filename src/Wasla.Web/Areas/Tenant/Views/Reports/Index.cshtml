@@ -86,7 +86,7 @@
                         <label class="rpt-field__label rpt-field__label--sheet" for="rptPlatform">@L["Reports.PlatformLabel"]</label>
                         <select class="form-select form-select-sm rpt-platform" id="rptPlatform" name="platform" aria-label="@L["Reports.PlatformLabel"]">
                             <option value="">@L["Reports.AllPlatforms"]</option>
-                            @foreach (var platform in FoodPlatforms.WithProvider)
+                            @foreach (var platform in Enum.GetValues<FoodPlatform>())
                             {
                                 <option value="@platform" selected="@(selectedPlatform == platform.ToString())">@L[ReportFormat.PlatformKey(platform)]</option>
                             }

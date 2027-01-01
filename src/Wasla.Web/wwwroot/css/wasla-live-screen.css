@@ -1236,6 +1236,8 @@ body.wasla-app .wasla-live-screen-page .wasla-live-lines__name {
 .wasla-live-line__number.is-platform { display: block; font-size: calc(12 * var(--u)); line-height: 1.2; overflow-wrap: anywhere; }
 .wasla-live-line__platform { display: flex; }
 .wasla-live-screen-page .wasla-live-line .platform-badge { --wasla-trendyol-badge-height: calc(22 * var(--u)); min-height: 0; }
+/* The own channel's name has to stand in the width of a logo. */
+.wasla-live-screen-page .wasla-live-line .platform-badge--own { font-size: calc(12 * var(--u)); }
 /* The logo's own shape, so the line keeps its width before the image is there. */
 .wasla-live-screen-page .wasla-live-line .platform-badge--trendyol .platform-badge__icon { aspect-ratio: 248.466 / 91.314; }
 .wasla-live-screen-page .wasla-live-line .platform-badge--yemeksepeti .platform-badge__icon {

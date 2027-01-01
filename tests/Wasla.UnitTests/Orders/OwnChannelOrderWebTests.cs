@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -212,14 +213,46 @@ public sealed class OwnChannelOrderWebTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// The own channel cannot be connected as a platform, and until its name is on the screens (WAS-414) no list offers it.
+    /// WAS-414: every screen names the channel in the page's language, never with the enum name, and the filters of Orders
+    /// and Reports offer it.
     /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "Kendi Kanalı")]
+    [InlineData("en-US", "Own channel")]
+    [InlineData("ar-SA", "القناة الخاصة")]
+    [InlineData("ru-RU", "Свой канал")]
+    public async Task EveryScreen_NamesTheOwnChannel(string culture, string name)
+    {
+        var orderId = SeedNewOrder(_host.AlphaId, orderedAtUtc: DateTime.UtcNow);
+        var (owner, _) = await SignInAsync(UserRole.Owner);
+        owner.Cookies[CookieRequestCultureProvider.DefaultCookieName] = CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture));
+        var badge = $"<span class=\"platform-badge platform-badge--own *\" role=\"img\" aria-label=\"{name}\" title=\"{name}\">";
+
+        // The report's own figures need SQL Server, so of that page only the filter is read here.
+        foreach (var (page, drawn, offered) in new[]
+                 {
+                     ("/orders?platform=OwnChannel", true, true), ("/reports?platform=OwnChannel", false, true), ("/dashboard", true, false),
+                     ($"/orders/details/{orderId}", true, false), ($"/orders/{orderId}/detail-panel?view=window", true, false),
+                     ($"/orders/{orderId}/detail-panel?view=focus", true, false)
+                 })
+        {
+            var response = await owner.GetAsync(page);
+            Assert.Equal((page, HttpStatusCode.OK), (page, response.StatusCode));
+            var html = Regex.Replace(WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Ct)), "\\s+", " ");
+            Assert.True(!drawn || Regex.IsMatch(html, badge), $"{page} does not show the badge. ");
+            Assert.DoesNotContain(">OwnChannel<", html, StringComparison.Ordinal);
+            if (offered)
+                Assert.Matches($"<option value=\"OwnChannel\" selected(=\"selected\")?>{name}</option>", html);
+        }
+    }
+
+    /// <summary>The own channel cannot be connected as a platform: no page about connections offers it.</summary>
     [Fact]
     public async Task TheOwnChannel_IsNotOfferedAsAPlatform_AndCannotBeConnected()
     {
         var (owner, _) = await SignInAsync(UserRole.Owner);
 
-        foreach (var page in new[] { "/orders", "/reports", "/platform-connections", "/platform-connections/create?platform=OwnChannel" })
+        foreach (var page in new[] { "/platform-connections", "/platform-connections/create?platform=OwnChannel" })
         {
             var response = await owner.GetAsync(page);
             Assert.Equal((page, HttpStatusCode.OK), (page, response.StatusCode));
@@ -259,7 +292,8 @@ public sealed class OwnChannelOrderWebTests : IAsyncLifetime
         OrderStatus status = OrderStatus.New,
         FoodPlatform platform = FoodPlatform.OwnChannel,
         OrderAutoApproveState? autoApprove = null,
-        OrderFulfillmentMode mode = OrderFulfillmentMode.CustomerPickup)
+        OrderFulfillmentMode mode = OrderFulfillmentMode.CustomerPickup,
+        DateTime? orderedAtUtc = null)
     {
         var orderId = Guid.NewGuid();
         var order = PrintServices.Order(orderId, tenantId, $"OWN-{orderId:N}");
@@ -268,6 +302,8 @@ public sealed class OwnChannelOrderWebTests : IAsyncLifetime
         order.FulfillmentMode = mode;
         order.InternalStatus = status;
         order.AutoApproveState = autoApprove;
+        if (orderedAtUtc is { } orderedAt)
+            (order.CreatedAtPlatform, order.ReceivedAt) = (orderedAt, orderedAt);
         // An own-channel order belongs to no provider store.
         order.StoreId = platform == FoodPlatform.OwnChannel ? null : OrderChangeFixtures.StoreIdOf(tenantId);
         _host.Tenants.Seed(tenantId, db => db.Orders.Add(order));

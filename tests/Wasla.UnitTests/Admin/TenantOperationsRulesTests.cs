@@ -153,6 +153,13 @@ public sealed class TenantOperationsRulesTests
         Assert.False(string.IsNullOrWhiteSpace(badge.Icon));
     }
 
+    [Theory]
+    [InlineData(FoodPlatform.Yemeksepeti, "Orders.PlatformYemeksepeti")]
+    [InlineData(FoodPlatform.TrendyolYemek, "Orders.PlatformTrendyolYemek")]
+    [InlineData(FoodPlatform.OwnChannel, "Orders.PlatformOwnChannel")]
+    public void EveryPlatform_HasItsOwnName(FoodPlatform platform, string expectedKey) =>
+        Assert.Equal(expectedKey, AdminOperationsPresenter.PlatformKey(platform));
+
     [Fact]
     public void PrintBridgePresence_NeverConnectedAndDisabled_AreNotOffline()
     {

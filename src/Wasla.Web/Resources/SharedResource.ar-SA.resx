@@ -1180,6 +1180,9 @@
   <data name="Orders.ApproveConfirmMessage" xml:space="preserve">
     <value>سيُقبل الطلب على المنصة ويبدأ تحضيره.</value>
   </data>
+  <data name="Orders.ApproveConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>سيُقبل الطلب ويبدأ تحضيره.</value>
+  </data>
   <data name="Orders.RejectConfirmTitle" xml:space="preserve">
     <value>هل تريد رفض هذا الطلب؟</value>
   </data>
@@ -1206,6 +1209,9 @@
   </data>
   <data name="Orders.CancelConfirmMessage" xml:space="preserve">
     <value>سيُلغى طلب العميل في Trendyol Go by Uber Eats، ولا يمكن التراجع عن ذلك.</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>سيُلغى طلب العميل، ولا يمكن التراجع عن ذلك.</value>
   </data>
   <data name="Orders.CancelReasonLegend" xml:space="preserve">
     <value>سبب الإلغاء</value>
@@ -1234,6 +1240,9 @@
   <data name="Orders.RejectReason.SentToPlatform" xml:space="preserve">
     <value>يُرسَل السبب الذي تختاره إلى المنصة مع الرفض.</value>
   </data>
+  <data name="Orders.RejectReason.ShownToCustomer" xml:space="preserve">
+    <value>يرى العميل السبب الذي تختاره في صفحة حالة طلبه.</value>
+  </data>
   <data name="Orders.RejectReason.TrendyolYemek.621" xml:space="preserve">
     <value>مشكلة في التوريد</value>
   </data>
@@ -1260,6 +1269,30 @@
   </data>
   <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
     <value>خطأ في القائمة أو السعر</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.1" xml:space="preserve">
+    <value>المطعم مشغول جدًا</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.2" xml:space="preserve">
+    <value>منتج غير متوفر</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.3" xml:space="preserve">
+    <value>المطعم مغلق</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.4" xml:space="preserve">
+    <value>سبب آخر</value>
+  </data>
+  <data name="OwnChannel.Reason.1" xml:space="preserve">
+    <value>المطعم مشغول جدًا حاليًا.</value>
+  </data>
+  <data name="OwnChannel.Reason.2" xml:space="preserve">
+    <value>أحد المنتجات في طلبك غير متوفر حاليًا.</value>
+  </data>
+  <data name="OwnChannel.Reason.3" xml:space="preserve">
+    <value>المطعم مغلق حاليًا.</value>
+  </data>
+  <data name="OwnChannel.Reason.4" xml:space="preserve">
+    <value>لا يستطيع المطعم تحضير طلبك.</value>
   </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>إخراج منتج نفد</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>أي منتج نفد؟</value></data>
@@ -1384,17 +1417,26 @@
   <data name="Orders.MarkReadyConfirmMessage" xml:space="preserve">
     <value>سيُعلَّم الطلب كجاهز على المنصة.</value>
   </data>
+  <data name="Orders.MarkReadyConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>سيُعلَّم الطلب كجاهز.</value>
+  </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
     <value>هل خرج المندوب بهذا الطلب؟</value>
   </data>
   <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve">
     <value>سيُعلَّم الطلب كفي الطريق وتُبلَّغ المنصة بخروجه.</value>
   </data>
+  <data name="Orders.HandToCourierConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>سيُعلَّم الطلب كفي الطريق.</value>
+  </data>
   <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve">
     <value>هل سُلّم هذا الطلب إلى العميل؟</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
     <value>سيُكتمل الطلب وتُبلَّغ المنصة بتسليمه.</value>
+  </data>
+  <data name="Orders.MarkDeliveredConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>سيُكتمل الطلب كطلب تم تسليمه.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>تم وضع الطلب كجاهز.</value>
@@ -1894,6 +1936,9 @@
     <value>Trendyol Go by Uber Eats</value>
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
+  <data name="Orders.PlatformOwnChannel" xml:space="preserve">
+    <value>القناة الخاصة</value>
+  </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>معرّف المطعم (Restoran ID) في لوحة Trendyol Go by Uber Eats. لعمليات قائمة الطعام املأ الحقلين كليهما. إذا تُرك رقم الحساب الجاري فارغاً، يستخدم Wasla هذه القيمة أيضاً كمعرّف المورّد.</value>
   </data>
@@ -3931,7 +3976,7 @@
   <data name="Reports.Ending.KnownRejected" xml:space="preserve"><value>رفض معروف</value></data>
   <data name="Reports.Ending.KnownRejectedHint" xml:space="preserve"><value>رُفض الطلب عبر Wasla.</value></data>
   <data name="Reports.Ending.KnownCancelled" xml:space="preserve"><value>إلغاء معروف</value></data>
-  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>أُلغي عبر Wasla، أو أبلغت المنصة أن الإلغاء لم يكن من النشاط التجاري.</value></data>
+  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>أُلغي عبر Wasla أو لعدم الرد عليه، أو أبلغت المنصة أن الإلغاء لم يكن من النشاط التجاري.</value></data>
   <data name="Reports.Ending.Unknown" xml:space="preserve"><value>غير معروف إن كان رفضًا أم إلغاءً</value></data>
   <data name="Reports.Ending.UnknownHint" xml:space="preserve"><value>لا يستطيع Wasla تحديد أيٍّ منهما حدث لهذه الطلبات.</value></data>
   <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>أنهاه النشاط التجاري على المنصة</value></data>
@@ -4113,6 +4158,9 @@
   <data name="Orders.Rejecting" xml:space="preserve"><value>جارٍ الرفض…</value></data>
   <data name="Orders.ActionChecking" xml:space="preserve"><value>تعذر تأكيد النتيجة. يجري التحقق من الطلب…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>تعذر تأكيد النتيجة. لا يزال الطلب بانتظار الإجراء؛ تحقق من لوحة المنصة قبل المحاولة مرة أخرى.</value></data>
+  <data name="Orders.ActionStillWaiting.OwnChannel" xml:space="preserve">
+    <value>تعذر تأكيد النتيجة. لا يزال الطلب بانتظار الإجراء؛ يمكنك المحاولة مرة أخرى.</value>
+  </data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>تعذر تأكيد النتيجة. تحقق من حالة الطلب.</value></data>
   <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>ليست لديك صلاحية لهذا الإجراء. لم يتغير الطلب.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>تعذّر التأكد من طلب الطباعة. تحقق من حالة الإيصال قبل المحاولة مرة أخرى.</value></data>
@@ -5807,6 +5855,9 @@
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>أُلغي {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>سُلّم {0}</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>لا يوجد إجراء · أُلغي الطلب</value></data>
+  <data name="Orders.Details.NoAction.NotAnswered" xml:space="preserve">
+    <value>لا يوجد إجراء · أُلغي الطلب لعدم الرد عليه</value>
+  </data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>لا يوجد إجراء · سُلّم الطلب</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>لا إجراء على النشاط التجاري · تُبلغ المنصة عن خطوات المندوب</value></data>
   <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>لا إجراء على النشاط التجاري · تُبلغ المنصة عن التسليم</value></data>
@@ -5897,6 +5948,9 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>المنتجات: {0}</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>الدفع</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>تم الإلغاء</value></data>
+  <data name="Orders.Details.Step.NotAnswered" xml:space="preserve">
+    <value>أُلغي لعدم الرد عليه</value>
+  </data>
   <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>هل تريد إلغاء تفعيل {0}؟</value></data>
   <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>لن يتمكن المستخدمون من فتح اللوحة، ولن تصل الطلبات الجديدة إلى Wasla، ولن تُطبع الإيصالات. يمكنك إعادة تفعيل النشاط التجاري من هذه الصفحة.</value></data>
   <data name="Admin.DeactivateConfirm.Submit" xml:space="preserve"><value>نعم، إلغاء التفعيل</value></data>
@@ -6037,16 +6091,31 @@
   <data name="Deliveries.Order.Event.Closed" xml:space="preserve"><value>أُغلق الطلب</value></data>
   <data name="Deliveries.Order.Event.Waiting" xml:space="preserve"><value>{0}: بانتظار الرد</value></data>
   <data name="Deliveries.Order.CameBackNote" xml:space="preserve"><value>تعرض المنصة الطلب في الطريق. يمكنك إسناده إلى مندوب مجددًا أو إغلاقه.</value></data>
+  <data name="Deliveries.Order.CameBackNote.OwnChannel" xml:space="preserve">
+    <value>يظهر الطلب في الطريق. يمكنك إسناده إلى مندوب مجددًا أو إغلاقه.</value>
+  </data>
   <data name="Deliveries.Order.CameBackNoteClosed" xml:space="preserve"><value>تعرض المنصة الطلب في الطريق. يبقى مفتوحًا حتى تغلقه.</value></data>
+  <data name="Deliveries.Order.CameBackNoteClosed.OwnChannel" xml:space="preserve">
+    <value>يظهر الطلب في الطريق. يبقى مفتوحًا حتى تغلقه.</value>
+  </data>
   <data name="Deliveries.Order.GiveAgain" xml:space="preserve"><value>إسناد إلى مندوب مجددًا</value></data>
   <data name="Deliveries.Order.Close" xml:space="preserve"><value>إغلاق الطلب</value></data>
   <data name="Deliveries.Order.Close.Title" xml:space="preserve"><value>هل تريد إغلاق الطلب؟</value></data>
   <data name="Deliveries.Order.Close.Body" xml:space="preserve"><value>ينتهي الطلب في Wasla كطلب فاشل ولا يُحسب ضمن المبيعات. لا يُرسل شيء إلى المنصة، فأنهِه هناك من لوحة {0}.</value></data>
+  <data name="Deliveries.Order.Close.Body.OwnChannel" xml:space="preserve">
+    <value>ينتهي الطلب كطلب فاشل ولا يُحسب ضمن المبيعات.</value>
+  </data>
   <data name="Deliveries.Order.Close.Done" xml:space="preserve"><value>أُغلق الطلب.</value></data>
   <data name="Deliveries.Order.Leave.Body" xml:space="preserve"><value>يُسجَّل الطرد في الطريق مجددًا. لا يُرسل شيء إلى المنصة لأنها تعرض الطلب في الطريق أصلًا.</value></data>
+  <data name="Deliveries.Order.Leave.Body.OwnChannel" xml:space="preserve">
+    <value>يُسجَّل الطرد في الطريق مجددًا.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered" xml:space="preserve"><value>لم يُسلَّم</value></data>
   <data name="Deliveries.Order.Undelivered.Title" xml:space="preserve"><value>ألم يُسلَّم الطرد؟</value></data>
   <data name="Deliveries.Order.Undelivered.Body" xml:space="preserve"><value>السبب: {0}. يبقى الطلب في الطريق ومفتوحًا حتى تسنده إلى مندوب مجددًا أو تغلقه. لا يُرسل شيء إلى المنصة.</value></data>
+  <data name="Deliveries.Order.Undelivered.Body.OwnChannel" xml:space="preserve">
+    <value>السبب: {0}. يبقى الطلب في الطريق ومفتوحًا حتى تسنده إلى مندوب مجددًا أو تغلقه.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered.Done" xml:space="preserve"><value>سُجِّل كغير مُسلَّم.</value></data>
   <data name="Deliveries.Order.TakeBack.Done" xml:space="preserve"><value>استُرجع الطرد من المندوب.</value></data>
   <data name="Deliveries.Order.Leave.Done" xml:space="preserve"><value>سُجِّل في الطريق.</value></data>

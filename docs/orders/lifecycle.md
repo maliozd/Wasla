@@ -405,7 +405,8 @@ An order of the restaurant's own channel (`FoodPlatform.OwnChannel`) has no prov
 - **Reject takes no reason:** the channel has no reason list yet (WAS-419), and a reason that is sent is refused.
 - **Automatic approval leaves the order `New`** for the operator, like any order without a connection. Its rule is WAS-413.
 - **Cancelling after approval** (WAS-417) and taking a product out are refused.
-- **It cannot be connected as a platform,** and the platform filters do not offer it until its name is on the screens (WAS-414).
+- **It cannot be connected as a platform.** The platform filters of Orders and Reports offer it like any other (WAS-414).
+- **Its name** (WAS-414) is "Kendi Kanalı" (`Orders.PlatformOwnChannel`, translated on screens, the same in every receipt language) beside a shop sign in place of a logo ([design system](../frontend/design-system.md#platform-logos-in-badges)). What the screens say of its steps names no platform: the lifecycle buttons carry the order's platform (`data-order-platform`), and `orders-actions.js` asks with the channel's own texts; the courier steps in the order's details do the same through `DeliveryText.ToldKey`.
 
 Nothing creates such an order yet (WAS-413).
 

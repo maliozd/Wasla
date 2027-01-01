@@ -16,7 +16,7 @@ public static class OrderStepText
 
         return step.Kind switch
         {
-            OrderDetailStepKind.Placed => localizer["Orders.Details.PlacedOnPlatform"].Value,
+            OrderDetailStepKind.Placed => localizer[step.OnOwnChannel ? "Orders.LiveScreen.Step.Placed" : "Orders.Details.PlacedOnPlatform"].Value,
             OrderDetailStepKind.Received => localizer["Orders.Details.Received"].Value,
             OrderDetailStepKind.Approval => step.State == OrderDetailStepState.Current
                 ? localizer["Orders.Details.Step.AwaitingApproval"].Value

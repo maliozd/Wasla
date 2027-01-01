@@ -1180,6 +1180,9 @@
   <data name="Orders.ApproveConfirmMessage" xml:space="preserve">
     <value>The order is accepted on the platform and moves into preparation.</value>
   </data>
+  <data name="Orders.ApproveConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>The order is accepted and moves into preparation.</value>
+  </data>
   <data name="Orders.RejectConfirmTitle" xml:space="preserve">
     <value>Reject this order?</value>
   </data>
@@ -1206,6 +1209,9 @@
   </data>
   <data name="Orders.CancelConfirmMessage" xml:space="preserve">
     <value>The customer's order is cancelled at Trendyol Go by Uber Eats, and this cannot be undone.</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>The customer's order is cancelled, and this cannot be undone.</value>
   </data>
   <data name="Orders.CancelReasonLegend" xml:space="preserve">
     <value>Reason for cancelling</value>
@@ -1234,6 +1240,9 @@
   <data name="Orders.RejectReason.SentToPlatform" xml:space="preserve">
     <value>The reason you choose is sent to the platform with the rejection.</value>
   </data>
+  <data name="Orders.RejectReason.ShownToCustomer" xml:space="preserve">
+    <value>The customer sees the reason you choose on the status page of the order.</value>
+  </data>
   <data name="Orders.RejectReason.TrendyolYemek.621" xml:space="preserve">
     <value>Supply problem</value>
   </data>
@@ -1260,6 +1269,30 @@
   </data>
   <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
     <value>Menu or price error</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.1" xml:space="preserve">
+    <value>Too busy</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.2" xml:space="preserve">
+    <value>Item unavailable</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.3" xml:space="preserve">
+    <value>Restaurant closed</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.4" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="OwnChannel.Reason.1" xml:space="preserve">
+    <value>The restaurant is very busy right now.</value>
+  </data>
+  <data name="OwnChannel.Reason.2" xml:space="preserve">
+    <value>A product in your order is not available right now.</value>
+  </data>
+  <data name="OwnChannel.Reason.3" xml:space="preserve">
+    <value>The restaurant is closed right now.</value>
+  </data>
+  <data name="OwnChannel.Reason.4" xml:space="preserve">
+    <value>The restaurant cannot prepare your order.</value>
   </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Take out a sold-out item</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Which item is sold out?</value></data>
@@ -1384,17 +1417,26 @@
   <data name="Orders.MarkReadyConfirmMessage" xml:space="preserve">
     <value>The order is marked as ready on the platform.</value>
   </data>
+  <data name="Orders.MarkReadyConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>The order is marked as ready.</value>
+  </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
     <value>Has the courier left with this order?</value>
   </data>
   <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve">
     <value>The order is marked as on the way, and the platform is told that it left.</value>
   </data>
+  <data name="Orders.HandToCourierConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>The order is marked as on the way.</value>
+  </data>
   <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve">
     <value>Was this order delivered to the customer?</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
     <value>The order is completed, and the platform is told that it was delivered.</value>
+  </data>
+  <data name="Orders.MarkDeliveredConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>The order is completed as delivered.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>Order marked as ready.</value>
@@ -1894,6 +1936,9 @@
     <value>Trendyol Go by Uber Eats</value>
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
+  <data name="Orders.PlatformOwnChannel" xml:space="preserve">
+    <value>Own channel</value>
+  </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>The Restoran ID (restaurant ID) in the Trendyol Go by Uber Eats panel. Fill in both fields for menu operations. If the supplier account number is left empty, Wasla also uses this value as the supplier id.</value>
   </data>
@@ -3931,7 +3976,7 @@
   <data name="Reports.Ending.KnownRejected" xml:space="preserve"><value>Known rejections</value></data>
   <data name="Reports.Ending.KnownRejectedHint" xml:space="preserve"><value>Rejected through Wasla.</value></data>
   <data name="Reports.Ending.KnownCancelled" xml:space="preserve"><value>Known cancellations</value></data>
-  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Cancelled through Wasla, or reported by the platform as not coming from the business.</value></data>
+  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Cancelled through Wasla or because it was not answered, or reported by the platform as not coming from the business.</value></data>
   <data name="Reports.Ending.Unknown" xml:space="preserve"><value>Rejection or cancellation not known</value></data>
   <data name="Reports.Ending.UnknownHint" xml:space="preserve"><value>Wasla cannot tell which of the two these orders were.</value></data>
   <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>Business ended it on the platform</value></data>
@@ -4113,6 +4158,9 @@
   <data name="Orders.Rejecting" xml:space="preserve"><value>Rejecting…</value></data>
   <data name="Orders.ActionChecking" xml:space="preserve"><value>The result could not be confirmed. Checking the order…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>The result could not be confirmed. The order is still waiting; check the platform panel before trying again.</value></data>
+  <data name="Orders.ActionStillWaiting.OwnChannel" xml:space="preserve">
+    <value>The result could not be confirmed. The order is still waiting; you can try again.</value>
+  </data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>The result could not be confirmed. Check the order's status.</value></data>
   <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>You do not have permission for this action. The order was not changed.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>We could not confirm the print request. Check the receipt status before trying again.</value></data>
@@ -5807,6 +5855,9 @@
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>Cancelled {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Delivered {0}</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>No action · the order was cancelled</value></data>
+  <data name="Orders.Details.NoAction.NotAnswered" xml:space="preserve">
+    <value>No action · the order was cancelled because it was not answered</value>
+  </data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>No action · the order was delivered</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Nothing for the business to do · the platform reports the courier's steps</value></data>
   <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Nothing for the business to do · the platform reports the handover</value></data>
@@ -5897,6 +5948,9 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>Items: {0}</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>Payment</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Orders.Details.Step.NotAnswered" xml:space="preserve">
+    <value>Cancelled because it was not answered</value>
+  </data>
   <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>Deactivate {0}?</value></data>
   <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>Users cannot open the panel, new orders do not reach Wasla and receipts are not printed. You can activate the business again from this page.</value></data>
   <data name="Admin.DeactivateConfirm.Submit" xml:space="preserve"><value>Yes, deactivate</value></data>
@@ -6037,16 +6091,31 @@
   <data name="Deliveries.Order.Event.Closed" xml:space="preserve"><value>The order was closed</value></data>
   <data name="Deliveries.Order.Event.Waiting" xml:space="preserve"><value>{0}: waiting for an answer</value></data>
   <data name="Deliveries.Order.CameBackNote" xml:space="preserve"><value>The platform shows the order as on the way. You can give it to a courier again or close it.</value></data>
+  <data name="Deliveries.Order.CameBackNote.OwnChannel" xml:space="preserve">
+    <value>The order is shown as on the way. You can give it to a courier again or close it.</value>
+  </data>
   <data name="Deliveries.Order.CameBackNoteClosed" xml:space="preserve"><value>The platform shows the order as on the way. It stays open until you close it.</value></data>
+  <data name="Deliveries.Order.CameBackNoteClosed.OwnChannel" xml:space="preserve">
+    <value>The order is shown as on the way. It stays open until you close it.</value>
+  </data>
   <data name="Deliveries.Order.GiveAgain" xml:space="preserve"><value>Give to a courier again</value></data>
   <data name="Deliveries.Order.Close" xml:space="preserve"><value>Close order</value></data>
   <data name="Deliveries.Order.Close.Title" xml:space="preserve"><value>Close this order?</value></data>
   <data name="Deliveries.Order.Close.Body" xml:space="preserve"><value>The order ends as failed in Wasla and does not count as a sale. Nothing is sent to the platform; end it there in the {0} panel.</value></data>
+  <data name="Deliveries.Order.Close.Body.OwnChannel" xml:space="preserve">
+    <value>The order ends as failed and does not count as a sale.</value>
+  </data>
   <data name="Deliveries.Order.Close.Done" xml:space="preserve"><value>The order was closed.</value></data>
   <data name="Deliveries.Order.Leave.Body" xml:space="preserve"><value>The package is recorded as on the way again. Nothing is sent to the platform, which already shows the order as on the way.</value></data>
+  <data name="Deliveries.Order.Leave.Body.OwnChannel" xml:space="preserve">
+    <value>The package is recorded as on the way again.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered" xml:space="preserve"><value>Not delivered</value></data>
   <data name="Deliveries.Order.Undelivered.Title" xml:space="preserve"><value>Was the package not delivered?</value></data>
   <data name="Deliveries.Order.Undelivered.Body" xml:space="preserve"><value>Reason: {0}. The order stays on the way and open until you give it to a courier again or close it. Nothing is sent to the platform.</value></data>
+  <data name="Deliveries.Order.Undelivered.Body.OwnChannel" xml:space="preserve">
+    <value>Reason: {0}. The order stays on the way and open until you give it to a courier again or close it.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered.Done" xml:space="preserve"><value>Recorded as not delivered.</value></data>
   <data name="Deliveries.Order.TakeBack.Done" xml:space="preserve"><value>The package was taken back from the courier.</value></data>
   <data name="Deliveries.Order.Leave.Done" xml:space="preserve"><value>Recorded as on the way.</value></data>

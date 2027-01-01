@@ -51,7 +51,11 @@ public enum OrderDetailStepNote
 }
 
 /// <summary>One step: <see cref="AtUtc"/> is a time the order stores, never an estimate.</summary>
-public sealed record OrderDetailStep(OrderDetailStepKind Kind, OrderDetailStepState State, DateTime? AtUtc, OrderDetailStepNote Note);
+public sealed record OrderDetailStep(OrderDetailStepKind Kind, OrderDetailStepState State, DateTime? AtUtc, OrderDetailStepNote Note)
+{
+    /// <summary>The order was placed on the restaurant's own channel, so its arrival names no platform (WAS-414).</summary>
+    public bool OnOwnChannel { get; init; }
+}
 
 /// <summary>Why an order's action bar has no lifecycle action (WAS-348).</summary>
 public enum OrderDetailIdleReason
@@ -99,7 +103,7 @@ public static class OrderDetailTimeline
 
         var steps = new List<OrderDetailStep>
         {
-            new(OrderDetailStepKind.Placed, OrderDetailStepState.Done, order.CreatedAtPlatformUtc, OrderDetailStepNote.None),
+            new(OrderDetailStepKind.Placed, OrderDetailStepState.Done, order.CreatedAtPlatformUtc, OrderDetailStepNote.None) { OnOwnChannel = !FoodPlatforms.HasProvider(order.Platform) },
             new(OrderDetailStepKind.Received, OrderDetailStepState.Done, order.ReceivedAtUtc, OrderDetailStepNote.None)
         };
 

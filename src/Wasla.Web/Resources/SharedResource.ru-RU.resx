@@ -1180,6 +1180,9 @@
   <data name="Orders.ApproveConfirmMessage" xml:space="preserve">
     <value>Заказ будет принят на платформе и сразу перейдёт в приготовление.</value>
   </data>
+  <data name="Orders.ApproveConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Заказ будет принят и сразу перейдёт в приготовление.</value>
+  </data>
   <data name="Orders.RejectConfirmTitle" xml:space="preserve">
     <value>Отклонить этот заказ?</value>
   </data>
@@ -1206,6 +1209,9 @@
   </data>
   <data name="Orders.CancelConfirmMessage" xml:space="preserve">
     <value>Заказ клиента будет отменён в Trendyol Go by Uber Eats, вернуть его нельзя.</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Заказ клиента будет отменён, вернуть его нельзя.</value>
   </data>
   <data name="Orders.CancelReasonLegend" xml:space="preserve">
     <value>Причина отмены</value>
@@ -1234,6 +1240,9 @@
   <data name="Orders.RejectReason.SentToPlatform" xml:space="preserve">
     <value>Выбранная причина передаётся платформе вместе с отклонением.</value>
   </data>
+  <data name="Orders.RejectReason.ShownToCustomer" xml:space="preserve">
+    <value>Клиент увидит выбранную причину на странице статуса заказа.</value>
+  </data>
   <data name="Orders.RejectReason.TrendyolYemek.621" xml:space="preserve">
     <value>Проблема с поставкой</value>
   </data>
@@ -1260,6 +1269,30 @@
   </data>
   <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
     <value>Ошибка в меню или цене</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.1" xml:space="preserve">
+    <value>Ресторан перегружен</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.2" xml:space="preserve">
+    <value>Товар недоступен</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.3" xml:space="preserve">
+    <value>Ресторан закрыт</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.4" xml:space="preserve">
+    <value>Другое</value>
+  </data>
+  <data name="OwnChannel.Reason.1" xml:space="preserve">
+    <value>Ресторан сейчас очень загружен.</value>
+  </data>
+  <data name="OwnChannel.Reason.2" xml:space="preserve">
+    <value>Одного из товаров в вашем заказе сейчас нет.</value>
+  </data>
+  <data name="OwnChannel.Reason.3" xml:space="preserve">
+    <value>Ресторан сейчас закрыт.</value>
+  </data>
+  <data name="OwnChannel.Reason.4" xml:space="preserve">
+    <value>Ресторан не может приготовить ваш заказ.</value>
   </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Убрать закончившееся</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Что закончилось?</value></data>
@@ -1384,17 +1417,26 @@
   <data name="Orders.MarkReadyConfirmMessage" xml:space="preserve">
     <value>Заказ будет отмечен на платформе как готовый.</value>
   </data>
+  <data name="Orders.MarkReadyConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Заказ будет отмечен как готовый.</value>
+  </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
     <value>Курьер выехал с этим заказом?</value>
   </data>
   <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve">
     <value>Заказ будет отмечен как «В пути», а платформа получит уведомление, что он выехал.</value>
   </data>
+  <data name="Orders.HandToCourierConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Заказ будет отмечен как «В пути».</value>
+  </data>
   <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve">
     <value>Этот заказ доставлен клиенту?</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
     <value>Заказ будет завершён, а платформа получит уведомление о доставке.</value>
+  </data>
+  <data name="Orders.MarkDeliveredConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Заказ будет завершён как доставленный.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>Заказ отмечен как готовый.</value>
@@ -1894,6 +1936,9 @@
     <value>Trendyol Go by Uber Eats</value>
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
+  <data name="Orders.PlatformOwnChannel" xml:space="preserve">
+    <value>Свой канал</value>
+  </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>Restoran ID (идентификатор ресторана) в панели Trendyol Go by Uber Eats. Для операций с меню заполните оба поля. Если номер контрагента оставить пустым, Wasla также использует это значение как идентификатор поставщика.</value>
   </data>
@@ -4307,7 +4352,7 @@
   <data name="Reports.Ending.KnownRejected" xml:space="preserve"><value>Подтверждённые отказы</value></data>
   <data name="Reports.Ending.KnownRejectedHint" xml:space="preserve"><value>Отклонено через Wasla.</value></data>
   <data name="Reports.Ending.KnownCancelled" xml:space="preserve"><value>Подтверждённые отмены</value></data>
-  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Отменено через Wasla, либо платформа сообщила, что отмена не исходила от заведения.</value></data>
+  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Отменено через Wasla или потому что на заказ не ответили, либо платформа сообщила, что отмена не исходила от заведения.</value></data>
   <data name="Reports.Ending.Unknown" xml:space="preserve"><value>Отказ или отмена — неизвестно</value></data>
   <data name="Reports.Ending.UnknownHint" xml:space="preserve"><value>Wasla не может определить, что именно произошло с этими заказами.</value></data>
   <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>Заведение завершило на платформе</value></data>
@@ -4489,6 +4534,9 @@
   <data name="Orders.Rejecting" xml:space="preserve"><value>Отклонение…</value></data>
   <data name="Orders.ActionChecking" xml:space="preserve"><value>Не удалось подтвердить результат. Проверяем заказ…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>Не удалось подтвердить результат. Заказ всё ещё ожидает; перед повторной попыткой проверьте панель платформы.</value></data>
+  <data name="Orders.ActionStillWaiting.OwnChannel" xml:space="preserve">
+    <value>Не удалось подтвердить результат. Заказ всё ещё ожидает; можно попробовать ещё раз.</value>
+  </data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>Не удалось подтвердить результат. Проверьте статус заказа.</value></data>
   <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>У вас нет прав на это действие. Заказ не изменён.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>Не удалось подтвердить запрос на печать. Проверьте статус чека, прежде чем повторить попытку.</value></data>
@@ -6183,6 +6231,9 @@
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>Отменён {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Выдан {0}</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>Действий нет · заказ отменён</value></data>
+  <data name="Orders.Details.NoAction.NotAnswered" xml:space="preserve">
+    <value>Действий нет · заказ отменён, потому что на него не ответили</value>
+  </data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>Действий нет · заказ выдан</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Заведению ничего делать не нужно · шаги курьера сообщает платформа</value></data>
   <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Заведению ничего делать не нужно · выдачу сообщает платформа</value></data>
@@ -6273,6 +6324,9 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>Товаров: {0}</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>Оплата</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>Отменён</value></data>
+  <data name="Orders.Details.Step.NotAnswered" xml:space="preserve">
+    <value>Отменён, потому что на него не ответили</value>
+  </data>
   <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>Отключить {0}?</value></data>
   <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>Пользователи не смогут открыть панель, новые заказы не будут поступать в Wasla, а чеки не будут печататься. Снова включить заведение можно на этой странице.</value></data>
   <data name="Admin.DeactivateConfirm.Submit" xml:space="preserve"><value>Да, отключить</value></data>
@@ -6413,16 +6467,31 @@
   <data name="Deliveries.Order.Event.Closed" xml:space="preserve"><value>Заказ закрыт</value></data>
   <data name="Deliveries.Order.Event.Waiting" xml:space="preserve"><value>{0}: ожидается ответ</value></data>
   <data name="Deliveries.Order.CameBackNote" xml:space="preserve"><value>На платформе заказ в пути. Его можно снова передать курьеру или закрыть.</value></data>
+  <data name="Deliveries.Order.CameBackNote.OwnChannel" xml:space="preserve">
+    <value>Заказ отображается в пути. Его можно снова передать курьеру или закрыть.</value>
+  </data>
   <data name="Deliveries.Order.CameBackNoteClosed" xml:space="preserve"><value>На платформе заказ в пути. Он останется открытым, пока вы его не закроете.</value></data>
+  <data name="Deliveries.Order.CameBackNoteClosed.OwnChannel" xml:space="preserve">
+    <value>Заказ отображается в пути. Он останется открытым, пока вы его не закроете.</value>
+  </data>
   <data name="Deliveries.Order.GiveAgain" xml:space="preserve"><value>Снова передать курьеру</value></data>
   <data name="Deliveries.Order.Close" xml:space="preserve"><value>Закрыть заказ</value></data>
   <data name="Deliveries.Order.Close.Title" xml:space="preserve"><value>Закрыть этот заказ?</value></data>
   <data name="Deliveries.Order.Close.Body" xml:space="preserve"><value>В Wasla заказ закроется как неудачный и не войдёт в продажи. На платформу ничего не отправляется, завершите его там в панели {0}.</value></data>
+  <data name="Deliveries.Order.Close.Body.OwnChannel" xml:space="preserve">
+    <value>Заказ закроется как неудачный и не войдёт в продажи.</value>
+  </data>
   <data name="Deliveries.Order.Close.Done" xml:space="preserve"><value>Заказ закрыт.</value></data>
   <data name="Deliveries.Order.Leave.Body" xml:space="preserve"><value>Заказ снова будет записан как в пути. На платформу ничего не отправляется: там он уже в пути.</value></data>
+  <data name="Deliveries.Order.Leave.Body.OwnChannel" xml:space="preserve">
+    <value>Заказ снова будет записан как в пути.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered" xml:space="preserve"><value>Не доставлен</value></data>
   <data name="Deliveries.Order.Undelivered.Title" xml:space="preserve"><value>Заказ не доставлен?</value></data>
   <data name="Deliveries.Order.Undelivered.Body" xml:space="preserve"><value>Причина: {0}. Заказ останется в пути и открытым, пока вы снова не передадите его курьеру или не закроете. На платформу ничего не отправляется.</value></data>
+  <data name="Deliveries.Order.Undelivered.Body.OwnChannel" xml:space="preserve">
+    <value>Причина: {0}. Заказ останется в пути и открытым, пока вы снова не передадите его курьеру или не закроете.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered.Done" xml:space="preserve"><value>Записано как недоставленный.</value></data>
   <data name="Deliveries.Order.TakeBack.Done" xml:space="preserve"><value>Заказ возвращён от курьера.</value></data>
   <data name="Deliveries.Order.Leave.Done" xml:space="preserve"><value>Записано: в пути.</value></data>

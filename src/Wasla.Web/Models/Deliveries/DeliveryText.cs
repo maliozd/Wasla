@@ -67,6 +67,13 @@ public static class DeliveryText
 
     public static string PlatformName(FoodPlatform platform, IStringLocalizer localizer) => OrderRefundText.PlatformName(platform, localizer);
 
+    /// <summary>
+    /// The text for a step that says what the platform is told or shows; an order of the restaurant's own channel has no
+    /// platform, so it has its own words.
+    /// </summary>
+    public static string ToldKey(string key, FoodPlatform platform) =>
+        FoodPlatforms.HasProvider(platform) ? key : key + ".OwnChannel";
+
     public static string Time(DateTime? utc)
     {
         if (utc is not { } at)
