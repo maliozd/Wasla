@@ -6319,7 +6319,7 @@
   <data name="Legal.Terms.S2.Item1.Lead" xml:space="preserve"><value>Service:</value></data>
   <data name="Legal.Terms.S2.Item1" xml:space="preserve"><value>the panel that Wasla offers over the internet and the receipt printing app connected to it.</value></data>
   <data name="Legal.Terms.S2.Item2.Lead" xml:space="preserve"><value>Platform:</value></data>
-  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>a food ordering platform that the Business connects to the Service; for example Trendyol Go or Yemeksepeti.</value></data>
+  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>a food ordering platform that the Business connects to the Service; for example Trendyol Go by Uber Eats or Yemeksepeti.</value></data>
   <data name="Legal.Terms.S2.Item3.Lead" xml:space="preserve"><value>Customer:</value></data>
   <data name="Legal.Terms.S2.Item3" xml:space="preserve"><value>the person who orders from the Business through a Platform.</value></data>
   <data name="Legal.Terms.S3.Heading" xml:space="preserve"><value>Scope of the Service</value></data>

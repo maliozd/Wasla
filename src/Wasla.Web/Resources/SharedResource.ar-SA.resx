@@ -6222,7 +6222,7 @@
   <data name="Legal.Notice.S3.Text" xml:space="preserve"><value>لا تُنقل بياناتك الشخصية إلا إلى الجهات التالية:</value></data>
   <data name="Legal.Notice.S3.Item1" xml:space="preserve"><value>تُحفظ بياناتك على خادم في تركيا تابع لشركة الاستضافة {0}.</value></data>
   <data name="Legal.Notice.S3.Item2" xml:space="preserve"><value>تقدّم Google خدمة البريد الإلكتروني. وتُحفظ فيها الرسائل المرسلة إليك والواردة منك. خوادم Google خارج تركيا؛ ويجري النقل بموجب العقد النموذجي المنصوص عليه في المادة 9 من القانون.</value></data>
-  <data name="Legal.Notice.S3.Item3" xml:space="preserve"><value>لا تُقدَّم معلومات إلى الجهات المختصة إلا إذا ألزم القانون بذلك (المادة ⁦5/2-ç⁩).</value></data>
+  <data name="Legal.Notice.S3.Item3" xml:space="preserve"><value>لا تُقدَّم معلومات إلى الجهات المختصة إلا إذا ألزم القانون بذلك (المادة ⁦5/2⁩، البند الرابع).</value></data>
   <data name="Legal.Notice.S4.Heading" xml:space="preserve"><value>طريقة الجمع وملفات تعريف الارتباط</value></data>
   <data name="Legal.Notice.S4.Text1" xml:space="preserve"><value>تُجمع بياناتك الشخصية عبر نموذج التسجيل أو الدعوة، واللوحة، وتطبيق طباعة الإيصالات، والبريد الإلكتروني. يُسجَّل وقت الدخول وعنوان IP ومعلومات الحاسوب والطابعة تلقائيًا؛ وتُدخل أنت المعلومات الأخرى. يفتح حسابَ العامل الشخصُ المخوّل في المنشأة، وهو من يُدخل اسمك وبريدك الإلكتروني.</value></data>
   <data name="Legal.Notice.S4.Text2" xml:space="preserve"><value>تُشرح ملفات تعريف الارتباط المستخدمة والتفضيلات المحفوظة في متصفحك في {0}. ولا تُستخدم ملفات إعلانية أو تتبّعية.</value></data>
@@ -6319,7 +6319,7 @@
   <data name="Legal.Terms.S2.Item1.Lead" xml:space="preserve"><value>الخدمة:</value></data>
   <data name="Legal.Terms.S2.Item1" xml:space="preserve"><value>اللوحة التي يقدّمها Wasla عبر الإنترنت وتطبيق طباعة الإيصالات المرتبط بها.</value></data>
   <data name="Legal.Terms.S2.Item2.Lead" xml:space="preserve"><value>المنصة:</value></data>
-  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>منصة طلب الطعام التي تربطها المنشأة بالخدمة؛ مثل Trendyol Go أو Yemeksepeti.</value></data>
+  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>منصة طلب الطعام التي تربطها المنشأة بالخدمة؛ مثل Trendyol Go by Uber Eats أو Yemeksepeti.</value></data>
   <data name="Legal.Terms.S2.Item3.Lead" xml:space="preserve"><value>الزبون:</value></data>
   <data name="Legal.Terms.S2.Item3" xml:space="preserve"><value>الشخص الذي يطلب من المنشأة عبر المنصة.</value></data>
   <data name="Legal.Terms.S3.Heading" xml:space="preserve"><value>نطاق الخدمة</value></data>

@@ -6695,7 +6695,7 @@
   <data name="Legal.Terms.S2.Item1.Lead" xml:space="preserve"><value>Сервис:</value></data>
   <data name="Legal.Terms.S2.Item1" xml:space="preserve"><value>панель, которую Wasla предоставляет через интернет, и связанное с ней приложение для печати чеков.</value></data>
   <data name="Legal.Terms.S2.Item2.Lead" xml:space="preserve"><value>Платформа:</value></data>
-  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>платформа заказа еды, которую Заведение подключает к Сервису, например Trendyol Go или Yemeksepeti.</value></data>
+  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>платформа заказа еды, которую Заведение подключает к Сервису, например Trendyol Go by Uber Eats или Yemeksepeti.</value></data>
   <data name="Legal.Terms.S2.Item3.Lead" xml:space="preserve"><value>Клиент:</value></data>
   <data name="Legal.Terms.S2.Item3" xml:space="preserve"><value>человек, который делает заказ в Заведении через Платформу.</value></data>
   <data name="Legal.Terms.S3.Heading" xml:space="preserve"><value>Состав Сервиса</value></data>

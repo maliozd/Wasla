@@ -84,7 +84,7 @@ public sealed partial class LegalTextsTests
     /// corrected typing mistake the hash alone.
     /// </summary>
     [Theory]
-    [InlineData("terms", "1", "6233F809CBB8F226")]
+    [InlineData("terms", "1", "1D2006098D4294E0")]
     [InlineData("notice", "1", "C21061DA40B65DF9")]
     [InlineData("cookies", "1", "C8B3CFE0976BB30F")]
     public void TheTurkishText_BelongsToItsVersion(string document, string version, string hash)

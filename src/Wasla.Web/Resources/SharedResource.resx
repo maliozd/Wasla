@@ -4786,7 +4786,7 @@
   <data name="Legal.Terms.S2.Item1.Lead" xml:space="preserve"><value>Hizmet:</value></data>
   <data name="Legal.Terms.S2.Item1" xml:space="preserve"><value>Wasla’nın internet üzerinden sunduğu panel ve bu panele bağlı fiş yazdırma uygulamasıdır.</value></data>
   <data name="Legal.Terms.S2.Item2.Lead" xml:space="preserve"><value>Platform:</value></data>
-  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>İşletme’nin Hizmet’e bağladığı yemek siparişi platformudur; örneğin Trendyol Go veya Yemeksepeti.</value></data>
+  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>İşletme’nin Hizmet’e bağladığı yemek siparişi platformudur; örneğin Trendyol Go by Uber Eats veya Yemeksepeti.</value></data>
   <data name="Legal.Terms.S2.Item3.Lead" xml:space="preserve"><value>Müşteri:</value></data>
   <data name="Legal.Terms.S2.Item3" xml:space="preserve"><value>Platform üzerinden İşletme’ye sipariş veren kişidir.</value></data>
   <data name="Legal.Terms.S3.Heading" xml:space="preserve"><value>Hizmetin Kapsamı</value></data>
