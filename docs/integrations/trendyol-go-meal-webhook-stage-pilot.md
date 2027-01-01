@@ -6,7 +6,7 @@ This document describes the pilot that receives Trendyol GO **Meal** webhooks fr
 
 "Stage" names the provider side only. On Wasla's side the pilot runs on the **existing Wasla deployment**, which is the test environment; there is no separate Wasla stage environment, host, database, account, service or certificate. What enabling it there requires is listed in [Existing deployment](#existing-deployment).
 
-It is **not** tenant routing. Routing a previously unseen event to one of many tenants stays blocked on WAS-175 ([provider-webhooks.md](provider-webhooks.md#tenant-routing)). The pilot needs no routing: every accepted event belongs to the one configured connection, and anything that contradicts it is refused. There is no CentralDb index.
+It is **not** tenant routing. The receiver for every restaurant (WAS-175, [design](provider-webhooks.md#trendyol-go-meal-webhook-for-every-restaurant-was-175)) replaces the pilot; startup refuses to run with both on. The pilot needs no routing: every accepted event belongs to the one configured connection, and anything that contradicts it is refused. There is no CentralDb index.
 
 The deployment keeps the production Trendyol GO API for every connection. Only the pilot's one connection is routed to the stage API ([Provider API routing](#provider-api-routing)).
 
@@ -24,7 +24,7 @@ Source: developers.tgoapps.com, English "Webhook Meal Integration". There is no 
 | Authentication | Confirmed | Static `secrets.httpHeaders` and/or `httpQueryParams` set by the integrator. The pilot uses one header, never a query parameter. There is no signature, timestamp or nonce check |
 | Duplicates | Confirmed | "Short-term duplicate events" are possible, so the receiver must be idempotent |
 | Retries | Confirmed, wording ambiguous | Up to 3 retries, one per minute. After a long outage Trendyol may disable the integration; re-enabling recovers events up to one day old |
-| Acknowledgement | Not documented | The pilot answers 200 after storing. Whether other 2xx codes or a slow 2xx count as failure is to be observed on stage |
+| Acknowledgement | Confirmed (read again 2027-01-01) | HTTP 200 only; every other status code, other 2xx codes included, starts the retries. The pilot answers 200 after storing |
 | Ordering | Not documented | Not relied on: status-only changes go through the status merge, and anything else is read back from the provider |
 | `created` payload | Confirmed | The full package, but it omits `packageModificationDate`, `lastModifiedDate` and `isCourierNearby`, carries `timestamp` instead of `packageCreationDate`, and adds `lines[].quantity`. The documentation says the two models "will never be completely identical" |
 | Status events | Confirmed | `shipped`, `delivered` and `courierNearby` carry `id`, `orderNumber`, `orderCode` and `timestamp`. `cancelled` and `unsupplied` add `status` (`Cancelled` / `UnSupplied`), the cancelled items and `cancelInfo`, whose numeric `reasonCode` is stored with the cancellation (WAS-200, see [lifecycle.md](../orders/lifecycle.md#how-an-order-ended-was-200)). `pickupEtaCalculated` carries the pickup window and no `timestamp`. None carries `supplierId` or `storeId` |

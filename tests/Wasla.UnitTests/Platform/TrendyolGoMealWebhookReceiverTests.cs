@@ -232,7 +232,7 @@ public sealed class TrendyolGoMealWebhookReceiverTests : IAsyncLifetime
         Assert.Null(EventTime(DateTimeOffset.MaxValue.ToUnixTimeMilliseconds()));
         Assert.Null(EventTime(DateTimeOffset.MaxValue.ToUnixTimeMilliseconds() + 1));
 
-        DateTime? EventTime(long? ms) => Wasla.Infrastructure.Platform.TrendyolGo.Webhooks.TrendyolGoMealWebhookInbox.EventTime(ms, now);
+        DateTime? EventTime(long? ms) => Wasla.Infrastructure.Platform.TrendyolGo.Webhooks.TrendyolGoMealWebhookEnvelope.EventTime(ms, now);
     }
 
     private async Task<List<ProviderWebhookEvent>> EventsAsync()
