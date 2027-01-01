@@ -39,6 +39,80 @@ After the October research below, Yemeksepeti confirmed the Delivery Hero POS In
 restaurants. WAS-70 tracks that confirmation, and WAS-306 owns the Direct-flow receiver on
 `https://api.wasla.tr/webhooks/yemeksepeti`.
 
+## Trendyol GO Meal webhook for every restaurant (WAS-175)
+
+The design of 2027-01-01, and what of it exists. It replaces the [one-seller stage pilot](#stage-pilot) step by step. Everything is off unless `TrendyolGoMealWebhook:Enabled` is true.
+
+| Step | Contents | State |
+|---|---|---|
+| 1 | This design, the routes, the receiver, the central event table | Built. Stored events are not processed yet, so leave it off |
+| 2 | The Worker processes the stored events; the pilot's receiver, inbox, processor and tenant table go; events older than 14 days are deleted | Next |
+| 3 | The registration command (plan first), the runbook; the pilot's integrator command goes | After step 2 |
+
+**New facts since the research below.** Trendyol GO's mail of 2026-12-29: the webhook works per seller; one registration may hold many sellers, so independent restaurants too; a seller's events come for **all** of its stores, and Wasla answers 200 and filters; for production they create the integrator, switched off, from Wasla's request body and the first seller's key and secret. The documentation, read again on 2027-01-01 [T1, T2, T8]: **only HTTP 200 counts as received**, and every other answer, 201 and 204 included, is sent again (at most 3 times, a minute apart); Remove Seller needs only the integrator's token, not the seller's key.
+
+**1. Which restaurant.** `created` names `supplierId` and `storeId`; the other events name only the package.
+
+- An event that names both is matched to the active Trendyol GO connection with that seller and store, among active Orders tenants. The connections live in each tenant's database, so Wasla.Worker copies their seller and store ids to CentralDb (`TrendyolGoWebhookRoutes`) once a minute. It is the only writer, so connecting, changing and leaving need no extra step.
+- An event that does not is matched by its package id to an earlier stored event of the same package.
+- No match: another store's. Two restaurants with the same store: given to neither, with a warning. Both are answered 200 and only counted: no row, no package id in a log, and no body in the [provider capture](food-platforms.md#provider-exchange-capture).
+
+**2. What is stored.** One row per event in CentralDb (`TrendyolGoWebhookEvents`): tenant, connection, event type, package id, times, and a cancellation's status and reason code. Never the body or anything about the customer. A repeated delivery counts on the same row. *Why a migration:* an event arrives without a tenant, and nothing central knew the sellers; and the Worker can ask one table every two seconds, but not every tenant's database.
+
+**3. The answer.**
+
+| Case | Answer |
+|---|---|
+| Switched off | 404 |
+| Header secret missing or wrong (SHA-256, constant time, before the body is read) | 401 |
+| Body above 1 MiB | 413 |
+| Stored, repeated, not ours, unknown package, not used, or without a readable package id | 200 |
+| Could not be stored | 500, so it is sent again |
+
+One registration serves every restaurant and may be switched off when its receiver is down for some time, so an event Wasla cannot use is not refused. The tenant's database is not touched before the answer.
+
+**4. What happens with it (step 2).** The event is only a signal: the Worker reads that restaurant's recent packages with its own credentials (`ReconcileConnectionAsync`) and stores them through the [shared ingestion](../orders/synchronization.md#shared-ingestion-was-18). So duplicates, late and out-of-order events, replaced packages, automatic approval, the first receipt and notifications behave exactly as with polling. The `created` body is not used as the order: it differs from the polled package in documented ways, and a second mapping would be a second ingestion. As in the pilot, a `cancelled` event of a stored order is applied directly, and `unsupplied` is read, because it can also mean that a product was taken out; that read brings the new package too.
+
+- Events of one restaurant that are due together share one read. Restaurants are worked on side by side, at most five at a time, and a slow one never blocks another.
+- On stage one package was not readable 0.2 seconds after its event. The first retries therefore come after 2, 5 and 15 seconds, then as in the pilot.
+- A claim ends by itself, so a Worker that stops half-way loses nothing. Every read uses the [request limiter](../orders/synchronization.md#trendyol-go-request-limiter) polling uses.
+
+**5. The safety net.** Polling stays as it is, every 30 seconds. It alone sees acceptance and `Invoiced`, and it brings what a missed event did not. It may become slower for a restaurant once the events prove themselves, for example every 2 minutes while all of these hold, and back to 30 seconds as soon as one fails:
+
+- Wasla's own check of its public address passes (as for [Yemeksepeti](yemeksepeti-direct.md#whether-orders-arrive-was-344));
+- the registration is enabled and holds the seller;
+- each of the restaurant's last 20 orders had its `created` event.
+
+This is not part of the three steps.
+
+**6. Registration (step 3).** Wanted sellers are the distinct sellers of the routes; registered ones come from Get Integrator. The command prints the difference and changes nothing without `--apply`.
+
+| Case | Handling |
+|---|---|
+| A restaurant connects its store | Its seller is added with its own stored key and secret (Add Seller) |
+| Two restaurants of one seller | One registration entry; it stays until the last of them leaves |
+| A restaurant leaves | Its events are "not ours" within a minute. Its seller is removed with the integrator's token; the restaurant's key, already deleted, is not needed |
+| Add Seller refuses the key | Reported; the other sellers go on, and polling serves the restaurant |
+| A tenant's database cannot be read | Its route stays, so its seller is not removed by mistake |
+| The last seller | Never removed by the command: Trendyol GO would switch the integrator off |
+| Trendyol GO switched the integrator off | Reported; enabling it again brings events of at most one day, which are repeats or are read |
+| The secret changes | `SecretSha256` holds the new hash beside the old one first, so no event is refused |
+
+The first production registration sends the header secret and a seller's key to Trendyol GO by a channel they name. Right after it, Wasla replaces the header secret (Update Integrator) and the token (Token Refresh), so the ones that travelled are worthless. The seller's key stays valid; the restaurant can renew it on the platform's panel and in Wasla.
+
+**7. Settings.** `TrendyolGoMealWebhook:Enabled` (default false) and `TrendyolGoMealWebhook:SecretSha256:0`, with `:1` while the secret changes: SHA-256 hashes, never the secret. Wasla.Api and Wasla.Worker read both and refuse to start when it is on without a valid hash, or together with the pilot's `Enabled`. The header is `X-Wasla-Webhook-Key`.
+
+**8. Uber Eats.** Nothing here reads a phone number, an order code or a customer. A moved store that gets another seller or store id is followed through its connection. Whether moved stores send these events is not documented; polling serves them either way.
+
+**9. Open, with a recommendation**
+
+| Question | Until it is answered |
+|---|---|
+| Will the later events name the seller and store too? | Not asked (owner, 2026-12-29): the package finds the restaurant, and an event that names them is already routed by them. Without its `created` event a package's later events are not matched, and polling brings them |
+| Does the new package after a partial cancellation send `created`? | The old package's `unsupplied` leads to a read that contains the new one |
+| After how much failure is the integrator switched off, and is anyone told? | Look at Get Integrator daily, as part of step 3 |
+| Do stores moved to Uber Eats send these events? | Assume not |
+
 ## Evidence standard
 
 - Provider behavior is taken only from the official sources in the [source register](#source-register). Source ids such as [T5] or [Y7] point there.
@@ -84,7 +158,7 @@ Confidence: high that the webhook exists and what its events and payloads are. M
 Recommendation:
 
 - Use Trendyol GO webhooks provider-specifically, as a faster path in front of the existing checkpointed polling, never as a replacement for it.
-- Enabling the external endpoint is **blocked**, and so is the tenant-routing design behind it. Wasla cannot yet safely tell which tenant a previously unseen order belongs to. Trendyol GO must first confirm a tenant discriminator, by documentation or by a stage test that it then confirms (see [Tenant routing](#tenant-routing)).
+- Until 2026-12-29 the external endpoint and its tenant routing were blocked, because nothing said which tenant a previously unseen order belongs to ([Tenant routing](#tenant-routing)). The stage pilot's observations and Trendyol GO's mail of that day settled it: [the design](#trendyol-go-meal-webhook-for-every-restaurant-was-175).
 - Internal, provider-agnostic ingestion work can go ahead now (see [Implications](#implications-for-was-18-to-was-21)).
 
 ### Yemeksepeti
@@ -130,7 +204,7 @@ Neither provider gives those guarantees:
 1. One idempotent shared ingestion path for webhooks and polling (WAS-18). Its first internal part is in place, with polling as its only caller ([../orders/synchronization.md](../orders/synchronization.md#shared-ingestion-was-18)).
 2. A durable webhook inbox (WAS-19).
 3. Polling stays as reconciliation (WAS-21).
-4. No external webhook endpoint and no central routing schema until a tenant discriminator is confirmed ([Tenant routing](#tenant-routing)).
+4. No external webhook endpoint and no central routing schema until a tenant discriminator is confirmed ([Tenant routing](#tenant-routing)). Since 2026-12-29 it is, and [the design](#trendyol-go-meal-webhook-for-every-restaurant-was-175) applies.
 
 For Trendyol GO the checkpointed polling stays enabled for every connection. Its frequency may be lowered only after Wasla's own metrics show webhook coverage in production, and it is not removed while the contract stays as documented today.
 
@@ -179,7 +253,7 @@ Product: "Uber Eats Trendyol Go – Meal", Webhook Meal Integration (English doc
 | Ordering | Not documented | — | [T1, T2] |
 | Duplicates | Confirmed | Short-term duplicate events are possible; endpoints must be idempotent | [T1, T5] |
 | Event identifier | Not documented | Payloads carry the package `id` (the 64-character package id of the orders API) but no event id or sequence | [T2, T15] |
-| Required response | Not documented | No status code or body is defined for Meal. The Grocery product expects only 2xx, which does not apply here | [T1, T18] |
+| Required response | Confirmed (2027-01-01; not documented at the research date) | HTTP 200 only. Every other status code, other 2xx codes included, starts the retries | [T1, T2] |
 | Sandbox and test delivery | Confirmed | Stage environment and a Create Test Order endpoint: at most 50 test orders a day on stage, 20 on production | [T1, T10] |
 | Rate limit for follow-up calls | Confirmed (scope not documented) | At most 50 requests to the same endpoint in 10 seconds (HTTP 429 above). Per supplier, integrator or IP is not stated. The Service Limitations table does not list the order packages endpoint | [T11, T13] |
 | Polling as reconciliation | Not documented | The provider does not say. Wasla's decision is in [Webhooks and reconciliation polling](#webhooks-and-reconciliation-polling) | — |
@@ -283,6 +357,8 @@ This section is kept as a dated record. Its Yemeksepeti statements describe the 
 
 ### Tenant routing
 
+The question as it stood at the research date. The answer is [the design](#trendyol-go-meal-webhook-for-every-restaurant-was-175).
+
 **Facts**
 
 - **Wasla today.** A webhook request arrives on a central host with no tenant in the URL. Tenant resolution today is host- and claim-based. Platform connections, their supplier ids and their credentials live in each TenantDb. `CentralDbContext` has no platform connection, supplier or package index.
@@ -328,7 +404,7 @@ This section is kept as a dated record. Its Yemeksepeti statements describe the 
 
 ## Stage pilot
 
-A pilot receives Trendyol GO Meal webhooks from the provider's stage API, on the existing Wasla deployment, for exactly one explicitly configured seller, store, tenant and connection: [trendyol-go-meal-webhook-stage-pilot.md](trendyol-go-meal-webhook-stage-pilot.md). It does not resolve [Tenant routing](#tenant-routing): it needs none, refuses anything that contradicts its configuration and adds no central index. Only its one connection uses the stage API; every other connection keeps the deployment's API. It is the way to collect the stage evidence WAS-175 asks for.
+A pilot receives Trendyol GO Meal webhooks from the provider's stage API, on the existing Wasla deployment, for exactly one explicitly configured seller, store, tenant and connection: [trendyol-go-meal-webhook-stage-pilot.md](trendyol-go-meal-webhook-stage-pilot.md). It does not resolve [Tenant routing](#tenant-routing): it needs none, refuses anything that contradicts its configuration and adds no central index. Only its one connection uses the stage API; every other connection keeps the deployment's API. It is the way to collect the stage evidence WAS-175 asks for. [The receiver of every restaurant](#trendyol-go-meal-webhook-for-every-restaurant-was-175) replaces it; the two are never on together.
 
 ## Implications for WAS-18 to WAS-21
 
@@ -359,7 +435,7 @@ This sequence invents no missing contract. Each step names what it waits for.
 
 ### Trendyol GO
 
-Questions 1 to 3 decide tenant routing and block the endpoint ([Tenant routing](#tenant-routing)).
+Answered since: 5 and 6 (mail of 2026-12-29), the acknowledgement code in 8 (documentation, 2027-01-01), and 1 in part: every `created` seen on stage named the registered seller and store. Questions 1 to 3 no longer block the endpoint. What is still open, and what Wasla does meanwhile, is in [the design](#trendyol-go-meal-webhook-for-every-restaurant-was-175).
 
 1. Are `supplierId` and `storeId` guaranteed in every `created` event, and is `supplierId` always the seller id registered with Add Seller [T2, T8]? Can the status events carry the seller id too?
 2. Can `destinationUrl` or the secrets differ per seller, or may a SaaS create one integrator per seller, although the documentation advises one integrator [T1, T5]?
@@ -399,7 +475,7 @@ The WAS-70 questions stand. Add these, from the archived model:
 
 ## Source register
 
-All sources accessed 2026-10-19.
+All sources accessed 2026-10-19. T1 to T6, T8 to T11, T13, T15 and T16 were read again on 2027-01-01. What had changed: T1 and T2 define the acknowledgement (HTTP 200 only), and T16 lists more Uber Eats changes, none about webhooks.
 
 - **Trendyol GO pages** (developers.tgoapps.com) are public, rendered in the browser (Docusaurus 2.0.1), and show no page version or last-update date unless stated.
 - **"Archived"** means an Internet Archive copy of an official page.

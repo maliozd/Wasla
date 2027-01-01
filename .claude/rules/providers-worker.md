@@ -31,8 +31,9 @@ These rules add detail for provider clients and order synchronization to
   the library's enums at its boundary (`ProviderEnumConversions`).
 - Do not tighten Real mode validation unless the task asks for it.
 - Provider options live under `Platform:TrendyolGo` and `Platform:Yemeksepeti`
-  (singular `Platform`). The Trendyol GO Meal webhook pilot uses its own
-  `TrendyolGoMealWebhookPilot` section.
+  (singular `Platform`). The Trendyol GO Meal webhook uses its own
+  `TrendyolGoMealWebhook` section, and its stage pilot
+  `TrendyolGoMealWebhookPilot`.
 - The webhook pilot's options, validation and API routing rule stay in Orders
   (`src/Wasla.Infrastructure/Platform/TrendyolGo/Webhooks/`). The Trendyol GO
   client gets its API from the library's `ITrendyolGoApiRouter`, before it
