@@ -6455,7 +6455,6 @@
   <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>Выберите один или оба варианта.</value></data>
   <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>Клиент забирает сам</value></data>
   <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>Доставляет мой курьер</value></data>
-  <data name="OwnChannel.PickupAddress" xml:space="preserve"><value>Адрес самовывоза</value></data>
   <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>Этот адрес видит клиент, который забирает заказ сам.</value></data>
   <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>Доставка</value></data>
   <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>Для заказов, которые доставляет ваш курьер.</value></data>
@@ -6498,13 +6497,15 @@
   <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>Ниже: {0}</value></data>
   <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>Добавить товар</value></data>
   <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>Изменить: {0}</value></data>
+  <data name="OwnChannel.Menu.Edit" xml:space="preserve"><value>Изменить</value></data>
   <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>Товар сохранён.</value></data>
   <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>Товар удалён.</value></data>
-  <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>Закончился</value></data>
+  <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>Снять с продажи</value></data>
   <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>Вернуть в продажу</value></data>
   <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>Сейчас нет в наличии</value></data>
-  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Скрыт</value></data>
-  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Групп вариантов: {0}</value></data>
+  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Скрыт от клиентов</value></data>
+  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Варианты: {0}</value></data>
+  <data name="OwnChannel.Menu.ProductCount" xml:space="preserve"><value>Товаров: {0}</value></data>
   <data name="OwnChannel.Import.WaysLabel" xml:space="preserve"><value>Другие способы добавить товары</value></data>
   <data name="OwnChannel.Import.StartTitle" xml:space="preserve"><value>Как вы хотите создать меню?</value></data>
   <data name="OwnChannel.Import.StartText" xml:space="preserve"><value>Выберите один способ. Потом можно изменить любой товар, добавить или удалить товары.</value></data>
@@ -6570,13 +6571,9 @@
   <data name="OwnChannel.Import.Ask.GroupName" xml:space="preserve"><value>Как назвать эти варианты?</value></data>
   <data name="OwnChannel.Import.Ask.GroupNameLong" xml:space="preserve"><value>Название этих вариантов слишком длинное. Как назвать короче?</value></data>
   <data name="OwnChannel.Import.Ask.Rule" xml:space="preserve"><value>Клиент обязан выбрать «{0}»?</value></data>
-  <data name="OwnChannel.Import.Ask.Rule.One" xml:space="preserve"><value>Да, один вариант</value></data>
-  <data name="OwnChannel.Import.Ask.Rule.Optional" xml:space="preserve"><value>Нет, по желанию</value></data>
   <data name="OwnChannel.Import.Ask.Rule.OptionalHint" xml:space="preserve"><value>Можно не выбирать ничего или выбрать несколько.</value></data>
   <data name="OwnChannel.Import.Ask.Rule.More" xml:space="preserve"><value>По-другому</value></data>
   <data name="OwnChannel.Import.Ask.Rule.Other" xml:space="preserve"><value>Напишу, сколько</value></data>
-  <data name="OwnChannel.Import.Ask.Rule.min" xml:space="preserve"><value>Не меньше скольких?</value></data>
-  <data name="OwnChannel.Import.Ask.Rule.max" xml:space="preserve"><value>Не больше скольких?</value></data>
   <data name="OwnChannel.Import.Ask.Rule.Invalid" xml:space="preserve"><value>Эти два числа не сходятся. Всего вариантов: {0}.</value></data>
   <data name="OwnChannel.Import.Ask.NoOptions" xml:space="preserve"><value>В группе «{0}» ничего нет в продаже. Какие варианты добавить?</value></data>
   <data name="OwnChannel.Import.Ask.TooManyOptions" xml:space="preserve"><value>В группе «{0}» слишком много вариантов. Можно добавить не больше {1}. Какие убрать?</value></data>
@@ -6686,6 +6683,30 @@
   <data name="OwnChannel.Catalog.Problem.CategoryNotEmpty" xml:space="preserve"><value>В категории есть товары. Сначала удалите их или перенесите в другую категорию.</value></data>
   <data name="OwnChannel.Catalog.Problem.TooMany" xml:space="preserve"><value>Достигнут предел: в меню не более {0} категорий и {1} товаров, у товара {2} групп вариантов, в группе {3} вариантов.</value></data>
   <data name="OwnChannel.Catalog.Problem.ChangedMeanwhile" xml:space="preserve"><value>Меню за это время изменилось. Попробуйте ещё раз.</value></data>
+  <data name="OwnChannel.Photo.Title" xml:space="preserve"><value>Фото (необязательно)</value></data>
+  <data name="OwnChannel.Photo.Hint" xml:space="preserve"><value>Достаточно обычного снимка с телефона. Ракурс не важен, фон может остаться.</value></data>
+  <data name="OwnChannel.Photo.Alt" xml:space="preserve"><value>Фото товара</value></data>
+  <data name="OwnChannel.Photo.Add" xml:space="preserve"><value>Добавить фото</value></data>
+  <data name="OwnChannel.Photo.Replace" xml:space="preserve"><value>Выбрать другое фото</value></data>
+  <data name="OwnChannel.Photo.Adjust" xml:space="preserve"><value>Настроить положение</value></data>
+  <data name="OwnChannel.Photo.Remove" xml:space="preserve"><value>Убрать</value></data>
+  <data name="OwnChannel.Photo.Undo" xml:space="preserve"><value>Отменить</value></data>
+  <data name="OwnChannel.Photo.Preparing" xml:space="preserve"><value>Фото подготавливается…</value></data>
+  <data name="OwnChannel.Photo.Pending" xml:space="preserve"><value>Фото сохранится, когда вы сохраните товар.</value></data>
+  <data name="OwnChannel.Photo.PendingRemoval" xml:space="preserve"><value>Фото будет убрано, когда вы сохраните товар.</value></data>
+  <data name="OwnChannel.Photo.Editor.Title" xml:space="preserve"><value>Разместите фото</value></data>
+  <data name="OwnChannel.Photo.Editor.Hint" xml:space="preserve"><value>Перетаскивайте фото, чтобы сдвинуть его, и увеличивайте ползунком. В меню видно то, что внутри круга, а в открытом товаре — почти весь квадрат.</value></data>
+  <data name="OwnChannel.Photo.Editor.Place" xml:space="preserve"><value>Положение фото</value></data>
+  <data name="OwnChannel.Photo.Editor.Keys" xml:space="preserve"><value>С клавиатуры: стрелки сдвигают фото, + и − меняют масштаб.</value></data>
+  <data name="OwnChannel.Photo.Editor.Zoom" xml:space="preserve"><value>Масштаб</value></data>
+  <data name="OwnChannel.Photo.Editor.Use" xml:space="preserve"><value>Использовать фото</value></data>
+  <data name="OwnChannel.Photo.Problem.NotAPhoto" xml:space="preserve"><value>Этот файл не удалось открыть как фото. Выберите фото в формате JPG, PNG или WebP.</value></data>
+  <data name="OwnChannel.Photo.Problem.TooLarge" xml:space="preserve"><value>Фото слишком большое. Выберите файл не больше {0} МБ.</value></data>
+  <data name="OwnChannel.Photo.Problem.TooSmall" xml:space="preserve"><value>Фото слишком маленькое или слишком узкое. Выберите фото, у которого короткая сторона не меньше {0} пикселей.</value></data>
+  <data name="OwnChannel.Photo.Problem.WrongSize" xml:space="preserve"><value>Размер фото не подходит, оно не сохранено. Выберите фото ещё раз.</value></data>
+  <data name="OwnChannel.Photo.Problem.NoRoom" xml:space="preserve"><value>Ваши фото заняли все отведённые {0} МБ. Сначала уберите фото, которое больше не нужно.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotStored" xml:space="preserve"><value>Товар сохранён, но изменение его фото сохранить не удалось. Попробуйте с фото ещё раз.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotLoaded" xml:space="preserve"><value>Не удалось подготовить фото. Проверьте соединение и попробуйте ещё раз.</value></data>
   <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>Новый товар</value></data>
   <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>Изменить товар</value></data>
   <data name="OwnChannel.Product.About" xml:space="preserve"><value>Сведения о товаре</value></data>
@@ -6695,7 +6716,9 @@
   <data name="OwnChannel.Product.Price" xml:space="preserve"><value>Цена (₺)</value></data>
   <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>Цена, которую платит клиент, с НДС.</value></data>
   <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>Не показывать на странице заказов</value></data>
-  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>Если товар закончился ненадолго, нажмите «Закончился» в меню, а не скрывайте его.</value></data>
+  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>Если товар закончился ненадолго, нажмите «Снять с продажи» в меню, а не скрывайте его.</value></data>
+  <data name="OwnChannel.Product.Preview" xml:space="preserve"><value>Так это увидит клиент</value></data>
+  <data name="OwnChannel.Product.PreviewHidden" xml:space="preserve"><value>Товар скрыт. Клиенты не увидят его, пока вы его не покажете.</value></data>
   <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>Пока вы редактировали товар, его изменил кто-то другой. Ваши изменения не сохранены; введённое осталось ниже. Откройте текущую версию, внесите изменения там и сохраните.</value></data>
   <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>Открыть текущую версию</value></data>
   <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>Удалить товар</value></data>
@@ -6708,9 +6731,16 @@
   <data name="OwnChannel.Options.RemoveGroup" xml:space="preserve"><value>Удалить группу</value></data>
   <data name="OwnChannel.Options.GroupName" xml:space="preserve"><value>Название группы</value></data>
   <data name="OwnChannel.Options.GroupExample" xml:space="preserve"><value>Например: Размер</value></data>
-  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>Минимум</value></data>
-  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>Максимум</value></data>
-  <data name="OwnChannel.Options.RuleHint" xml:space="preserve"><value>При минимуме 0 клиент может ничего не выбирать. Если нужен ровно один вариант, укажите 1 в обоих полях.</value></data>
+  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>Не меньше</value></data>
+  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>Не больше</value></data>
+  <data name="OwnChannel.Options.MustChoose" xml:space="preserve"><value>Клиент обязан выбрать?</value></data>
+  <data name="OwnChannel.Options.MustChoose.One" xml:space="preserve"><value>Да, один вариант</value></data>
+  <data name="OwnChannel.Options.MustChoose.Some" xml:space="preserve"><value>Да, не меньше {0}</value></data>
+  <data name="OwnChannel.Options.MustChoose.No" xml:space="preserve"><value>Нет, по желанию</value></data>
+  <data name="OwnChannel.Options.Count" xml:space="preserve"><value>Сколько можно выбрать</value></data>
+  <data name="OwnChannel.Options.Count.UpTo" xml:space="preserve"><value>Сколько можно выбрать: не больше {0}</value></data>
+  <data name="OwnChannel.Options.Count.Exactly" xml:space="preserve"><value>Сколько можно выбрать: {0}</value></data>
+  <data name="OwnChannel.Options.Count.Between" xml:space="preserve"><value>Сколько можно выбрать: от {0} до {1}</value></data>
   <data name="OwnChannel.Options.OptionName" xml:space="preserve"><value>Вариант</value></data>
   <data name="OwnChannel.Options.OptionExample" xml:space="preserve"><value>Например: Большая</value></data>
   <data name="OwnChannel.Options.ExtraPrice" xml:space="preserve"><value>Доплата (₺)</value></data>

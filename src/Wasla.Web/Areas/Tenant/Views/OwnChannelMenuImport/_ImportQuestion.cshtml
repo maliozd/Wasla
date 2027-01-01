@@ -124,15 +124,15 @@
             case MenuImportQuestionKind.GroupRule:
                 // A rule of the source that cannot be fulfilled is no answer, so nothing is chosen for it.
                 <div class="wasla-own-channel__choices" data-rule>
-                    <label class="wasla-own-channel__choice"><input type="radio" class="form-check-input" name="@MenuImportForm.Group(place, "rule")" value="one" checked="@(group!.Rule == MenuImportRule.One)" /><span>@L[Key("Rule.One")]</span></label>
-                    <label class="wasla-own-channel__choice"><input type="radio" class="form-check-input" name="@MenuImportForm.Group(place, "rule")" value="optional" checked="@(group.Rule == MenuImportRule.Optional)" /><span>@L[Key("Rule.Optional")]<small>@L[Key("Rule.OptionalHint")]</small></span></label>
+                    <label class="wasla-own-channel__choice"><input type="radio" class="form-check-input" name="@MenuImportForm.Group(place, "rule")" value="one" checked="@(group!.Rule == MenuImportRule.One)" /><span>@L["OwnChannel.Options.MustChoose.One"]</span></label>
+                    <label class="wasla-own-channel__choice"><input type="radio" class="form-check-input" name="@MenuImportForm.Group(place, "rule")" value="optional" checked="@(group.Rule == MenuImportRule.Optional)" /><span>@L["OwnChannel.Options.MustChoose.No"]<small>@L[Key("Rule.OptionalHint")]</small></span></label>
                     <details class="wasla-own-channel__other" open="@(group.Rule == MenuImportRule.Other)">
                         <summary>@L[Key("Rule.More")]</summary>
                         <label class="wasla-own-channel__choice"><input type="radio" class="form-check-input" name="@MenuImportForm.Group(place, "rule")" value="other" checked="@(group.Rule == MenuImportRule.Other)" /><span>@L[Key("Rule.Other")]</span></label>
                         <div class="wasla-own-channel__numbers">
                             @foreach (var (end, value) in new[] { ("min", group.Rule == MenuImportRule.Other ? group.Min : null), ("max", group.Rule == MenuImportRule.Other ? group.Max : null) })
                             {
-                                <label>@L[Key($"Rule.{end}")]<input type="text" class="form-control wasla-account-input" id="@(id)-@end" name="@MenuImportForm.Group(place, end)" value="@Number(value)" inputmode="numeric" maxlength="3" autocomplete="off" dir="ltr" aria-invalid="@(group.Rule == MenuImportRule.Other ? invalid : null)" data-rule-number="@end" /></label>
+                                <label>@L[end == "min" ? "OwnChannel.Options.Min" : "OwnChannel.Options.Max"]<input type="text" class="form-control wasla-account-input" id="@(id)-@end" name="@MenuImportForm.Group(place, end)" value="@Number(value)" inputmode="numeric" maxlength="3" autocomplete="off" dir="ltr" aria-invalid="@(group.Rule == MenuImportRule.Other ? invalid : null)" data-rule-number="@end" /></label>
                             }
                         </div>
                         @if (group.Rule == MenuImportRule.Other && question.IsOpen)

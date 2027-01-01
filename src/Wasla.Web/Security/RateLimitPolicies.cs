@@ -16,6 +16,9 @@ public static class RateLimitPolicies
     /// <summary>Reading the restaurant's own order page and an order's status (WAS-421).</summary>
     public const string StorefrontRead = "storefront-read";
 
+    /// <summary>The photos of its products (WAS-427).</summary>
+    public const string StorefrontPhoto = "storefront-photo";
+
     /// <summary>Placing an order there.</summary>
     public const string StorefrontOrder = "storefront-order";
 
@@ -30,6 +33,10 @@ public static class RateLimitPolicies
         options.AddPolicy(StorefrontRead, context => RateLimitPartition.GetFixedWindowLimiter(
             RestaurantAndNetwork(context),
             _ => new FixedWindowRateLimiterOptions { PermitLimit = 600, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        // One customer who reads a long menu asks for a hundred photos, so these must not use up the reads of the others.
+        options.AddPolicy(StorefrontPhoto, context => RateLimitPartition.GetFixedWindowLimiter(
+            RestaurantAndNetwork(context),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 3000, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
         options.AddPolicy(StorefrontOrder, context => RateLimitPartition.GetSlidingWindowLimiter(
             RestaurantAndNetwork(context),
             _ => new SlidingWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 10, QueueLimit = 0 }));

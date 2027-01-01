@@ -6079,7 +6079,6 @@
   <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>Choose one or both.</value></data>
   <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>The customer picks it up</value></data>
   <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>My own courier delivers it</value></data>
-  <data name="OwnChannel.PickupAddress" xml:space="preserve"><value>Pickup address</value></data>
   <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>Customers who pick up their order see this address.</value></data>
   <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>Delivery</value></data>
   <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>For orders your own courier delivers.</value></data>
@@ -6122,13 +6121,15 @@
   <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>Move down: {0}</value></data>
   <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>Add product</value></data>
   <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>Edit: {0}</value></data>
+  <data name="OwnChannel.Menu.Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>Product saved.</value></data>
   <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>Product deleted.</value></data>
   <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>Mark sold out</value></data>
   <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>Put on sale</value></data>
   <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>Sold out now</value></data>
-  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Hidden</value></data>
-  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Option groups: {0}</value></data>
+  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Hidden from customers</value></data>
+  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Options: {0}</value></data>
+  <data name="OwnChannel.Menu.ProductCount" xml:space="preserve"><value>Products: {0}</value></data>
   <data name="OwnChannel.Import.WaysLabel" xml:space="preserve"><value>Other ways to add products</value></data>
   <data name="OwnChannel.Import.StartTitle" xml:space="preserve"><value>How do you want to create your menu?</value></data>
   <data name="OwnChannel.Import.StartText" xml:space="preserve"><value>Choose one. Afterwards you can edit every product and add or remove products.</value></data>
@@ -6194,13 +6195,9 @@
   <data name="OwnChannel.Import.Ask.GroupName" xml:space="preserve"><value>What should these options be called?</value></data>
   <data name="OwnChannel.Import.Ask.GroupNameLong" xml:space="preserve"><value>The name of these options is too long. What is a shorter one?</value></data>
   <data name="OwnChannel.Import.Ask.Rule" xml:space="preserve"><value>Must the customer choose “{0}”?</value></data>
-  <data name="OwnChannel.Import.Ask.Rule.One" xml:space="preserve"><value>Yes, exactly one</value></data>
-  <data name="OwnChannel.Import.Ask.Rule.Optional" xml:space="preserve"><value>No, it is optional</value></data>
   <data name="OwnChannel.Import.Ask.Rule.OptionalHint" xml:space="preserve"><value>They can take none, one or several.</value></data>
   <data name="OwnChannel.Import.Ask.Rule.More" xml:space="preserve"><value>Something else</value></data>
   <data name="OwnChannel.Import.Ask.Rule.Other" xml:space="preserve"><value>I write how many</value></data>
-  <data name="OwnChannel.Import.Ask.Rule.min" xml:space="preserve"><value>At least how many?</value></data>
-  <data name="OwnChannel.Import.Ask.Rule.max" xml:space="preserve"><value>At most how many?</value></data>
   <data name="OwnChannel.Import.Ask.Rule.Invalid" xml:space="preserve"><value>These two numbers do not fit. There are {0} options.</value></data>
   <data name="OwnChannel.Import.Ask.NoOptions" xml:space="preserve"><value>No option of “{0}” is on sale. Which ones should be added?</value></data>
   <data name="OwnChannel.Import.Ask.TooManyOptions" xml:space="preserve"><value>“{0}” has too many options. At most {1} can be added. Which ones should be left out?</value></data>
@@ -6310,6 +6307,30 @@
   <data name="OwnChannel.Catalog.Problem.CategoryNotEmpty" xml:space="preserve"><value>The category has products. Delete them or move them to another category first.</value></data>
   <data name="OwnChannel.Catalog.Problem.TooMany" xml:space="preserve"><value>The limit is reached: a menu has at most {0} categories and {1} products, a product {2} option groups, a group {3} options.</value></data>
   <data name="OwnChannel.Catalog.Problem.ChangedMeanwhile" xml:space="preserve"><value>The menu changed in the meantime. Try again.</value></data>
+  <data name="OwnChannel.Photo.Title" xml:space="preserve"><value>Photo (optional)</value></data>
+  <data name="OwnChannel.Photo.Hint" xml:space="preserve"><value>An ordinary phone photo is enough. Any angle is fine, and the background may stay.</value></data>
+  <data name="OwnChannel.Photo.Alt" xml:space="preserve"><value>Photo of the product</value></data>
+  <data name="OwnChannel.Photo.Add" xml:space="preserve"><value>Add a photo</value></data>
+  <data name="OwnChannel.Photo.Replace" xml:space="preserve"><value>Choose another photo</value></data>
+  <data name="OwnChannel.Photo.Adjust" xml:space="preserve"><value>Adjust the position</value></data>
+  <data name="OwnChannel.Photo.Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="OwnChannel.Photo.Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="OwnChannel.Photo.Preparing" xml:space="preserve"><value>Preparing the photo…</value></data>
+  <data name="OwnChannel.Photo.Pending" xml:space="preserve"><value>The photo is saved when you save the product.</value></data>
+  <data name="OwnChannel.Photo.PendingRemoval" xml:space="preserve"><value>The photo is removed when you save the product.</value></data>
+  <data name="OwnChannel.Photo.Editor.Title" xml:space="preserve"><value>Position the photo</value></data>
+  <data name="OwnChannel.Photo.Editor.Hint" xml:space="preserve"><value>Drag the photo to move it and use the slider to zoom. The menu shows the inside of the circle, the opened product almost the whole square.</value></data>
+  <data name="OwnChannel.Photo.Editor.Place" xml:space="preserve"><value>Position of the photo</value></data>
+  <data name="OwnChannel.Photo.Editor.Keys" xml:space="preserve"><value>With the keyboard: the arrow keys move the photo, + and − zoom it.</value></data>
+  <data name="OwnChannel.Photo.Editor.Zoom" xml:space="preserve"><value>Zoom</value></data>
+  <data name="OwnChannel.Photo.Editor.Use" xml:space="preserve"><value>Use the photo</value></data>
+  <data name="OwnChannel.Photo.Problem.NotAPhoto" xml:space="preserve"><value>This file could not be opened as a photo. Choose a JPG, PNG or WebP photo.</value></data>
+  <data name="OwnChannel.Photo.Problem.TooLarge" xml:space="preserve"><value>The photo is too large. Choose one of at most {0} MB.</value></data>
+  <data name="OwnChannel.Photo.Problem.TooSmall" xml:space="preserve"><value>The photo is too small or too narrow. Choose one whose shorter side has at least {0} pixels.</value></data>
+  <data name="OwnChannel.Photo.Problem.WrongSize" xml:space="preserve"><value>The photo does not have a size that can be saved. Choose the photo again.</value></data>
+  <data name="OwnChannel.Photo.Problem.NoRoom" xml:space="preserve"><value>Your photos fill the {0} MB there is for them. First remove a photo you no longer need.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotStored" xml:space="preserve"><value>The product was saved, but the change to its photo was not. Try the photo again.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotLoaded" xml:space="preserve"><value>The photo could not be prepared. Check your connection and try again.</value></data>
   <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>New product</value></data>
   <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>Edit product</value></data>
   <data name="OwnChannel.Product.About" xml:space="preserve"><value>Product details</value></data>
@@ -6320,6 +6341,8 @@
   <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>The price the customer pays, VAT included.</value></data>
   <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>Do not show on the order page</value></data>
   <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>If it is out only for a while, press “Mark sold out” in the menu instead.</value></data>
+  <data name="OwnChannel.Product.Preview" xml:space="preserve"><value>What the customer will see</value></data>
+  <data name="OwnChannel.Product.PreviewHidden" xml:space="preserve"><value>The product is hidden. Customers do not see it until you show it.</value></data>
   <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>Someone else changed this product while you were editing it. Your change was not saved; what you typed is still below. Open the current version, make your change there and save it.</value></data>
   <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>Open the current version</value></data>
   <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>Delete product</value></data>
@@ -6332,9 +6355,16 @@
   <data name="OwnChannel.Options.RemoveGroup" xml:space="preserve"><value>Delete group</value></data>
   <data name="OwnChannel.Options.GroupName" xml:space="preserve"><value>Group name</value></data>
   <data name="OwnChannel.Options.GroupExample" xml:space="preserve"><value>For example: Size</value></data>
-  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>Minimum choices</value></data>
-  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>Maximum choices</value></data>
-  <data name="OwnChannel.Options.RuleHint" xml:space="preserve"><value>With a minimum of 0 the customer may choose nothing. For exactly one choice, enter 1 in both.</value></data>
+  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>At least</value></data>
+  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>At most</value></data>
+  <data name="OwnChannel.Options.MustChoose" xml:space="preserve"><value>Must the customer choose?</value></data>
+  <data name="OwnChannel.Options.MustChoose.One" xml:space="preserve"><value>Yes, exactly one</value></data>
+  <data name="OwnChannel.Options.MustChoose.Some" xml:space="preserve"><value>Yes, at least {0}</value></data>
+  <data name="OwnChannel.Options.MustChoose.No" xml:space="preserve"><value>No, it is optional</value></data>
+  <data name="OwnChannel.Options.Count" xml:space="preserve"><value>Number of choices</value></data>
+  <data name="OwnChannel.Options.Count.UpTo" xml:space="preserve"><value>Number of choices: at most {0}</value></data>
+  <data name="OwnChannel.Options.Count.Exactly" xml:space="preserve"><value>Number of choices: {0}</value></data>
+  <data name="OwnChannel.Options.Count.Between" xml:space="preserve"><value>Number of choices: {0} to {1}</value></data>
   <data name="OwnChannel.Options.OptionName" xml:space="preserve"><value>Option</value></data>
   <data name="OwnChannel.Options.OptionExample" xml:space="preserve"><value>For example: Large</value></data>
   <data name="OwnChannel.Options.ExtraPrice" xml:space="preserve"><value>Extra price (₺)</value></data>
