@@ -4541,7 +4541,6 @@
   <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>Birini ya da ikisini seçin.</value></data>
   <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>Müşteri gelip alır</value></data>
   <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>Kendi kuryem götürür</value></data>
-  <data name="OwnChannel.PickupAddress" xml:space="preserve"><value>Alım adresi</value></data>
   <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>Siparişini gelip alan müşteri bu adresi görür.</value></data>
   <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>Teslimat</value></data>
   <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>Kendi kuryenizle götürdüğünüz siparişler için.</value></data>

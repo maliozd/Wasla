@@ -52,7 +52,7 @@
                 <partial name="_OwnChannelFieldError" model="@(("OffersPickupError", ErrorOf(nameof(Model.OffersPickup))))" />
             </div>
             <div class="wasla-account-field">
-                <label class="wasla-account-field__label" asp-for="PickupAddress">@L["OwnChannel.PickupAddress"]</label>
+                <label class="wasla-account-field__label" asp-for="PickupAddress">@L["OwnChannel.Store.PickupAddress"]</label>
                 <textarea class="form-control wasla-account-input" asp-for="PickupAddress" rows="2" maxlength="@OwnChannelLimits.PickupAddress"
                           aria-invalid="@Invalid(nameof(Model.PickupAddress))" aria-describedby="PickupAddressHint PickupAddressError"></textarea>
                 <p class="form-text" id="PickupAddressHint">@L["OwnChannel.PickupAddress.Hint"]</p>

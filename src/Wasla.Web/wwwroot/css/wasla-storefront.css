@@ -493,6 +493,12 @@ body.sf:has(dialog[open]) {
     column-gap: 3.5rem;
   }
 
+  /* Two products side by side: their texts start at the same height, and where one of a category has a photo, none has a
+     line above it. The room above and below the text puts it beside the middle of a photo. */
+  .sf-product__words { align-self: start; }
+  .sf-products:has(.sf-product__photo) .sf-product { padding-block: 0.375rem; border: 0; }
+  .sf-products:has(.sf-product__photo) .sf-product__words { padding-block: 2rem; }
+
   .sf-product__photo { margin-inline-end: 0; }
 }
 
@@ -511,6 +517,9 @@ body.sf:has(dialog[open]) {
   inset-block-end: 0;
   z-index: 2;
 }
+
+/* It would show below the edge of a window. */
+.sf:has(dialog[open]) .sf-bar { visibility: hidden; }
 
 .sf .sf-bar__button {
   justify-content: space-between;
@@ -538,8 +547,10 @@ body.sf:has(dialog[open]) {
 /* The product and the cart: a sheet from the bottom on a phone, a window on a wider screen. */
 
 .sf-dialog {
-  width: 100%;
-  max-width: 34rem;
+  --sf-dialog-width: min(100vw, 34rem);
+
+  width: var(--sf-dialog-width);
+  max-width: none;
   max-height: 94dvh;
   margin: auto auto 0;
   padding: 0;
@@ -576,11 +587,16 @@ body.sf:has(dialog[open]) {
 .sf-dialog__body form > :is(.sf-error, .sf-hint):not(.sf-error--box),
 .sf-dialog [data-only="delivery"] > .sf-error { margin-block-start: -0.875rem; }
 
+/* The column keeps its width when a computer's scroll bar takes room: the bar stands in the space beside it. */
 .sf-dialog__body {
+  grid-template-columns: calc(var(--sf-dialog-width) - 2 * var(--sf-gutter));
   min-height: 0;
-  padding: 1.5rem var(--sf-gutter);
-  overflow-y: auto;
+  padding-block: 1.5rem;
+  padding-inline: var(--sf-gutter) 0;
+  overflow: hidden auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sf-field) transparent;
 }
 
 /* The product's photo over the full width: nearly the whole square the restaurant chose, not only the circle. */

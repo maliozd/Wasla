@@ -6079,7 +6079,6 @@
   <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>Choose one or both.</value></data>
   <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>The customer picks it up</value></data>
   <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>My own courier delivers it</value></data>
-  <data name="OwnChannel.PickupAddress" xml:space="preserve"><value>Pickup address</value></data>
   <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>Customers who pick up their order see this address.</value></data>
   <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>Delivery</value></data>
   <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>For orders your own courier delivers.</value></data>

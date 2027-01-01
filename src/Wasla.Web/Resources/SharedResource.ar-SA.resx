@@ -6079,7 +6079,6 @@
   <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>اختر إحداهما أو كلتيهما.</value></data>
   <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>يستلمه العميل من المطعم</value></data>
   <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>يوصله مندوبي</value></data>
-  <data name="OwnChannel.PickupAddress" xml:space="preserve"><value>عنوان الاستلام</value></data>
   <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>يرى هذا العنوان العميل الذي يستلم طلبه بنفسه.</value></data>
   <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>التوصيل</value></data>
   <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>للطلبات التي يوصلها مندوبك.</value></data>

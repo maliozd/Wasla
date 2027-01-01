@@ -6455,7 +6455,6 @@
   <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>Выберите один или оба варианта.</value></data>
   <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>Клиент забирает сам</value></data>
   <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>Доставляет мой курьер</value></data>
-  <data name="OwnChannel.PickupAddress" xml:space="preserve"><value>Адрес самовывоза</value></data>
   <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>Этот адрес видит клиент, который забирает заказ сам.</value></data>
   <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>Доставка</value></data>
   <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>Для заказов, которые доставляет ваш курьер.</value></data>
