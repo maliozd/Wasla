@@ -105,7 +105,7 @@
                     <label class="visually-hidden" for="platformSelect">@L["Orders.Platform"]</label>
                     <select id="platformSelect" class="form-select" name="platform">
                         <option value="">@L["Common.AllPlatforms"]</option>
-                        @foreach (var p in Enum.GetValues<FoodPlatform>())
+                        @foreach (var p in await Wasla.Web.Ui.PlatformFilterOptions.ListAsync(Context, f.Platform))
                         {
                             if (f.Platform == p)
                             {

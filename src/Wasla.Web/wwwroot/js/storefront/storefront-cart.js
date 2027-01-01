@@ -120,9 +120,13 @@
    *   placed    the order is stored.
    *   refused   it is certain that nothing was stored: the server said so, or stopped the request before the order.
    *   unsure    anything else, such as no answer or an error of the server.
+   *
+   * When an earlier attempt was left without an answer (wasUnsure), only the 409 of the order service is a refusal: it
+   * looked for the stored order first. Any other 4xx stopped this attempt alone and says nothing about the earlier one.
    */
-  function readAnswer(status, body) {
+  function readAnswer(status, body, wasUnsure) {
     if (status === 200 && body && body.statusUrl) return "placed";
+    if (wasUnsure) return status === 409 && body && body.code ? "refused" : "unsure";
     if (status >= 400 && status < 500 && status !== 408) return "refused";
     return "unsure";
   }

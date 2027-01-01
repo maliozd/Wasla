@@ -63,7 +63,8 @@ again and keeps what was typed.
 
 **One order for one submission.** The cart has a key from its first product on. It becomes the order's `ExternalOrderId`,
 so the existing unique indexes allow one order for it, also for simultaneous requests. An attempt without a clear answer
-(no connection, a server error) locks the cart; it can only be sent again, with the same key. A definite refusal unlocks it.
+(no connection, a server error) locks the cart; it can only be sent again, with the same key. Then only the order
+service's own 409 unlocks it, because that looked for the stored order first; a 429 or an expired page does not.
 
 **How the order is stored.** Through the insert every platform order uses (`OrderIngestion.TryInsertNewOrderAsync`), with
 the restaurant's next order number, `New`, payment pending, and one notification after the commit. Automatic approval does
@@ -93,3 +94,5 @@ session storage.
 | `Wasla:OwnChannel:CustomerPrivacyNoticeUrl` | The approved privacy notice customers see before they order, an absolute `http` or `https` address. Without it the channel counts as not released |
 
 Neither holds a secret. The right, the settings and the catalog can be prepared while the channel is not released.
+
+**Rolling Web back** to a release without the channel: set `Wasla:OwnChannel:Enabled` to `false` and finish the open own-channel orders first. The older Live Screen does not know the channel and stops updating for a restaurant as long as its screen would show such an order, also one that was just delivered. Without such orders a rollback needs nothing.

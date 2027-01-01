@@ -359,6 +359,7 @@
     }
 
     const body = orderBody();
+    const wasUnsure = cart.unsure;
     sending = true;
     // Before sending: should the page go away now, the next one knows that the answer is missing.
     cart.unsure = true;
@@ -378,7 +379,7 @@
     } catch (_) { /* no answer: status stays 0 */ }
 
     sending = false;
-    const meaning = Cart.readAnswer(status, answer);
+    const meaning = Cart.readAnswer(status, answer, wasUnsure);
     if (meaning === "placed") {
       write("localStorage", CART_KEY, null);
       write("localStorage", LAST_KEY, { key: answer.statusKey, at: Date.now() });
@@ -386,7 +387,12 @@
       return;
     }
     if (meaning === "refused") refused(status, answer);
-    else say(text("noAnswer"));
+    else if (status === 400) {
+      // The page is too old to send. A new one has the same locked cart, and can ask again with the same key.
+      keepDraft(text("noAnswer"));
+      window.location.reload();
+      return;
+    } else say(text(status === 429 ? "tooOften" : "noAnswer"));
     drawCart();
   }
 

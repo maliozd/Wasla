@@ -80,3 +80,12 @@ test("only a clear refusal lets the cart change again", () => {
   // A sign-in or error page in place of the answer says nothing about the order.
   assert.equal(Cart.readAnswer(200, null), "unsure");
 });
+
+test("after an unanswered order, only the order service's own refusal unlocks the cart", () => {
+  for (const status of [0, 400, 404, 413, 429, 500]) assert.equal(Cart.readAnswer(status, null, true), "unsure");
+  // The server could not read this attempt, so it did not look for the earlier order either.
+  assert.equal(Cart.readAnswer(400, { code: "Invalid" }, true), "unsure");
+  assert.equal(Cart.readAnswer(409, null, true), "unsure");
+  assert.equal(Cart.readAnswer(409, { code: "MenuChanged" }, true), "refused");
+  assert.equal(Cart.readAnswer(200, { statusUrl: "/order/status#a" }, true), "placed");
+});

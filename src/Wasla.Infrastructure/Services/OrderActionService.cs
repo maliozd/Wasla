@@ -565,7 +565,7 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         // was removed or changed its store can still be completed. An order without a provider (WAS-411) has only such steps.
         if (toldLater || !FoodPlatforms.HasProvider(order.Platform) || endsInWaslaAlone?.Invoke(order) == true)
         {
-            if (await CommitTransitionAsync(db, orderId, requiredCurrent, nextStatus, CancellationToken.None) is not { } localVersion)
+            if (await CommitTransitionAsync(db, orderId, requiredCurrent, nextStatus, CancellationToken.None, actor: actor) is not { } localVersion)
                 return new OrderActionResult(false, "Orders.InvalidStatusForAction");
 
             await PublishChangedAsync(tenantId, orderId, localVersion);

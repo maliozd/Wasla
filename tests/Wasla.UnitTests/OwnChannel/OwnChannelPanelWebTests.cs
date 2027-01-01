@@ -258,6 +258,24 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         Assert.False((await SettingsAsync(web)).IsPublished);
     }
 
+    /// <summary>A business without the right sees the platforms it had before, and nothing new.</summary>
+    [Fact]
+    public async Task ThePlatformFilters_OfferTheChannel_OnlyWithTheRight()
+    {
+        using var owner = await SignInAsync(UserRole.Owner);
+        foreach (var granted in new[] { false, true })
+        {
+            if (granted)
+                await OwnChannelTestKit.SetRightAsync(_web, _web.AlphaId, true);
+            foreach (var page in new[] { "/orders", "/reports" })
+            {
+                var html = await BodyAsync(await owner.GetAsync(page));
+                Assert.Contains("<option value=\"Yemeksepeti\"", html, StringComparison.Ordinal);
+                Assert.Equal(granted, html.Contains("<option value=\"OwnChannel\"", StringComparison.Ordinal));
+            }
+        }
+    }
+
     /// <summary>The menu asks CentralDb. When that fails, the Owner loses the link, not the page.</summary>
     [Fact]
     public async Task WhenTheRightCannotBeRead_TheOtherPagesStillOpen()
