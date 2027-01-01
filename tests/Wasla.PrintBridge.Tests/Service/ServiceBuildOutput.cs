@@ -19,7 +19,7 @@ internal static class ServiceBuildOutput
                 ? "Release"
                 : "Debug";
             return Path.Combine(
-                WebShellTestSupport.FindRepositoryRoot(), "src", "Wasla.PrintBridge.Service", "bin", configuration, "net8.0-windows");
+                WebShellTestSupport.FindRepositoryRoot(), "src", "Wasla.PrintBridge.Service", "bin", configuration, "net10.0-windows");
         }
     }
 

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -154,6 +155,7 @@ internal sealed class PrintBridgeShellForm : Form, IShellHost, IShellNativeActio
     /// For tests: startup fails before any browser process is launched, through the same path as a broken runtime.
     /// (A real broken profile makes the browser show a blocking error dialog on the desktop.)
     /// </summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal bool FailStartupForTests { get; set; }
 
     /// <summary>

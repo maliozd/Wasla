@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -107,6 +108,7 @@ internal sealed class TenantSessionApiHost : IAsyncDisposable
 
         // The same databases as the Web host, and a fake secret manager instead of the master key.
         services.RemoveAll<DbContextOptions<CentralDbContext>>();
+        services.RemoveAll<IDbContextOptionsConfiguration<CentralDbContext>>();
         services.RemoveAll<CentralDbContext>();
         services.AddDbContext<CentralDbContext>(options => options.UseSqlite(web.Central.ConnectionString));
         services.RemoveAll<ITenantDbContextFactory>();

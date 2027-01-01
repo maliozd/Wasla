@@ -1,8 +1,8 @@
 name: Report export checks
 
 # Focused checks of the report export (WAS-184) that the fast pull-request scope of ci.yml does not cover:
-# - the exporter from the published linux-x64 Wasla.Web output, on Ubuntu 22.04 (a minimal ASP.NET Core runtime container
-#   and the runner), with the PDFs read back by poppler;
+# - the exporter from the published linux-x64 Wasla.Web output, on Ubuntu 22.04 (a minimal container and the
+#   runner), with the PDFs read back by poppler;
 # - the report pages' headless-browser tests, the export menu included (Category=Browser, deferred by the fast scope).
 # Synthetic data only: no database, provider, server or network service of Wasla is used. See docs/operations/testing.md.
 on:
@@ -38,7 +38,9 @@ jobs:
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
-      IMAGE: mcr.microsoft.com/dotnet/aspnet:8.0-jammy
+      # Ubuntu 22.04, the server's system, with the libraries .NET needs and no .NET. Microsoft publishes no .NET 10 image on
+      # Ubuntu 22.04, so the runner's .NET 10 (DOTNET_ROOT) is mounted into it. The .NET 8 in the tag is not used.
+      IMAGE: mcr.microsoft.com/dotnet/runtime-deps:8.0-jammy
 
     steps:
       - name: Check out repository
@@ -47,7 +49,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       # The same command deploy/linux/publish-release.ps1 runs for the web release.
       - name: Publish Wasla.Web for linux-x64 as the release does
@@ -75,10 +77,10 @@ jobs:
             exit 1
           fi
 
-      - name: Export in a minimal Ubuntu 22.04 container (ASP.NET Core runtime only)
+      - name: Export in a minimal Ubuntu 22.04 container (.NET from the runner)
         run: >
-          docker run --rm -v "$PWD/out:/out" -w /out/run "$IMAGE"
-          dotnet exec --depsfile Wasla.Web.deps.json --runtimeconfig Wasla.Web.runtimeconfig.json
+          docker run --rm -v "$PWD/out:/out" -v "$DOTNET_ROOT:/usr/share/dotnet:ro" -w /out/run "$IMAGE"
+          /usr/share/dotnet/dotnet exec --depsfile Wasla.Web.deps.json --runtimeconfig Wasla.Web.runtimeconfig.json
           Wasla.ReportExport.LinuxSmoke.dll /out/samples-container
 
       - name: Export on the Ubuntu 22.04 runner
@@ -227,7 +229,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       - name: Locate the headless browser
         shell: pwsh

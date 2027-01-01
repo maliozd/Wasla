@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using AspNetIPNetwork = Microsoft.AspNetCore.HttpOverrides.IPNetwork;
+using IPNetwork = System.Net.IPNetwork;
 
 namespace Wasla.Infrastructure.Security;
 
@@ -96,11 +96,11 @@ public static class TrustedProxies
         forwarded.ForwardLimit = trusted.ForwardLimit;
         // Replace the loopback defaults with exactly the configured list (never left empty: an empty list trusts every peer).
         forwarded.KnownProxies.Clear();
-        forwarded.KnownNetworks.Clear();
+        forwarded.KnownIPNetworks.Clear();
         foreach (var proxy in trusted.KnownProxies)
             forwarded.KnownProxies.Add(TrustedProxyOptionsValidator.ParseProxy(proxy)!);
         foreach (var network in trusted.KnownNetworks)
-            forwarded.KnownNetworks.Add(TrustedProxyOptionsValidator.ParseNetwork(network)!);
+            forwarded.KnownIPNetworks.Add(TrustedProxyOptionsValidator.ParseNetwork(network)!.Value);
     }
 }
 
@@ -142,7 +142,7 @@ public sealed class TrustedProxyOptionsValidator : IValidateOptions<TrustedProxy
         return IsUnspecified(address) ? null : address;
     }
 
-    internal static AspNetIPNetwork? ParseNetwork(string? value)
+    internal static IPNetwork? ParseNetwork(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
             return null;
@@ -160,7 +160,12 @@ public sealed class TrustedProxyOptionsValidator : IValidateOptions<TrustedProxy
         if (prefixLength < 1 || prefixLength > maxLength)
             return null;
 
-        return new AspNetIPNetwork(prefix, prefixLength);
+        // An address inside the network (10.0.0.5/24) names the network, 10.0.0.0/24; System.Net.IPNetwork takes only its first address.
+        var bytes = prefix.GetAddressBytes();
+        for (var bit = prefixLength; bit < bytes.Length * 8; bit++)
+            bytes[bit / 8] &= (byte)~(0x80 >> (bit % 8));
+
+        return new IPNetwork(new IPAddress(bytes), prefixLength);
     }
 
     private static bool IsUnspecified(IPAddress address) =>

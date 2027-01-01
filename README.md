@@ -22,7 +22,7 @@ The current codebase includes:
 
 ## Technology
 
-- .NET 8 and ASP.NET Core
+- .NET 10 and ASP.NET Core
 - MVC / Razor
 - EF Core 8 and SQL Server
 - Bootstrap 5 and vanilla JavaScript
@@ -55,7 +55,7 @@ For the process and data-flow map, read [Architecture overview](docs/architectur
 
 ### Prerequisites
 
-- .NET 8 SDK
+- .NET 10 SDK
 - SQL Server or LocalDB
 - Windows hosts-file access for `wasla.local`, `app.wasla.local` and `{slug}.app.wasla.local`
 - Node.js when running the frontend module tests

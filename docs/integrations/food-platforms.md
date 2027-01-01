@@ -137,7 +137,7 @@ The owner asked on 2026-12-21 to see everything the providers answer, as files r
 
 `IHttpClientFactory` pools handlers, and every tenant shares them. The Yemeksepeti client is a singleton that keeps one `HttpClient`, and Trendyol GO typed clients resolved in different scopes reuse the same pooled handler. A pooled handler therefore holds no tenant or connection state.
 
-**Explicit handler.** Each provider's primary handler is an explicitly constructed `SocketsHttpHandler`, so the handler type does not depend on the factory default. On .NET 8 that default is `HttpClientHandler`, which uses a `SocketsHttpHandler` internally. On .NET 9 and later the default is `SocketsHttpHandler`, and the WAS-95 helper accepted only `HttpClientHandler`. Except for the two settings below, the defaults are the same ones the .NET 8 `HttpClientHandler` uses:
+**Explicit handler.** Each provider's primary handler is an explicitly constructed `SocketsHttpHandler`, so the handler type does not depend on the factory default. That default was `HttpClientHandler`, which uses a `SocketsHttpHandler` internally, up to .NET 8 and is `SocketsHttpHandler` since .NET 9; the WAS-95 helper accepted only `HttpClientHandler`. Except for the two settings below, the defaults are the same ones `HttpClientHandler` uses:
 
 - The system proxy.
 - Standard certificate validation, with no revocation check.

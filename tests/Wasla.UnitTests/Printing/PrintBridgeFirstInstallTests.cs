@@ -246,7 +246,7 @@ public sealed partial class PrintBridgeFirstInstallTests
             {
                 Assert.DoesNotMatch(new Regex("portable|taşınabilir|المحمولة|портатив", RegexOptions.IgnoreCase), resources[key]);
                 Assert.DoesNotContain("ZIP", resources[key], StringComparison.Ordinal);
-                Assert.DoesNotContain(".NET 8", resources[key], StringComparison.Ordinal);
+                Assert.DoesNotMatch(@"\.NET \d", resources[key]);
             }
 
             Assert.Equal("Wasla.PrintBridge-Setup-x64.exe", resources["PrintBridge.PackagePlaceholderFileName"]);

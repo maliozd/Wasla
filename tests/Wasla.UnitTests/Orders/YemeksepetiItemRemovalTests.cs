@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -1159,7 +1158,7 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         return (await scope.ServiceProvider.GetRequiredService<IOrderReadService>().GetByIdAsync(_web.AlphaId, (await ReadAsync()).Id, Ct))!;
     }
 
-    private async Task SetAsync(Expression<Func<SetPropertyCalls<Order>, SetPropertyCalls<Order>>> change)
+    private async Task SetAsync(Action<UpdateSettersBuilder<Order>> change)
     {
         await using var db = await _web.Tenants.CreateAsync(_web.AlphaId, Ct);
         await db.Orders.ExecuteUpdateAsync(change, Ct);

@@ -36,11 +36,11 @@ Some Print Bridge tests also skip when no Windows printer is installed. They onl
 | --- | --- | --- |
 | `terminology-guard` | `ubuntu-latest`, Node.js `24.21.0` | The [retired-terminology guard](#retired-terminology-guard) over every tracked file, in every scope and for every change. It fails when the repository variable `WASLA_RETIRED_TERMS` is missing or invalid |
 | `plan` | `ubuntu-latest`, PowerShell 7 | `select-test-scope.ps1`: the [jobs](#job-selection) the change needs, then the [test scope](#test-scope), and the jobs' [shards](#test-shards) with their filters |
-| `unit-tests` (one job per shard) | `windows-latest`, .NET 8 SDK (`8.0.x`) | When the plan selects it: restore and Release build of `Wasla.sln`, SQL Server LocalDB, then the shard's part of `Wasla.UnitTests` |
-| `print-bridge` | `windows-latest`, .NET 8 SDK (`8.0.x`) | When the plan selects it: restore and Release build of `Wasla.sln`, the Print Bridge installers, then `Wasla.PrintBridge.Tests` in the scope |
+| `unit-tests` (one job per shard) | `windows-latest`, .NET 10 SDK (`10.0.x`) | When the plan selects it: restore and Release build of `Wasla.sln`, SQL Server LocalDB, then the shard's part of `Wasla.UnitTests` |
+| `print-bridge` | `windows-latest`, .NET 10 SDK (`10.0.x`) | When the plan selects it: restore and Release build of `Wasla.sln`, the Print Bridge installers, then `Wasla.PrintBridge.Tests` in the scope |
 | `test-accounting` | `ubuntu-latest`, PowerShell 7 | After every other job, also when one failed: every planned job passed and every other job was skipped on purpose ([Job selection](#job-selection)), and [every planned test ran exactly once](#test-shards), on the run's commit, and passed |
 | `javascript-tests` | `ubuntu-latest`, Node.js `24.21.0` (pinned in the workflow) | `node --test` over every file `git ls-files '*.test.js'` lists, in every scope and for every change. The job fails when that list is empty |
-| `integrations-consumer` | `ubuntu-latest`, .NET 8 SDK (`8.0.x`) | `Wasla.Integrations.ConsumerTests`, in every scope and for every change. It builds only that project and `Wasla.Integrations`, the one project it references, so it also shows the provider library builds and runs on Linux without Orders. `assert-test-results.ps1` requires every test to run and pass. Its results are the `integrations-consumer-test-results` artifact, outside the shard accounting |
+| `integrations-consumer` | `ubuntu-latest`, .NET 10 SDK (`10.0.x`) | `Wasla.Integrations.ConsumerTests`, in every scope and for every change. It builds only that project and `Wasla.Integrations`, the one project it references, so it also shows the provider library builds and runs on Linux without Orders. `assert-test-results.ps1` requires every test to run and pass. Its results are the `integrations-consumer-test-results` artifact, outside the shard accounting |
 
 `terminology-guard`, `plan`, `javascript-tests` and `integrations-consumer` start at once; the Windows jobs start when `plan` is done and run in parallel, each on its own runner with its own build (restore and build take about 1.5 minutes, less than handing a build between runners). Print Bridge, its WebView2 runtime tests and the headless-browser tests need Windows. The Node tests, the terminology guard, the provider library's consumer tests, the plan and the accounting need no Windows API and run on Ubuntu.
 
@@ -54,7 +54,7 @@ A new push to a pull request cancels that pull request's older run; a cancelled 
 
 | Job | Runner | What it runs |
 | --- | --- | --- |
-| `linux-pdf` | `ubuntu-22.04` | Publishes `Wasla.Web` for `linux-x64` with the release command (`deploy/linux/publish-release.ps1`) and adds only `tests/Wasla.ReportExport.LinuxSmoke` (not in `Wasla.sln`) to a copy of that output. The harness runs with `Wasla.Web.deps.json`, once in the `mcr.microsoft.com/dotnet/aspnet:8.0-jammy` container (Ubuntu 22.04 with the ASP.NET Core runtime only) and once on the runner. It exports synthetic English and Arabic reports, a 92-day one included, as CSV, Excel and PDF with missing glyphs treated as errors, and renders every PDF page to PNG. `ldd` must resolve the native QuestPDF library, and poppler (`pdfinfo`, `pdffonts`, `pdftotext`) checks pages, embedded fonts with Unicode maps, figures, page numbers and repeated table headers. Poppler runs on the runner only; the container stays as published. When the runner lacks any of the three tools, `poppler-utils` comes from the runner's Ubuntu mirror, then from the official Ubuntu archive. Each source has bounded retries and timeouts, and an incomplete package index fails the attempt. Missing tools fail the job. `poppler-tools.txt` records the source and versions. The files and logs are the `report-export-linux` artifact |
+| `linux-pdf` | `ubuntu-22.04` | Publishes `Wasla.Web` for `linux-x64` with the release command (`deploy/linux/publish-release.ps1`) and adds only `tests/Wasla.ReportExport.LinuxSmoke` (not in `Wasla.sln`) to a copy of that output. The harness runs with `Wasla.Web.deps.json`, once in a minimal Ubuntu 22.04 container (`mcr.microsoft.com/dotnet/runtime-deps:8.0-jammy`: the libraries .NET needs and no .NET; the runner's .NET 10 is mounted into it, because Microsoft publishes no .NET 10 image on Ubuntu 22.04) and once on the runner. It exports synthetic English and Arabic reports, a 92-day one included, as CSV, Excel and PDF with missing glyphs treated as errors, and renders every PDF page to PNG. `ldd` must resolve the native QuestPDF library, and poppler (`pdfinfo`, `pdffonts`, `pdftotext`) checks pages, embedded fonts with Unicode maps, figures, page numbers and repeated table headers. Poppler runs on the runner only; the container stays as published. When the runner lacks any of the three tools, `poppler-utils` comes from the runner's Ubuntu mirror, then from the official Ubuntu archive. Each source has bounded retries and timeouts, and an incomplete package index fails the attempt. Missing tools fail the job. `poppler-tools.txt` records the source and versions. The files and logs are the `report-export-linux` artifact |
 | `browser` | `windows-latest` | `ReportsExportBrowserTests`, `ReportsPageBrowserTests`, `ReportsCancellationBreakdownBrowserTests` and the dark-mode audit of every tenant page (`Category=Browser`) in the runner image's Google Chrome, headless, chosen and logged as in `ci.yml`, required to run and pass by `assert-test-results.ps1`. Results are in the `report-export-browser` artifact |
 
 ### Test scope
@@ -77,7 +77,7 @@ The fast scope defers two groups, each named by a trait:
 A test without one of these traits runs in both scopes, so a new test is in the fast scope until its author tags it. Give a new class that starts a real browser `[Trait("Category", "Browser")]`, and a new test that needs the real WebView2 Runtime `[Trait("Category", "WebView2Runtime")]`. Do not use either trait to move a test that needs neither out of pull requests; that is a change to this policy. To check that the two selections still cover the discovered suite, list both against the build output and compare them with the whole list (PowerShell, after a Release build):
 
 ```powershell
-$exe = 'tests/Wasla.UnitTests/bin/Release/net8.0/Wasla.UnitTests.exe'
+$exe = 'tests/Wasla.UnitTests/bin/Release/net10.0/Wasla.UnitTests.exe'
 $all = & $exe -list tests | Where-Object { $_ -like 'Wasla.*' }
 $fast = & $exe -list tests -trait- 'Category=Browser' | Where-Object { $_ -like 'Wasla.*' }
 $deferred = & $exe -list tests -trait 'Category=Browser' | Where-Object { $_ -like 'Wasla.*' }
@@ -85,7 +85,7 @@ $deferred = & $exe -list tests -trait 'Category=Browser' | Where-Object { $_ -li
 Compare-Object $all ($fast + $deferred)
 ```
 
-`Compare-Object` prints nothing when every test is in exactly one selection. For Print Bridge use `tests/Wasla.PrintBridge.Tests/bin/Release/net8.0-windows/Wasla.PrintBridge.Tests.exe` and `Category=WebView2Runtime`.
+`Compare-Object` prints nothing when every test is in exactly one selection. For Print Bridge use `tests/Wasla.PrintBridge.Tests/bin/Release/net10.0-windows/Wasla.PrintBridge.Tests.exe` and `Category=WebView2Runtime`.
 
 Other in-process integration tests stay in the fast scope, among them the web-host tests for authentication, tenant isolation, session revalidation and rate limits, the realtime hub and load tests and the SQL Server concurrency tests. Since the browsers left the fast scope they are most of its remaining time.
 
@@ -403,7 +403,7 @@ To change the variable (repository admins), run the guard locally with the new v
 
 ## Commands
 
-From the repository root, with the .NET 8 SDK:
+From the repository root, with the .NET 10 SDK:
 
 ```powershell
 dotnet build Wasla.sln
@@ -415,7 +415,7 @@ node --test (git ls-files '*.test.js')
 
 In a POSIX shell, the last command is `node --test $(git ls-files '*.test.js')`.
 
-The projects target .NET 8 (`net8.0`, `net8.0-windows`). There is no `global.json`, so a newer SDK also builds them, but the .NET 8 runtimes (`Microsoft.NETCore.App`, `Microsoft.AspNetCore.App`, `Microsoft.WindowsDesktop.App`) must be installed to run the tests. CI uses SDK `8.0.x` and Node.js `24.21.0`.
+The projects target .NET 10 (`net10.0`, `net10.0-windows`). There is no `global.json`, so a newer SDK also builds them, but the .NET 10 runtimes (`Microsoft.NETCore.App`, `Microsoft.AspNetCore.App`, `Microsoft.WindowsDesktop.App`) must be installed to run the tests. CI uses SDK `10.0.x` and Node.js `24.21.0`.
 
 To run what the Windows CI jobs run in the full scope, all shards on one machine, run from the repository root in PowerShell. Clear `ENCRYPTION_MASTER_KEY` in that session first, because the runner does not have it. For the fast scope, add `--filter "Category!=Browser"` to the first `dotnet test` and `--filter "Category!=WebView2Runtime"` to the second:
 

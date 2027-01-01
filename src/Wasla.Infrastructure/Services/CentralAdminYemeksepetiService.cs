@@ -146,7 +146,7 @@ public sealed class CentralAdminYemeksepetiService(
     private async Task<AdminYemeksepetiActionResult> ApplyAsync(
         Guid setupId,
         Expression<Func<YemeksepetiRestaurantLink, bool>> allowedFrom,
-        Expression<Func<SetPropertyCalls<YemeksepetiRestaurantLink>, SetPropertyCalls<YemeksepetiRestaurantLink>>> update,
+        Action<UpdateSettersBuilder<YemeksepetiRestaurantLink>> update,
         string step,
         CancellationToken ct)
     {

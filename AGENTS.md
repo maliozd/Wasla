@@ -678,7 +678,7 @@ No documented workflow builds `Wasla.sln` on Linux. CI builds and tests .NET
 on Windows. The Linux release (`deploy/linux/publish-release.ps1`) and the
 `linux-pdf` check publish single projects that do not reference Print Bridge.
 If you build the solution on Linux anyway, for example in a cloud session, the
-.NET SDK stops at the Windows Forms Print Bridge projects (`net8.0-windows`)
+.NET SDK stops at the Windows Forms Print Bridge projects (`net10.0-windows`)
 unless you pass `-p:EnableWindowsTargeting=true`. Their tests still run only on
 Windows, so such a build does not replace the Windows verification above.
 

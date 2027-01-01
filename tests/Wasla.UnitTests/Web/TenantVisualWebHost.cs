@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -214,6 +215,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         // The real application services, with both databases replaced by the seeded SQLite ones.
         services.AddWaslaInfrastructure(builder.Configuration);
         services.RemoveAll<DbContextOptions<CentralDbContext>>();
+        services.RemoveAll<IDbContextOptionsConfiguration<CentralDbContext>>();
         services.RemoveAll<CentralDbContext>();
         services.AddDbContext<CentralDbContext>(options => options.UseSqlite(central.ConnectionString));
         services.RemoveAll<ITenantDbContextFactory>();

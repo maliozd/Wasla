@@ -3,7 +3,7 @@ Wasla Print Bridge - third-party software
 
 Wasla Print Bridge contains the software below. The licence texts are in this folder.
 
-.NET 8 runtime, Windows Forms and the Microsoft.Extensions and System libraries
+.NET 10 runtime, Windows Forms and the Microsoft.Extensions and System libraries
   Copyright (c) .NET Foundation and Contributors
   MIT License: dotnet-LICENSE.txt
   Software they contain: dotnet-THIRD-PARTY-NOTICES.txt
