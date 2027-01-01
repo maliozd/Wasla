@@ -62,6 +62,13 @@
                             <span data-sync-status-text>@L["Common.Loading"]</span>
                         </span>
                         <partial name="_LivePrintStatus" model="navPermissions.CanManagePrintBridgeDevices" />
+                        @* Refund requests that wait for an answer (WAS-379, orders-refund-notice.js). In the bar, because the List has
+                           no counts row. *@
+                        <button type="button" id="ordersLiveRefundChip" class="wasla-refund-chip" hidden>
+                            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                            <span data-refund-chip-count></span>
+                            <span data-refund-chip-left></span>
+                        </button>
                     </div>
                     <p class="wasla-live-display-header__meta wasla-fs-header__meta mb-0">
                         <span>@L["Orders.Today"] @today.ToString("m", System.Globalization.CultureInfo.CurrentCulture)</span>
@@ -96,7 +103,7 @@
                     <span>@L["Orders.LiveScreen.ViewBoard"]</span>
                 </button>
                 <button type="button" class="wasla-live-screen-view-switch__option" data-live-screen-view="list" aria-pressed="false">
-                    <i class="bi bi-view-stacked" aria-hidden="true"></i>
+                    <i class="bi bi-justify" aria-hidden="true"></i>
                     <span>@L["Orders.LiveScreen.ViewList"]</span>
                 </button>
                 <button type="button" class="wasla-live-screen-view-switch__option" data-live-screen-view="focus" aria-pressed="false">
@@ -241,7 +248,7 @@
     </div>
 
     @* Refund requests that wait for an answer (WAS-379, orders-refund-notice.js): a quiet toast in the same place, for one at a
-       time. Closed or opened it becomes the chip in the counts row. *@
+       time. Closed or opened it becomes the chip in the bar; in the List it is always the chip. *@
     <div id="ordersLiveRefundToast" class="wasla-refund-toast" role="group" aria-labelledby="ordersLiveRefundToastTitle" hidden>
         <span class="wasla-refund-toast__icon" aria-hidden="true"><i class="bi bi-arrow-counterclockwise"></i></span>
         <div class="wasla-refund-toast__text">
@@ -280,11 +287,6 @@
                 <span class="wasla-live-summary__value" id="ordersLiveDisplayCancelledCount">…</span>
                 <span class="wasla-live-summary__label">@L["Orders.CancelledOrders"]</span>
             </div>
-            <button type="button" id="ordersLiveRefundChip" class="wasla-refund-chip" hidden>
-                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-                <span data-refund-chip-count></span>
-                <span data-refund-chip-left></span>
-            </button>
         </div>
     </div>
 
@@ -541,7 +543,6 @@
                 ["requestedDelivery"] = L["Orders.RequestedTime.Delivery"].Value,
                 ["requestedCourierPickup"] = L["Orders.RequestedTime.CourierPickup"].Value,
                 ["requestedCustomerPickup"] = L["Orders.RequestedTime.CustomerPickup"].Value,
-                ["doorCode"] = L["Orders.Details.DoorCode"].Value,
                 ["boardCompleted"] = L["Orders.LiveScreen.Completed"].Value,
                 ["boardEmpty"] = L["Orders.LiveScreen.EmptyColumn"].Value,
                 ["groupShowing"] = L["Orders.LiveScreen.GroupShowing"].Value,
@@ -552,17 +553,10 @@
                 ["noLiveOrdersDescription"] = L["Orders.NoLiveOrdersDescription"].Value,
                 ["boardItemsMore"] = L["Orders.LiveScreen.BoardItemsMore"].Value,
                 ["boardItemsHidden"] = L["Orders.LiveScreen.BoardItemsHidden"].Value,
-                ["hiddenItemsRemoved"] = L["Orders.LiveScreen.HiddenItemsRemoved"].Value,
                 ["ordersFullscreenCustomer"] = L["Orders.Customer"].Value,
                 ["ordersFullscreenTotal"] = L["Orders.TotalAmount"].Value,
-                ["ordersFullscreenReceived"] = L["Orders.ReceivedAt"].Value,
-                ["ordersFullscreenOrderTime"] = L["Orders.OrderTime"].Value,
-                ["listTotal"] = L["Orders.LiveScreen.ListTotal"].Value,
                 ["itemNote"] = L["Orders.LiveScreen.ItemNote"].Value,
                 ["orderNote"] = L["Orders.LiveScreen.OrderNote"].Value,
-                // By platform, under the name the snapshot gives it.
-                [$"addressDirections.{FoodPlatform.TrendyolYemek}"] = OrderUiHelper.AddressDirectionsLabel(FoodPlatform.TrendyolYemek, L),
-                [$"addressDirections.{FoodPlatform.Yemeksepeti}"] = OrderUiHelper.AddressDirectionsLabel(FoodPlatform.Yemeksepeti, L),
                 ["acceptDeadlineLeft"] = L["Orders.LiveScreen.AcceptDeadline.Left"].Value,
                 ["acceptDeadlineLeftShort"] = L["Orders.LiveScreen.AcceptDeadline.LeftShort"].Value,
                 ["acceptDeadlineOver"] = L["Orders.LiveScreen.AcceptDeadline.Over"].Value,
@@ -592,7 +586,6 @@
                 ["courierAtRestaurant"] = L["Orders.CourierArrival.AtRestaurant"].Value,
                 ["courierWaiting"] = L["Orders.CourierArrival.Waiting"].Value,
                 ["courierWaitingShort"] = L["Orders.CourierArrival.WaitingShort"].Value,
-                ["courierExpectedShort"] = L["Orders.CourierArrival.ExpectedShort"].Value,
                 ["liveScreenStale"] = L["Orders.LiveScreen.ConnectionStale"].Value,
                 ["liveScreenSessionExpired"] = L["Orders.LiveScreen.SessionExpired"].Value,
                 ["liveScreenLoadFailed"] = L["Orders.LiveScreen.LoadFailed"].Value,
@@ -660,6 +653,7 @@
     <script src="~/js/orders/orders-accept-toast.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-item-change.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-press-guard.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-live-list.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-store.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-refund-time.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-refund-notice.js" asp-append-version="true"></script>

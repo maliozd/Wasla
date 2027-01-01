@@ -47,7 +47,7 @@ Primary sources:
 
 ## Webhooks and polling
 
-The WAS-17 decision for Trendyol GO is webhook first, with polling as the safety net that reconciles what webhooks miss. That webhook path is **not delivered**: there is no general or production webhook ingestion for any platform, and polling is the ingestion path for every connection. The only receiver is the stage pilot described below, off by default and limited to one configured connection. Yemeksepeti orders are pushed by the Delivery Hero middleware to Wasla.Api (WAS-306, [yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md)); its fetch returns nothing.
+The WAS-17 decision for Trendyol GO is webhook first, with polling as the safety net that reconciles what webhooks miss. That webhook path is built (WAS-175, [design and state](../integrations/provider-webhooks.md#trendyol-go-meal-webhook-for-every-restaurant-was-175)) and off by default; nothing is registered in production yet, so polling is the ingestion path for every Trendyol GO connection today. Yemeksepeti orders are pushed by the Delivery Hero middleware to Wasla.Api (WAS-306, [yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md)); its fetch returns nothing.
 
 The evidence and the open provider questions are in [../integrations/provider-webhooks.md](../integrations/provider-webhooks.md). It explains why the Trendyol GO webhook (3 retries, no events for `Picking` or `Invoiced`, no documented ordering) does not allow polling to be removed.
 
@@ -59,9 +59,9 @@ Polling is a safety net only if it sees every change, so it must:
 
 For Trendyol GO this is described in [Checkpoint and outage recovery](#checkpoint-and-outage-recovery). Yemeksepeti is pushed, not polled ([yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md)).
 
-The Trendyol GO Meal webhook stage pilot ([../integrations/trendyol-go-meal-webhook-stage-pilot.md](../integrations/trendyol-go-meal-webhook-stage-pilot.md)) adds a **targeted reconciliation** (`OrderSyncService.ReconcileConnectionAsync`): one connection's window from just before an event to now, at most one fetch window, ingested through the shared path. It never moves the checkpoint, the last attempt or the failure counters, and it does not replace the polling pass.
+A webhook event leads to a **targeted reconciliation** (`OrderSyncService.ReconcileConnectionAsync`): one connection's window from just before the event to now, at most one fetch window, ingested through the shared path. It never moves the checkpoint, the last attempt or the failure counters, and it does not replace the polling pass. Such reads start at most 10 times in any 10 seconds, so a burst of events leaves polling at least 30 of its 40 requests.
 
-Polling already writes through the path a future webhook adapter would use ([Shared ingestion](#shared-ingestion-was-18)). Only the pilot's endpoint receives provider events, and routing a previously unseen event to a tenant stays blocked on WAS-175.
+Polling and webhook events write through one path ([Shared ingestion](#shared-ingestion-was-18)). How a Trendyol GO event finds its restaurant is in [the WAS-175 design](../integrations/provider-webhooks.md#trendyol-go-meal-webhook-for-every-restaurant-was-175).
 
 ## Worker cycle
 
@@ -293,10 +293,10 @@ Two kinds of observation:
 
 | Observation | Entry point | Unknown order | Stored order |
 | --- | --- | --- | --- |
-| Full package (polling today; a vetted `created` adapter later) | `IngestPackageAsync` | Inserted | Every field, items and options compared, then updated through the locked re-read and the status merge |
-| Status only (the stage pilot is its only caller) | `ApplyStatusObservationAsync` | **Not created**; polling imports the full order | Only the status moves, through the same lock, merge, milestones, change version, notification and receipt rule. Items, customer, money and time fields are never touched; the provider status text is stored only when the merge moves the order on |
+| Full package (polling, and the reads webhook events ask for) | `IngestPackageAsync` | Inserted | Every field, items and options compared, then updated through the locked re-read and the status merge |
+| Status only (Yemeksepeti's status updates and Trendyol GO's webhook `cancelled`) | `ApplyStatusObservationAsync` | **Not created**; polling imports the full order | Only the status moves, through the same lock, merge, milestones, change version, notification and receipt rule. Items, customer, money and time fields are never touched; the provider status text is stored only when the merge moves the order on |
 
-The status-only path takes a Wasla `OrderStatus` that a provider adapter derives from a verified provider contract. It does not interpret webhook event names. The stage pilot applies only a `cancelled` or `unsupplied` event's own documented `status` (`Cancelled`, `UnSupplied`), for an order Wasla has stored; no other Trendyol GO event is mapped.
+The status-only path takes a Wasla `OrderStatus` that a provider adapter derives from a verified provider contract. It does not interpret webhook event names. The Trendyol GO webhook applies only a cancellation event's own documented `status`, for an order Wasla has stored: `Cancelled`, and `UnSupplied` only while the connection is inactive (otherwise the package is read). No other Trendyol GO event is mapped.
 
 ### Ownership of fetched orders
 
@@ -308,7 +308,7 @@ The documented Trendyol GO package carries `supplierId` and `storeId`. The clien
 
 A missing optional identifier is not a mismatch. A refused order is not written, counts as skipped, and is logged with the field and the identifiers (no customer data). The window still completes and the checkpoint moves: the order is not this tenant's.
 
-This guards orders fetched with the tenant's own credentials. It does not decide which tenant a previously unseen webhook event belongs to (WAS-175).
+This guards orders fetched with the tenant's own credentials. Which tenant a webhook event belongs to is decided before anything is read ([design](../integrations/provider-webhooks.md#trendyol-go-meal-webhook-for-every-restaurant-was-175)).
 
 `PlatformConnectionService.UpdateAsync` refuses an edit that blanks `StoreId` (`Validation.StoreIdRequired`), like create; the Web edit form already required it.
 
@@ -331,7 +331,7 @@ Rules:
 
 ### Concurrent first observations
 
-Two callers can both read that a package has no order and both insert it: two Worker passes, or the stage pilot's webhook processor next to a polling pass.
+Two callers can both read that a package has no order and both insert it: two Worker passes, or a webhook event's read next to a polling pass.
 
 - The insert has its own transaction, never one the caller opened: it takes the restaurant's next own number ([lifecycle.md](lifecycle.md#waslas-own-order-number-was-358)), then runs `SaveChanges`. The second insert waits for the first one's number lock until that transaction ends, and SQL Server reports the duplicate key only if the first one committed, so a refused insert means the winner's order is committed and readable.
 - Only a duplicate key on the order identity indexes (`IX_Orders_IdempotencyKey`, `IX_Orders_Platform_ExternalOrderId`; SQL Server 2601/2627) counts. A clash on `IX_Orders_WaslaOrderNumber` does not: it fails the insert like any other error. The transaction is rolled back, which gives the refused order's number back; the refused graph is detached, and the context is checked to have no open transaction.
@@ -440,7 +440,7 @@ See also [../operations/observability.md](../operations/observability.md#order-s
 
 ## Known gaps
 
-- No general or production webhook ingestion exists for any platform; polling is the ingestion path for every connection. The only receiver is the stage pilot, off by default and limited to one configured connection (see [Webhooks and polling](#webhooks-and-polling)).
+- The Trendyol GO webhook is off and not registered in production yet; polling is the ingestion path for every connection (see [Webhooks and polling](#webhooks-and-polling)).
 - An automatic accept whose result is unknown waits for a provider status (WAS-178). No provider client reads one order's status, so an order the provider no longer returns in the current window stays `Unconfirmed` in Wasla until the operator handles it on the provider's panel and a later status reaches Wasla; Wasla offers no way to settle it by hand.
 - The operator's Approve and Reject do not record their provider call before making it: a process that stops between that call and its local write still leaves the order New without a trace (WAS-104).
 - Trendyol GO's maximum date range, retention, bound inclusivity, sort order and the scope of its 50-requests-per-10-seconds limit are undocumented and not yet verified against the Stage API. The scope needs written confirmation from Trendyol GO.

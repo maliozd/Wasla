@@ -512,9 +512,6 @@
   <data name="Orders.CourierArrival.Expected" xml:space="preserve">
     <value>Kurye yaklaşık {0} sonra</value>
   </data>
-  <data name="Orders.CourierArrival.ExpectedShort" xml:space="preserve">
-    <value>Kurye ~{0}</value>
-  </data>
   <data name="Orders.CourierArrival.Soon" xml:space="preserve">
     <value>Kurye gelmek üzere</value>
   </data>
@@ -540,7 +537,7 @@
     <value>{0} sa {1} dk</value>
   </data>
   <data name="Orders.LiveScreen.ViewList" xml:space="preserve">
-    <value>Liste</value>
+    <value>Tabela</value>
   </data>
   <data name="Orders.LiveScreen.DetailLoadFailed" xml:space="preserve">
     <value>Sipariş detayları yüklenemedi.</value>
@@ -2726,7 +2723,6 @@
   <data name="Orders.LiveScreen.GroupShowMore" xml:space="preserve"><value>{0} sipariş daha göster</value></data>
   <data name="Orders.LiveScreen.ColumnOrder" xml:space="preserve"><value>Sipariş</value></data>
   <data name="Orders.LiveScreen.ColumnElapsed" xml:space="preserve"><value>Süre</value></data>
-  <data name="Orders.LiveScreen.ListTotal" xml:space="preserve"><value>Toplam</value></data>
   <data name="Orders.LiveScreen.ItemNote" xml:space="preserve"><value>Not</value></data>
   <data name="Orders.LiveScreen.OrderNote" xml:space="preserve"><value>Sipariş notu</value></data>
   <data name="Orders.LiveScreen.ViewFocus" xml:space="preserve"><value>Odak</value></data>
@@ -3136,7 +3132,7 @@
   <data name="Marketing.Home.LiveCaption" xml:space="preserve"><value>Basitleştirilmiş ürün görselleştirmesi · Örnek siparişler</value></data>
   <data name="Marketing.Home.LiveEyebrow" xml:space="preserve"><value>Wasla Orders · Canlı Ekran</value></data>
   <data name="Marketing.Home.LiveFeature1Text" xml:space="preserve"><value>Ekibin çalışma biçimine uyan üç görünüm.</value></data>
-  <data name="Marketing.Home.LiveFeature1Title" xml:space="preserve"><value>Pano, Liste ve Odak</value></data>
+  <data name="Marketing.Home.LiveFeature1Title" xml:space="preserve"><value>Pano, Tabela ve Odak</value></data>
   <data name="Marketing.Home.LiveFeature2Text" xml:space="preserve"><value>Ses, vurgu ve isteğe bağlı tarayıcı bildirimi.</value></data>
   <data name="Marketing.Home.LiveFeature2Title" xml:space="preserve"><value>Yeni sipariş uyarısı</value></data>
   <data name="Marketing.Home.LiveFeature3Text" xml:space="preserve"><value>Platforma, duruma ve tarihe göre arayın.</value></data>
@@ -3145,7 +3141,7 @@
   <data name="Marketing.Home.LiveFeature4Title" xml:space="preserve"><value>Kullanıcılar ve roller</value></data>
   <data name="Marketing.Home.LiveFeature5Text" xml:space="preserve"><value>Türkçe, İngilizce, Arapça ve Rusça arayüz.</value></data>
   <data name="Marketing.Home.LiveFeature5Title" xml:space="preserve"><value>Dört dil</value></data>
-  <data name="Marketing.Home.LiveLead" xml:space="preserve"><value>Canlı Ekran yoğun saatte uzaktan okunsun diye tasarlandı: büyük sipariş numaraları, durum renkleri ve tek dokunuşla işlem. Pano, Liste ve Odak görünümleri arasında geçiş yapın.</value></data>
+  <data name="Marketing.Home.LiveLead" xml:space="preserve"><value>Canlı Ekran yoğun saatte uzaktan okunsun diye tasarlandı: büyük sipariş numaraları, durum renkleri ve tek dokunuşla işlem. Pano, Tabela ve Odak görünümleri arasında geçiş yapın.</value></data>
   <data name="Marketing.Home.LiveTitle" xml:space="preserve"><value>Mutfağın ve tezgâhın ortak ekranı.</value></data>
   <data name="Marketing.Home.ChannelOnlineTitle" xml:space="preserve"><value>Online platformlar</value></data>
   <data name="Marketing.Home.ReceiptAndPrinter" xml:space="preserve"><value>Fiş ve yazıcı</value></data>
@@ -3540,9 +3536,6 @@
   <data name="PlatformConnections.RemoveRowBody" xml:space="preserve"><value>Wasla bu mağazanın siparişlerini artık çekmez. Daha önce alınan siparişler Wasla'da kalır; bu platformu daha sonra yeniden bağlayabilirsiniz.</value></data>
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} ürün daha</value>
-  </data>
-  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
-    <value>{0} üründe çıkarılan malzeme var</value>
   </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>İletişim | Wasla</value></data>
   <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>Wasla Orders, Wasla POS ya da kurulum hakkında bize yazın. Formu doldurun ya da e-posta, telefon veya Instagram ile ulaşın.</value></data>
@@ -4063,8 +4056,7 @@
   <data name="Reports.Mail.Last.Unconfirmed" xml:space="preserve"><value>Gönderildi ama onayı alınamadı. İki kez gelmemesi için yeniden gönderilmedi.</value></data>
   <data name="Reports.Mail.Last.Withdrawn" xml:space="preserve"><value>Gönderilmedi, e-posta kapatılmıştı</value></data>
   <data name="Reports.Mail.Unavailable" xml:space="preserve"><value>E-posta gönderimi şu anda kapalı. Seçiminiz kaydedilir, gönderim açıldığında geçerli olur.</value></data>
-  <data name="Reports.Mail.PlatformValue" xml:space="preserve"><value>{0} sipariş, {1}</value></data>
-  <data name="Reports.Mail.CancelledValue" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Reports.Mail.PlatformOrders" xml:space="preserve"><value>{0} sipariş</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Dışa aktarma, rapor yüklendiğinde kullanılabilir.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Sipariş raporu</value></data>
   <data name="Reports.Export.Restaurant" xml:space="preserve"><value>İşletme</value></data>
@@ -4825,7 +4817,7 @@
     <value>Restoran Sipariş Yönetim Yazılımı | Wasla Orders</value>
   </data>
   <data name="Marketing.OrderManagementPage.MetaDescription" xml:space="preserve">
-    <value>Online siparişleri Canlı Ekran’da tek akışta yönetin: Pano, Liste ve Odak görünümü, sesli uyarı, rol bazlı erişim, sipariş geçmişi ve raporlar.</value>
+    <value>Online siparişleri Canlı Ekran’da tek akışta yönetin: Pano, Tabela ve Odak görünümü, sesli uyarı, rol bazlı erişim, sipariş geçmişi ve raporlar.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Name" xml:space="preserve">
     <value>Sipariş yönetimi</value>
@@ -4861,7 +4853,7 @@
     <value>Gün sonunda Siparişler sayfasından arar, Raporlar’dan özet alırsınız.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature1" xml:space="preserve">
-    <value>Pano, Liste ve Odak görünümleri arasında geçmek</value>
+    <value>Pano, Tabela ve Odak görünümleri arasında geçmek</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature2" xml:space="preserve">
     <value>Yeni sipariş için ses, vurgu ve isteğe bağlı tarayıcı bildirimi almak</value>

@@ -88,7 +88,7 @@ public sealed class TrendyolPlatformLogoBrowserTests
                       // The Focus panel grows with a large screen: its logo is measured without that scale.
                       const scale = b.currentCSSZoom ?? 1;
                       return { square: b.classList.contains('platform-badge--square'),
-                               where: b.closest('.wasla-live-card__head') ? 'head' : b.closest('.wasla-live-screen-host--list .wasla-live-screen-card') ? 'list'
+                               where: b.closest('.wasla-live-card__head') ? 'head' : b.closest('.wasla-live-line') ? 'list'
                                  : b.closest('.wasla-live-focus-entry') ? 'focus-line' : b.closest('.wasla-focus-order') ? 'focus-panel'
                                  : b.closest('.wasla-orders-row__platform') ? 'orders'
                                  : b.closest('.rpt-share-row') ? 'share' : 'other', file: new URL(i.src).pathname, ground: s.backgroundColor,
@@ -110,8 +110,10 @@ public sealed class TrendyolPlatformLogoBrowserTests
             foreach (var badge in badges.GetProperty("yemeksepeti").EnumerateArray())
             {
                 var what = $"{label}: Yemeksepeti {badge}";
-                Assert.True(badge.GetProperty("ground").GetDouble() == 0 && badge.GetProperty("edge").GetString() == "0px", what);
-                Assert.True(badge.GetProperty("padding").GetString() == "0px 0px", what);
+                // Only on the List's night band and its red line does the logo have a light ground (owner, 2026-12-31).
+                var plate = name == "live-list" && badge.GetProperty("ground").GetDouble() > 0;
+                Assert.True((plate || badge.GetProperty("ground").GetDouble() == 0) && badge.GetProperty("edge").GetString() == "0px", what);
+                Assert.True(badge.GetProperty("padding").GetString() == (plate ? "0px 6px" : "0px 0px"), what);
                 Assert.True(badge.GetProperty("contrast").GetDouble() >= 3, what);
                 contrasts.Add((label, badge.GetProperty("contrast").GetDouble()));
             }
@@ -135,7 +137,7 @@ public sealed class TrendyolPlatformLogoBrowserTests
                     var height = badge.GetProperty("where").GetString() switch
                     {
                         "head" => width >= 768 ? 32 : 28,
-                        "list" => theme == "light" ? 28 : 32,
+                        "list" => width >= 768 ? 22 : 20,
                         "orders" => width >= 1200 ? 32 : 26,
                         "share" => width < 768 ? 32 : 26,
                         "focus-line" => 24,

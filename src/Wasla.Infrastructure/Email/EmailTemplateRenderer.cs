@@ -1,19 +1,33 @@
 using System.Net;
 using System.Reflection;
 using System.Text;
+using Microsoft.Extensions.Options;
+using Wasla.Application.Onboarding;
+using Wasla.Infrastructure.Options;
 
 namespace Wasla.Infrastructure.Email;
 
-public sealed class EmailTemplateRenderer
+/// <summary>
+/// Fills an email template. Besides the values of its caller, it gives every template <c>{{ImageBaseUrl}}</c>: the
+/// public address of the email pictures on the application host, always https, without a query or anything about the
+/// reader. The files are in Wasla.Web's <c>wwwroot/images/email</c>; an email read months later still asks for them, so a
+/// file there is never changed, renamed or removed (docs/operations/email.md, Pictures).
+/// </summary>
+public sealed class EmailTemplateRenderer(IOptions<TenantOnboardingOptions>? onboarding = null)
 {
+    public const string ImagePath = "/images/email";
+
     private static readonly Assembly Assembly = typeof(EmailTemplateRenderer).Assembly;
     private const string ResourcePrefix = "Wasla.Infrastructure.Email.Templates.";
+
+    private readonly string _imageBaseUrl =
+        $"https://{WaslaHostClassifier.NormalizeDomain((onboarding?.Value ?? new TenantOnboardingOptions()).ApplicationBaseDomain)}{ImagePath}";
 
     public string Render(string templateFileName, IReadOnlyDictionary<string, string> tokens, bool htmlEncodeValues)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(templateFileName);
 
-        var content = LoadTemplate(templateFileName);
+        var content = LoadTemplate(templateFileName).Replace("{{ImageBaseUrl}}", _imageBaseUrl, StringComparison.Ordinal);
         return ReplaceTokens(content, tokens, htmlEncodeValues);
     }
 

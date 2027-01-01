@@ -70,10 +70,6 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     [InlineData("board", "tr-TR", 1440, 900, "light")]
     [InlineData("board", "ru-RU", 1024, 768, "dark")]
     [InlineData("board", "tr-TR", 390, 844, "dark")]
-    [InlineData("list", "tr-TR", 1440, 900, "light")]
-    [InlineData("list", "tr-TR", 1440, 900, "dark")]
-    [InlineData("list", "ru-RU", 1180, 820, "light")]
-    [InlineData("list", "ar-SA", 390, 844, "light")]
     [InlineData("focus", "tr-TR", 1440, 900, "dark")]
     [InlineData("focus", "ar-SA", 1024, 768, "light")]
     [InlineData("focus", "ru-RU", 390, 844, "light")]
@@ -112,8 +108,7 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A platform's logo that arrives after its order moves nothing: its place is kept from the start. Without that, a row
-    /// whose first line has no room for the waiting time beside the logo grows when the logo comes.
+    /// A platform's logo that arrives after its order moves nothing: its place is kept from the start.
     /// </summary>
     [Theory]
     [InlineData("ru-RU", 1180, 820)]
@@ -139,6 +134,69 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
         var after = await StateAsync(browser, "list", ct);
         Assert.True(after.Boxes == before.Boxes, $"Something moved: {string.Join(" | ", before.Boxes.Split(' ').Except(after.Boxes.Split(' ')).Take(3))} became {string.Join(" | ", after.Boxes.Split(' ').Except(before.Boxes.Split(' ')).Take(3))}.");
         Assert.Equal(places, await browser.EvaluateAsync<string>($"{logos}.map(i => i.getBoundingClientRect().width.toFixed(1)).join()", ct));
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The List: from the warning on, the order goes to the top with the time left in the place of its waiting time, and
+    /// from two minutes on its line is red. While it is in sight there is no toast; scrolled away the toast names it, in the
+    /// middle, and leads back to it without pressing anything.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, 700, "light")]
+    [InlineData("ar-SA", 1440, 700, "dark")]
+    [InlineData("ru-RU", 390, 700, "light")]
+    public async Task InTheList_TheWarnedOrderGoesToTheTop_AndTheToastIsOnlyForOneOutOfSight(string culture, int width, int height, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string first = "document.querySelector('#ordersLiveScreenHost .wasla-live-line').dataset.orderId";
+        const string hidden = "document.getElementById('ordersLiveAcceptToast').hidden";
+        await AddNewerOrdersAsync(14, ct);
+        // The platform of this one cancels nothing, however long it waits.
+        await LeaveAsync(TrendyolGo, TimeSpan.FromMinutes(-5), ct);
+        await LeaveAsync(Waiting, TimeSpan.FromSeconds(280), ct);
+        await using var browser = await OpenAsync("list", culture, width, height, theme, ct);
+        await browser.EvaluateAsync<bool>("""
+            (() => {
+              window.__posts = [];
+              const real = window.fetch.bind(window);
+              window.fetch = (url, options) => { if (options && options.method === 'POST') window.__posts.push(String(url)); return real(url, options); };
+              return true;
+            })()
+            """, ct);
+        Assert.Equal(TrendyolGo.ToString(), await browser.EvaluateAsync<string>(first, ct));
+
+        var looks = new List<string>();
+        foreach (var (phase, minutes) in new[] { ("warning", "4"), ("warning", "3"), ("urgent", "2"), ("urgent", "1"), ("over", "") })
+        {
+            await MoveClockAsync(browser, TimeSpan.FromSeconds(60), ct);
+            var state = await StateAsync(browser, "list", ct);
+            var where = $"{culture} {width}: {phase} {minutes}: {state}";
+            Assert.True(state.Phase == phase, where);
+            Assert.True(minutes.Length == 0 ? state.Text.Length > 0 && !state.Text.Any(char.IsDigit) : state.Text.Contains(minutes, StringComparison.Ordinal), where);
+            // Out of time it waits like the others, and the other one waits longer.
+            Assert.True(await browser.EvaluateAsync<string>(first, ct) == (phase == "over" ? TrendyolGo : Waiting).ToString(), where);
+            Assert.True(state.Toast.Length == 0 && state.Contrast >= 4.5 && state.Sideways <= 0 && !state.Cut && state.Animation == "none", where);
+            looks.Add(state.Look);
+
+            if (minutes is "3" or "1")
+            {
+                await browser.EvaluateAsync<bool>("(() => { scrollTo({ top: 100000, behavior: 'instant' }); return true; })()", ct);
+                Assert.True(await browser.WaitForAsync($"!{hidden}", Wait, ct), $"The order is out of sight and no toast says so. {where}");
+                var away = await StateAsync(browser, "list", ct);
+                Assert.Equal($"151 Yemeksepeti | {Sentence(culture, minutes)}", away.Toast);
+                Assert.Equal("", away.ToastFault);
+                Assert.True(width < 768 || await browser.EvaluateAsync<bool>("(() => { const t = document.getElementById('ordersLiveAcceptToast').getBoundingClientRect(); return [...document.querySelectorAll('.wasla-live-line__button')].every(b => { const r = b.getBoundingClientRect(); return r.right <= t.left || r.left >= t.right; }); })()", ct), "The toast stands over the steps.");
+                await SaveScreenshotAsync(browser, $"list-{culture[..2]}-{width}-{theme}-uzakta-{minutes}", ct);
+                await ClickToastAsync(browser, "go", ct);
+                Assert.True(await browser.WaitForAsync($"{OnScreen} && {hidden}", Wait, ct), "The order did not come into view, or the toast stayed.");
+                Assert.True(await browser.EvaluateAsync<bool>($"document.activeElement === {Card(Waiting)} && {Card(Waiting)}.classList.contains('is-pointed-out')", ct), "The order has no focus or no ring.");
+            }
+        }
+
+        Assert.Equal(3, looks.Distinct().Count());
+        Assert.False(await browser.EvaluateAsync<bool>("!!document.querySelector('.modal.show')", ct), "A dialog opened.");
+        Assert.Empty(await browser.EvaluateAsync<string[]>("window.__posts", ct));
         Assert.Null(_host.ServerErrors);
     }
 
@@ -233,8 +291,6 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     [InlineData("board", "tr-TR", 1440, 700, false)]
     [InlineData("board", "tr-TR", 390, 700, false)]
     [InlineData("board", "tr-TR", 860, 700, true)]
-    [InlineData("list", "ar-SA", 1440, 700, true)]
-    [InlineData("list", "ru-RU", 390, 700, false)]
     [InlineData("focus", "tr-TR", 1366, 600, true)]
     [InlineData("focus", "tr-TR", 390, 600, false)]
     public async Task TheToast_LeadsToAnOrderBelowTheFold(string view, string culture, int width, int height, bool byKeyboard)
@@ -337,14 +393,14 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
         var ct = TestContext.Current.CancellationToken;
         const string shown = "!document.getElementById('ordersLiveAcceptToast').hidden";
         await LeaveAsync(Waiting, TimeSpan.FromSeconds(230), ct);
-        await using var browser = await OpenAsync("list", "tr-TR", 1440, 900, "light", ct);
+        await using var browser = await OpenAsync("board", "tr-TR", 1440, 900, "light", ct);
         await ClickToastAsync(browser, "close", ct);
         Assert.False(await browser.EvaluateAsync<bool>(shown, ct));
-        Assert.Equal("warning", (await StateAsync(browser, "list", ct)).Phase);
+        Assert.Equal("warning", (await StateAsync(browser, "board", ct)).Phase);
         await MoveClockAsync(browser, TimeSpan.FromSeconds(60), ct);
         Assert.False(await browser.EvaluateAsync<bool>(shown, ct), "A new read opened the closed toast.");
         await MoveClockAsync(browser, TimeSpan.FromSeconds(60), ct);
-        Assert.Equal("151 Yemeksepeti | 2 dk içinde onaylanmazsa iptal olur", (await StateAsync(browser, "list", ct)).Toast);
+        Assert.Equal("151 Yemeksepeti | 2 dk içinde onaylanmazsa iptal olur", (await StateAsync(browser, "board", ct)).Toast);
         await ClickToastAsync(browser, "close", ct);
         await MoveClockAsync(browser, TimeSpan.FromSeconds(60), ct);
         Assert.False(await browser.EvaluateAsync<bool>(shown, ct));
@@ -525,9 +581,7 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     [InlineData("board", "tr-TR", 1440, 900, "light")]
     [InlineData("board", "tr-TR", 1440, 900, "dark")]
     [InlineData("board", "tr-TR", 390, 844, "light")]
-    [InlineData("list", "tr-TR", 1440, 900, "light")]
     [InlineData("focus", "tr-TR", 1440, 900, "light")]
-    [InlineData("list", "ar-SA", 1440, 900, "light")]
     public async Task ToastScreens(string view, string culture, int width, int height, string theme)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -557,7 +611,7 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
         (() => { for (const a of document.getElementById('ordersLiveAcceptToast').getAnimations()) { const t = a.effect.getTiming(); a.pause(); a.currentTime = a.animationName === 'waslaAcceptToastBlink' ? t.delay + t.duration * {{part.ToString(System.Globalization.CultureInfo.InvariantCulture)}} : t.duration; } return true; })()
         """, ct);
 
-    private static string Card(Guid id) => $"document.querySelector('#ordersLiveScreenHost :is(.wasla-live-screen-card, .wasla-live-focus-entry)[data-order-id=\"{id}\"]')";
+    private static string Card(Guid id) => $"document.querySelector('#ordersLiveScreenHost :is(.wasla-live-screen-card, .wasla-live-line, .wasla-live-focus-entry)[data-order-id=\"{id}\"]')";
 
     private static string Sentence(string culture, string minutes) => culture switch
     {
@@ -582,9 +636,10 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
               const focus = '{{view}}' === 'focus';
               const seen = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible';
               const line = card.querySelector('[data-accept-deadline]');
-              // The Focus line shows the short words in the place of its time; Board and List show the sentence.
-              const mark = focus ? card.querySelector('[data-elapsed]') : [...line.querySelectorAll('.wasla-accept-deadline__texts > *')].find(seen);
-              const text = focus ? (line ? line.textContent : '') : (mark ? mark.textContent : '');
+              // The Focus line and the List line show the short words in the place of their time; the Board shows the sentence.
+              const list = '{{view}}' === 'list';
+              const mark = focus || list ? card.querySelector('[data-elapsed]') : [...line.querySelectorAll('.wasla-accept-deadline__texts > *')].find(seen);
+              const text = list ? (card.dataset.acceptPhase ? mark.textContent : '') : focus ? (line ? line.textContent : '') : (mark ? mark.textContent : '');
               const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
               const over = (top, under) => { canvas.fillStyle = under; canvas.fillRect(0, 0, 1, 1); canvas.fillStyle = top; canvas.fillRect(0, 0, 1, 1); return `rgb(${[...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3)})`; };
               const behind = e => { const chain = []; for (let n = e; n; n = n.parentElement) { chain.unshift(getComputedStyle(n).backgroundColor); if (n === card) { const tint = getComputedStyle(n, '::before'); if (tint.content !== 'none') chain.splice(1, 0, tint.backgroundColor); } } return chain.reduce((under, top) => over(top, under), 'rgb(255,255,255)'); };
@@ -599,7 +654,7 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
               toast.getAnimations().filter(a => a.animationName === 'waslaAcceptToastIn').forEach(a => a.finish());
               const r = toast.getBoundingClientRect(), b = bar.getBoundingClientRect();
               const meets = e => { const o = e.getBoundingClientRect(); return o.width > 0 && o.right > r.left && o.left < r.right && o.bottom > r.top && o.top < r.bottom; };
-              // With the page at its top: no action of Focus and none of the List's first row; a phone has them far below.
+              // With the page at its top: no action of Focus; a phone has them far below.
               const actions = [...document.querySelectorAll('#ordersLiveScreenHost [data-order-action], #ordersLiveScreenHost .wasla-focus-order__actions .btn')];
               const fault = !shown ? '' : [
                 r.left < 0 || r.right > innerWidth ? 'is outside the screen' : '',
@@ -618,13 +673,15 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
                 for (let i = 0; i <= 10; i++) { blink.currentTime = delay + duration * i / 10; worst = Math.min(worst, ...words.map(onToast)); }
                 blink.play();
               } else if (shown) worst = Math.min(...words.map(onToast));
-              const parts = [...document.querySelectorAll('#ordersLiveScreenHost :is(.wasla-live-screen-card, .wasla-live-focus-entry, .btn[data-order-action], [data-order-detail], .wasla-live-screen-card__product, .wasla-focus-order__steps, .wasla-focus-item)')].filter(e => e.getClientRects().length > 0);
+              const parts = [...document.querySelectorAll('#ordersLiveScreenHost :is(.wasla-live-screen-card, .wasla-live-line, .wasla-live-line__products, .wasla-live-focus-entry, [data-order-action], [data-order-detail], .wasla-live-screen-card__product, .wasla-focus-order__steps, .wasla-focus-item)')].filter(e => e.getClientRects().length > 0);
               const edges = e => { const c = getComputedStyle(e); return [c.borderBlockStartColor, c.borderBlockEndColor, c.borderInlineEndColor]; };
               const plain = edges({{Card(TrendyolGo)}});
               return {
                 ownEdge: edges(card).every((colour, i) => colour !== plain[i]),
-                phase: card.dataset.acceptPhase || '', text: text.trim(),
-                look: mark ? [getComputedStyle(card).borderBlockEndColor, getComputedStyle(focus ? mark : line).backgroundColor, getComputedStyle(mark).color].join(' ') : '',
+                // The List marks an order only from its warning on.
+                phase: card.dataset.acceptPhase || (list ? 'waiting' : ''), text: text.trim(),
+                // The List's line has no edge of its own, but from two minutes on a red bar.
+                look: mark ? [list ? getComputedStyle(card, '::before').backgroundColor : getComputedStyle(card).borderBlockEndColor, getComputedStyle(line && !focus ? line : mark).backgroundColor, getComputedStyle(mark).color].join(' ') : '',
                 boxes: parts.map(box).join(' '), contrast: Math.min(mark ? ratio(mark) : 21, worst),
                 bar: [bar, ...bar.querySelectorAll('h1, #ordersLiveDisplaySyncStatus, .wasla-live-screen-view-switch__option, #ordersLiveDisplaySettingsToggle, .wasla-live-display-brand')].map(at).join(' ') + ' ' + Math.round(top + scrollY),
                 toast: shown ? ['code', 'platform', 'more'].map(n => toast.querySelector(`[data-accept-toast-${n}]`).textContent).filter(Boolean).join(' ') + ' | ' + toast.querySelector('[data-accept-toast-left]').textContent : '',

@@ -340,6 +340,8 @@ public sealed partial class WaslaConfigurationKeyTests
             "OrderCustomerDataRemoval:Enabled",
             // WAS-379: reading the platforms' refund requests in Wasla.Worker, off by default.
             "OrderRefunds:Enabled",
+            // WAS-175: the Trendyol GO Meal webhook of every restaurant, off by default.
+            "TrendyolGoMealWebhook:Enabled", "TrendyolGoMealWebhook:SecretSha256",
             "TrustedProxies:KnownProxies",
             "AuthenticationRateLimiting:TenantLogin:PermitLimit",
             "TenantResolution:MissCache:Ttl",

@@ -8,6 +8,7 @@ using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.ReportMail;
+using Wasla.Infrastructure.Services;
 using Wasla.UnitTests.Setup;
 using static Wasla.UnitTests.ReportMail.ReportMailTestKit;
 
@@ -271,8 +272,8 @@ public sealed class ReportMailRunTests : IDisposable
     }
 
     [Theory]
-    [InlineData(EmailLanguage.Turkish, EmailSenderProfile.Info, "Wasla sipariş raporunuz: 27 Ara 2026", "İptal veya ret: 1 (%10,0)", "Trendyol Go by Uber Eats: 7 sipariş, ₺1.800,00")]
-    [InlineData(EmailLanguage.English, EmailSenderProfile.International, "Your Wasla order report: 27 Dec 2026", "Cancelled or rejected: 1 (10.0%)", "Trendyol Go by Uber Eats: 7 orders, ₺1,800.00")]
+    [InlineData(EmailLanguage.Turkish, EmailSenderProfile.Info, "Wasla sipariş raporunuz: 27 Ara 2026", "İptal veya ret: 1 (%10,0)", "Trendyol Go by Uber Eats: 7 sipariş, ₺1.890,00")]
+    [InlineData(EmailLanguage.English, EmailSenderProfile.International, "Your Wasla order report: 27 Dec 2026", "Cancelled or rejected: 1 (10.0%)", "Trendyol Go by Uber Eats: 7 orders, ₺1,890.00")]
     [InlineData(EmailLanguage.Arabic, EmailSenderProfile.International, "تقرير طلباتك في Wasla: 27 ديسمبر 2026", null, null)]
     public async Task TheEmail_IsInTheReadersLanguage_WithTheSummaryAndTheFile(EmailLanguage language, EmailSenderProfile profile, string subject, string? cancelled, string? platform)
     {
@@ -358,6 +359,84 @@ public sealed class ReportMailRunTests : IDisposable
         Assert.Equal(before, System.Globalization.CultureInfo.CurrentUICulture);
         Assert.EndsWith(".xlsx", content.File!.FileName, StringComparison.Ordinal);
         Assert.Equal("PK"u8.ToArray(), content.File.Content[..2]);
-        Assert.Equal(7, content.Figures.Count);
+        Assert.Equal(2, content.Figures!.Platforms.Count);
     }
+
+    /// <summary>The email shows the page's figures under the page's names; the value of all orders is the one the platforms add up to.</summary>
+    [Theory]
+    [InlineData(EmailLanguage.Turkish)]
+    [InlineData(EmailLanguage.English)]
+    [InlineData(EmailLanguage.Arabic)]
+    public async Task TheEmailsFigures_AreTheReportPages_ByNameAndValue(EmailLanguage language)
+    {
+        var report = await _reports.GetAsync(Tenant.Id, WeekFilter(), Ct);
+        var figures = Composer().Compose(report, "Örnek", "ornek.test", language, ReportMailFormat.Xlsx).Figures!;
+        var email = Emails().Build("a@example.test", "Ayşe", Composer().Compose(report, "Örnek", "ornek.test", language, ReportMailFormat.Xlsx), language);
+
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(language switch { EmailLanguage.English => "en-US", EmailLanguage.Arabic => "ar-SA", _ => "tr-TR" });
+        System.Globalization.CultureInfo.CurrentUICulture = culture;
+        try
+        {
+            foreach (var (key, value) in new[]
+            {
+                ("Dashboard.Day.Orders", figures.OrderCount),
+                ("Reports.Outcome.Delivered", figures.DeliveredCount),
+                ("Reports.Outcome.Cancelled", $"{figures.CancelledCount} ({figures.CancellationRate})"),
+                ("Reports.CompletedValue", figures.CompletedValue),
+                ("Reports.AverageCompletedValue", figures.CompletedAverage)
+            })
+            {
+                var label = Localizer()[key];
+                Assert.False(label.ResourceNotFound, key);
+                // The Arabic text keeps an amount left to right with two invisible marks.
+                Assert.Contains($"{label.Value}: {value}", email.TextBody.Replace("\u2066", "", StringComparison.Ordinal).Replace("\u2069", "", StringComparison.Ordinal), StringComparison.Ordinal);
+                Assert.Contains($">{label.Value}", System.Net.WebUtility.HtmlDecode(email.HtmlBody), StringComparison.Ordinal);
+            }
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
+        }
+
+        Assert.Equal((10, 2_590.50m), (report.Summary.OrderCount, report.Summary.OrderValue));
+        Assert.Equal(report.Summary.OrderValue, report.Platforms.Sum(p => p.Figures.OrderValue));
+        Assert.Contains(figures.OrderValue, email.HtmlBody, StringComparison.Ordinal);
+        Assert.Equal([73, 27], figures.Platforms.Select(p => p.SharePercent));
+    }
+
+    /// <summary>A bar is empty only for nothing and full only for everything, however small or large the part is.</summary>
+    [Theory]
+    [InlineData(1_000, 0, 100, 0)]
+    [InlineData(999_999, 1, 99, 1)]
+    [InlineData(0, 0, 0, 0)]
+    public void PlatformShares_AreWholeNumbers_ThatHideNoPlatform(decimal first, decimal second, int firstShare, int secondShare)
+    {
+        var figures = Composer().Compose(ReportOf((FoodPlatform.TrendyolYemek, first), (FoodPlatform.Yemeksepeti, second)),
+            "Örnek", "ornek.test", EmailLanguage.Turkish, ReportMailFormat.Xlsx).Figures!;
+
+        Assert.Equal(
+            [(FoodPlatform.TrendyolYemek, firstShare), (FoodPlatform.Yemeksepeti, secondShare)],
+            figures.Platforms.OrderByDescending(p => p.Platform).Select(p => (p.Platform, p.SharePercent)));
+    }
+
+    [Fact]
+    public void WithOnePlatform_TheEmailComparesNothing()
+    {
+        var content = Composer().Compose(ReportOf((FoodPlatform.Yemeksepeti, 640m)), "Örnek", "ornek.test", EmailLanguage.Turkish, ReportMailFormat.Xlsx);
+
+        var email = Emails().Build("a@example.test", "Ayşe", content, EmailLanguage.Turkish);
+
+        Assert.Empty(content.Figures!.Platforms);
+        foreach (var body in new[] { email.HtmlBody, email.TextBody })
+        {
+            Assert.DoesNotContain("PLATFORMLAR", body, StringComparison.Ordinal);
+            Assert.DoesNotContain("Platformlar:", body, StringComparison.Ordinal);
+            Assert.DoesNotContain("Yemeksepeti", body, StringComparison.Ordinal);
+            Assert.DoesNotContain("{{", body, StringComparison.Ordinal);
+        }
+    }
+
+    private static OrderReport ReportOf(params (FoodPlatform Platform, decimal Value)[] platforms) => OrderReportService.Build(
+        WeekFilter(), platforms.Select(p => new OrderReportService.Group(p.Platform, OrderStatus.Delivered, WeekFilter().Period.StartDate, 1, p.Value)).ToList(), Due);
 }

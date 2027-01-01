@@ -41,9 +41,8 @@ public sealed class LiveScreenReviewFixTests
         Assert.DoesNotContain("currency: culture", format, StringComparison.Ordinal);
         Assert.DoesNotContain("currency: locale", format, StringComparison.Ordinal);
         Assert.Contains("return api.formatAmount(amount, culture())", money, StringComparison.Ordinal);
-        // A card, a List row and the order's dialog take their total from one place, which formats it like every amount.
+        // A card and the order's dialog take their total from one place, which formats it like every amount.
         Assert.Contains(": formatMoney(order.totalAmount)", money, StringComparison.Ordinal);
-        Assert.Contains("totalValue.textContent = totalText(order)", storeJs, StringComparison.Ordinal);
         Assert.Contains("message(\"ordersFullscreenTotal\"), totalText(order)", storeJs, StringComparison.Ordinal);
         Assert.Contains(".wasla-live-detail__grand dd", storeJs, StringComparison.Ordinal);
     }

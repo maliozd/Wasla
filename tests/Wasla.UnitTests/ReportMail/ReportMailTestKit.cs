@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.Reports;
 using Wasla.Application.Reports;
+using Wasla.Application.Time;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Email;
@@ -22,10 +23,18 @@ internal static class ReportMailTestKit
 {
     public static readonly ReportMailTenant Tenant = new(Guid.Parse("21500000-0000-4000-8000-000000000001"), "Örnek Kebap", "ornek.app.wasla.test");
 
-    public static ReportMailComposer Composer() => new(new StringLocalizer<SharedResource>(new ResourceManagerStringLocalizerFactory(
-        Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }), NullLoggerFactory.Instance)));
+    public static IStringLocalizer<SharedResource> Localizer() => new StringLocalizer<SharedResource>(new ResourceManagerStringLocalizerFactory(
+        Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }), NullLoggerFactory.Instance));
 
-    public static ReportMailEmailFactory Emails() => new(new EmailTemplateRenderer(), Options.Create(new EmailOptions
+    public static ReportMailComposer Composer() => new(Localizer());
+
+    /// <summary>Monday 21 to Sunday 27 December 2026.</summary>
+    public static OrderReportFilter WeekFilter() => ReportMailCalendar.FilterFor(
+        new(2026, 12, 21), new(2026, 12, 27), new DateTime(2026, 12, 28, 5, 0, 0, DateTimeKind.Utc), TimeZoneHelper.ResolveTurkeyTimeZone());
+
+    public static ReportMailEmailFactory Emails() => new(new EmailTemplateRenderer(), Senders());
+
+    public static IOptions<EmailOptions> Senders() => Options.Create(new EmailOptions
     {
         Provider = "Smtp",
         Senders = new EmailSendersOptions
@@ -34,7 +43,7 @@ internal static class ReportMailTestKit
             Info = new() { FromEmail = "info@example.test", FromName = "Wasla" },
             International = new() { FromEmail = "support@example.test", FromName = "Wasla Support" }
         }
-    }));
+    });
 
     public static ReportMailRun Run(ITenantDbContextFactory databases, TimeProvider clock, IEmailSender sender, IOrderReportService? reports = null) =>
         new(databases, reports ?? new FixedReport(), Composer(), Emails(), sender, clock, NullLogger<ReportMailRun>.Instance);

@@ -4,9 +4,10 @@ using Wasla.Domain.Enums;
 namespace Wasla.Domain.Entities.TenantDb;
 
 /// <summary>
-/// One provider webhook delivery, stored before the provider is answered and processed afterwards (the durable inbox).
-/// Repeated deliveries of the same event share one row through <see cref="DedupKey"/>. The payload holds customer data
-/// like an order's raw payload does: it stays in the tenant database and is never logged.
+/// A webhook event the Trendyol GO stage pilot stored in the tenant's database until WAS-175. Nothing writes or processes
+/// these rows any more: events are in CentralDb (<see cref="Central.TrendyolGoWebhookEvent"/>), without a body. The table is
+/// dropped in the release after the one that stopped using it, so that release can still be taken back; until then the
+/// removal of order customer data empties the bodies that are left.
 /// </summary>
 public class ProviderWebhookEvent : BaseEntity
 {

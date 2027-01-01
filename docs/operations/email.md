@@ -4,6 +4,7 @@ This document covers how Wasla sends email:
 
 - the email providers;
 - the language each email is written in;
+- the pictures in an email and where they come from;
 - which sender each kind of email goes out as;
 - the configuration and its startup checks;
 - Google Workspace SMTP;
@@ -20,7 +21,7 @@ field can name a sender or a From address.
 | Email | Built by | Sent from | Language | Purpose | To |
 |---|---|---|---|---|---|
 | Password reset link | `PasswordResetEmailFactory` | `TenantPasswordResetService`, through the forgot-password queue | the recipient account's email language | Support | the tenant user who asked |
-| Panel ready (welcome) | `ProvisioningEmailFactory` | `PendingRegistrationProvisioningService` and the CLI `provision-signup-request` | the registration's email language | Information | the registration's owner email |
+| Panel ready (welcome) | `ProvisioningEmailFactory` | once per restaurant, when its owner can sign in: `PendingRegistrationProvisioningService` (Central Admin and the CLI `provision-signup-request`) for a signup, `PilotInvitationCompletion` for an invited restaurant whose owner has finished the form. Best effort: a failed email fails neither | the registration's email language | Information | the registration's owner email |
 | Contact form notification | `ContactMessageEmailFactory` | `ContactMessageService` (form submit and the Central Admin resend) | Turkish | Support | `Wasla:Contact:RecipientEmail` |
 | Pilot application notification | `ContactMessageEmailFactory` | `ContactMessageService` | Turkish | Support | `Wasla:Contact:PilotRecipientEmail`, else `Wasla:Contact:RecipientEmail` |
 | Store change request notification (WAS-347) | `StoreChangeRequestEmailFactory` | `StoreChangeRequestService` | Turkish | Support | the Support sender's own address and `mehmetaliozdemir@wasla.tr` (owner decision, 2026-12-24; no setting), one message each; see [../integrations/store-change-requests.md](../integrations/store-change-requests.md#e-mail-to-the-team) |
@@ -67,7 +68,8 @@ gets Turkish emails without any action.
   chooses its own (WAS-301; [../product/roles-and-permissions.md](../product/roles-and-permissions.md)).
 - **Signup.** Submitting the registration stores the email language of the signup page's UI language on the
   registration (`PendingRegistrations.EmailLanguage`; none for Russian). The panel ready email is written in it, and
-  provisioning gives it to the owner account as its starting choice.
+  provisioning gives it to the owner account as its starting choice. An invited owner's form does the same when it is
+  finished.
 - **Password reset.** The background sender reads the language from the account the email goes to, in the tenant of
   the host that was asked. The forgot-password page's own language is not used: anyone can choose it. The page's
   answer is the same for every email.
@@ -75,6 +77,34 @@ gets Turkish emails without any action.
   (`Templates/<Name>.{tr,en,ar}.{html,txt}`). The Arabic HTML is right to left (`dir="rtl"` on `html`, `body` and the
   tables), with links kept left to right. The direction is in the HTML itself, so it does not depend on the sending
   process.
+- **Same facts twice.** The text body says everything the HTML body says: a reader of plain text misses only the looks.
+
+## Pictures
+
+The panel ready, password reset and report emails show pictures: the logo, the torn edges of the slip, the ticket rail
+and the squares of the board. An email holds only their addresses, so they are loaded when somebody opens it.
+
+| | |
+|---|---|
+| Address | `https://{Wasla:TenantOnboarding:ApplicationBaseDomain}/images/email/<name>.png`, in production `https://app.wasla.tr/images/email/…` |
+| Files | `src/Wasla.Web/wwwroot/images/email`, served by Wasla.Web before tenant resolution and sign-in |
+| Caching | `Cache-Control: public, max-age=31536000, immutable` (`EmailPictureFiles`), for this folder only |
+| Set by | `EmailTemplateRenderer`, as `{{ImageBaseUrl}}`, for every template |
+
+- **A file there is never changed, renamed or removed.** An email read months later still asks for it. A new or changed
+  picture gets a new name with the next number (`wasla-logo-2.png`) and its hash in `EmailPictureTests`, which pins
+  every file byte for byte.
+- **No tracking, no other host.** Every reader gets the same address: no query, no identifier, no counter, no cookie. No
+  template loads a picture, font or style from anywhere else.
+- **Blocked pictures.** Many programs block pictures until the reader allows them. Every word, figure, bar and button is
+  real text or a coloured table cell; the logo's place says "Wasla" (`alt`), and decorative pictures have an empty `alt`.
+- **The domain setting.** Web and Api refuse to start without a public application domain. The CLI does not check it, but
+  `wasla-cli` loads the same environment file. A Development domain in a real email would only leave its pictures empty.
+
+The templates are built for programs that keep different parts of an email. The inline styles are the phone layout, for a
+program that drops `<style>`. The night colours are in `@media (prefers-color-scheme: dark)`, and the sizes for wide and
+very narrow screens in `@media (min-width)` and `(max-width)`. Outlook for Windows takes its width and font from the `mso`
+comments and shows no background picture and no round corner.
 
 ## Providers
 
@@ -238,10 +268,19 @@ step found.
 
 ## What the tests prove
 
-`EmailSenderProfileTests`, `EmailSenderConfigurationTests` and `EmailLanguageTests` are unit tests. The SMTP tests send
+`EmailSenderProfileTests`, `EmailSenderConfigurationTests`, `EmailLanguageTests`, `AccountEmailTemplateTests` and
+`EmailPictureTests` are unit tests. The SMTP tests send
 through `SmtpEmailSender` to a loopback SMTP server in the test process, without TLS.
 
-They prove, for each profile and for the single sender:
+`AccountEmailTemplateTests` and `EmailPictureTests` prove, for the panel ready, password reset and report emails in each
+language:
+
+- both bodies carry the same facts, every token is filled, and values are encoded in the HTML;
+- the panel ready email names the two steps as the Panel does;
+- pictures come only from the application host, and each one is the file that was sent before;
+- the caching of a picture, over loopback HTTP.
+
+The other three prove, for each profile and for the single sender:
 
 - the From header;
 - the envelope sender;
@@ -263,6 +302,7 @@ The language is also tested through the application:
 
 They do not prove:
 
+- how an email looks in a real mail program, or that the public host serves its pictures;
 - Gmail's handling of a From address;
 - STARTTLS against smtp.gmail.com;
 - that an app password works;

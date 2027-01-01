@@ -32,9 +32,6 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
     [InlineData("board", "tr-TR", 1440, "light")]
     [InlineData("board", "ar-SA", 1100, "dark")]
     [InlineData("board", "ru-RU", 390, "light")]
-    [InlineData("list", "tr-TR", 1440, "dark")]
-    [InlineData("list", "ar-SA", 1200, "light")]
-    [InlineData("list", "ru-RU", 390, "light")]
     [InlineData("focus", "tr-TR", 1440, "light")]
     [InlineData("focus", "ar-SA", 390, "dark")]
     public async Task TheLiveScreen_MarksPreOrders_WithTheirWholeTime(string view, string culture, int width, string theme)
@@ -46,11 +43,6 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
         await AssertBadgesAsync(browser, "#ordersLiveScreenHost", $"{view} {culture} {width}", ct);
         var plain = await browser.EvaluateAsync<int>($"document.querySelector('#ordersLiveScreenHost [data-order-id=\"{PlainId}\"]').querySelectorAll('{AnyField}').length", ct);
         Assert.Equal(0, plain);
-        if (view == "list")
-        {
-            var door = await browser.EvaluateAsync<string>($"document.querySelector('#ordersLiveScreenHost [data-order-id=\"{MixedId}\"] [data-customer-door-code] bdi').textContent", ct);
-            Assert.Equal("Örnek / 12", door);
-        }
         Assert.Null(_host.ServerErrors);
     }
 

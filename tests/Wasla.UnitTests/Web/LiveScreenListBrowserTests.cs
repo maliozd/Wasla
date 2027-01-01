@@ -9,121 +9,280 @@ using Wasla.UnitTests.Admin;
 namespace Wasla.UnitTests.Web;
 
 /// <summary>
-/// The Live Screen's List view (Figma 3085:6146) in a real headless browser against <see cref="TenantVisualWebHost"/> with
-/// fictional orders: every row's actions stand on the same edges, nothing the kitchen needs is cut, a click on a free part
-/// of a row opens the order's details, and the details button of a row that leaves products out is marked and pulses once.
-/// Same browser and CDN prerequisites as the other headless-browser tests.
+/// The Live Screen's List, "Tabela" on the screen (owner, 2026-12-31), in a real headless browser against
+/// <see cref="TenantVisualWebHost"/> with the 15 orders of the approved drawing (<see cref="LiveScreenListSeed"/>): one line
+/// per order, all of them on 1440 x 900 under the day's counts, the steps on the same edges and as high as their line, nothing
+/// over anything else in every language and width, New a card that touches neither the bar nor the screen's edge, a click on a line opens the order's details, and the band of new orders in the user's own
+/// colour. The warning before a cancellation is in <see cref="LiveScreenAcceptDeadlineBrowserTests"/>, presses while lines
+/// move in <see cref="LiveScreenPressGuardBrowserTests"/>. With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens
+/// are saved as PNG files. Same browser and CDN prerequisites as the other headless-browser tests.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class LiveScreenListBrowserTests : IAsyncLifetime
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
-    private static readonly Guid Noted = Id(701);
-    private static readonly Guid Plain = Id(702);
-    private static readonly Guid Long = Id(703);
-    private static readonly Guid LongNoted = Id(704);
-    private static readonly Guid Pickup = Id(705);
-    private const string Address = "Örnek Mahallesi Çok Uzun Bulvarı, Deneme Sitesi C Blok Kat 12 Daire 48, Kadıköy / İstanbul";
-    private const string Note = "Kapıda zil çalmayın, telefonla arayın; sosları ayrı koyun, çatal ve bıçak göndermeyin, faturayı pakete ekleyin lütfen.";
+    private static readonly Guid New = LiveScreenListSeed.Id(244);
+    private static readonly Guid Preparing = LiveScreenListSeed.Id(242);
+    private static readonly Guid Ready = LiveScreenListSeed.Id(236);
+
+    // Parts of a line that lie over each other or outside it, and words that are cut although they must not be.
+    private const string Faults = """
+        const parts = l => [...l.children].map(c => c.matches('.wasla-live-line__time') ? c.firstElementChild : c.matches('.wasla-live-line__open, .wasla-live-line__platform') ? c.firstElementChild : c)
+          .flatMap(c => c.matches('.wasla-live-line__marks') ? [...c.children] : [c]).filter(c => c.checkVisibility() && c.textContent.trim() + c.querySelectorAll('img').length !== '0');
+        const at = e => e.className.split(' ').pop() + ' "' + e.textContent.trim().slice(0, 40) + '"';
+        const faults = l => {
+          const line = l.getBoundingClientRect(), found = [], all = parts(l);
+          all.forEach((a, i) => {
+            const r = a.getBoundingClientRect();
+            if (r.left < line.left - 1 || r.right > line.right + 1 || r.top < line.top - 1 || r.bottom > line.bottom + 1) found.push(at(a) + ' leaves its line');
+            for (const b of all.slice(i + 1)) { const o = b.getBoundingClientRect(); if (r.right > o.left + 1 && r.left < o.right - 1 && r.bottom > o.top + 1 && r.top < o.bottom - 1) found.push(at(a) + ' lies over ' + at(b)); }
+          });
+          for (const e of l.querySelectorAll('.wasla-live-line__wait, .wasla-live-line__button, .wasla-live-line__unconfirmed, .wasla-live-line__number, [data-mark="removed"], [data-mark="note"], [data-mark="more"]'))
+            if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') found.push(at(e) + ' is cut');
+          return found.map(f => l.querySelector('.wasla-live-line__number').textContent + ': ' + f);
+        };
+        const lines = [...document.querySelectorAll('#ordersLiveScreenHost .wasla-live-line')];
+        // Between the bar and the first section stand the day's counts and a little room, and nothing hard.
+        const edge = () => {
+          const bar = document.querySelector('.wasla-live-display-header'), box = e => e.getBoundingClientRect(), found = [];
+          const counts = box(document.querySelector('.wasla-live-display-summary')), first = [...document.querySelectorAll('.wasla-live-lines__group')].find(g => g.checkVisibility());
+          if (parseFloat(getComputedStyle(bar).borderBlockEndWidth) > 0) found.push('the bar ends in a line');
+          const words = [...document.querySelectorAll('.wasla-live-summary__value, .wasla-live-summary__label')];
+          if (words.length !== 6 || words.some(w => !w.checkVisibility() || box(w).top < box(bar).bottom || box(w).bottom > box(first).top - 8 || box(w).left < 0 || box(w).right > innerWidth)) found.push('a count is hidden or too near to the bar, the first section or the side');
+          // A section's name and its count end before its lines begin.
+          for (const count of document.querySelectorAll('.wasla-live-lines__count')) {
+            const c = box(count), list = box(count.closest('section').querySelector('ol'));
+            if (count.checkVisibility() && c.right > list.left + 1 && c.left < list.right - 1 && c.bottom > list.top + 1) found.push(count.parentElement.textContent + ' lies over its lines');
+          }
+          if (Math.abs(box(first).top - counts.bottom - 10) > 2.5) found.push('the room under the counts is ' + (box(first).top - counts.bottom));
+          return found;
+        };
+        """;
 
     private TenantVisualWebHost _host = null!;
 
-    private static Guid Id(int number) => Guid.Parse($"87000000-0000-4000-8000-{number:D12}");
+    private static string Line(Guid id) => $"#ordersLiveScreenHost .wasla-live-line[data-order-id=\"{id}\"]";
 
-    private static string Row(Guid id) => $"#ordersLiveScreenHost .wasla-live-list-row[data-order-id=\"{id}\"]";
-
-    public async ValueTask InitializeAsync() => _host = await TenantVisualWebHost.StartAsync(seed: Seed);
+    public async ValueTask InitializeAsync() => _host = await TenantVisualWebHost.StartAsync(seed: LiveScreenListSeed.Add);
 
     public async ValueTask DisposeAsync() => await _host.DisposeAsync();
 
+    /// <param name="whole">How many of the 15 lines are wholly on the screen, without scrolling.</param>
     [Theory]
-    [InlineData("tr-TR", 1440, 900, "light")]
-    [InlineData("tr-TR", 1366, 768, "dark")]
-    [InlineData("ar-SA", 1440, 900, "light")]
-    [InlineData("ru-RU", 1024, 768, "light")]
-    [InlineData("tr-TR", 390, 844, "light")]
-    [InlineData("ar-SA", 390, 844, "dark")]
-    [InlineData("ru-RU", 360, 780, "light")]
-    public async Task EveryRow_HasItsActionsOnTheSameEdges_AndCutsNothing(string culture, int width, int height, string theme)
+    [InlineData("tr-TR", 1440, 900, "light", 15)]
+    [InlineData("tr-TR", 1440, 900, "dark", 15)]
+    [InlineData("ar-SA", 1440, 900, "light", 15)]
+    [InlineData("ru-RU", 1440, 900, "light", 14)]
+    [InlineData("en-US", 1920, 1080, "light", 15)]
+    [InlineData("tr-TR", 1366, 768, "dark", 14)]
+    [InlineData("ru-RU", 1024, 768, "light", 10)]
+    [InlineData("en-US", 820, 1180, "dark", 15)]
+    [InlineData("tr-TR", 390, 844, "light", 7)]
+    [InlineData("ar-SA", 390, 844, "dark", 7)]
+    [InlineData("ru-RU", 360, 780, "light", 5)]
+    public async Task FifteenOrders_StandOnOneLineEach_WithTheirStepsOnTheSameEdges(string culture, int width, int height, string theme, int whole)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await OpenAsync(culture, width, height, theme, ct);
+        await SaveScreenshotAsync(browser, $"{culture[..2]}-{width}-{theme}", ct);
 
         var state = await browser.EvaluateAsync<JsonElement>($$"""
             (() => {
-              const box = e => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), h: Math.round(r.height), w: Math.round(r.width) }; };
-              const rows = [...document.querySelectorAll('#ordersLiveScreenHost .wasla-live-list-row')];
-              const cut = e => e.scrollWidth > e.clientWidth + 1 || (e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).overflowY !== 'visible');
-              const noted = document.querySelector('{{Row(Noted)}}'), long = document.querySelector('{{Row(LongNoted)}}');
-              const under = row => box(row.querySelector('[data-order-note]')).t >= box(row.querySelector('.wasla-live-list-row__items')).b;
-              const first = document.querySelector('{{Row(Long)}} .wasla-live-screen-card__item'), items = [...document.querySelectorAll('{{Row(Long)}} .wasla-live-screen-card__item')];
+              {{Faults}}
+              const card = document.querySelector('.wasla-live-lines__group[data-board-column="new"]'), around = card.getBoundingClientRect(), red = lines[0].getBoundingClientRect(), inset = getComputedStyle(lines[0], '::before');
+              const steps = [...document.querySelectorAll('.wasla-live-line__button')].map(b => ({ b: b.getBoundingClientRect(), l: b.closest('.wasla-live-line').getBoundingClientRect() }));
               return {
-                rows: rows.length,
-                actions: rows.map(r => { const a = box(r.querySelector('.wasla-live-list-row__actions')), d = box(r.querySelector('[data-order-detail]')), g = r.querySelector('[data-order-actions]:not([hidden])'); const m = g ? box(g) : null; return { l: a.l, r: a.r, dl: d.l, dr: d.r, dh: d.h, ml: m && m.l, mr: m && m.r, mh: m && m.h, below: m ? d.t >= m.b : null }; }),
-                cut: rows.flatMap(r => [...r.querySelectorAll('.wasla-live-screen-card__product, .wasla-live-screen-card__options, .wasla-live-screen-card__note, .wasla-live-list-row__order-note-text, .wasla-live-list-row__customer > p, .btn, .wasla-live-list-row__more > span')].filter(e => !e.classList.contains('is-marked') && cut(e)).map(e => e.className + ': ' + e.textContent)),
-                address: noted.querySelector('[data-customer-address]').textContent,
-                note: noted.querySelector('[data-order-note-text]').textContent,
-                noteUnder: under(noted), longNoteUnder: under(long),
-                columns: new Set(items.map(i => box(i).l)).size,
-                inside: rows.every(r => [...r.querySelectorAll('*')].filter(e => e.getClientRects().length && !e.closest('.visually-hidden, .platform-badge')).every(e => box(e).l >= box(r).l - 7 && box(e).r <= box(r).r + 7)),
-                sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth
+                order: lines.map(l => Number(l.querySelector('.wasla-live-line__number').textContent)),
+                whole: lines.filter(l => l.getBoundingClientRect().bottom <= innerHeight + 0.5).length,
+                steps: steps.length, edges: new Set(steps.map(s => Math.round(s.b.left) + '-' + Math.round(s.b.right))).size,
+                // The button fills its line but for the line's own border.
+                lowest: Math.min(...steps.map(s => s.b.height)), short: Math.max(...steps.map(s => s.l.height - s.b.height)),
+                faults: lines.flatMap(faults), sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                edge: edge(), card: [around.left >= 5, around.right <= document.documentElement.clientWidth - 5, parseFloat(getComputedStyle(card).borderStartStartRadius) >= 12].every(Boolean),
+                // The red of an order about to be cancelled stays inside its line.
+                red: lines[0].dataset.acceptPhase !== 'urgent' || inset.content !== 'none' && ['top', 'right', 'bottom', 'left'].every(s => parseFloat(inset[s]) >= 4) && red.top >= around.top,
+                // The columns of New stand under the others' although it is a card.
+                numbers: innerWidth < 768 ? 1 : new Set(lines.map(l => { const r = l.querySelector('.wasla-live-line__open').getBoundingClientRect(); return Math.round(r.left) + '-' + Math.round(r.right); })).size
               };
             })()
             """, ct);
 
         var where = $"{culture} {width} {theme}: {state}";
-        Assert.Equal(5, state.GetProperty("rows").GetInt32());
-        var actions = state.GetProperty("actions").EnumerateArray().ToArray();
-        Assert.True(actions.Select(a => (a.GetProperty("dl").GetInt32(), a.GetProperty("dr").GetInt32(), a.GetProperty("l").GetInt32(), a.GetProperty("r").GetInt32())).Distinct().Count() == 1, where);
-        var main = actions.Where(a => a.GetProperty("ml").ValueKind == JsonValueKind.Number).ToArray();
-        Assert.True(main.Length == 5 && main.Select(a => (a.GetProperty("ml").GetInt32(), a.GetProperty("mr").GetInt32())).Distinct().Count() == 1, where);
-        Assert.All(main, a => Assert.True(a.GetProperty("mh").GetInt32() >= 44 && a.GetProperty("dh").GetInt32() >= (width < 768 ? 44 : 36), where));
-        Assert.All(main, a => Assert.Equal(width >= 768, a.GetProperty("below").GetBoolean()));
-        Assert.True(state.GetProperty("cut").GetArrayLength() == 0, where);
-        Assert.Equal((Address, Note), (state.GetProperty("address").GetString(), state.GetProperty("note").GetString()));
-        Assert.True(state.GetProperty("longNoteUnder").GetBoolean(), where);
-        Assert.True(state.GetProperty("noteUnder").GetBoolean() == width < 768, where);
-        Assert.True(state.GetProperty("columns").GetInt32() == (width < 768 ? 1 : 2), where);
-        Assert.True(state.GetProperty("inside").GetBoolean() && state.GetProperty("sideways").GetInt32() <= 0, where);
+        Assert.Equal(LiveScreenListSeed.TopToBottom, state.GetProperty("order").EnumerateArray().Select(n => n.GetInt32()));
+        Assert.True(state.GetProperty("whole").GetInt32() >= whole, where);
+        Assert.True(state.GetProperty("steps").GetInt32() == 13 && state.GetProperty("edges").GetInt32() == 1, where);
+        Assert.True(state.GetProperty("lowest").GetDouble() >= 43 && state.GetProperty("short").GetDouble() <= 1.5, where);
+        Assert.True(state.GetProperty("faults").GetArrayLength() == 0, where);
+        Assert.True(state.GetProperty("sideways").GetInt32() <= 0 && state.GetProperty("edge").GetArrayLength() == 0, where);
+        Assert.True(state.GetProperty("card").GetBoolean() && state.GetProperty("red").GetBoolean() && state.GetProperty("numbers").GetInt32() == 1, where);
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>Without a new order the counts stay, and the next section follows with the same room.</summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, "light")]
+    [InlineData("ar-SA", 390, "dark")]
+    public async Task WithoutANewOrder_TheCountsAndTheRoomUnderThemStay(string culture, int width, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using (var db = await DbAsync(ct))
+        {
+            foreach (var order in await db.Orders.Where(o => o.InternalStatus == OrderStatus.New).ToListAsync(ct))
+                order.InternalStatus = OrderStatus.Preparing;
+            await db.SaveChangesAsync(ct);
+        }
+
+        await using var browser = await OpenAsync(culture, width, 844, theme, ct);
+        var state = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => { {{Faults}} return { edge: edge(), first: [...document.querySelectorAll('.wasla-live-lines__group')].find(g => g.checkVisibility()).dataset.boardColumn }; })()
+            """, ct);
+        Assert.True(state.GetProperty("edge").GetArrayLength() == 0 && state.GetProperty("first").GetString() == "preparing", $"{culture} {width}: {state}");
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>The line's button names the whole line; what stands beside it is not read a second time.</summary>
+    [Fact]
+    public async Task ALine_IsReadAsOneSentence()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await OpenAsync("tr-TR", 1440, 900, "light", ct);
+        var line = Line(LiveScreenListSeed.Id(238));
+        var nodes = await browser.AccessibleNodesAsync($"{line} button", ct);
+        Assert.Matches(@"^238, Trendyol Go by Uber Eats, \d+ dk, 2× Tavuk Dürüm, 1× Künefe, \+1 ürün daha, − Soğan, Detayları Gör$", nodes[0].Name);
+        Assert.Equal("Hazır", nodes[1].Name);
+        Assert.True(await browser.EvaluateAsync<bool>($"[...document.querySelector('{line}').children].every(c => c.getAttribute('aria-hidden') === 'true' || c.matches('button') || !!c.querySelector('button'))", ct));
+        Assert.Equal(4, await browser.EvaluateAsync<int>("[...document.querySelectorAll('#ordersLiveScreenHost section')].filter(s => s.checkVisibility() && document.getElementById(s.getAttribute('aria-labelledby')).matches('h2')).length", ct));
+    }
+
+    /// <summary>What a line can say besides its products, at its longest, in the widths where it is narrow.</summary>
+    [Theory]
+    [InlineData("tr-TR", 1440)]
+    [InlineData("tr-TR", 390)]
+    [InlineData("en-US", 1100)]
+    [InlineData("en-US", 390)]
+    [InlineData("ar-SA", 1100)]
+    [InlineData("ar-SA", 390)]
+    [InlineData("ru-RU", 1100)]
+    [InlineData("ru-RU", 360)]
+    public async Task TheWordsOnALine_FitInEveryLanguage(string culture, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using (var db = await DbAsync(ct))
+        {
+            LiveScreenListSeed.SayEverything(db, DateTime.UtcNow);
+            await db.SaveChangesAsync(ct);
+        }
+
+        await using var browser = await OpenAsync(culture, width, 900, "light", ct);
+        await SaveScreenshotAsync(browser, $"sozler-{culture[..2]}-{width}", ct);
+        var state = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{Faults}}
+              const marks = {};
+              for (const l of lines) marks[l.querySelector('.wasla-live-line__number').textContent] = [...l.querySelectorAll('[data-mark]')].map(m => m.dataset.mark).join();
+              return { marks, faults: lines.flatMap(faults), sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+            })()
+            """, ct);
+        var where = $"{culture} {width}: {state}";
+        var marks = state.GetProperty("marks");
+        foreach (var (number, expected) in new[] { (238, "courier,removed,note"), (240, "courier,note"), (241, "courier"), (239, "receipt"), (245, "pickup,more"), (236, "pickup"), (232, "pre-order") })
+            Assert.True(marks.GetProperty(number.ToString(System.Globalization.CultureInfo.InvariantCulture)).GetString() == expected, $"{number}: {where}");
+        Assert.True(state.GetProperty("faults").GetArrayLength() == 0, where);
+        Assert.True(state.GetProperty("sideways").GetInt32() <= 0, where);
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The card of new orders is in the highlight colour the user chose, in both themes, and every word on it keeps 4.5:1. An
+    /// order that arrives already approved stands in that colour under Preparing for the highlight's time.
+    /// </summary>
+    [Theory]
+    [InlineData("light", "yellow")]
+    [InlineData("dark", "yellow")]
+    [InlineData("light", "blue")]
+    [InlineData("dark", "red")]
+    [InlineData("light", "#1e3a8a")]
+    public async Task TheBand_IsInTheUsersColour_AndLegible(string theme, string color)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await OpenAsync("tr-TR", 1440, 900, theme, ct);
+        await using (var db = await DbAsync(ct))
+        {
+            var arrived = LiveScreenFocusSeed.Order(LiveScreenListSeed.Id(250), 250, FoodPlatform.Yemeksepeti, "d3n3-2653-250k", "2A250", OrderStatus.Preparing, DateTime.UtcNow, 90m, LiveScreenFocusSeed.Item("Lahmacun", 1, 90m, "Soğan (çıkarıldı)"));
+            arrived.ChangeVersion = 1;
+            db.Orders.Add(arrived);
+            await db.SaveChangesAsync(ct);
+        }
+
+        var state = await browser.EvaluateAsync<JsonElement>($$"""
+            (async () => {
+              {{TenantDarkModeBrowserTests.Library}}
+              WaslaOrders.state.notificationSettings = Object.assign({}, WaslaOrders.state.notificationSettings, { newOrderHighlightColor: '{{color}}', newOrderHighlightBehavior: 'none', newOrderHighlightDurationSeconds: 60, newOrderSoundEnabled: false });
+              WaslaOrders.liveStore.applyNewOrderTones(WaslaOrders.state.notificationSettings);
+              await WaslaOrders.liveStore.requestRefresh();
+              await new Promise(r => setTimeout(r, 300));
+              const ground = (e, part) => getComputedStyle(e, part).backgroundColor, arrived = document.querySelector('{{Line(LiveScreenListSeed.Id(250))}}');
+              const probe = document.createElement('i'); probe.style.background = 'var(--lv-new-band)'; document.querySelector('.wasla-live-lines').append(probe);
+              const band = ground(probe); probe.remove();
+              // The step's box is drawn behind its words, where the audit does not see it.
+              const steps = [...document.querySelectorAll('.wasla-live-line[data-order-status="New"] .wasla-live-line__button')].map(b => { const box = getComputedStyle(b, '::before'); return ratio(parse(getComputedStyle(b).color), parse(box.backgroundColor)); });
+              const bar = ground(arrived, '::before');
+              // The same with a line's own ground: a bar drawn behind it.
+              for (const l of document.querySelectorAll('.wasla-live-line')) if (getComputedStyle(l, '::before').content !== 'none') l.style.background = ground(l, '::before');
+              return { band, group: ground(document.querySelector('.wasla-live-lines__group[data-board-column="new"]')), arrived: bar, section: arrived.closest('section').dataset.boardColumn,
+                       low: audit('#ordersLiveScreenHost').lowContrast.filter(t => !t.includes('wasla-live-line__button')), step: Math.min(...steps), number: document.querySelector('{{Line(New)}} .wasla-live-line__number').textContent };
+            })()
+            """, ct);
+        await SaveScreenshotAsync(browser, $"bant-{theme}-{color.TrimStart('#')}", ct);
+
+        var where = $"{theme} {color}: {state}";
+        Assert.True(state.GetProperty("group").GetString() == state.GetProperty("band").GetString() && state.GetProperty("arrived").GetString() == state.GetProperty("band").GetString(), where);
+        Assert.Equal("preparing", state.GetProperty("section").GetString());
+        Assert.True(state.GetProperty("low").GetArrayLength() == 0 && state.GetProperty("step").GetDouble() >= 4.5, where);
         Assert.Null(_host.ServerErrors);
     }
 
     [Fact]
-    public async Task AClickOnAFreePart_OpensTheDetails_AndAButtonALinkOrSelectedTextDoesNot()
+    public async Task AClickOnALine_OpensTheDetails_AndItsStepOrSelectedTextDoesNot()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await OpenAsync("tr-TR", 1440, 900, "light", ct);
 
-        // A product name, and the empty space beside the products.
-        await ClickAsync(browser, $"{Row(Plain)} .wasla-live-screen-card__product", ct);
-        await WaitDialogAsync(browser, Plain, ct);
-        await browser.PressKeyAsync("Escape", shift: false, ct);
-        await WaitNoDialogAsync(browser, ct);
-        Assert.True(await browser.WaitForAsync($"document.activeElement === document.querySelector('{Row(Plain)} [data-order-detail]')", Wait, ct), "The focus did not return to the row's details button.");
-        var free = await browser.EvaluateAsync<double[]>($"(() => {{ const r = document.querySelector('{Row(Plain)} .wasla-live-list-row__content').getBoundingClientRect(); return [r.right - 20, r.top + 10]; }})()", ct);
-        await browser.ClickAtAsync(free[0], free[1], ct);
-        await WaitDialogAsync(browser, Plain, ct);
+        // A product's name, the number, and the empty space beside the products.
+        foreach (var part in new[] { ".wasla-live-line__products", ".wasla-live-line__number", ".wasla-live-line__what" })
+        {
+            var at = await browser.EvaluateAsync<double[]>($"(() => {{ const r = document.querySelector('{Line(Preparing)} {part}').getBoundingClientRect(); return [{(part.EndsWith("what", StringComparison.Ordinal) ? "r.right - 20" : "r.left + 8")}, r.top + r.height / 2]; }})()", ct);
+            await browser.ClickAtAsync(at[0], at[1], ct);
+            await WaitDialogAsync(browser, Preparing, ct);
+            await browser.PressKeyAsync("Escape", shift: false, ct);
+            await WaitNoDialogAsync(browser, ct);
+            Assert.True(await browser.WaitForAsync($"document.activeElement === document.querySelector('{Line(Preparing)} [data-order-detail]')", Wait, ct), "The focus did not return to the line's button.");
+        }
+
+        // The keyboard uses the line's button, and the ring is around the whole line.
+        await browser.PressKeyAsync("Tab", shift: false, ct);
+        await browser.PressKeyAsync("Tab", shift: true, ct);
+        Assert.Equal("3px solid", await browser.EvaluateAsync<string>($"(() => {{ const s = getComputedStyle(document.querySelector('{Line(Preparing)}')); return s.outlineWidth + ' ' + s.outlineStyle; }})()", ct));
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        await WaitDialogAsync(browser, Preparing, ct);
         await browser.PressKeyAsync("Escape", shift: false, ct);
         await WaitNoDialogAsync(browser, ct);
 
-        // The number is a link, and the action asks its question: neither opens the details.
-        await browser.EvaluateAsync<bool>("(() => { window.__links = 0; document.addEventListener('click', ev => { if (ev.target.closest('a')) { window.__links++; ev.preventDefault(); } }); return true; })()", ct);
-        await ClickAsync(browser, $"{Row(Plain)} .wasla-live-screen-card__code a", ct);
-        await Task.Delay(400, ct);
-        Assert.Equal(1, await browser.EvaluateAsync<int>("window.__links", ct));
-        await WaitNoDialogAsync(browser, ct);
-        await ClickAsync(browser, $"{Row(Plain)} [data-order-action=\"approve\"]", ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('#waslaConfirmDialog.show')", Wait, ct), "Approve did not ask.");
+        // The very edge of the line still presses its step, which asks its question.
+        var step = await browser.EvaluateAsync<double[]>($"(() => {{ const r = document.querySelector('{Line(Preparing)}').getBoundingClientRect(), b = document.querySelector('{Line(Preparing)} .wasla-live-line__button').getBoundingClientRect(); return [b.left + b.width / 2, r.bottom - 2]; }})()", ct);
+        await browser.ClickAtAsync(step[0], step[1], ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('#waslaConfirmDialog.show')", Wait, ct), "The step did not ask.");
         Assert.False(await browser.EvaluateAsync<bool>("document.getElementById('ordersLiveDetailModal').classList.contains('show')", ct));
+        await Task.Delay(500, ct);
         await browser.PressKeyAsync("Escape", shift: false, ct);
         await WaitNoDialogAsync(browser, ct);
 
-        // Text the user selected ends with a click on the row.
+        // Text the user selected ends with a click on the line.
         await browser.EvaluateAsync<bool>($$"""
             (() => {
-              const address = document.querySelector('{{Row(Noted)}} [data-customer-address]');
-              getSelection().selectAllChildren(address);
-              address.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+              const products = document.querySelector('{{Line(Preparing)}} .wasla-live-line__products');
+              getSelection().selectAllChildren(products);
+              products.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
               return true;
             })()
             """, ct);
@@ -133,7 +292,7 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// The first press of a double click on a row opens the dialog, and the second lands on what stands there now: while the
+    /// The first press of a double click on a line opens the dialog, and the second lands on what stands there now: while the
     /// dialog opens or just after. It presses no button and does not close the dialog; a press of its own does.
     /// </summary>
     [Theory]
@@ -141,17 +300,10 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
     [InlineData("[data-order-action=\"approve\"]", true)]
     [InlineData("[data-order-print]", true)]
     [InlineData("outside", true)]
-    public async Task ADoubleClickOnARow_PressesNothingInTheDialogItOpens(string target, bool secondAfterItOpened)
+    public async Task ADoubleClickOnALine_PressesNothingInTheDialogItOpens(string target, bool secondAfterItOpened)
     {
         var ct = TestContext.Current.CancellationToken;
-        await using (var db = await DbAsync(ct))
-        {
-            db.UserOrderActionPreferences.Add(new UserOrderActionPreference { UserId = TenantVisualWebHost.OwnerId, ConfirmRoutineActions = false });
-            await db.SaveChangesAsync(ct);
-        }
-
-        await using var browser = await OpenAsync("tr-TR", 1440, 900, "light", ct);
-        Assert.True(await browser.WaitForAsync("window.WaslaOrders.actionPreference.confirmsRoutineActions() === false", Wait, ct));
+        await using var browser = await OpenWithoutQuestionsAsync(ct);
         await browser.EvaluateAsync<bool>("""
             (() => {
               window.__posts = [];
@@ -162,8 +314,8 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
             """, ct);
         const string dialog = "#ordersLiveDetailModal";
         // Where the target will stand once the dialog is open, for this order.
-        await browser.EvaluateAsync<bool>($"(() => {{ WaslaOrders.liveDetailModal.open('{Plain}', null); return true; }})()", ct);
-        await WaitDialogAsync(browser, Plain, ct);
+        await browser.EvaluateAsync<bool>($"(() => {{ WaslaOrders.liveDetailModal.open('{New}', null); return true; }})()", ct);
+        await WaitDialogAsync(browser, New, ct);
         var at = target == "outside"
             ? [60d, 450d]
             : await browser.EvaluateAsync<double[]>($"(() => {{ const r = document.querySelector('{dialog} {target}').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }})()", ct);
@@ -171,22 +323,22 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
         await WaitNoDialogAsync(browser, ct);
         await browser.EvaluateAsync<bool>($$"""
             (() => {
-              Object.assign(document.querySelector('{{Row(Plain)}}').style, { position: 'fixed', left: '0', top: ({{F(at[1])}} - 60) + 'px', width: '1300px', minHeight: '200px', zIndex: 500 });
-              const free = document.createElement('div');
+              const line = document.querySelector('{{Line(New)}}'), free = document.createElement('div');
+              Object.assign(line.style, { position: 'fixed', left: '0', top: ({{F(at[1])}} - 60) + 'px', width: '1300px', minHeight: '200px', zIndex: 500 });
               Object.assign(free.style, { position: 'absolute', inset: '0', zIndex: 1 });
-              document.querySelector('{{Row(Plain)}}').appendChild(free);
+              line.appendChild(free);
               return true;
             })()
             """, ct);
 
         await browser.ClickAtAsync(at[0], at[1], ct);
         if (secondAfterItOpened)
-            await WaitDialogAsync(browser, Plain, ct);
+            await WaitDialogAsync(browser, New, ct);
         else
-            Assert.True(await browser.WaitForAsync($"!!document.elementFromPoint({F(at[0])}, {F(at[1])})?.closest('{dialog}')", Wait, ct), "The dialog is not over the row.");
+            Assert.True(await browser.WaitForAsync($"!!document.elementFromPoint({F(at[0])}, {F(at[1])})?.closest('{dialog}')", Wait, ct), "The dialog is not over the line.");
         await browser.ClickAtAsync(at[0], at[1], ct, clickCount: 2);
         await Task.Delay(700, ct);
-        await WaitDialogAsync(browser, Plain, ct);
+        await WaitDialogAsync(browser, New, ct);
         Assert.Empty(await browser.EvaluateAsync<string[]>("window.__posts", ct));
         Assert.False(await browser.EvaluateAsync<bool>("!!document.querySelector('.modal.show:not(#ordersLiveDetailModal)')", ct), "The second press asked a question.");
 
@@ -207,84 +359,61 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// With the question off, an action sent from a row brings another row's free part under the pointer. A press that only
+    /// With the question off, an action sent from a line brings another line's free part under the pointer. A press that only
     /// repeats the last one does not open that order; a press somewhere else does.
     /// </summary>
     [Fact]
     public async Task ARepeatedPressOnTheSpotOfAnAction_OpensNoDetails()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using (var db = await DbAsync(ct))
-        {
-            db.UserOrderActionPreferences.Add(new UserOrderActionPreference { UserId = TenantVisualWebHost.OwnerId, ConfirmRoutineActions = false });
-            // The only New order: when it moves on, the rows below move up under the pointer.
-            await db.Orders.Where(o => o.Id == Plain).ExecuteUpdateAsync(s => s.SetProperty(o => o.InternalStatus, OrderStatus.OnTheWay), ct);
-            await db.SaveChangesAsync(ct);
-        }
-
-        await using var browser = await OpenAsync("tr-TR", 1440, 900, "light", ct);
-        Assert.True(await browser.WaitForAsync("window.WaslaOrders.actionPreference.confirmsRoutineActions() === false", Wait, ct));
-        // Only the pause after an action is looked at here, not the one after orders moved.
+        await using var browser = await OpenWithoutQuestionsAsync(ct);
+        // Only the pause after an action is looked at here, not the one after lines moved.
         await browser.EvaluateAsync<bool>("(() => { WaslaOrders.opts.livePressSettleMs = 0; return true; })()", ct);
-        // The free part that will stand there: the row's edge just above its buttons counts as the same spot.
-        var spot = await browser.EvaluateAsync<double[]>($"(() => {{ const r = document.querySelector('{Row(Noted)} [data-order-action=\"approve\"]').getBoundingClientRect(); return [r.left + 6, r.top + 6]; }})()", ct);
+        var spot = await browser.EvaluateAsync<double[]>($"(() => {{ const r = document.querySelector('{Line(New)} [data-order-action=\"approve\"]').getBoundingClientRect(); return [r.left + 6, r.top + 6]; }})()", ct);
         await browser.ClickAtAsync(spot[0], spot[1], ct);
-        Assert.True(await browser.WaitForAsync($"document.querySelector('{Row(Noted)}')?.getAttribute('data-order-status') === 'Preparing'", Wait, ct), "The order was not approved.");
-        // Another row's free part is brought exactly under the pointer.
+        Assert.True(await browser.WaitForAsync($"document.querySelector('{Line(New)}')?.getAttribute('data-order-status') === 'Preparing'", Wait, ct), "The order was not approved.");
+        // Another line's free part is brought exactly under the pointer; this one has no step.
         await browser.EvaluateAsync<bool>($$"""
             (() => {
-              const row = document.querySelector('{{Row(Pickup)}}'), content = row.querySelector('.wasla-live-list-row__content');
-              Object.assign(row.style, { position: 'fixed', left: ({{F(spot[0])}} - 700) + 'px', top: ({{F(spot[1])}} - 60) + 'px', width: '1300px', zIndex: 500 });
-              window.__under = !document.elementFromPoint({{F(spot[0])}}, {{F(spot[1])}}).closest('a, button') && row.contains(document.elementFromPoint({{F(spot[0])}}, {{F(spot[1])}}));
+              const line = document.querySelector('{{Line(Ready)}}');
+              Object.assign(line.style, { position: 'fixed', left: ({{F(spot[0])}} - 700) + 'px', top: ({{F(spot[1])}} - 60) + 'px', width: '1300px', minHeight: '120px', zIndex: 500 });
+              const under = document.elementFromPoint({{F(spot[0])}}, {{F(spot[1])}});
+              window.__under = !under.closest('a, button') && line.contains(under);
               return true;
             })()
             """, ct);
-        Assert.True(await browser.EvaluateAsync<bool>("window.__under", ct), "No free part of a row is under the pointer.");
+        Assert.True(await browser.EvaluateAsync<bool>("window.__under", ct), "No free part of a line is under the pointer.");
         await browser.ClickAtAsync(spot[0], spot[1], ct);
         await Task.Delay(500, ct);
         await WaitNoDialogAsync(browser, ct);
 
         await browser.ClickAtAsync(spot[0] - 120, spot[1], ct);
-        await WaitDialogAsync(browser, Pickup, ct);
+        await WaitDialogAsync(browser, Ready, ct);
         await browser.PressKeyAsync("Escape", shift: false, ct);
         await WaitNoDialogAsync(browser, ct);
 
         // The pause is over 3 seconds after the change, not after the 10 seconds a change may take.
         await Task.Delay(2500, ct);
         await browser.ClickAtAsync(spot[0], spot[1], ct);
-        await WaitDialogAsync(browser, Pickup, ct);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task OnlyARowThatLeavesProductsOut_MarksItsDetails_AndPulsesThreeTimesOnce(bool reducedMotion)
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await using var browser = await OpenAsync("tr-TR", 1440, 900, "light", ct, reducedMotion);
-        const string marked = "[...document.querySelectorAll('#ordersLiveScreenHost [data-order-detail].is-marked')]";
-        Assert.Equal([Long.ToString()], await browser.EvaluateAsync<string[]>($"{marked}.map(b => b.getAttribute('data-order-detail'))", ct));
-        Assert.Equal("+2 ürün daha 1 üründe çıkarılan malzeme var", await browser.EvaluateAsync<string>($"document.querySelector('{Row(Long)} [data-items-more]').textContent", ct));
-
-        const string pulse = "(() => { const s = getComputedStyle(document.querySelector('#ordersLiveScreenHost [data-order-detail].is-marked')); return s.animationName + ' ' + s.animationIterationCount; })()";
-        if (reducedMotion)
-        {
-            Assert.StartsWith("none", await browser.EvaluateAsync<string>(pulse, ct));
-            return;
-        }
-
-        Assert.Equal("waslaDetailsPulse 3", await browser.EvaluateAsync<string>(pulse, ct));
-        Assert.True(await browser.WaitForAsync($"{marked}.length === 1 && !document.querySelector('.is-pulsing')", TimeSpan.FromSeconds(8), ct), "The pulse did not end.");
-        await using (var db = await DbAsync(ct))
-            await db.Orders.Where(o => o.Id == Long).ExecuteUpdateAsync(s => s.SetProperty(o => o.TotalAmount, 999m).SetProperty(o => o.ChangeVersion, o => o.ChangeVersion + 1), ct);
-        await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
-        Assert.True(await browser.WaitForAsync($"document.querySelector('{Row(Long)} [data-total]').textContent.includes('999')", Wait, ct), "The row was not refreshed.");
-        Assert.True(await browser.EvaluateAsync<bool>($"{marked}.length === 1 && !document.querySelector('.is-pulsing')", ct), "A refresh pulsed again or took the mark away.");
+        await WaitDialogAsync(browser, Ready, ct);
     }
 
     private static string F(double value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    private async Task<HeadlessChromium> OpenAsync(string culture, int width, int height, string theme, CancellationToken ct, bool reducedMotion = false)
+    private async Task<HeadlessChromium> OpenWithoutQuestionsAsync(CancellationToken ct)
+    {
+        await using (var db = await DbAsync(ct))
+        {
+            db.UserOrderActionPreferences.Add(new UserOrderActionPreference { UserId = TenantVisualWebHost.OwnerId, ConfirmRoutineActions = false });
+            await db.SaveChangesAsync(ct);
+        }
+
+        var browser = await OpenAsync("tr-TR", 1440, 900, "light", ct);
+        return await browser.SetUpAsync(async started =>
+            Assert.True(await started.WaitForAsync("window.WaslaOrders.actionPreference.confirmsRoutineActions() === false", Wait, ct), "The page did not read the stored preference."));
+    }
+
+    private async Task<HeadlessChromium> OpenAsync(string culture, int width, int height, string theme, CancellationToken ct)
     {
         var browser = await _host.BrowserAsync(culture, width, height, mobile: width < 768, ct);
         if (browser is null)
@@ -292,27 +421,13 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
         return await browser.SetUpAsync(async started =>
         {
             await started.SetSystemColorSchemeAsync(theme, ct);
-            if (reducedMotion) await started.SetReducedMotionAsync("reduce", ct);
             await started.NavigateAsync(new Uri(_host.BaseAddress, "/css/site.css"), ct);
             await started.EvaluateAsync<bool>($"(() => {{ localStorage.clear(); localStorage.setItem('Wasla.tenant.theme', '{theme}'); localStorage.setItem('Wasla.liveScreen.viewMode', 'list'); return true; }})()", ct);
             await started.NavigateAsync(new Uri(_host.BaseAddress, "/orders/live-display"), ct);
             if (!await started.WaitForAsync("getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", Wait, ct))
                 Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the tenant layout cannot be exercised.");
-            Assert.True(await started.WaitForAsync($"!!(window.WaslaOrders && window.WaslaOrders.liveDetailModal) && !!document.querySelector('{Row(Long)}')", Wait, ct), (_host.ServerErrors ?? "") + " The List did not render.");
+            Assert.True(await started.WaitForAsync($"!!(window.WaslaOrders && window.WaslaOrders.liveDetailModal) && !!document.querySelector('{Line(New)}') && [...document.querySelectorAll('.wasla-live-line img')].every(i => i.complete)", Wait, ct), (_host.ServerErrors ?? "") + " The List did not render.");
         });
-    }
-
-    private static async Task ClickAsync(HeadlessChromium browser, string selector, CancellationToken ct)
-    {
-        var at = await browser.EvaluateAsync<double[]>($$"""
-            (() => {
-              const el = document.querySelector('{{selector}}');
-              let r = el.getBoundingClientRect();
-              if (r.top < 80 || r.bottom > innerHeight) { el.scrollIntoView({ block: 'center', behavior: 'instant' }); r = el.getBoundingClientRect(); }
-              return [r.left + Math.min(r.width / 2, 40), r.top + r.height / 2];
-            })()
-            """, ct);
-        await browser.ClickAtAsync(at[0], at[1], ct);
     }
 
     private async Task WaitDialogAsync(HeadlessChromium browser, Guid id, CancellationToken ct)
@@ -328,29 +443,13 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
     private Task<TenantDbContext> DbAsync(CancellationToken ct) =>
         _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
 
-    private static void Seed(TenantDbContext db, DateTime now)
+    private static async Task SaveScreenshotAsync(HeadlessChromium browser, string name, CancellationToken ct)
     {
-        db.PrintJobs.RemoveRange(db.PrintJobs);
-        db.Orders.RemoveRange(db.Orders);
-        db.SaveChanges();
-        Order Make(Guid id, int number, OrderStatus status, int minutes, params OrderItem[] items) =>
-            LiveScreenFocusSeed.Order(id, number, FoodPlatform.Yemeksepeti, $"a1b2-2652-l{number}", $"{number}", status, now.AddMinutes(-minutes), 240m, items);
-        OrderItem Item(string name, params string[] options) => LiveScreenFocusSeed.Item(name, 1, 60m, options);
+        var folder = Environment.GetEnvironmentVariable("WASLA_TEST_SCREENSHOTS");
+        if (string.IsNullOrWhiteSpace(folder))
+            return;
 
-        var noted = Make(Noted, 701, OrderStatus.New, 9, Item("Adana Kebap", "Acısız", "Soğan (çıkarıldı)"), Item("Mercimek Çorbası"));
-        noted.Items[1].Notes = "Limon ayrı gelsin";
-        noted.CustomerNote = Note;
-        noted.CustomerAddress = Address;
-        noted.CustomerDoorCode = "1907#";
-        noted.CustomerAddressDirections = "Eczanenin üstü, 2. kat";
-        var plain = Make(Plain, 702, OrderStatus.New, 8, Item("Lahmacun"));
-        plain.FulfillmentMode = OrderFulfillmentMode.RestaurantCourier;
-        var longOne = Make(Long, 703, OrderStatus.Preparing, 7, Item("Izgara Köfte", "Az pişmiş"), Item("Karışık Izgara Tabağı", "Bol limon", "Maydanoz ayrı"), Item("Közlenmiş Biber"), Item("Çoban Salata", "Soğan (çıkarıldı)"),
-            Item("Ayran"), Item("Fırın Sütlaç"), Item("Humus"), Item("Patates Kızartması", "Tuz (çıkarıldı)"), Item("Kola"));
-        var longNoted = Make(LongNoted, 704, OrderStatus.Preparing, 6, Item("Izgara Köfte"), Item("Lahmacun"), Item("Ayran"), Item("Künefe"));
-        longNoted.CustomerNote = Note;
-        var pickup = Make(Pickup, 705, OrderStatus.ReadyForPickup, 5, Item("Tavuk Dürüm"), Item("Ayran"));
-        pickup.FulfillmentMode = OrderFulfillmentMode.CustomerPickup;
-        db.Orders.AddRange(noted, plain, longOne, longNoted, pickup);
+        Directory.CreateDirectory(folder);
+        await File.WriteAllBytesAsync(Path.Combine(folder, $"tabela-{name}.png"), await browser.CaptureScreenshotAsync(ct), ct);
     }
 }

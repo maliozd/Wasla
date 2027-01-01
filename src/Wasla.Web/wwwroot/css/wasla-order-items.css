@@ -147,12 +147,11 @@ body.wasla-tenant.wasla-app .wasla-order-print-btn.is-due { border: 2px solid va
 .wasla-removal__actions[hidden] { display: none; }
 .wasla-removal__actions .btn { min-width: 96px; min-height: 44px; font-weight: 600; }
 
-/* The Live Screen: a line across the Board card, a chip in the List row. */
+/* The Live Screen: a line across the Board card. */
 .wasla-live-screen-page .wasla-item-strip { --oi-tone: var(--oi-warn); --oi-tone-bg: var(--oi-warn-bg); display: flex; align-items: center; gap: 8px; margin: 0 -.875rem; padding: 5px .875rem; background: var(--oi-tone-bg); color: var(--oi-tone); font-size: 14px; font-weight: 700; line-height: 20px; }
 .wasla-live-screen-page .wasla-item-strip--wait { --oi-tone: var(--oi-wait); --oi-tone-bg: var(--oi-wait-bg); }
 .wasla-live-screen-page .wasla-item-strip--no { --oi-tone: var(--oi-out); --oi-tone-bg: var(--oi-out-bg); }
 .wasla-live-screen-page .wasla-item-strip bdi { margin-inline-start: auto; font-weight: 600; }
-.wasla-live-screen-page .wasla-item-strip--chip { display: inline-flex; gap: 6px; margin: 0; padding: 2px 8px; border-radius: 6px; font-size: 13px; line-height: 18px; }
 .wasla-live-screen-card .wasla-item-mark { font-size: 15px; font-weight: 700; line-height: 20px; }
 .wasla-live-screen-card__item.is-out :is(.wasla-live-screen-card__product, .wasla-live-screen-card__qty) { opacity: .62; text-decoration: line-through; }
 .wasla-live-screen-card__item.is-out .wasla-live-screen-card__qty.is-multiple { background: none; color: inherit; }

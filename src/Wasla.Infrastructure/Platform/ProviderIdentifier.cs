@@ -2,7 +2,7 @@ namespace Wasla.Infrastructure.Platform;
 
 /// <summary>
 /// The one comparison of provider identifiers (seller, supplier and store ids). Ingestion uses it to check an order
-/// against its connection, and the Trendyol GO webhook pilot uses it to recognize its seller and store (WAS-232).
+/// against its connection, and Trendyol GO's stage API routing and webhook routes use it for sellers and stores (WAS-232).
 /// It holds no state.
 /// </summary>
 internal static class ProviderIdentifier

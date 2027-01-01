@@ -1,16 +1,29 @@
-Düzenli sipariş raporunuz
-{{Period}}
+Merhaba {{FullName}},
 
-Merhaba {{FullName}}, {{RestaurantName}} için bu dönemin özeti aşağıda. Ayrıntılar ekteki dosyada.
+{{RestaurantName}} için {{Period}} sipariş raporunuz hazır.
 
-{{FigureRows}}
+Özet aşağıda. Platformlara ve günlere göre ayrıntılar ekteki dosyada.
 
+Sipariş tutarı, iptaller dahil: {{OrderValue}}
+Sipariş: {{OrderCount}}
+Teslim edildi: {{DeliveredCount}}
+İptal veya ret: {{CancelledCount}} ({{CancelledRate}})
+Tamamlanan sipariş tutarı: {{CompletedValue}}
+Tamamlanan sipariş ortalaması: {{CompletedAverage}}
+
+{{#Platforms}}
+Platformlar:
+{{PlatformRows}}
+
+{{/Platforms}}
 Raporu Wasla'da aç:
 {{ReportUrl}}
 
-Tutarlar platformların bildirdiği sipariş tutarlarıdır; kâr, ödeme veya net gelir değildir. Rakamlar siparişlerin e-posta hazırlandığı andaki durumuna göredir.
+Ekteki dosya: {{FileName}}
 
-Bu e-postayı, düzenli raporu açtığınız için aldınız. Sıklığını değiştirmek veya kapatmak için:
+Tutarlar platformların bildirdiği sipariş tutarlarıdır. Kâr, ödeme veya net gelir değildir. Rakamlar, siparişlerin bu e-posta hazırlandığı andaki durumuna göredir.
+
+Bu e-postayı, düzenli raporu açtığınız için aldınız. Sıklığını değiştirmek veya raporu kapatmak için:
 {{SettingsUrl}}
 
 Bu e-posta Wasla tarafından otomatik olarak gönderildi.
