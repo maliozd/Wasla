@@ -1,17 +1,30 @@
-Your regular order report
-{{Period}}
+Hello {{FullName}},
 
-Hello {{FullName}}, here is the summary of this period for {{RestaurantName}}. The attached file has the details.
+Your order report for {{RestaurantName}}, {{Period}}, is ready.
 
-{{FigureRows}}
+The summary is below. The attached file has the details by platform and day.
 
+Order value, cancellations included: {{OrderValue}}
+Orders: {{OrderCount}}
+Delivered: {{DeliveredCount}}
+Cancelled or rejected: {{CancelledCount}} ({{CancelledRate}})
+Completed order value: {{CompletedValue}}
+Average completed order: {{CompletedAverage}}
+
+{{#Platforms}}
+Platforms:
+{{PlatformRows}}
+
+{{/Platforms}}
 Open the report in Wasla:
 {{ReportUrl}}
 
-Amounts are the order values the platforms reported, not profit, payouts or net income. Figures follow the status the orders had when this email was written.
+Attached file: {{FileName}}
 
-You get this email because you switched the regular report on. To change how often it comes, or to stop it:
+Amounts are the order values the platforms reported. They are not profit, payouts or net income. Figures follow the status the orders had when this email was prepared.
+
+You get this email because you switched the regular report on. To change how often it comes or to switch it off:
 {{SettingsUrl}}
 
-Wasla sent this email automatically.
+This email was sent automatically by Wasla.
 {{FromName}}

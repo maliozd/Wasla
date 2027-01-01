@@ -4063,8 +4063,7 @@
   <data name="Reports.Mail.Last.Unconfirmed" xml:space="preserve"><value>Gönderildi ama onayı alınamadı. İki kez gelmemesi için yeniden gönderilmedi.</value></data>
   <data name="Reports.Mail.Last.Withdrawn" xml:space="preserve"><value>Gönderilmedi, e-posta kapatılmıştı</value></data>
   <data name="Reports.Mail.Unavailable" xml:space="preserve"><value>E-posta gönderimi şu anda kapalı. Seçiminiz kaydedilir, gönderim açıldığında geçerli olur.</value></data>
-  <data name="Reports.Mail.PlatformValue" xml:space="preserve"><value>{0} sipariş, {1}</value></data>
-  <data name="Reports.Mail.CancelledValue" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Reports.Mail.PlatformOrders" xml:space="preserve"><value>{0} sipariş</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Dışa aktarma, rapor yüklendiğinde kullanılabilir.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Sipariş raporu</value></data>
   <data name="Reports.Export.Restaurant" xml:space="preserve"><value>İşletme</value></data>

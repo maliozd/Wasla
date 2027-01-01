@@ -308,7 +308,8 @@ A user can get the order report by email (WAS-215, owner's decision of 2026-12-2
 | Monthly | the 1st at 08:00 | the month before |
 
 - **Time** is Türkiye time, like every report (`ReportMailCalendar`). Every period is complete, and all platforms are together.
-- **Content:** the summary in the email itself (orders, delivered, cancelled or rejected with its rate, completed value, average, and each platform when there are several), and the [export](#export)'s own PDF or Excel file of the same report. The labels and formats are the page's. No order customer data.
+- **Content:** the summary in the email itself, and the [export](#export)'s own PDF or Excel file of the same report. The summary has the value of all orders, cancelled ones included; the number of orders, delivered, and cancelled or rejected with its rate; completed value and average; and, when several platforms had orders, each platform's orders, order value and a bar of its share of that value. Platform values are those of all orders, so they add up to the first figure. The figures and formats are the page's (`ReportMailComposer` calculates only the shares), and the four outcome labels are the page's words. No order customer data.
+- **Look:** templates `Report` and `ReportNoOrders` with the pictures described in [../operations/email.md](../operations/email.md#pictures).
 - **A period without orders** still brings a short email that says so, without a file, so that silence always means a fault.
 - **Language and sender:** the user's email language, from the information sender ([../operations/email.md](../operations/email.md#sender-profiles)).
 - **Who gets it** is read again when the email goes out: an active user whose role may see reports, whose emails are on, of an active tenant assigned to Orders. Anyone else gets nothing more, a waiting retry included (`Withdrawn`).

@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Wasla.Application.Abstractions.Email;
+using Wasla.Infrastructure.Email;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -28,14 +30,18 @@ internal static class PilotInvitationTestServices
         NullLogger<PilotInvitationService>.Instance);
 
     /// <param name="tenants">The tenant databases a completion writes the owner account to; none for tests that never complete one.</param>
+    /// <param name="emails">Where the panel ready email goes; none for tests that do not look at it.</param>
     public static PilotInvitationCompletion Completion(
         CentralDbContext db,
         TimeProvider? clock = null,
-        ITenantDbContextFactory? tenants = null)
+        ITenantDbContextFactory? tenants = null,
+        IEmailSender? emails = null)
     {
         var services = new ServiceCollection();
         if (tenants is not null)
             services.AddSingleton(tenants);
+        if (emails is not null)
+            services.AddSingleton(emails).AddSingleton(new ProvisioningEmailFactory(new EmailTemplateRenderer(), Options.Create(new EmailOptions())));
         return new PilotInvitationCompletion(
             db,
             Invitations(db, clock),

@@ -4063,8 +4063,7 @@
   <data name="Reports.Mail.Last.Unconfirmed" xml:space="preserve"><value>أُرسل دون تأكيد. لم يُعَد إرساله حتى لا يصلك مرتين.</value></data>
   <data name="Reports.Mail.Last.Withdrawn" xml:space="preserve"><value>لم يُرسل لأن البريد كان متوقفًا</value></data>
   <data name="Reports.Mail.Unavailable" xml:space="preserve"><value>إرسال البريد متوقف حاليًا. يُحفظ اختيارك ويُطبق عند تفعيل الإرسال.</value></data>
-  <data name="Reports.Mail.PlatformValue" xml:space="preserve"><value>الطلبات: {0}، ⁦{1}⁩</value></data>
-  <data name="Reports.Mail.CancelledValue" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Reports.Mail.PlatformOrders" xml:space="preserve"><value>الطلبات: {0}</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>يتوفر التصدير بعد تحميل التقرير.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>تقرير الطلبات</value></data>
   <data name="Reports.Export.Restaurant" xml:space="preserve"><value>النشاط التجاري</value></data>

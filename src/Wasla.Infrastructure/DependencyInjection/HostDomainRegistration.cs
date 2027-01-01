@@ -20,7 +20,8 @@ public static class HostDomainRegistration
     /// <c>Wasla:TenantOnboarding:MarketingBaseDomain</c> and <c>ApplicationBaseDomain</c> must be set explicitly to
     /// public host names; a missing value (which would fall back to the Development domains) or a Development-only name
     /// refuses to start. In every environment the domains must be valid and must not overlap
-    /// (<see cref="TenantOnboardingOptionsValidator"/>). Wasla.Worker and the CLI build no links and do not call this.
+    /// (<see cref="TenantOnboardingOptionsValidator"/>). Wasla.Worker and the CLI do not call this: the
+    /// Worker builds no links, and the CLI reads the same environment file as Web.
     /// </summary>
     public static IServiceCollection AddWaslaHostDomains(
         this IServiceCollection services,

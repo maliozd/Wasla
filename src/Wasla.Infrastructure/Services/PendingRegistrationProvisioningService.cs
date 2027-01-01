@@ -6,13 +6,11 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wasla.Application;
 using Wasla.Application.Abstractions.Admin;
-using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.Security;
 using Wasla.Application.Onboarding;
 using Wasla.Domain.Entities.Central;
 using TenantEntity = Wasla.Domain.Entities.Central.Tenant;
 using Wasla.Domain.Enums;
-using Wasla.Infrastructure.Email;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Central;
 
@@ -211,9 +209,10 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
 
             await transaction.CommitAsync(ct).ConfigureAwait(false);
 
-            // A pilot has no owner account yet; its owner signs in straight from the completed form.
+            // A pilot has no owner account yet: its email goes out when the owner has finished the form
+            // (PilotInvitationCompletion).
             if (!pilot)
-                await TrySendPanelReadyEmailAsync(registration, panelLoginUrl, ct).ConfigureAwait(false);
+                await PanelReadyEmailDelivery.TrySendAsync(_serviceProvider, registration, panelLoginUrl, _logger, ct).ConfigureAwait(false);
 
             _logger.LogInformation(
                 "Registration {RegistrationId} provisioned. TenantId={TenantId} Domain={Domain}",
@@ -320,30 +319,6 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
             return $"Another pending registration uses database name '{dbName}'.";
 
         return null;
-    }
-
-    private async Task TrySendPanelReadyEmailAsync(
-        Domain.Entities.Central.PendingRegistration registration,
-        string? panelLoginUrl,
-        CancellationToken ct)
-    {
-        try
-        {
-            var factory = _serviceProvider.GetService(typeof(ProvisioningEmailFactory)) as ProvisioningEmailFactory;
-            var sender = _serviceProvider.GetService(typeof(IEmailSender)) as IEmailSender;
-            if (factory is null || sender is null) return;
-
-            var message = factory.BuildPanelReadyEmail(registration, panelLoginUrl);
-            await sender.SendAsync(message, ct).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(
-                "PanelReady email failed for registration {RegistrationId} (provisioning itself succeeded). FailureCategory={FailureCategory} ExceptionType={ExceptionType}",
-                registration.Id,
-                SmtpFailureClassifier.Classify(ex),
-                ex.GetType().Name);
-        }
     }
 
     private static string SanitizeError(Exception ex)
