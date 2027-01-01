@@ -85,10 +85,15 @@ public sealed class OwnChannelMenuWebTests : IAsyncLifetime
         page = await PageAsync(Menu);
         Assert.Contains("Sold out now", page, StringComparison.Ordinal);
         Assert.Matches($"formaction=\"{Pizza}/sold-out\" name=\"soldOut\" value=\"false\"", page);
+        // The pressed button gets the focus again, once.
+        Assert.Contains($"data-menu-focus=\"product-{OwnChannelTestKit.Pizza}-sold-out\"", page, StringComparison.Ordinal);
+        Assert.Contains($"data-menu-key=\"product-{OwnChannelTestKit.Pizza}-sold-out\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-menu-focus=\"\"", await PageAsync(Menu), StringComparison.Ordinal);
         await PressAsync([new("soldOut", "false")], $"{Pizza}/sold-out");
         Assert.False((await PizzaAsync()).IsSoldOut);
 
         await PressAsync([new("up", "false")], $"{Pizza}/move");
+        Assert.Contains($"data-menu-focus=\"product-{OwnChannelTestKit.Pizza}-down\"", await PageAsync(Menu), StringComparison.Ordinal);
         Assert.Equal(["Ayran", "Karışık Pizza"], Assert.Single(await CatalogAsync()).Products.Select(p => p.Name));
         // A press that does not say what it wants changes nothing.
         Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync([], $"{Pizza}/move")).StatusCode);

@@ -9,8 +9,6 @@
 })(typeof window !== "undefined" ? window : globalThis, function (root) {
   "use strict";
 
-  const FOCUS_KEY = "Wasla.ownChannel.menuFocus";
-
   /** What a day's two times mean beyond "from" and "to". They are HH:mm, so their text order is their time order. */
   function hoursNote(opens, closes) {
     if (!opens || !closes || closes > opens) return null;
@@ -57,15 +55,10 @@
     }
     setBusy(form, true);
     root.WaslaRequests.submissionStopped(function () { setBusy(form, false); });
-
-    const key = event.submitter && event.submitter.getAttribute("data-menu-key");
-    if (key) root.sessionStorage.setItem(FOCUS_KEY, key);
   }
 
   /** After a press in the menu the page is loaded again: the same button has the focus, so it can be pressed again. */
-  function restoreMenuFocus(doc) {
-    const key = root.sessionStorage.getItem(FOCUS_KEY);
-    root.sessionStorage.removeItem(FOCUS_KEY);
+  function restoreMenuFocus(doc, key) {
     if (!key) return;
     const button = function (name) { return name && doc.querySelector("[data-menu-key=\"" + name + "\"]:not(:disabled)"); };
     const target = button(key) || button(oppositeKey(key));
@@ -129,7 +122,8 @@
       if (event.persisted) doc.querySelectorAll(".wasla-own-channel form[aria-busy]").forEach(function (form) { setBusy(form, false); });
     });
 
-    if (doc.querySelector("[data-own-channel-menu]")) restoreMenuFocus(doc);
+    const menu = doc.querySelector("[data-own-channel-menu]");
+    if (menu) restoreMenuFocus(doc, menu.getAttribute("data-menu-focus"));
     // A refused form opens at the field to correct.
     const refused = doc.querySelector(".wasla-own-channel [aria-invalid='true']") || doc.querySelector(".wasla-own-channel [data-form-refused]");
     if (refused) refused.focus();

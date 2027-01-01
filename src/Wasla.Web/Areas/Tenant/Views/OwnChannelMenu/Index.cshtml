@@ -13,7 +13,7 @@
     The menu of the own order page (WAS-415). Every button is a real submit button of the one form below and names its own address,
     so the page works without its script, which only keeps the place and the focus after a press (data-menu-key).
 *@
-<div class="wasla-own-channel wasla-settings-page" data-own-channel-menu>
+<div class="wasla-own-channel wasla-settings-page" data-own-channel-menu data-menu-focus="@TempData["MenuFocus"]">
     <header class="wasla-page-header">
         <div class="wasla-page-header__main">
             <h1 class="wasla-page-header__title">@L["OwnChannel.Menu.Title"]</h1>

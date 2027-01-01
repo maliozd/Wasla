@@ -58,21 +58,21 @@ public sealed class OwnChannelMenuController(
     [HttpPost("categories/{id:guid}/move")]
     public async Task<IActionResult> MoveCategory(Guid id, [FromForm] bool? up, CancellationToken ct) =>
         up is { } direction
-            ? BackToMenu(await catalog.MoveCategoryAsync(TenantId, id, direction, ct), CategoryAnchor(id))
+            ? BackToMenu(await catalog.MoveCategoryAsync(TenantId, id, direction, ct), CategoryAnchor(id), pressed: direction ? "up" : "down")
             : BadRequest();
 
     [ValidateAntiForgeryToken]
     [HttpPost("products/{id:guid}/move")]
     public async Task<IActionResult> MoveProduct(Guid id, [FromForm] bool? up, CancellationToken ct) =>
         up is { } direction
-            ? BackToMenu(await catalog.MoveProductAsync(TenantId, id, direction, ct), ProductAnchor(id))
+            ? BackToMenu(await catalog.MoveProductAsync(TenantId, id, direction, ct), ProductAnchor(id), pressed: direction ? "up" : "down")
             : BadRequest();
 
     [ValidateAntiForgeryToken]
     [HttpPost("products/{id:guid}/sold-out")]
     public async Task<IActionResult> SetSoldOut(Guid id, [FromForm] bool? soldOut, CancellationToken ct) =>
         soldOut is { } value
-            ? BackToMenu(await catalog.SetSoldOutAsync(TenantId, id, value, ct), ProductAnchor(id))
+            ? BackToMenu(await catalog.SetSoldOutAsync(TenantId, id, value, ct), ProductAnchor(id), pressed: "sold-out")
             : BadRequest();
 
     [ValidateAntiForgeryToken]
@@ -178,8 +178,11 @@ public sealed class OwnChannelMenuController(
     }
 
     /// <summary>The menu again, at the entry that was changed.</summary>
-    private RedirectResult BackToMenu(CatalogResult result, string? anchor, string? doneKey = null)
+    /// <param name="pressed">The button of that entry which gets the focus again (data-menu-key in the view).</param>
+    private RedirectResult BackToMenu(CatalogResult result, string? anchor, string? doneKey = null, string? pressed = null)
     {
+        if (pressed is not null)
+            TempData["MenuFocus"] = $"{anchor}-{pressed}";
         if (result.Problem is { } problem)
             TempData["Error"] = localizer.Text(problem);
         else if (doneKey is not null)
