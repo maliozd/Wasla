@@ -5,7 +5,11 @@ namespace Wasla.Web.Models.OwnChannel;
 
 /// <summary>/own-channel/menu: the categories and their products in the restaurant's order.</summary>
 /// <param name="Refused">The category name that was not saved, shown again in its field with the reason.</param>
-public sealed record OwnChannelMenuViewModel(IReadOnlyList<CatalogCategoryView> Categories, RefusedCategoryName? Refused = null);
+/// <param name="CanCopyFromTrendyolGo">Whether the copy from Trendyol Go is offered (WAS-425).</param>
+public sealed record OwnChannelMenuViewModel(
+    IReadOnlyList<CatalogCategoryView> Categories,
+    RefusedCategoryName? Refused = null,
+    bool CanCopyFromTrendyolGo = false);
 
 /// <param name="CategoryId">The category to rename; null for a new one.</param>
 public sealed record RefusedCategoryName(Guid? CategoryId, string? Name, string Error);

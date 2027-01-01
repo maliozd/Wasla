@@ -1,0 +1,82 @@
+@model Wasla.Web.Models.OwnChannel.MenuImportProductRow
+@using Wasla.Application.OwnChannel
+@using Wasla.Application.OwnChannel.MenuImport
+@using Wasla.Web.Models.OwnChannel
+@using Wasla.Web.OwnChannel
+@using Wasla.Web.OwnChannel.MenuImport
+@* One product of the list: the choice, its name and price, and under them what the restaurant should know. *@
+@{
+    var (page, p) = (Model.Page, Model.Place);
+    var product = page.List.Products[p];
+    var read = page.AsRead.Products[p];
+    var id = $"p{p}";
+    var problems = page.ProblemsAt(new MenuImportPlace(Product: p)).ToList();
+    var mistakes = problems.Where(x => x != MenuImportProblem.SameName).ToList();
+    bool Is(params MenuImportProblem[] any) => mistakes.Any(any.Contains);
+    var groups = product.Groups.Where(g => page.List.Groups[g].Add).ToList();
+    var wrongGroups = groups.Where(page.HasProblem).ToList();
+    var fromPlatform = page.List.Source == MenuImportSource.TrendyolGo;
+    var readPrice = read.Price.Value is { } price && product.Price.Value != price ? price : (decimal?)null;
+    var label = product.Name.Length > 0 ? product.Name : L["OwnChannel.Import.NoName"].Value;
+}
+<li class="wasla-own-channel__import" id="@id" data-import-product data-wrong="@(mistakes.Count + wrongGroups.Count > 0 ? "true" : null)">
+    <label class="wasla-own-channel__pick">
+        <input type="checkbox" class="form-check-input" name="@MenuImportForm.Product(p, "add")" value="1" checked="@product.Add" aria-describedby="@(id)-notes" data-import-add />
+        <span class="visually-hidden">@L["OwnChannel.Import.AddProduct", label]</span>
+    </label>
+    <div class="wasla-own-channel__import-fields">
+        <input type="text" class="form-control wasla-account-input" name="@MenuImportForm.Product(p, "name")" value="@product.Name" maxlength="@Math.Max(OwnChannelLimits.ProductName, read.Name.Length)" autocomplete="off"
+               aria-label="@L["OwnChannel.Product.Name"]" aria-invalid="@(Is(MenuImportProblem.NameMissing, MenuImportProblem.NameTooLong) ? "true" : null)" aria-describedby="@(id)-notes" />
+        <input type="text" class="form-control wasla-account-input wasla-own-channel__import-price" name="@MenuImportForm.Product(p, "price")" value="@(product.Price.Text ?? (product.Price.Value is { } value ? OwnChannelAmount.Format(value) : null))" inputmode="decimal" dir="ltr" maxlength="40" autocomplete="off"
+               placeholder="₺" aria-label="@L["OwnChannel.Product.Price"]: @label" aria-invalid="@(Is(MenuImportProblem.PriceMissing, MenuImportProblem.PriceInvalid) ? "true" : null)" aria-describedby="@(id)-notes" />
+        @if (MenuImportForm.HasDescriptionField(read))
+        {
+            <textarea class="form-control wasla-account-input" name="@MenuImportForm.Product(p, "description")" rows="4" aria-label="@L["OwnChannel.Product.Description"]: @label" aria-invalid="@(Is(MenuImportProblem.DescriptionTooLong) ? "true" : null)" aria-describedby="@(id)-notes">@product.Description</textarea>
+        }
+    </div>
+    @if (product.AskedName is not null)
+    {
+        <input type="hidden" name="@MenuImportForm.Product(p, "asked")" value="@product.AskedName" />
+    }
+    <div class="wasla-own-channel__import-notes" id="@(id)-notes">
+        @foreach (var mistake in mistakes)
+        {
+            <p class="wasla-settings-row__error wasla-account-field__error" data-problem="@mistake"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>@L.AtRow(product.Row, L.Text(mistake, page.Check, page.Selected))</span></p>
+        }
+        @foreach (var g in wrongGroups)
+        {
+            <p class="wasla-settings-row__error wasla-account-field__error" data-problem="Group"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span><a href="#g@(g)">@L["OwnChannel.Import.GroupNamed", page.List.Groups[g].Name is { Length: > 0 } name ? name : L["OwnChannel.Import.NoName"].Value]</a>: @L["OwnChannel.Import.GroupToCorrect"]</span></p>
+        }
+        @if (problems.Contains(MenuImportProblem.SameName))
+        {
+            <p class="wasla-own-channel__question" data-problem="SameName"><i class="bi bi-question-circle" aria-hidden="true"></i><span>@L.AtRow(product.Row, L.Text(MenuImportProblem.SameName, page.Check, page.Selected))</span></p>
+        }
+        @if (read.Note == MenuImportNote.NotOnSale)
+        {
+            <p><span class="wasla-pc-badge" data-tone="warning">@L["OwnChannel.Menu.SoldOut"]</span> @L["OwnChannel.Import.Note.SoldOut"]</p>
+        }
+        else if (read.Note != MenuImportNote.None)
+        {
+            <p>@L[$"OwnChannel.Import.Note.{read.Note}"]</p>
+        }
+        @if (readPrice is { } before)
+        {
+            <p>@L[fromPlatform ? "OwnChannel.Import.PriceOnPlatform" : "OwnChannel.Import.PriceInFile", OrderUiHelper.FormatMoney(before)]</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(read.Description) && !MenuImportForm.HasDescriptionField(read))
+        {
+            <p class="wasla-own-channel__import-description"><bdi>@read.Description</bdi></p>
+        }
+        @if (groups.Count > wrongGroups.Count)
+        {
+            <ul class="wasla-own-channel__import-options" aria-label="@L["OwnChannel.Options.Title"]">
+                @foreach (var g in groups.Except(wrongGroups))
+                {
+                    var group = page.List.Groups[g];
+                    <li><bdi>@L.Line(group)</bdi>@if (page.AsRead.Groups[g].LoweredFrom is { } from && group.Max == page.AsRead.Groups[g].Max)
+                        {<span class="wasla-own-channel__import-hint"> @L["OwnChannel.Import.Note.Lowered", from, group.Max!]</span>}</li>
+                }
+            </ul>
+        }
+    </div>
+</li>

@@ -1,0 +1,85 @@
+@model Wasla.Web.Models.OwnChannel.MenuImportGroupFields
+@using System.Globalization
+@using Wasla.Application.OwnChannel
+@using Wasla.Application.OwnChannel.MenuImport
+@using Wasla.Web.Models.OwnChannel
+@using Wasla.Web.OwnChannel
+@using Wasla.Web.OwnChannel.MenuImport
+@* An option group with something to correct or to decide. It is here once, however many products offer it. *@
+@{
+    const int namedProducts = 3;
+    var (page, g) = (Model.Page, Model.Place);
+    var group = page.List.Groups[g];
+    var read = page.AsRead.Groups[g];
+    var id = $"g{g}";
+    var problems = page.ProblemsAt(new MenuImportPlace(Group: g)).ToList();
+    var users = page.List.Products.Where(p => p.Groups.Contains(g)).Select(p => p.Name).Where(n => n.Length > 0).Distinct().ToList();
+    string? Invalid(params MenuImportProblem[] any) => problems.Any(any.Contains) ? "true" : null;
+    static string? Number(int? value) => value?.ToString(CultureInfo.InvariantCulture);
+}
+<fieldset class="wasla-settings-panel wasla-own-channel__group wasla-own-channel__import-group" id="@id" data-import-group>
+    <legend class="visually-hidden">@L["OwnChannel.Import.GroupNamed", group.Name]</legend>
+    <label class="wasla-own-channel__check">
+        <input type="checkbox" class="form-check-input" name="@MenuImportForm.Group(g, "add")" value="1" checked="@group.Add" />
+        <span>@L["OwnChannel.Import.KeepGroup"]<small class="form-text d-block"><bdi>@L["OwnChannel.Import.UsedBy", string.Join(", ", users.Take(namedProducts))]</bdi>@if (users.Count > namedProducts)
+                {<text> </text>@L["OwnChannel.Import.AndMore", users.Count - namedProducts]}</small></span>
+    </label>
+    <div class="wasla-own-channel__import-notes" id="@(id)-notes">
+        @foreach (var problem in problems)
+        {
+            <p class="wasla-settings-row__error wasla-account-field__error" data-problem="@problem"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>@L.AtRow(read.Row, L.Text(problem, page.Check, page.Selected), options: true)</span></p>
+        }
+        @if (read.Note == MenuImportNote.NotOnSale)
+        {
+            <p>@L["OwnChannel.Import.Note.GroupOffSale"]</p>
+        }
+        @if (read.LoweredFrom is { } from && group.Max == read.Max)
+        {
+            <p>@L["OwnChannel.Import.Note.Lowered", from, group.Max!]</p>
+        }
+    </div>
+    <div class="wasla-own-channel__group-fields">
+        <div class="wasla-account-field">
+            <label class="wasla-account-field__label" for="@(id)-name">@L["OwnChannel.Options.GroupName"]</label>
+            <input type="text" class="form-control wasla-account-input" id="@(id)-name" name="@MenuImportForm.Group(g, "name")" value="@group.Name" maxlength="@Math.Max(OwnChannelLimits.OptionName, read.Name.Length)" autocomplete="off" aria-invalid="@Invalid(MenuImportProblem.NameMissing, MenuImportProblem.NameTooLong)" aria-describedby="@(id)-notes" />
+        </div>
+        <div class="wasla-account-field">
+            <label class="wasla-account-field__label" for="@(id)-min">@L["OwnChannel.Options.Min"]</label>
+            <input type="text" class="form-control wasla-account-input" id="@(id)-min" name="@MenuImportForm.Group(g, "min")" value="@Number(group.Min)" inputmode="numeric" maxlength="3" autocomplete="off" dir="ltr" aria-invalid="@Invalid(MenuImportProblem.ChoicesMissing, MenuImportProblem.ChoicesInvalid)" aria-describedby="@(id)-rule" />
+        </div>
+        <div class="wasla-account-field">
+            <label class="wasla-account-field__label" for="@(id)-max">@L["OwnChannel.Options.Max"]</label>
+            <input type="text" class="form-control wasla-account-input" id="@(id)-max" name="@MenuImportForm.Group(g, "max")" value="@Number(group.Max)" inputmode="numeric" maxlength="3" autocomplete="off" dir="ltr" aria-invalid="@Invalid(MenuImportProblem.ChoicesMissing, MenuImportProblem.ChoicesInvalid)" aria-describedby="@(id)-rule" />
+        </div>
+    </div>
+    <p class="form-text" id="@(id)-rule">@L["OwnChannel.Options.RuleHint"]</p>
+    <div class="wasla-own-channel__options">
+        @for (var o = 0; o < group.Options.Count; o++)
+        {
+            var option = group.Options[o];
+            var readOption = read.Options[o];
+            var optionId = $"{id}-{o}";
+            var wrong = page.ProblemsAt(new MenuImportPlace(Group: g, Option: o)).ToList();
+            <div class="wasla-own-channel__import-option">
+                <label class="wasla-own-channel__pick">
+                    <input type="checkbox" class="form-check-input" name="@MenuImportForm.Option(g, o, "add")" value="1" checked="@option.Add" aria-describedby="@(optionId)-notes" />
+                    <span class="visually-hidden">@L["OwnChannel.Import.AddOption", option.Name]</span>
+                </label>
+                <input type="text" class="form-control wasla-account-input" name="@MenuImportForm.Option(g, o, "name")" value="@option.Name" maxlength="@Math.Max(OwnChannelLimits.OptionName, readOption.Name.Length)" autocomplete="off"
+                       aria-label="@L["OwnChannel.Options.OptionName"]" aria-invalid="@(wrong.Any(x => x is MenuImportProblem.NameMissing or MenuImportProblem.NameTooLong) ? "true" : null)" aria-describedby="@(optionId)-notes" />
+                <input type="text" class="form-control wasla-account-input" name="@MenuImportForm.Option(g, o, "extra")" value="@(option.ExtraPrice.Text ?? (option.ExtraPrice.Value is { } extra ? OwnChannelAmount.Format(extra) : null))" inputmode="decimal" maxlength="40" autocomplete="off" dir="ltr"
+                       placeholder="₺" aria-label="@L["OwnChannel.Options.ExtraPrice"]: @option.Name" aria-invalid="@(wrong.Any(x => x is MenuImportProblem.PriceMissing or MenuImportProblem.PriceInvalid) ? "true" : null)" aria-describedby="@(optionId)-notes" />
+                <div class="wasla-own-channel__import-notes" id="@(optionId)-notes">
+                    @foreach (var problem in wrong)
+                    {
+                        <p class="wasla-settings-row__error wasla-account-field__error" data-problem="@problem"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>@L.AtRow(readOption.Row, L[problem switch { MenuImportProblem.PriceMissing => "OwnChannel.Import.Problem.ExtraMissing", MenuImportProblem.PriceInvalid => "OwnChannel.Import.Problem.ExtraInvalid", _ => $"OwnChannel.Import.Problem.{problem}" }, OrderUiHelper.FormatMoney(OwnChannelLimits.MaxPrice), OwnChannelAmount.Format(129.90m)].Value, options: true)</span></p>
+                    }
+                    @if (readOption.Note != MenuImportNote.None)
+                    {
+                        <p>@L[$"OwnChannel.Import.Note.Option.{readOption.Note}"]</p>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</fieldset>

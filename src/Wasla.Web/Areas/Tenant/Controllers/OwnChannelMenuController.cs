@@ -14,7 +14,8 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 
 /// <summary>
 /// The menu of the restaurant's own order page (WAS-415): its categories and products. Owner and Manager, and only while the
-/// business has the right. It is Wasla's own catalog; no platform menu is read or written.
+/// business has the right. It is Wasla's own catalog; no platform menu is read or written here. Filling it from Trendyol Go or
+/// an Excel file is <see cref="OwnChannelMenuImportController"/>'s.
 /// </summary>
 [Area(AreaNames.Tenant)]
 [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.TenantManagerOrOwner)]
@@ -24,6 +25,7 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 public sealed class OwnChannelMenuController(
     ICurrentTenantService currentTenant,
     ICatalogService catalog,
+    IMenuImportService imports,
     IStringLocalizer<SharedResource> localizer) : BaseController
 {
     /// <summary>
@@ -34,7 +36,7 @@ public sealed class OwnChannelMenuController(
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) =>
-        View(new OwnChannelMenuViewModel(await catalog.ListAsync(TenantId, ct)));
+        await MenuAsync(null, ct);
 
     [ValidateAntiForgeryToken]
     [HttpPost("categories")]
@@ -174,8 +176,12 @@ public sealed class OwnChannelMenuController(
             return BackToMenu(result, result.Id is { } saved ? CategoryAnchor(saved) : null, doneKey);
 
         var refused = new RefusedCategoryName(id, name, localizer.Text(problem));
-        return View(nameof(Index), new OwnChannelMenuViewModel(await catalog.ListAsync(TenantId, ct), refused));
+        return await MenuAsync(refused, ct);
     }
+
+    private async Task<ViewResult> MenuAsync(RefusedCategoryName? refused, CancellationToken ct) =>
+        View(nameof(Index), new OwnChannelMenuViewModel(
+            await catalog.ListAsync(TenantId, ct), refused, await imports.CanCopyFromTrendyolGoAsync(TenantId, ct)));
 
     /// <summary>The menu again, at the entry that was changed.</summary>
     /// <param name="pressed">The button of that entry which gets the focus again (data-menu-key in the view).</param>
