@@ -1294,6 +1294,9 @@
   <data name="OwnChannel.Reason.4" xml:space="preserve">
     <value>Ресторан не может приготовить ваш заказ.</value>
   </data>
+  <data name="OwnChannel.Reason.NotAnswered" xml:space="preserve">
+    <value>Ресторан вовремя не ответил на ваш заказ.</value>
+  </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Убрать закончившееся</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Что закончилось?</value></data>
   <data name="Orders.ItemRemoval.HowMany" xml:space="preserve"><value>Сколько штук нет?</value></data>

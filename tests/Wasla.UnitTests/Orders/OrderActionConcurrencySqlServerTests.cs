@@ -142,6 +142,49 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         Assert.Empty(_provider.CallsFor(readyId));
     }
 
+    /// <summary>
+    /// WAS-417: the operator's answer and two Workers that end the same order as unanswered. One outcome stands, with its own
+    /// record, one version and one notification.
+    /// </summary>
+    [Fact]
+    public async Task AnApproval_AndTheEndOfAnUnansweredOrder_HaveOneWinner()
+    {
+        for (var round = 0; round < 6; round++)
+        {
+            var orderId = await SeedOrderAsync(OrderStatus.New, FoodPlatform.OwnChannel, OrderFulfillmentMode.CustomerPickup);
+            var before = await ReadAsync(orderId);
+            _provider.Reset();
+            _notifier.Reset();
+            // The seeded order was placed five minutes ago, so the Workers' clock is ahead.
+            var workersNow = DateTime.UtcNow.AddMinutes(6);
+
+            var results = await RaceAsync(4, async i =>
+            {
+                if (i % 2 == 0)
+                    return await Instance($"approve-{i}").TryApproveAsync(_tenantId, orderId, Ct);
+                await using var db = await _database.Instance($"worker-{i}").CreateAsync(_tenantId, Ct);
+                var cancelled = await UnansweredOrderCanceller.CancelDueAsync(_tenantId, db, workersNow, _notifier, NullLogger.Instance, Ct);
+                return new OrderActionResult(cancelled > 0, cancelled > 0 ? "cancelled" : InvalidStatus);
+            });
+
+            var winner = Assert.Single(results, r => r.Succeeded);
+            Assert.All(results.Where(r => !r.Succeeded), r => Assert.Contains(r.MessageKey, LoserKeys));
+            var after = await ReadAsync(orderId);
+            var approved = winner.MessageKey == "Orders.ApproveSuccess";
+            Assert.Equal(approved ? OrderStatus.Preparing : OrderStatus.Cancelled, after.InternalStatus);
+            Assert.Equal(approved, after.AcceptedAt is not null);
+            Assert.Equal(approved ? null : OrderCancellationOrigin.NotAnswered, after.CancellationOrigin);
+            Assert.Equal(approved ? null : OrderMilestoneSource.AutomaticCancellation, after.CancelledAtSource);
+            Assert.Equal(before.ChangeVersion + 1, after.ChangeVersion);
+            Assert.Equal([after.ChangeVersion], _notifier.VersionsFor(orderId));
+            Assert.Empty(_provider.CallsFor(orderId));
+
+            // Whoever comes after the end is refused.
+            if (!approved)
+                Assert.Equal(new OrderActionResult(false, InvalidStatus), await Instance("late").TryApproveAsync(_tenantId, orderId, Ct));
+        }
+    }
+
     [Fact]
     public async Task WhileTheWinnerIsAtTheProvider_IdenticalAndConflictingCallersAreRefusedWithoutAProviderCall()
     {

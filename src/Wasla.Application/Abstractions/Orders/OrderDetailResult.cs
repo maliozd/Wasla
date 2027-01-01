@@ -114,6 +114,9 @@ public sealed class OrderDetailResult
     public required DateTime? DeliveredAtUtc { get; init; }
     public required DateTime? CancelledAtUtc { get; init; }
 
+    /// <summary>Who ended a cancelled order, as far as Wasla knows (WAS-200); null when unknown or not cancelled.</summary>
+    public OrderCancellationOrigin? CancellationOrigin { get; init; }
+
     public required IReadOnlyList<ItemResult> Items { get; init; }
 
     /// <summary>What the platform lists as taken out of the order (WAS-375); <see cref="Items"/> holds only what is left.</summary>

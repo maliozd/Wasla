@@ -55,6 +55,9 @@ public sealed record OrderDetailStep(OrderDetailStepKind Kind, OrderDetailStepSt
 {
     /// <summary>The order was placed on the restaurant's own channel, so its arrival names no platform (WAS-414).</summary>
     public bool OnOwnChannel { get; init; }
+
+    /// <summary>The order was cancelled because nobody answered it in time (WAS-417).</summary>
+    public bool NotAnswered { get; init; }
 }
 
 /// <summary>Why an order's action bar has no lifecycle action (WAS-348).</summary>
@@ -62,6 +65,9 @@ public enum OrderDetailIdleReason
 {
     None,
     Cancelled,
+
+    /// <summary>Cancelled because nobody answered it in time.</summary>
+    NotAnswered,
     Delivered,
 
     /// <summary>The platform reports the courier's pickup and the delivery.</summary>
@@ -115,6 +121,9 @@ public static class OrderDetailTimeline
 
             steps.Add(order.Status == OrderStatus.Cancelled
                 ? new(OrderDetailStepKind.Cancelled, OrderDetailStepState.Ended, order.CancelledAtUtc, OrderDetailStepNote.None)
+                {
+                    NotAnswered = order.CancellationOrigin == OrderCancellationOrigin.NotAnswered
+                }
                 : new(OrderDetailStepKind.Failed, OrderDetailStepState.Ended, null, OrderDetailStepNote.None));
             return steps;
         }
@@ -197,7 +206,9 @@ public static class OrderDetailTimeline
         switch (order.Status)
         {
             case OrderStatus.Cancelled:
-                return OrderDetailIdleReason.Cancelled;
+                return order.CancellationOrigin == OrderCancellationOrigin.NotAnswered
+                    ? OrderDetailIdleReason.NotAnswered
+                    : OrderDetailIdleReason.Cancelled;
             case OrderStatus.Delivered:
                 return OrderDetailIdleReason.Delivered;
             case OrderStatus.ReadyForPickup or OrderStatus.OnTheWay:

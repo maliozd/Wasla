@@ -1294,6 +1294,9 @@
   <data name="OwnChannel.Reason.4" xml:space="preserve">
     <value>The restaurant cannot prepare your order.</value>
   </data>
+  <data name="OwnChannel.Reason.NotAnswered" xml:space="preserve">
+    <value>The restaurant did not answer your order in time.</value>
+  </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Take out a sold-out item</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Which item is sold out?</value></data>
   <data name="Orders.ItemRemoval.HowMany" xml:space="preserve"><value>How many are missing?</value></data>

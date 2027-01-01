@@ -1294,6 +1294,9 @@
   <data name="OwnChannel.Reason.4" xml:space="preserve">
     <value>لا يستطيع المطعم تحضير طلبك.</value>
   </data>
+  <data name="OwnChannel.Reason.NotAnswered" xml:space="preserve">
+    <value>لم يرد المطعم على طلبك في الوقت المناسب.</value>
+  </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>إخراج منتج نفد</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>أي منتج نفد؟</value></data>
   <data name="Orders.ItemRemoval.HowMany" xml:space="preserve"><value>كم وحدة غير متوفرة؟</value></data>

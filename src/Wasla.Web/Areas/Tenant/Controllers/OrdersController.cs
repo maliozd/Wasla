@@ -762,6 +762,7 @@ public sealed class OrdersController : BaseController
             AcceptedAtLocal = acceptedLocal,
             DeliveredAtUtc = order.DeliveredAtUtc,
             CancelledAtUtc = order.CancelledAtUtc,
+            CancellationOrigin = order.CancellationOrigin,
             BackUrl = OrderListUrlHelper.ListPath,
             ReceiptPrintInProgress = printState.HasActiveJob,
             ReceiptCanReprint = printState.CanReprint,

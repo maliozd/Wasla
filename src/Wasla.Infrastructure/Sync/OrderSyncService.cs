@@ -278,6 +278,8 @@ public sealed class OrderSyncService : IOrderSyncService
 
         // WAS-319: before anything that depends on a connection, because an order that left is ended without one.
         await UnreportedDeliveryCloser.CloseDueAsync(tenantId, db, _time.GetUtcNow().UtcDateTime, _notifier, _logger, ct).ConfigureAwait(false);
+        // WAS-417: the own channel has no connection at all.
+        await UnansweredOrderCanceller.CancelDueAsync(tenantId, db, _time.GetUtcNow().UtcDateTime, _notifier, _logger, ct).ConfigureAwait(false);
 
         // Same clock as LastSyncAttempt and the fetch windows, so "behind" (checkpoint older than the last attempt) is exact.
         var now = _time.GetUtcNow().UtcDateTime;
@@ -296,6 +298,7 @@ public sealed class OrderSyncService : IOrderSyncService
             _logger.LogInformation(
                 "No active platform connections for tenant {TenantId}",
                 tenantId);
+            await _ingestion.RecoverPendingAutomationAsync(tenantId, db, ct, ownChannelOnly: true).ConfigureAwait(false);
             return new OrderSyncTenantResult(tenantId, 0, 0, 0, 0, 0, 0, 0);
         }
 
@@ -305,6 +308,7 @@ public sealed class OrderSyncService : IOrderSyncService
                 "No due platform connections for tenant {TenantId}. ActiveConnections={ActiveConnectionCount}",
                 tenantId,
                 activeConnections.Count);
+            await _ingestion.RecoverPendingAutomationAsync(tenantId, db, ct, ownChannelOnly: true).ConfigureAwait(false);
             return new OrderSyncTenantResult(tenantId, activeConnections.Count, 0, 0, 0, 0, 0, 0);
         }
 

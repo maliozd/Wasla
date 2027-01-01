@@ -124,7 +124,7 @@ public sealed class OrderReportFiltersTests
         { "custom", "١٤٤٨-٠٥-٠١", "2026-11-07", null, "startDate:StartDateInvalid" },
         { "custom", " 2026-11-01", "2026-11-07", null, "startDate:StartDateInvalid" },
         { "today", null, null, "0", "platform:PlatformInvalid" },
-        { "today", null, null, "4", "platform:PlatformInvalid" },
+        { "today", null, null, "5", "platform:PlatformInvalid" },
         { "today", null, null, "-1", "platform:PlatformInvalid" },
         { "today", null, null, "+1", "platform:PlatformInvalid" },
         { "today", null, null, " 1", "platform:PlatformInvalid" },

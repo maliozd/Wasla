@@ -1290,12 +1290,19 @@ internal sealed class OrderIngestion
     /// provider call or a receipt (WAS-345): a Due approval by the order's age, a pending receipt by the time since the
     /// acceptance, or by the order's age when that time is unknown. A Calling approval is still resolved.
     /// </summary>
-    internal async Task RecoverPendingAutomationAsync(Guid tenantId, TenantDbContext db, CancellationToken ct)
+    /// <param name="ownChannelOnly">
+    /// A pass that reads no connection recovers only the restaurant's own channel (WAS-413), whose orders wait for no
+    /// provider status; platform orders keep waiting for a pass that reads their connection.
+    /// </param>
+    internal async Task RecoverPendingAutomationAsync(Guid tenantId, TenantDbContext db, CancellationToken ct, bool ownChannelOnly = false)
     {
         try
         {
-            var approvals = await db.Orders
-                .AsNoTracking()
+            var orders = db.Orders.AsNoTracking();
+            if (ownChannelOnly)
+                orders = orders.Where(o => o.Platform == FoodPlatform.OwnChannel);
+
+            var approvals = await orders
                 .Where(o => o.AutoApproveState == OrderAutoApproveState.Due || o.AutoApproveState == OrderAutoApproveState.Calling)
                 .OrderBy(o => o.ReceivedAt)
                 .ThenBy(o => o.Id)
@@ -1320,8 +1327,7 @@ internal sealed class OrderIngestion
             }
 
             // A New order's receipt waits for its acceptance, so only accepted or ended orders are read.
-            var receipts = await db.Orders
-                .AsNoTracking()
+            var receipts = await orders
                 .Where(o => o.FirstReceiptDue && o.InternalStatus != OrderStatus.New)
                 .OrderBy(o => o.ReceivedAt)
                 .ThenBy(o => o.Id)
@@ -1349,8 +1355,7 @@ internal sealed class OrderIngestion
             }
 
             // WAS-375: the new receipt of a changed order, left by a stop or by an old receipt that was being printed.
-            var changed = await db.Orders
-                .AsNoTracking()
+            var changed = await orders
                 .Where(o => o.ChangedReceiptDue)
                 .OrderBy(o => o.ReceivedAt)
                 .ThenBy(o => o.Id)

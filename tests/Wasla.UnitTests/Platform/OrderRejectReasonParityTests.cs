@@ -34,9 +34,16 @@ public sealed class OrderRejectReasonParityTests
     {
         Assert.Equal([1, 2, 3, 4], OrderRejectReasons.For(FoodPlatform.OwnChannel));
         Assert.Empty(ProviderRejectReasons.For(FoodPlatform.OwnChannel.ToProviderPlatform()));
-        Assert.Equal("OwnChannel.Reason.2", OrderRejectReasons.CustomerTextKey(2));
-        Assert.Null(OrderRejectReasons.CustomerTextKey(5));
-        Assert.Null(OrderRejectReasons.CustomerTextKey(null));
         Assert.Equal([2], OrderRejectReasons.For(FoodPlatform.OwnChannel).Where(id => OutOfStockReasons.Includes(FoodPlatform.OwnChannel, id)));
     }
+
+    [Theory]
+    [InlineData(OrderCancellationOrigin.OperatorRejected, 1, "OwnChannel.Reason.1")]
+    [InlineData(OrderCancellationOrigin.OperatorCancelled, 4, "OwnChannel.Reason.4")]
+    [InlineData(OrderCancellationOrigin.OperatorRejected, 5, null)]
+    [InlineData(OrderCancellationOrigin.OperatorRejected, null, null)]
+    [InlineData(OrderCancellationOrigin.NotAnswered, null, "OwnChannel.Reason.NotAnswered")]
+    [InlineData(null, 1, null)]
+    public void TheCustomer_ReadsWhyTheOrderWasCancelled(OrderCancellationOrigin? origin, int? reasonId, string? expectedKey) =>
+        Assert.Equal(expectedKey, OrderRejectReasons.CustomerTextKey(origin, reasonId));
 }

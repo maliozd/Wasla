@@ -65,9 +65,15 @@ public static class OrderRejectReasons
     public static string LabelKey(FoodPlatform platform, int reasonId) => $"Orders.RejectReason.{platform}.{reasonId}";
 
     /// <summary>
-    /// The localization key of the sentence the customer of an own-channel order reads for a reason of that channel, for
-    /// example <c>OwnChannel.Reason.1</c>; null for a number that is not one of them.
+    /// The localization key of the sentence that tells the customer why their own-channel order was cancelled, for example
+    /// <c>OwnChannel.Reason.1</c>: nobody answered it in time (WAS-417), or the reason the operator chose. Null when
+    /// neither is known.
     /// </summary>
-    public static string? CustomerTextKey(int? reasonId) =>
-        reasonId is { } known && OwnChannel.Contains(known) ? $"OwnChannel.Reason.{known}" : null;
+    public static string? CustomerTextKey(OrderCancellationOrigin? origin, int? reasonId) => origin switch
+    {
+        OrderCancellationOrigin.NotAnswered => "OwnChannel.Reason.NotAnswered",
+        OrderCancellationOrigin.OperatorRejected or OrderCancellationOrigin.OperatorCancelled
+            when reasonId is { } known && OwnChannel.Contains(known) => $"OwnChannel.Reason.{known}",
+        _ => null
+    };
 }

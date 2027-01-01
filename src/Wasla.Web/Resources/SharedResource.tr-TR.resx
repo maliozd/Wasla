@@ -1294,6 +1294,9 @@
   <data name="OwnChannel.Reason.4" xml:space="preserve">
     <value>Restoran siparişinizi hazırlayamıyor.</value>
   </data>
+  <data name="OwnChannel.Reason.NotAnswered" xml:space="preserve">
+    <value>Restoran siparişinize zamanında cevap vermedi.</value>
+  </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Biten ürünü çıkar</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Hangi ürün bitti?</value></data>
   <data name="Orders.ItemRemoval.HowMany" xml:space="preserve"><value>Kaç tanesi yok?</value></data>

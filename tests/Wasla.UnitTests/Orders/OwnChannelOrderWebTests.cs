@@ -164,6 +164,28 @@ public sealed class OwnChannelOrderWebTests : IAsyncLifetime
         AssertNoProviderCall();
     }
 
+    /// <summary>WAS-417: an order that ended because nobody answered it says so, in its steps, its history and its action bar.</summary>
+    [Fact]
+    public async Task AnUnansweredOrder_SaysWhyItEnded_AndARejectedOneDoesNot()
+    {
+        var unanswered = SeedNewOrder(_host.AlphaId, OrderStatus.Cancelled, endedBy: OrderCancellationOrigin.NotAnswered);
+        var rejected = SeedNewOrder(_host.AlphaId, OrderStatus.Cancelled, endedBy: OrderCancellationOrigin.OperatorRejected);
+        var (client, _) = await SignInAsync(UserRole.Owner);
+        client.Cookies[CookieRequestCultureProvider.DefaultCookieName] = CookieRequestCultureProvider.MakeCookieValue(new RequestCulture("tr-TR"));
+
+        foreach (var (page, isPanel) in new[] { ("/orders/details/{0}", false), ("/orders/{0}/detail-panel?view=window", false), ("/orders/{0}/detail-panel?view=focus", true) })
+        {
+            var html = WebUtility.HtmlDecode(await (await client.GetAsync(string.Format(page, unanswered))).Content.ReadAsStringAsync(Ct));
+            Assert.Contains("Cevaplanmadığı için iptal edildi", html, StringComparison.Ordinal);
+            if (!isPanel)
+                Assert.Contains("İşlem yok · sipariş cevaplanmadığı için iptal edildi", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("Platformda oluşturuldu", html, StringComparison.Ordinal);
+
+            html = WebUtility.HtmlDecode(await (await client.GetAsync(string.Format(page, rejected))).Content.ReadAsStringAsync(Ct));
+            Assert.DoesNotContain("evaplanmadığı", html, StringComparison.Ordinal);
+        }
+    }
+
     /// <summary>A step out of order, a courier step on a pickup and cancelling an order that is not accepted change nothing.</summary>
     [Theory]
     [InlineData(OrderStatus.New, "mark-ready")]
@@ -329,7 +351,8 @@ public sealed class OwnChannelOrderWebTests : IAsyncLifetime
         FoodPlatform platform = FoodPlatform.OwnChannel,
         OrderAutoApproveState? autoApprove = null,
         OrderFulfillmentMode mode = OrderFulfillmentMode.CustomerPickup,
-        DateTime? orderedAtUtc = null)
+        DateTime? orderedAtUtc = null,
+        OrderCancellationOrigin? endedBy = null)
     {
         var orderId = Guid.NewGuid();
         var order = PrintServices.Order(orderId, tenantId, $"OWN-{orderId:N}");
@@ -338,6 +361,8 @@ public sealed class OwnChannelOrderWebTests : IAsyncLifetime
         order.FulfillmentMode = mode;
         order.InternalStatus = status;
         order.AutoApproveState = autoApprove;
+        order.CancellationOrigin = endedBy;
+        order.CancelledAt = endedBy is null ? null : DateTime.UtcNow;
         if (orderedAtUtc is { } orderedAt)
             (order.CreatedAtPlatform, order.ReceivedAt) = (orderedAt, orderedAt);
         // An own-channel order belongs to no provider store.
