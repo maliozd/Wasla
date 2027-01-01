@@ -139,7 +139,10 @@ public sealed class LiveScreenPressGuardBrowserTests : IAsyncLifetime
         var place = await browser.EvaluateAsync<double[]>($$"""
             (() => {
               const r = document.querySelector('#ordersLiveScreenHost [data-order-action="{{action}}"][data-order-id="{{id}}"]').getBoundingClientRect();
-              return [r.left + r.width / 2, r.top + r.height / 2, scrollY, innerHeight - r.bottom];
+              // A quarter down and not the middle. On a phone the List has a gap and a heading between New and the next
+              // section, so the middle of a button that moved down can lie between two orders, where a press reaches
+              // none and shows nothing. Its upper part lies on the order that now stands there.
+              return [r.left + r.width / 2, r.top + r.height / 4, scrollY, innerHeight - r.bottom];
             })()
             """, ct);
         // Scrolled down, the browser would keep the orders in place by itself.
