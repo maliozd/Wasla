@@ -47,6 +47,25 @@ public sealed class PrintBridgeDeviceReadSqlServerTests(PrintBridgeDeviceReadDat
         Assert.Equal(PrintBridgeAuthFailureCode.InvalidToken, result.FailureCode);
     }
 
+    /// <summary>
+    /// The list of registered tokens the failed-token limit reads (WAS-299) comes from the token index alone: a poll that
+    /// holds its device row, as every poll does while it writes the last-seen time, does not make it wait.
+    /// </summary>
+    [Fact]
+    public async Task TheRegisteredTokens_AreReadWithoutWaitingForALockedDeviceRow()
+    {
+        var device = await fixture.DeviceAsync(Siblings);
+        await using var poll = fixture.Database.Open("Poll");
+        await using var transaction = await poll.Database.BeginTransactionAsync(Ct);
+        Assert.Equal(1, await poll.PrintBridgeDevices.Where(d => d.Id == device.Id)
+            .ExecuteUpdateAsync(row => row.SetProperty(d => d.LastSeenAt, DateTime.UtcNow), Ct));
+
+        await using var reader = fixture.Database.Open("Reader");
+        var hashes = await PrintBridgeDeviceRowReads.TokenHashesAsync(reader, Ct).WaitAsync(TimeSpan.FromSeconds(10), Ct);
+
+        Assert.Contains(PrintBridgeTokenHasher.HashToken(device.Token), hashes);
+    }
+
     [Fact]
     public async Task Authentication_StillAcceptsTheToken_AndRecordsThePoll()
     {
