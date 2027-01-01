@@ -79,6 +79,9 @@ public sealed partial class PublicMarketingSiteTests : IClassFixture<PublicMarke
         Assert.Contains(LegalTextTestSettings.ControllerName, html, StringComparison.Ordinal);
         Assert.Contains(LegalTextTestSettings.HostingProvider, html, StringComparison.Ordinal);
         Assert.Contains("<a href=\"mailto:basvuru@wasla.test\">basvuru@wasla.test</a>", page.Body);
+        // The address itself stands on the contact page only.
+        Assert.DoesNotContain(LegalTextTestSettings.Address, html, StringComparison.Ordinal);
+        Assert.Contains($"<a href=\"{PublicSiteUrls.ContactPath}\">{Text(culture, "Marketing.Footer.Contact")}</a>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("wm-legal__blank", page.Body);
         Assert.DoesNotMatch(@"\{\d\}", page.Body);
     }
@@ -219,10 +222,9 @@ public sealed partial class PublicMarketingSiteTests : IClassFixture<PublicMarke
     }
 
     [Fact]
-    public void ContactDetails_AreTheConfirmedAddressAndNumber()
+    public void ContactEmail_IsTheConfirmedAddress()
     {
         Assert.Equal("iletisim@wasla.tr", PublicSiteUrls.ContactEmail);
-        Assert.Equal("+90 544 669 56 91", PublicSiteUrls.ContactPhoneDisplay);
     }
 
     [Theory]

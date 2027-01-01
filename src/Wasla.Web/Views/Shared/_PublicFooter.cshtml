@@ -18,11 +18,15 @@
 @if (!MarketingSite.Value.FullSiteEnabled)
 {
     @* While only the coming-soon page is published the footer names no product, platform or page that is closed: the
-       copyright, the contact e-mail and Instagram. *@
+       copyright, the contact page once it is published, the contact e-mail and Instagram. *@
     <footer class="wm-footer wm-footer--soon">
         <div class="wm-container wm-container--wide wm-footer__soon">
             <p class="m-0">@L["Marketing.Footer.Copyright", DateTime.UtcNow.Year]</p>
             <ul class="wm-footer__soon-links">
+                @if (new LegalTexts(LegalOptions, Environment).ContactDetailsAreOpen)
+                {
+                    <li><a href="@PublicSiteUrls.ContactPath">@L[LegalFramePages.ContactTitleKey]</a></li>
+                }
                 <li>
                     <a href="mailto:@PublicSiteUrls.ContactEmail">
                         <i class="bi bi-envelope" aria-hidden="true"></i>

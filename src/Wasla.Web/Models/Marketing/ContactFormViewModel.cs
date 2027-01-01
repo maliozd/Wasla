@@ -44,7 +44,7 @@ public sealed class ContactFormViewModel
     /// <summary>Honeypot. Hidden from people and assistive technology; real visitors leave it empty.</summary>
     public string? Website { get; set; }
 
-    /// <summary>The form's privacy notice is not published, so the page shows the direct channels without the form.</summary>
+    /// <summary>The page shows no form: the full marketing site or the form's privacy notice is not published.</summary>
     [BindNever]
     public bool Closed { get; set; }
 

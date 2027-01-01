@@ -18,7 +18,7 @@ public static class PublicSiteUrls
     /// <summary>The marketing page of Wasla POS.</summary>
     public const string PosPath = "/pos";
 
-    /// <summary>The contact page: the contact form and the direct channels.</summary>
+    /// <summary>The contact page: who runs Wasla and how to reach them, and the contact form on the full site.</summary>
     public const string ContactPath = "/contact";
 
     /// <summary>The privacy notice (KVKK Aydınlatma Metni) of the contact form.</summary>
@@ -30,11 +30,14 @@ public static class PublicSiteUrls
     /// <summary>The privacy notice (KVKK Aydınlatma Metni) of the pilot application form.</summary>
     public const string PilotPrivacyNoticePath = "/pilot/privacy-notice";
 
-    /// <summary>The terms of use with the data processing terms as their annex (<c>LegalController</c>, WAS-314).</summary>
+    /// <summary>The terms of use (<c>LegalController</c>, WAS-314).</summary>
     public const string TermsPath = "/terms";
 
-    /// <summary>The anchor of the data processing terms on <see cref="TermsPath"/>.</summary>
-    public const string DataProcessingFragment = "data-processing";
+    /// <summary>The data processing terms, the annex of the terms of use (<c>LegalController</c>).</summary>
+    public const string DataProcessingPath = "/data-processing-terms";
+
+    /// <summary>The cookie policy of the site and the panel (<c>LegalController</c>).</summary>
+    public const string CookiePolicyPath = "/cookie-policy";
 
     /// <summary>The privacy notice (KVKK Aydınlatma Metni) for business owners and staff (<c>LegalController</c>).</summary>
     public const string UserPrivacyNoticePath = "/user-privacy-notice";
@@ -68,12 +71,6 @@ public static class PublicSiteUrls
 
     /// <summary>The published contact email address.</summary>
     public const string ContactEmail = "iletisim@wasla.tr";
-
-    /// <summary>The published contact phone number, as shown.</summary>
-    public const string ContactPhoneDisplay = "+90 544 669 56 91";
-
-    /// <summary>The published contact phone number as a <c>tel:</c> link.</summary>
-    public const string ContactPhoneHref = "tel:+905446695691";
 
     /// <summary>
     /// The absolute canonical URL of <paramref name="path"/> on the configured marketing domain (the apex, WAS-66): the

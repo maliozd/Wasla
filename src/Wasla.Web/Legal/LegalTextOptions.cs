@@ -9,18 +9,22 @@ public sealed class LegalTextOptions
 {
     public const string SectionName = "Wasla:LegalTexts";
 
-    /// <summary>The data controller's full name or trade name.</summary>
+    /// <summary>
+    /// The full name or trade name of the service provider and data controller. The Turkish texts join the ending
+    /// <c>’dir</c> to it; a name that takes another ending needs its sentences changed.
+    /// </summary>
     public string? ControllerName { get; set; }
 
-    /// <summary>The data controller's address. Everybody can read it once it is published.</summary>
+    /// <summary>The address, shown on the contact page only. Everybody can read it once it is published.</summary>
     public string? ControllerAddress { get; set; }
 
     /// <summary>The address for requests and notices.</summary>
     public string? ContactEmail { get; set; }
 
+    /// <summary>The phone number, shown on the contact page only.</summary>
     public string? ContactPhone { get; set; }
 
-    /// <summary>The company whose server holds the data.</summary>
+    /// <summary>The company whose server holds the data. The Turkish texts join the endings <c>’in</c> and <c>’dir</c> to it.</summary>
     public string? HostingProvider { get; set; }
 
     /// <summary>The day the texts are published, <c>yyyy-MM-dd</c>.</summary>

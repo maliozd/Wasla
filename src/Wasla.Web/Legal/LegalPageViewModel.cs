@@ -9,7 +9,7 @@ public sealed record LegalPageViewModel(LegalDocument Document, LegalTexts Texts
     public string TurkishTextUrl => $"{Document.Path}?text={TurkishTextValue}";
 }
 
-/// <summary>The links to the two texts (<c>Views/Shared/_LegalLinks.cshtml</c>).</summary>
+/// <summary>The links to the privacy notice and the terms (<c>Views/Shared/_LegalLinks.cshtml</c>).</summary>
 public sealed class LegalLinksModel
 {
     public string? CssClass { get; init; }

@@ -6,32 +6,35 @@
 @using Wasla.Web.Models.Marketing
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @{
+    Layout = "_LegalFrame";
     var isTranslation = !string.Equals(CultureInfo.CurrentUICulture.Name, SupportedCultures.Turkish, StringComparison.OrdinalIgnoreCase);
     var turkishShown = isTranslation && Model.ShowTurkishText;
+    // Read before the culture changes: the button belongs to the page, not to the text.
+    var (pageLanguage, printLabel) = (CultureInfo.CurrentUICulture.Name, L["Legal.Print"].Value);
     if (turkishShown)
     {
-        // Only this view: the culture set in its asynchronous method ends with it, so the layout keeps the visitor's language.
+        // Only this view: the culture set in its asynchronous method ends with it, so the layouts keep the visitor's language.
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = SupportedCultures.AllCultureInfos.First(c => c.Name == SupportedCultures.Turkish);
     }
 
     var document = Model.Document;
     var texts = Model.Texts;
+    var textLanguage = turkishShown ? SupportedCultures.Turkish : null;
+    var textDirection = turkishShown ? "ltr" : null;
     ViewData[PublicPageMetadata.ViewDataKey] = new PublicPageMetadata(
         $"{L[document.TitleKey].Value} — Wasla", L[document.DescriptionKey].Value, document.Path);
+    ViewData[LegalFrame.ViewDataKey] = new LegalFrame(
+        document.Page,
+        [.. document.Sections.Select((section, i) => new LegalFrameSection($"legal-{i + 1}", $"{i + 1}. {L[section.HeadingKey].Value}"))],
+        textLanguage);
     var publishedOn = new LegalArgument.Fact(texts.PublishedOn?.ToString("d MMMM yyyy", CultureInfo.CurrentCulture), "Legal.Fact.PublishedOn");
 }
 @functions {
-    private async Task WriteSectionAsync(LegalSection section, string id, bool inAnnex)
+    /// <param name="id">The heading's anchor; null in the annex printed below the terms, which has its own page.</param>
+    private async Task WriteSectionAsync(LegalSection section, int number, string? id)
     {
         <section class="wm-legal__section" aria-labelledby="@id">
-            @if (inAnnex)
-            {
-                <h3 class="wm-heading-m" id="@id">@L[section.HeadingKey]</h3>
-            }
-            else
-            {
-                <h2 class="wm-heading-m" id="@id">@L[section.HeadingKey]</h2>
-            }
+            <h2 class="wm-heading-m" id="@id">@(number). @L[section.HeadingKey]</h2>
             @foreach (var block in section.Blocks)
             {
                 switch (block)
@@ -47,18 +50,9 @@
                             }
                         </ul>
                         break;
-                    case LegalBlock.FactList facts:
-                        <dl class="wm-pilot-facts">
-                            @foreach (var fact in facts.Facts)
-                            {
-                                <dt>@L[fact.LabelKey]</dt>
-                                <dd>@LegalTextHtml.Write(L, fact)</dd>
-                            }
-                        </dl>
-                        break;
                     case LegalBlock.Table table:
                         @* The roles keep it a table for screen readers where the phone layout stacks its cells. *@
-                        <table class="wm-legal__table" role="table" aria-labelledby="@id">
+                        <table class="wm-legal__table@(table.Compact ? " wm-legal__table--compact" : null)" role="table" aria-labelledby="@id">
                             <thead role="rowgroup">
                                 <tr role="row">
                                     @foreach (var heading in table.HeadingKeys)
@@ -86,56 +80,54 @@
         await Task.CompletedTask;
     }
 }
-<article class="wm-legal" aria-labelledby="legal-title" data-legal-version="@document.Version"
-         lang="@(turkishShown ? SupportedCultures.Turkish : null)" dir="@(turkishShown ? "ltr" : null)">
-    <div class="wm-container wm-legal__container">
-        @if (texts.MissingForUserTexts.Count > 0)
-        {
-            <div class="wm-pilot-alert wm-pilot-alert--warning" role="note" data-legal-draft>
-                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                <div>
-                    <p class="wm-pilot-alert__title">@L["Legal.DraftTitle"]</p>
-                    <p class="wm-pilot-alert__body">@L["Legal.DraftBody"]</p>
-                    <ul class="wm-legal__missing" dir="ltr">
-                        @foreach (var key in texts.MissingForUserTexts)
-                        {
-                            <li><code>@key</code></li>
-                        }
-                    </ul>
-                </div>
+<article class="wm-legal-doc" aria-labelledby="legal-title" data-legal-version="@document.Version" lang="@textLanguage" dir="@textDirection">
+    @if (texts.MissingForUserTexts.Count > 0)
+    {
+        <div class="wm-pilot-alert wm-pilot-alert--warning" role="note" data-legal-draft>
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <div>
+                <p class="wm-pilot-alert__title">@L["Legal.DraftTitle"]</p>
+                <p class="wm-pilot-alert__body">@L["Legal.DraftBody"]</p>
+                <ul class="wm-legal__missing" dir="ltr">
+                    @foreach (var key in texts.MissingForUserTexts)
+                    {
+                        <li><code>@key</code></li>
+                    }
+                </ul>
             </div>
+        </div>
+    }
+    <header class="wm-legal-doc__head">
+        <h1 class="wm-legal-doc__title" id="legal-title">@L[document.TitleKey]</h1>
+        <p class="wm-legal-doc__subtitle">@L[document.SubtitleKey]</p>
+        <div class="wm-legal-doc__meta">
+            <p>@LegalTextHtml.Format(L["Legal.Version"].Value, LegalTextHtml.Encode(document.Version), LegalTextHtml.Write(L, publishedOn))</p>
+            <button class="wm-legal-doc__print" type="button" data-wm-print lang="@(turkishShown ? pageLanguage : null)" hidden><i class="bi bi-printer" aria-hidden="true"></i>@printLabel</button>
+        </div>
+        @if (isTranslation)
+        {
+            <p class="wm-body-m wm-legal__binding">@L["Legal.BindingNote"]@if (!turkishShown)
+            {<text> </text><a href="@Model.TurkishTextUrl" hreflang="tr">@L["Legal.OpenTurkish"]</a>}</p>
         }
-        <header class="wm-legal__head">
-            <p class="wm-eyebrow wm-eyebrow--chip">@L["Marketing.PrivacyNotice.Eyebrow"]</p>
-            <h1 class="wm-display-l" id="legal-title">@L[document.TitleKey]</h1>
-            <p class="wm-body-l">@L[document.SubtitleKey]</p>
-            <p class="wm-mono-caption">@LegalTextHtml.Format(L["Legal.Version"].Value, LegalTextHtml.Encode(document.Version), LegalTextHtml.Write(L, publishedOn))</p>
-            @if (turkishShown)
+    </header>
+    @if (document.IntroKey is not null)
+    {
+        <p class="wm-body-m">@L[document.IntroKey]</p>
+    }
+    @for (var i = 0; i < document.Sections.Count; i++)
+    {
+        await WriteSectionAsync(document.Sections[i], i + 1, $"legal-{i + 1}");
+    }
+    @if (document.Annex is { } annex)
+    {
+        <p class="wm-legal-doc__next">@LegalTextHtml.Write(L, new LegalText("Legal.Terms.AnnexNote", new LegalArgument.Link(annex.Path, "Legal.Annex.Reference")))</p>
+        @* Only on paper: the annex is part of the terms, so both are printed together. *@
+        <div class="wm-legal-doc__annex">
+            <p class="wm-legal-doc__annex-title">@L["Legal.Annex.Tag"]. @L[annex.TitleKey]</p>
+            @for (var i = 0; i < annex.Sections.Count; i++)
             {
-                <p class="wm-body-m wm-legal__binding">@L["Legal.BindingNote"]</p>
+                await WriteSectionAsync(annex.Sections[i], i + 1, id: null);
             }
-            else if (isTranslation)
-            {
-                <p class="wm-body-m wm-legal__binding">@L["Legal.BindingNote"] <a href="@Model.TurkishTextUrl" hreflang="tr">@L["Legal.OpenTurkish"]</a></p>
-            }
-        </header>
-        @if (document.IntroKey is not null)
-        {
-            <p class="wm-body-l wm-legal__intro">@L[document.IntroKey]</p>
-        }
-        @for (var i = 0; i < document.Sections.Count; i++)
-        {
-            await WriteSectionAsync(document.Sections[i], $"legal-{i + 1}", inAnnex: false);
-        }
-        @if (document.Annex is { } annex)
-        {
-            <section class="wm-legal__annex" id="@annex.Id" aria-labelledby="legal-annex-title">
-                <h2 class="wm-display-l wm-legal__annex-title" id="legal-annex-title">@L[annex.TitleKey]</h2>
-                @for (var i = 0; i < annex.Sections.Count; i++)
-                {
-                    await WriteSectionAsync(annex.Sections[i], $"legal-annex-{i + 1}", inAnnex: true);
-                }
-            </section>
-        }
-    </div>
+        </div>
+    }
 </article>

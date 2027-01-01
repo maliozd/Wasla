@@ -25,7 +25,26 @@ public static partial class LegalTextHtml
             html.AppendHtml(lead).Append(" ");
         }
 
-        return html.AppendHtml(Format(localizer[text.Key].Value, [.. text.Arguments.Select(a => Write(localizer, a))]));
+        html.AppendHtml(Format(localizer[text.Key].Value, [.. text.Arguments.Select(a => Write(localizer, a))]));
+        foreach (var name in text.Names)
+            html.AppendHtml(TechnicalName(name));
+        return html;
+    }
+
+    /// <summary>A cookie's or storage entry's name on a line of its own; it may break only after a dot or a dash.</summary>
+    private static TagBuilder TechnicalName(string name)
+    {
+        var code = new TagBuilder("code");
+        code.AddCssClass("wm-legal__name");
+        code.Attributes["dir"] = "ltr";
+        foreach (var part in NamePart().Matches(name).Select(m => m.Value))
+        {
+            if (code.HasInnerHtml)
+                code.InnerHtml.AppendHtml("<wbr>");
+            code.InnerHtml.Append(part);
+        }
+
+        return code;
     }
 
     public static IHtmlContent Write(IStringLocalizer localizer, LegalArgument argument) => argument switch
@@ -94,4 +113,7 @@ public static partial class LegalTextHtml
 
     [GeneratedRegex(@"\{(\d)\}")]
     private static partial Regex Placeholder();
+
+    [GeneratedRegex(@"[.\-]*[^.\-]+[.\-]*")]
+    private static partial Regex NamePart();
 }

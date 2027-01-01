@@ -1,21 +1,33 @@
-# Terms of use and privacy notices
+# Legal texts and the contact page
 
-WAS-314. The texts a restaurant agrees to or is told about, how they are published, what makes each sentence true, and
-the record of an acceptance. The owner accepted the Turkish texts on 1 January 2027; no lawyer has reviewed them.
+WAS-314. The texts a restaurant agrees to or is told about, the page that names who runs Wasla, how they are published,
+what makes each sentence true, and the record of an acceptance. The owner accepted the Turkish texts on 1 January 2027;
+no lawyer has reviewed them.
 
-## The texts
+## The pages
 
 | Page (marketing host) | What it is | Linked from |
 |---|---|---|
-| `/terms` | The terms of use (Kullanım Koşulları). Annex 1, the data processing terms for the customers' data (`#data-processing`), is part of them | Signup, the pilot invitation (opening page and form), the sign-in page, Account settings |
-| `/user-privacy-notice` | The privacy notice (Aydınlatma Metni) for business owners and staff | The same places |
+| `/contact` | The contact page (İletişim): who runs Wasla, address, phone, e-mail and hosting provider. The full site adds the contact form | The footer of every public page; the texts |
+| `/user-privacy-notice` | The privacy notice (Aydınlatma Metni) for business owners and staff | Signup, the pilot invitation (opening page and form), the sign-in page, Account settings |
+| `/cookie-policy` | The cookie policy (Çerez Politikası) for the site and the panel | The users' privacy notice; the menu below |
+| `/terms` | The terms of use (Kullanım Koşulları) | The same places as the users' privacy notice |
+| `/data-processing-terms` | Annex 1 (Ek-1), the data processing terms for the data of customers and couriers. Part of the terms, with their version | The box of signup and the invitation; the terms |
 | `/privacy-notice` | The privacy notice of the contact form | The contact form and the full site's footer |
 | `/pilot/privacy-notice` | The privacy notice of the pilot application ([pilot-applications.md](pilot-applications.md)) | The pilot form |
 
+- **One frame.** The first five share `Views/Shared/_LegalFrame.cshtml`: a list of the pages with the shown text's sections
+  beside the text, two drop-down lists above it on a narrow screen. While the texts are not published the contact page
+  stands alone, without the list.
+- **On paper.** "Yazdır veya PDF kaydet" prints only the text; the terms come out together with their annex.
+- **The address and the phone number stand on the contact page only** (owner decision of 1 January 2027), and in the copy a
+  business signs by hand. Every text sends its reader there. Law No. 5651 (Article 3) and its regulation (Article 5) ask
+  every commercial site for these facts on a contact page that the homepage leads to.
 - **Turkish is the binding text.** The English, Arabic and Russian pages say so and link to the Turkish text
   (`?text=tr`), which opens without changing the visitor's language.
-- The sentences are resources (`Legal.*`), their order is in `LegalDocument`, and both pages use one view.
-- The first two do not depend on `Wasla:MarketingSite:FullSiteEnabled`. They are not in the sitemap.
+- The sentences are resources (`Legal.*`), their order is in `LegalDocument`, and the four texts use one view.
+- The first five do not depend on `Wasla:MarketingSite:FullSiteEnabled`, except for the contact form. The texts are not in
+  the sitemap.
 - A tenant host does not serve them. Its sign-in page and Account settings link to the marketing host, through
   `/culture/set` so that the page opens in the same language. This is the one exception to "no public site under a
   tenant's address" ([tenancy.md](../architecture/tenancy.md#host-and-path-policy)).
@@ -29,22 +41,28 @@ e-mail (KEP), because the business has neither; getting one means a new version 
 
 | Key | Content |
 |---|---|
-| `ControllerName` | The data controller's full name or trade name |
+| `ControllerName` | The full name or trade name of the service provider and data controller |
 | `ControllerAddress` | The address, readable by everybody once published |
 | `ContactEmail`, `ContactPhone` | Where requests and notices go |
-| `HostingProvider` | The company whose server holds the data |
+| `HostingProvider` | The company whose server holds the data. The contact page shows its full trade name, as on its invoice |
 | `PublishedOn` | The publication day, `yyyy-MM-dd` |
 | `Confirmed:*` | `true` once a step below is done; anything else counts as not done |
+
+The Turkish sentences join an ending to the name (`’dir`) and to the hosting provider (`’in`, `’dir`). When a value needs
+other endings, correct them in the resources with the value.
 
 ### What a missing value does
 
 `LegalTexts` decides, and a start never fails because of it.
 
-| | Terms and users' notice | Contact form's notice |
+| | Terms, annex, users' notice and cookie policy | Contact form's notice |
 |---|---|---|
-| A value is missing, any environment but `Development` | Both pages answer 404, no page links to them, signup and the invitation work without the box and nothing is recorded, as before the texts existed. Web logs one warning at startup that names the missing keys | The page answers 404 and its footer link is gone. The contact page shows the e-mail, phone and Instagram without the form, and a post is refused. Web logs a warning while the full site is on |
+| A value is missing, any environment but `Development` | The pages answer 404, no page links to them, signup and the invitation work without the box and nothing is recorded, as before the texts existed. Web logs one warning at startup that names the missing keys | The page answers 404 and its footer link is gone. There is no form, and a post is refused. Web logs a warning while the full site is on |
 | A value is missing, `Development` | The draft with its blanks marked and the missing keys listed; the box is asked for | The draft with its blanks marked |
 | Every value is there | Published | Published |
+
+The contact page follows the first text that sends its reader there: it is open as soon as one of the two columns is
+published, and answers 404 before. A full site without either shows it with the site's e-mail address only.
 
 Whoever signs up before the terms are published has accepted nothing. Their acceptance has to be asked for later; that
 screen does not exist yet.
@@ -82,8 +100,8 @@ A text may promise only what happens. Set a confirmation after its step, never b
 ## Changing a text
 
 1. Change the Turkish resource and the three translations.
-2. When the meaning changed, raise `LegalTexts.TermsVersion` or `UserNoticeVersion`, and set a new `PublishedOn` with the
-   release. `LegalTextsTests` fails until the version's hash is updated, so no change goes out unnoticed.
+2. When the meaning changed, raise `LegalTexts.TermsVersion`, `UserNoticeVersion` or `CookiePolicyVersion`, and set a new
+   `PublishedOn` with the release. `LegalTextsTests` fails until the version's hash is updated, so no change goes out unnoticed.
 3. Keep the old text: the tag or commit of its release is the version a business accepted.
 
 Showing a new version to businesses that accepted an older one, which the terms promise, is not built yet. Build it

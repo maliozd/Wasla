@@ -3187,7 +3187,7 @@
   <data name="Marketing.Pos.TouchTitle" xml:space="preserve"><value>طلب سريع باللمس.</value></data>
   <data name="Marketing.PrivacyNotice.ApplyHeading" xml:space="preserve"><value>تقديم الطلب</value></data>
   <data name="Marketing.PrivacyNotice.ControllerHeading" xml:space="preserve"><value>1. المسؤول عن البيانات</value></data>
-  <data name="Marketing.PrivacyNotice.ControllerText" xml:space="preserve"><value>المسؤول عن البيانات هو {0} («Wasla»). العنوان: {1}. البريد الإلكتروني والهاتف: {2}، {3}.</value></data>
+  <data name="Marketing.PrivacyNotice.ControllerText" xml:space="preserve"><value>المسؤول عن البيانات هو {0}، مشغّل خدمة Wasla (ويُشار إليه فيما يلي بـ «Wasla»). يمكنك التواصل مع Wasla على {1}. العنوان الكامل ورقم الهاتف في صفحة «{2}».</value></data>
   <data name="Marketing.PrivacyNotice.DataHeading" xml:space="preserve"><value>2. ما البيانات الشخصية التي نعالجها؟</value></data>
   <data name="Marketing.PrivacyNotice.DataText" xml:space="preserve"><value>الاسم الكامل واسم المطعم والبريد الإلكتروني ورقم الهاتف (إن كتبته) والموضوع الذي اخترته ومحتوى رسالتك، التي تشاركها في نموذج التواصل.</value></data>
   <data name="Marketing.PrivacyNotice.Eyebrow" xml:space="preserve"><value>قانوني</value></data>
@@ -3530,14 +3530,8 @@
     <value>+{0} أخرى</value>
   </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>تواصل معنا | Wasla</value></data>
-  <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>راسلنا بخصوص Wasla Orders أو Wasla POS أو الإعداد. املأ النموذج أو تواصل معنا عبر البريد الإلكتروني أو الهاتف أو Instagram.</value></data>
-  <data name="Marketing.Contact.Eyebrow" xml:space="preserve"><value>تواصل معنا</value></data>
-  <data name="Marketing.Contact.Title" xml:space="preserve"><value>لنتحدث عن مطعمك.</value></data>
+  <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>كيف تتواصل مع Wasla: معلومات التواصل للأسئلة والدعم والطلبات الرسمية.</value></data>
   <data name="Marketing.Contact.Lead" xml:space="preserve"><value>هل لديك سؤال عن Wasla Orders أو Wasla POS أو الإعداد؟ املأ النموذج، وسنقرأ رسالتك ونرد عليك عبر البريد الإلكتروني أو الهاتف.</value></data>
-  <data name="Marketing.Contact.ChannelsTitle" xml:space="preserve"><value>أو تواصل معنا مباشرة</value></data>
-  <data name="Marketing.Contact.ChannelEmail" xml:space="preserve"><value>البريد الإلكتروني</value></data>
-  <data name="Marketing.Contact.ChannelPhone" xml:space="preserve"><value>الهاتف</value></data>
-  <data name="Marketing.Contact.ChannelInstagram" xml:space="preserve"><value>Instagram</value></data>
   <data name="Contact.Form.Title" xml:space="preserve"><value>أرسل رسالة</value></data>
   <data name="Contact.Form.RequiredHint" xml:space="preserve"><value>الحقول المميزة بنجمة (*) مطلوبة.</value></data>
   <data name="Contact.Form.FullName" xml:space="preserve"><value>الاسم الكامل *</value></data>
@@ -4420,6 +4414,7 @@
   <data name="PilotPrivacy.ControllerHeading" xml:space="preserve"><value>1. المسؤول عن البيانات</value></data>
   <data name="PilotPrivacy.ControllerName" xml:space="preserve"><value>الاسم القانوني</value></data>
   <data name="PilotPrivacy.ControllerAddress" xml:space="preserve"><value>العنوان</value></data>
+  <data name="PilotPrivacy.AddressOnContactPage" xml:space="preserve"><value>في صفحة «{0}»</value></data>
   <data name="PilotPrivacy.ControllerContact" xml:space="preserve"><value>التواصل</value></data>
   <data name="PilotPrivacy.DataHeading" xml:space="preserve"><value>2. ما البيانات الشخصية التي نعالجها؟</value></data>
   <data name="PilotPrivacy.DataText" xml:space="preserve"><value>اسم النشاط التجاري والمدينة، واسم الشخص المسؤول ورقم هاتفه وبريده الإلكتروني، وملاحظتك الاختيارية، كما تدخلها في نموذج طلب البرنامج التجريبي. ويُسجَّل أيضًا تاريخ الطلب ولغة النموذج.</value></data>
@@ -6169,149 +6164,256 @@
   <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>أُرسل الإيصال إلى العميل من جديد</value></data>
   <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>لم تكن هناك ملاحظة على المنتج أو تعذر تنفيذها</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>إغلاق وعدم الإظهار مجددًا</value></data>
-  <data name="Legal.Version" xml:space="preserve"><value>الإصدار {0} · {1}</value></data>
+  <data name="Legal.Version" xml:space="preserve"><value>الإصدار {0}، {1}</value></data>
   <data name="Legal.BindingNote" xml:space="preserve"><value>هذه ترجمة. النص التركي هو النص الملزم.</value></data>
   <data name="Legal.OpenTurkish" xml:space="preserve"><value>فتح النص التركي</value></data>
   <data name="Legal.DraftTitle" xml:space="preserve"><value>نص مسودة</value></data>
   <data name="Legal.DraftBody" xml:space="preserve"><value>تظهر هذه الصفحة في بيئة التطوير المحلية فقط. في البيئات الأخرى يكون الرد 404 حتى تكتمل هذه الإعدادات:</value></data>
   <data name="Legal.Fact.Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
   <data name="Legal.Fact.Phone" xml:space="preserve"><value>الهاتف</value></data>
-  <data name="Legal.Fact.Hosting" xml:space="preserve"><value>شركة الخادم</value></data>
   <data name="Legal.Fact.PublishedOn" xml:space="preserve"><value>تاريخ النشر</value></data>
   <data name="Legal.Links.Label" xml:space="preserve"><value>النصوص القانونية</value></data>
+  <data name="Legal.Print" xml:space="preserve"><value>طباعة أو حفظ PDF</value></data>
+  <data name="Legal.Frame.Menu" xml:space="preserve"><value>التواصل والنصوص القانونية</value></data>
+  <data name="Legal.Frame.Sections" xml:space="preserve"><value>الأقسام</value></data>
+  <data name="Legal.Contact.Subtitle" xml:space="preserve"><value>للأسئلة والدعم والطلبات الرسمية</value></data>
+  <data name="Legal.Contact.Provider" xml:space="preserve"><value>مقدّم الخدمة</value></data>
+  <data name="Legal.Contact.Address" xml:space="preserve"><value>العنوان</value></data>
+  <data name="Legal.Contact.Hosting" xml:space="preserve"><value>مزوّد الاستضافة</value></data>
+  <data name="Legal.Contact.HostingValue" xml:space="preserve"><value>{0}، تركيا</value></data>
+  <data name="Legal.Contact.RequestNote" xml:space="preserve"><value>تُشرح طريقة تقديم طلب بشأن بياناتك الشخصية في {0}.</value></data>
+  <data name="Legal.Contact.RequestNoteLink" xml:space="preserve"><value>المادة 6 من إشعار الخصوصية</value></data>
   <data name="Legal.Notice.Title" xml:space="preserve"><value>إشعار الخصوصية</value></data>
-  <data name="Legal.Notice.Subtitle" xml:space="preserve"><value>لأصحاب الأعمال والعاملين</value></data>
   <data name="Legal.Notice.MetaDescription" xml:space="preserve"><value>ما هي بياناتك التي نستخدمها في Wasla، ولماذا، وإلى متى.</value></data>
-  <data name="Legal.Notice.Intro" xml:space="preserve"><value>يوضّح هذا النص أي بيانات تخصّك نستخدمها أثناء استخدامك Wasla، ولماذا، وإلى متى. أُعدّ وفق المادة 10 من القانون التركي رقم 6698 لحماية البيانات الشخصية («القانون»). هذا النص ليس عقدًا ولا يطلب موافقتك.</value></data>
-  <data name="Legal.Notice.S1.Heading" xml:space="preserve"><value>1. المسؤول عن البيانات</value></data>
-  <data name="Legal.Notice.S2.Heading" xml:space="preserve"><value>2. ما البيانات التي نستخدمها، ولماذا؟</value></data>
-  <data name="Legal.Notice.S2.Data" xml:space="preserve"><value>البيانات</value></data>
-  <data name="Legal.Notice.S2.Why" xml:space="preserve"><value>السبب</value></data>
-  <data name="Legal.Notice.S2.Basis" xml:space="preserve"><value>الأساس القانوني</value></data>
-  <data name="Legal.Notice.S2.Row1.Data" xml:space="preserve"><value>اسم صاحب العمل وبريده الإلكتروني وهاتفه المحمول؛ واسم المنشأة ونوعها وعنوانها ورابط الخريطة وهاتفها وبريدها الإلكتروني</value></data>
-  <data name="Legal.Notice.S2.Row1.Why" xml:space="preserve"><value>لتسجيل المنشأة وإعداد اللوحة والتواصل معك بشأن الخدمة</value></data>
-  <data name="Legal.Notice.S2.Row1.Basis" xml:space="preserve"><value>إبرام العقد وتنفيذه (المادة ⁦5/2-c⁩). وإذا كان طرف العقد شركة لا أنت، فمصلحتنا المشروعة (المادة ⁦5/2-f⁩)</value></data>
-  <data name="Legal.Notice.S2.Row2.Data" xml:space="preserve"><value>اسم المستخدم وبريده الإلكتروني وصلاحيته وتفضيلات اللغة والبريد؛ وبصمة لكلمة المرور لا يمكن قراءتها عكسيًا</value></data>
-  <data name="Legal.Notice.S2.Row2.Why" xml:space="preserve"><value>الدخول إلى اللوحة، والشاشات المناسبة للصلاحية، وتجديد كلمة المرور، ورسائل التقارير التي فعّلتها</value></data>
-  <data name="Legal.Notice.S2.Row2.Basis" xml:space="preserve"><value>لصاحب العمل: العقد (المادة ⁦5/2-c⁩)؛ وللعامل: مصلحتنا في تقديم الخدمة للمنشأة (المادة ⁦5/2-f⁩)</value></data>
-  <data name="Legal.Notice.S2.Row3.Data" xml:space="preserve"><value>أوقات الدخول والخروج، وعنوان IP، وبعض العمليات في اللوحة (مثل تغيير السعر)</value></data>
-  <data name="Legal.Notice.S2.Row3.Why" xml:space="preserve"><value>لحماية الحساب، واكتشاف الأعطال، وإظهار من غيّر ماذا</value></data>
-  <data name="Legal.Notice.S2.Row3.Basis" xml:space="preserve"><value>مصلحتنا في تقديم خدمة آمنة (المادة ⁦5/2-f⁩)</value></data>
-  <data name="Legal.Notice.S2.Row4.Data" xml:space="preserve"><value>اسم الحاسوب المتصل بالطابعة، واسم الطابعة، ووقت آخر اتصال وعنوان IP</value></data>
-  <data name="Legal.Notice.S2.Row4.Why" xml:space="preserve"><value>لطباعة الإيصالات واكتشاف الأعطال</value></data>
-  <data name="Legal.Notice.S2.Row4.Basis" xml:space="preserve"><value>مصلحتنا في تقديم الخدمة للمنشأة (المادة ⁦5/2-f⁩)</value></data>
-  <data name="Legal.Notice.S2.Row5.Data" xml:space="preserve"><value>رسائل البريد الإلكتروني التي ترسلها إلينا</value></data>
-  <data name="Legal.Notice.S2.Row5.Why" xml:space="preserve"><value>للرد وحل المشكلة</value></data>
-  <data name="Legal.Notice.S2.Row5.Basis" xml:space="preserve"><value>لصاحب العمل: العقد (المادة ⁦5/2-c⁩)؛ وللعامل: مصلحتنا في الرد (المادة ⁦5/2-f⁩)</value></data>
-  <data name="Legal.Notice.S2.Row6.Data" xml:space="preserve"><value>اسم من قبل الشروط وبريده الإلكتروني ومنشأته؛ والتاريخ وإصدار النص</value></data>
-  <data name="Legal.Notice.S2.Row6.Why" xml:space="preserve"><value>لإثبات القبول</value></data>
-  <data name="Legal.Notice.S2.Row6.Basis" xml:space="preserve"><value>إنشاء حق أو حمايته (المادة ⁦5/2-e⁩)</value></data>
-  <data name="Legal.Notice.S2.After" xml:space="preserve"><value>لا نستخدم هذه البيانات للإعلان ولا نبيعها. ونحن أيضًا لا نستطيع رؤية كلمة مرورك.</value></data>
-  <data name="Legal.Notice.S3.Heading" xml:space="preserve"><value>3. مع من نشاركها؟</value></data>
-  <data name="Legal.Notice.S3.Hosting.Lead" xml:space="preserve"><value>شركة الخادم لدينا:</value></data>
-  <data name="Legal.Notice.S3.Hosting" xml:space="preserve"><value>{0}. تُحفظ البيانات على خادمها في تركيا.</value></data>
-  <data name="Legal.Notice.S3.Google.Lead" xml:space="preserve"><value>Google (خدمة البريد لدينا):</value></data>
-  <data name="Legal.Notice.S3.Google" xml:space="preserve"><value>رسائل البريد التي نرسلها إليك وتصلنا منك. خوادمها خارج تركيا. يجري النقل بموجب العقد النموذجي المنصوص عليه في المادة 9 من القانون.</value></data>
-  <data name="Legal.Notice.S3.Authorities.Lead" xml:space="preserve"><value>الجهات المختصة:</value></data>
-  <data name="Legal.Notice.S3.Authorities" xml:space="preserve"><value>فقط إذا ألزمنا القانون بذلك (المادة ⁦5/2-ç⁩).</value></data>
-  <data name="Legal.Notice.S4.Heading" xml:space="preserve"><value>4. كيف نجمعها؟</value></data>
-  <data name="Legal.Notice.S4.Text1" xml:space="preserve"><value>من نموذج التسجيل أو الدعوة، ومن اللوحة، ومن رسائل البريد. يُسجَّل وقت الدخول وعنوان IP تلقائيًا، وتكتب الباقي بنفسك. إذا كنت عاملًا، يفتح المسؤول في منشأتك حسابك ويُدخل اسمك وبريدك الإلكتروني.</value></data>
-  <data name="Legal.Notice.S4.Text2" xml:space="preserve"><value>نستخدم فقط ملفات تعريف الارتباط اللازمة لعمل الموقع: الجلسة والأمان واللغة. لا توجد ملفات إعلانية أو تتبّعية.</value></data>
-  <data name="Legal.Notice.S5.Heading" xml:space="preserve"><value>5. إلى متى نحتفظ بها؟</value></data>
-  <data name="Legal.Notice.S5.Item1" xml:space="preserve"><value>حسابك: ما دامت منشأتك تستخدم Wasla. إذا حذف المسؤول حسابك يُحذف فورًا، ويبقى سجل عملياتك حتى تغادر المنشأة.</value></data>
-  <data name="Legal.Notice.S5.Item2" xml:space="preserve"><value>كل ما لم يُذكر أدناه: يُحذف خلال 30 يومًا بعد مغادرة المنشأة.</value></data>
-  <data name="Legal.Notice.S5.Item3" xml:space="preserve"><value>النموذج الذي لم يُرسل: 3 أيام على الأكثر.</value></data>
-  <data name="Legal.Notice.S5.Item4" xml:space="preserve"><value>سجلات الخادم: 90 يومًا على الأكثر.</value></data>
-  <data name="Legal.Notice.S5.Item5" xml:space="preserve"><value>مراسلات البريد: سنة واحدة على الأكثر بعد مغادرة المنشأة.</value></data>
-  <data name="Legal.Notice.S5.Item6" xml:space="preserve"><value>سجل قبول الشروط: 10 سنوات بعد مغادرة المنشأة، وهي المدة القانونية للمطالبة.</value></data>
-  <data name="Legal.Notice.S5.Item7" xml:space="preserve"><value>قد تبقى البيانات المحذوفة في النسخ الاحتياطية 30 يومًا إضافيًا على الأكثر.</value></data>
-  <data name="Legal.Notice.S6.Heading" xml:space="preserve"><value>6. حقوقك</value></data>
-  <data name="Legal.Notice.S6.Text1" xml:space="preserve"><value>لممارسة حقوقك بموجب المادة 11 من القانون يمكنك التقدّم إلينا: من بريدك المسجّل لدينا إلى {0}، أو كتابةً إلى عنواننا. نرد خلال 30 يومًا على الأكثر ودون مقابل. إذا لم يكن ردنا كافيًا، يمكنك تقديم شكوى إلى هيئة حماية البيانات الشخصية التركية.</value></data>
-  <data name="Legal.Notice.S6.Text2" xml:space="preserve"><value>المطعم هو المسؤول عن بيانات الزبائن الذين يطلبون. القواعد موجودة في {0}.</value></data>
+  <data name="Legal.Notice.Subtitle" xml:space="preserve"><value>لأصحاب المنشآت التي تستخدم Wasla والعاملين فيها</value></data>
+  <data name="Legal.Notice.Intro" xml:space="preserve"><value>يُعلِم هذا النص أصحاب المنشآت التي تستخدم Wasla والعاملين فيها بمعالجة بياناتهم الشخصية. أُعدّ وفق المادة 10 من القانون التركي رقم 6698 لحماية البيانات الشخصية («القانون»). هذا النص ليس عقدًا ولا يتطلب موافقة.</value></data>
+  <data name="Legal.Notice.S1.Heading" xml:space="preserve"><value>المسؤول عن البيانات</value></data>
+  <data name="Legal.Notice.S1.Text" xml:space="preserve"><value>المسؤول عن بياناتك الشخصية هو {0}، مشغّل خدمة Wasla (ويُشار إليه فيما يلي بـ «Wasla»). يمكنك التواصل مع Wasla على {1}. العنوان الكامل ورقم الهاتف في صفحة «{2}».</value></data>
+  <data name="Legal.Notice.S2.Heading" xml:space="preserve"><value>البيانات الشخصية المعالَجة وأغراضها وأسسها القانونية</value></data>
+  <data name="Legal.Notice.S2.Column1" xml:space="preserve"><value>البيانات الشخصية</value></data>
+  <data name="Legal.Notice.S2.Column2" xml:space="preserve"><value>غرض المعالجة</value></data>
+  <data name="Legal.Notice.S2.Column3" xml:space="preserve"><value>الأساس القانوني</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell1" xml:space="preserve"><value>اسم صاحب المنشأة وبريده الإلكتروني وهاتفه المحمول؛ واسم المنشأة ونوعها وعنوانها ورابط الخريطة وهاتفها وبريدها الإلكتروني</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell2" xml:space="preserve"><value>استلام التسجيل، وإعداد اللوحة، والتواصل بشأن الخدمة</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell3" xml:space="preserve"><value>إبرام العقد وتنفيذه (المادة ⁦5/2-c⁩). وإذا كان طرف العقد شركة، فالمصلحة المشروعة في تقديم الخدمة (المادة ⁦5/2-f⁩)</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell1" xml:space="preserve"><value>اسم المستخدم وبريده الإلكتروني وصلاحيته وتفضيلات اللغة والبريد؛ وبصمة لكلمة المرور لا يمكن قراءتها عكسيًا</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell2" xml:space="preserve"><value>الدخول إلى اللوحة، وعرض الشاشات المناسبة للصلاحية، وإعادة تعيين كلمة المرور، وإرسال رسائل التقارير التي فعّلتها</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell3" xml:space="preserve"><value>لصاحب المنشأة: العقد (المادة ⁦5/2-c⁩)؛ وللعامل: المصلحة المشروعة في خدمة المنشأة (المادة ⁦5/2-f⁩)</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell1" xml:space="preserve"><value>أوقات الدخول والخروج، وعنوان IP، وبعض العمليات في اللوحة (مثل تغيير السعر)</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell2" xml:space="preserve"><value>حماية الحساب، واكتشاف الأعطال، وإظهار من أجرى التغيير</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell3" xml:space="preserve"><value>المصلحة المشروعة في أمان الخدمة (المادة ⁦5/2-f⁩)</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell1" xml:space="preserve"><value>اسم الحاسوب المتصل بالطابعة، واسم الطابعة، ووقت آخر اتصال، وعنوان IP</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell2" xml:space="preserve"><value>طباعة الإيصالات، واكتشاف الأعطال</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell3" xml:space="preserve"><value>المصلحة المشروعة في خدمة المنشأة (المادة ⁦5/2-f⁩)</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell1" xml:space="preserve"><value>رسائل البريد الإلكتروني التي ترسلها إلى Wasla</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell2" xml:space="preserve"><value>الرد وحل المشكلة</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell3" xml:space="preserve"><value>لصاحب المنشأة: العقد (المادة ⁦5/2-c⁩)؛ وللعامل: المصلحة المشروعة في الرد على الطلب (المادة ⁦5/2-f⁩)</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell1" xml:space="preserve"><value>اسم من قبل شروط الاستخدام وبريده الإلكتروني ومنشأته؛ وتاريخ القبول وإصدار النص</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell2" xml:space="preserve"><value>إثبات القبول</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell3" xml:space="preserve"><value>إنشاء حق أو ممارسته أو حمايته (المادة ⁦5/2-e⁩)</value></data>
+  <data name="Legal.Notice.S2.Text" xml:space="preserve"><value>لا تُستخدم بياناتك الشخصية للإعلان ولا تُباع. ولا يستطيع Wasla أيضًا رؤية كلمة مرورك.</value></data>
+  <data name="Legal.Notice.S3.Heading" xml:space="preserve"><value>نقل البيانات الشخصية</value></data>
+  <data name="Legal.Notice.S3.Text" xml:space="preserve"><value>لا تُنقل بياناتك الشخصية إلا إلى الجهات التالية:</value></data>
+  <data name="Legal.Notice.S3.Item1" xml:space="preserve"><value>تُحفظ بياناتك على خادم في تركيا تابع لشركة الاستضافة {0}.</value></data>
+  <data name="Legal.Notice.S3.Item2" xml:space="preserve"><value>تقدّم Google خدمة البريد الإلكتروني. وتُحفظ فيها الرسائل المرسلة إليك والواردة منك. خوادم Google خارج تركيا؛ ويجري النقل بموجب العقد النموذجي المنصوص عليه في المادة 9 من القانون.</value></data>
+  <data name="Legal.Notice.S3.Item3" xml:space="preserve"><value>لا تُقدَّم معلومات إلى الجهات المختصة إلا إذا ألزم القانون بذلك (المادة ⁦5/2-ç⁩).</value></data>
+  <data name="Legal.Notice.S4.Heading" xml:space="preserve"><value>طريقة الجمع وملفات تعريف الارتباط</value></data>
+  <data name="Legal.Notice.S4.Text1" xml:space="preserve"><value>تُجمع بياناتك الشخصية عبر نموذج التسجيل أو الدعوة، واللوحة، وتطبيق طباعة الإيصالات، والبريد الإلكتروني. يُسجَّل وقت الدخول وعنوان IP ومعلومات الحاسوب والطابعة تلقائيًا؛ وتُدخل أنت المعلومات الأخرى. يفتح حسابَ العامل الشخصُ المخوّل في المنشأة، وهو من يُدخل اسمك وبريدك الإلكتروني.</value></data>
+  <data name="Legal.Notice.S4.Text2" xml:space="preserve"><value>تُشرح ملفات تعريف الارتباط المستخدمة والتفضيلات المحفوظة في متصفحك في {0}. ولا تُستخدم ملفات إعلانية أو تتبّعية.</value></data>
+  <data name="Legal.Notice.S5.Heading" xml:space="preserve"><value>مدد الحفظ</value></data>
+  <data name="Legal.Notice.S5.Column1" xml:space="preserve"><value>البيانات الشخصية</value></data>
+  <data name="Legal.Notice.S5.Column2" xml:space="preserve"><value>مدة الحفظ</value></data>
+  <data name="Legal.Notice.S5.Row1.Cell1" xml:space="preserve"><value>معلومات الحساب</value></data>
+  <data name="Legal.Notice.S5.Row1.Cell2" xml:space="preserve"><value>تُحفظ ما دامت المنشأة تستخدم Wasla.</value></data>
+  <data name="Legal.Notice.S5.Row2.Cell1" xml:space="preserve"><value>حساب المستخدم المحذوف</value></data>
+  <data name="Legal.Notice.S5.Row2.Cell2" xml:space="preserve"><value>يُحذف الحساب فورًا. ويُحفظ سجل عمليات المستخدم حتى تغادر المنشأة.</value></data>
+  <data name="Legal.Notice.S5.Row3.Cell1" xml:space="preserve"><value>النموذج الذي لم يُرسل</value></data>
+  <data name="Legal.Notice.S5.Row3.Cell2" xml:space="preserve"><value>يُحفظ 3 أيام على الأكثر.</value></data>
+  <data name="Legal.Notice.S5.Row4.Cell1" xml:space="preserve"><value>سجلات الخادم</value></data>
+  <data name="Legal.Notice.S5.Row4.Cell2" xml:space="preserve"><value>تُحفظ 90 يومًا على الأكثر.</value></data>
+  <data name="Legal.Notice.S5.Row5.Cell1" xml:space="preserve"><value>مراسلات البريد الإلكتروني</value></data>
+  <data name="Legal.Notice.S5.Row5.Cell2" xml:space="preserve"><value>تُحفظ سنة واحدة على الأكثر بعد مغادرة المنشأة.</value></data>
+  <data name="Legal.Notice.S5.Row6.Cell1" xml:space="preserve"><value>سجل قبول شروط الاستخدام</value></data>
+  <data name="Legal.Notice.S5.Row6.Cell2" xml:space="preserve"><value>يُحفظ 10 سنوات بعد مغادرة المنشأة، وهي المدة القانونية للمطالبة.</value></data>
+  <data name="Legal.Notice.S5.Row7.Cell1" xml:space="preserve"><value>البيانات الأخرى</value></data>
+  <data name="Legal.Notice.S5.Row7.Cell2" xml:space="preserve"><value>تُحذف خلال 30 يومًا بعد مغادرة المنشأة.</value></data>
+  <data name="Legal.Notice.S5.Text" xml:space="preserve"><value>قد تبقى البيانات المحذوفة في النسخ الاحتياطية 30 يومًا إضافيًا على الأكثر.</value></data>
+  <data name="Legal.Notice.S6.Heading" xml:space="preserve"><value>حقوقك وتقديم الطلب</value></data>
+  <data name="Legal.Notice.S6.Text1" xml:space="preserve"><value>لممارسة حقوقك الواردة في المادة 11 من القانون يمكنك الكتابة من بريدك الإلكتروني المسجّل إلى {0}. ويمكنك أيضًا إرسال طلبك كتابةً إلى العنوان الموجود في صفحة «{1}». يُرد على طلبك خلال 30 يومًا على الأكثر ودون مقابل. وإذا لم تجد الرد كافيًا، يمكنك تقديم شكوى إلى هيئة حماية البيانات الشخصية التركية.</value></data>
+  <data name="Legal.Notice.S6.Text2" xml:space="preserve"><value>المسؤول عن البيانات الشخصية للزبائن الذين يطلبون هو المطعم الذي يستلم الطلب. وتُعالَج هذه البيانات وفق {0}.</value></data>
+  <data name="Legal.Cookies.Title" xml:space="preserve"><value>سياسة ملفات تعريف الارتباط</value></data>
+  <data name="Legal.Cookies.MetaDescription" xml:space="preserve"><value>ملفات تعريف الارتباط التي يستخدمها wasla.tr ولوحة Wasla، والتفضيلات المحفوظة في المتصفح، ومددها.</value></data>
+  <data name="Legal.Cookies.Subtitle" xml:space="preserve"><value>لكل من يزور wasla.tr أو يستخدم لوحة Wasla</value></data>
+  <data name="Legal.Cookies.S1.Heading" xml:space="preserve"><value>معلومات عامة</value></data>
+  <data name="Legal.Cookies.S1.Text1" xml:space="preserve"><value>ملف تعريف الارتباط هو ملف نصي صغير يحفظه موقع الإنترنت في متصفحك. يستخدم Wasla ملفات تعريف الارتباط وسجلات مشابهة في المتصفح لإبقاء جلستك مفتوحة، وحماية النماذج، وتذكّر اختياراتك مثل اللغة.</value></data>
+  <data name="Legal.Cookies.S1.Text2" xml:space="preserve"><value>لا يُستخدم أي من هذه السجلات للإعلان أو القياس أو لتتبّعك في مواقع أخرى. وكلها تضعها مواقع Wasla نفسها؛ ولا توجد ملفات تعريف ارتباط لشركة أخرى. لذلك لا يُطلب منك إذن منفصل لملفات تعريف الارتباط.</value></data>
+  <data name="Legal.Cookies.S1.Text3" xml:space="preserve"><value>المسؤول عن البيانات هو {0}، مشغّل خدمة Wasla (ويُشار إليه فيما يلي بـ «Wasla»). معلومات التواصل في صفحة «{1}».</value></data>
+  <data name="Legal.Cookies.S2.Heading" xml:space="preserve"><value>ملفات تعريف الارتباط المستخدمة</value></data>
+  <data name="Legal.Cookies.S2.Column1" xml:space="preserve"><value>الملف</value></data>
+  <data name="Legal.Cookies.S2.Column2" xml:space="preserve"><value>غرض الاستخدام</value></data>
+  <data name="Legal.Cookies.S2.Column3" xml:space="preserve"><value>المدة</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell1" xml:space="preserve"><value>الجلسة</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell2" xml:space="preserve"><value>يتعرّف على أنك سجّلت الدخول إلى اللوحة. ومن دونه تحتاج إلى تسجيل الدخول من جديد في كل صفحة.</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell3" xml:space="preserve"><value>يُحذف عند إغلاق المتصفح. وإذا اخترت «تذكرني» يبقى 14 يومًا على الأكثر بعد آخر استخدام.</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell1" xml:space="preserve"><value>أمان النماذج</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell2" xml:space="preserve"><value>يمنع موقعًا آخر من إرسال نموذج باسمك. يُستخدم في اللوحة وفي الصفحات التي تحتوي على نموذج.</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell3" xml:space="preserve"><value>يُحذف عند إغلاق المتصفح.</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell1" xml:space="preserve"><value>اللغة</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell2" xml:space="preserve"><value>يتذكّر اللغة التي اخترتها. وتنتقل اللغة التي ملأت بها نموذج التسجيل إلى اللوحة أيضًا.</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell3" xml:space="preserve"><value>سنة واحدة</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell1" xml:space="preserve"><value>مسودة التسجيل</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell2" xml:space="preserve"><value>يحافظ على ما كتبته في نموذج التسجيل أو الدعوة من الضياع.</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell3" xml:space="preserve"><value>3 أيام على الأكثر</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell1" xml:space="preserve"><value>صاحب التسجيل</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell2" xml:space="preserve"><value>يتعرّف على المتصفح الذي أرسل التسجيل ولا يفتح خطوة الدفع إلا له.</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell3" xml:space="preserve"><value>7 أيام</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell1" xml:space="preserve"><value>رسالة لمرة واحدة</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell2" xml:space="preserve"><value>يعرض رسالة مثل «تم الحفظ» مرة واحدة في الصفحة التالية.</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell3" xml:space="preserve"><value>يُحذف بعد عرض الرسالة.</value></data>
+  <data name="Legal.Cookies.S3.Heading" xml:space="preserve"><value>التفضيلات المحفوظة في المتصفح</value></data>
+  <data name="Legal.Cookies.S3.Text" xml:space="preserve"><value>تحفظ اللوحة الاختيارات التالية في مخزن متصفحك بدلًا من ملفات تعريف الارتباط. ولا تحتوي هذه السجلات على اسم زبون أو هاتفه أو عنوانه.</value></data>
+  <data name="Legal.Cookies.S3.Column1" xml:space="preserve"><value>السجل</value></data>
+  <data name="Legal.Cookies.S3.Column2" xml:space="preserve"><value>غرض الاستخدام</value></data>
+  <data name="Legal.Cookies.S3.Column3" xml:space="preserve"><value>المدة</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell1" xml:space="preserve"><value>المظهر</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell2" xml:space="preserve"><value>يتذكّر السمة التي اخترتها وهل القائمة الجانبية مفتوحة أم مغلقة.</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell3" xml:space="preserve"><value>حتى تحذفه</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell1" xml:space="preserve"><value>تخطيط الشاشة المباشرة</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell2" xml:space="preserve"><value>يتذكّر طريقة العرض التي اخترتها والأقسام التي تركتها مفتوحة.</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell3" xml:space="preserve"><value>حتى تحذفه</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell1" xml:space="preserve"><value>تغيير اللغة</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell2" xml:space="preserve"><value>يجعل علامات التبويب الأخرى المفتوحة تنتقل إلى اللغة نفسها عندما تغيّرها.</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell3" xml:space="preserve"><value>حتى تحذفه</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell1" xml:space="preserve"><value>تنبيهات الطلبات</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>يمنع تنبيهًا سبق أن رنّ من الرنين مجددًا، وإشعارًا أغلقته من الظهور من جديد.</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>يُحذف عند إغلاق علامة التبويب.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>آخر حالة للصفحة</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>يفتح الطلب نفسه عند إعادة تحميل الصفحة، والفترة الزمنية نفسها في التقارير.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>يُحذف عند إغلاق علامة التبويب.</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>إعداد الطابعة</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>يتيح متابعة إعداد الطابعة غير المكتمل من حيث توقف.</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell3" xml:space="preserve"><value>يُحذف عند انتهاء الإعداد أو إغلاق علامة التبويب.</value></data>
+  <data name="Legal.Cookies.S4.Heading" xml:space="preserve"><value>سجلات الزيارة</value></data>
+  <data name="Legal.Cookies.S4.Text" xml:space="preserve"><value>عندما تفتح صفحة يسجّل الخادم عنوان IP الخاص بك، ونوع متصفحك، والصفحة التي فتحتها، والصفحة التي جئت منها، والوقت. تُستخدم هذه السجلات لأمان الموقع واكتشاف الأعطال. وتُحفظ 90 يومًا على الأكثر على خادم {0} في تركيا.</value></data>
+  <data name="Legal.Cookies.S5.Heading" xml:space="preserve"><value>الأساس القانوني وحقوقك</value></data>
+  <data name="Legal.Cookies.S5.Text1" xml:space="preserve"><value>الأساس القانوني للبيانات الشخصية المعالَجة عبر ملفات تعريف الارتباط وسجلات الزيارة هو المصلحة المشروعة في عمل الخدمة وأمانها (القانون التركي رقم 6698، المادة ⁦5/2-f⁩).</value></data>
+  <data name="Legal.Cookies.S5.Text2" xml:space="preserve"><value>لممارسة حقوقك الواردة في المادة 11 من القانون يمكنك التقدّم كتابةً إلى العنوان الموجود في صفحة «{0}». وإذا كان بريدك الإلكتروني مسجّلًا لدى Wasla يمكنك أيضًا الكتابة إلى {1}. يُرد على طلبك خلال 30 يومًا على الأكثر ودون مقابل. والتفاصيل الخاصة بمستخدمي اللوحة في {2}.</value></data>
+  <data name="Legal.Cookies.S6.Heading" xml:space="preserve"><value>حذف ملفات تعريف الارتباط وحظرها</value></data>
+  <data name="Legal.Cookies.S6.Text" xml:space="preserve"><value>يمكنك حذف ملفات تعريف الارتباط والتفضيلات المحفوظة أو حظرها من إعدادات متصفحك. وإذا حُظرت ملفات الجلسة وأمان النماذج فلن يمكن تسجيل الدخول إلى اللوحة ولا إرسال النماذج.</value></data>
   <data name="Legal.Terms.Title" xml:space="preserve"><value>شروط الاستخدام</value></data>
-  <data name="Legal.Terms.Subtitle" xml:space="preserve"><value>للتجربة المجانية وللاستخدام المدفوع</value></data>
   <data name="Legal.Terms.MetaDescription" xml:space="preserve"><value>الشروط بين Wasla ومنشأتك، وقواعد معالجة بيانات الزبائن.</value></data>
-  <data name="Legal.Terms.S1.Heading" xml:space="preserve"><value>1. من يتفق مع من؟</value></data>
-  <data name="Legal.Terms.S1.Text" xml:space="preserve"><value>هذه الشروط بين {0} ({1})، مشغّل Wasla، وبين المنشأة التي تستخدم Wasla. من يقبل الشروط يقرّ بأنه مخوّل بالتصرف باسم المنشأة. Wasla مخصّص للمنشآت وليس للاستخدام الشخصي.</value></data>
-  <data name="Legal.Terms.S2.Heading" xml:space="preserve"><value>2. ماذا يفعل Wasla؟</value></data>
-  <data name="Legal.Terms.S2.Text" xml:space="preserve"><value>يجمع طلبات منصات الطعام التي تربطها في مكان واحد، وينقل ردك إلى المنصة، ويرسل الإيصال إلى طابعتك، ويعرض تقارير المبيعات. ترى في لوحتك الميزات المفعّلة.</value></data>
-  <data name="Legal.Terms.S3.Heading" xml:space="preserve"><value>3. التجربة المجانية</value></data>
-  <data name="Legal.Terms.S3.Item1" xml:space="preserve"><value>التجربة مجانية. لا نطلب بطاقة. ولا تتحول إلى استخدام مدفوع من تلقاء نفسها.</value></data>
-  <data name="Legal.Terms.S3.Item2" xml:space="preserve"><value>المنتج ما زال يتطور: قد تتغير الشاشات والميزات وقد تظهر أخطاء.</value></data>
-  <data name="Legal.Terms.S3.Item3" xml:space="preserve"><value>يمكنك التوقف في أي يوم. وإذا أنهيناها نحن، نخبرك قبل 14 يومًا على الأقل.</value></data>
-  <data name="Legal.Terms.S4.Heading" xml:space="preserve"><value>4. الاستخدام المدفوع</value></data>
-  <data name="Legal.Terms.S4.Item1" xml:space="preserve"><value>نعرض السعر وضريبة القيمة المضافة وفترة الدفع مسبقًا. ولا نأخذ أي مبلغ دون موافقتك.</value></data>
-  <data name="Legal.Terms.S4.Item2" xml:space="preserve"><value>إذا تغيّر السعر نخبرك قبل 30 يومًا على الأقل. يبدأ السعر الجديد في الفترة التالية إذا وافقت عليه. وإن لم توافق، تنتهي الخدمة بنهاية الفترة.</value></data>
-  <data name="Legal.Terms.S4.Item3" xml:space="preserve"><value>يمكنك الإلغاء متى شئت. تستمر الخدمة حتى نهاية الفترة التي دفعت ثمنها.</value></data>
-  <data name="Legal.Terms.S5.Heading" xml:space="preserve"><value>5. ما نتوقعه منك</value></data>
-  <data name="Legal.Terms.S5.Item1" xml:space="preserve"><value>عقودك مع المنصات وقائمتك وأسعارك والرد على الطلبات في الوقت المناسب هي مسؤوليتك.</value></data>
-  <data name="Legal.Terms.S5.Item2" xml:space="preserve"><value>اربط متجرك أنت فقط. واحمِ بيانات المنصات وكلمات المرور.</value></data>
-  <data name="Legal.Terms.S5.Item3" xml:space="preserve"><value>افتح حسابًا منفصلًا لكل عامل. واحذف حساب من يترك العمل.</value></data>
-  <data name="Legal.Terms.S5.Item4" xml:space="preserve"><value>إذا فعّلت القبول التلقائي، تُقبل الطلبات باسمك.</value></data>
-  <data name="Legal.Terms.S5.Item5" xml:space="preserve"><value>إذا تعذّر الوصول إلى Wasla، تابع الطلبات من شاشة المنصة نفسها.</value></data>
-  <data name="Legal.Terms.S5.Item6" xml:space="preserve"><value>إيصال Wasla مخصّص للمطبخ والتوصيل؛ ولا يحل محل الفاتورة أو الإيصال الضريبي أو السجل القانوني.</value></data>
-  <data name="Legal.Terms.S6.Heading" xml:space="preserve"><value>6. ما لا نعد به</value></data>
-  <data name="Legal.Terms.S6.Item1.Lead" xml:space="preserve"><value>العمل دون انقطاع.</value></data>
-  <data name="Legal.Terms.S6.Item1" xml:space="preserve"><value>قد يتوقف Wasla أو يتأخر. نصلح المشكلة بأسرع ما نستطيع، لكننا لا نعد بمدة.</value></data>
-  <data name="Legal.Terms.S6.Item2.Lead" xml:space="preserve"><value>المنصات.</value></data>
-  <data name="Legal.Terms.S6.Item2" xml:space="preserve"><value>‏Trendyol Go و Yemeksepeti وغيرهما ليست لنا. يمكنها تغيير قواعدها أو قطع الاتصال أو إرسال الطلب متأخرًا أو إلغاؤه.</value></data>
-  <data name="Legal.Terms.S6.Item3.Lead" xml:space="preserve"><value>الإيصال على الورق.</value></data>
-  <data name="Legal.Terms.S6.Item3" xml:space="preserve"><value>عبارة «أُرسل إلى الطابعة» تعني أن Windows أضاف الإيصال إلى قائمة الطباعة. ولا تثبت أنه طُبع على الورق. قد يكون الورق أو الحبر قد نفد، أو تكون الطابعة مطفأة.</value></data>
-  <data name="Legal.Terms.S6.Item4.Lead" xml:space="preserve"><value>التقارير.</value></data>
-  <data name="Legal.Terms.S6.Item4" xml:space="preserve"><value>هي للاطلاع. في التسوية مع المنصة وفي الضرائب يُعتدّ بسجلات المنصة.</value></data>
-  <data name="Legal.Terms.S7.Heading" xml:space="preserve"><value>7. المسؤولية</value></data>
-  <data name="Legal.Terms.S7.Item1" xml:space="preserve"><value>نحن مسؤولون دون حدّ عن الضرر الذي نسببه عمدًا أو بخطأ جسيم.</value></data>
-  <data name="Legal.Terms.S7.Item2" xml:space="preserve"><value>فيما عدا ذلك لسنا مسؤولين عن خسائر مثل طلب فائت أو غرامة من المنصة أو ربح ضائع. وفي الأضرار الأخرى لا تتجاوز مسؤوليتنا الإجمالية ما دفعته لنا خلال آخر 12 شهرًا.</value></data>
-  <data name="Legal.Terms.S7.Item3" xml:space="preserve"><value>في التجربة المجانية لا نعوّض الأضرار الناتجة عن خطأ يسير منا.</value></data>
-  <data name="Legal.Terms.S7.Item4" xml:space="preserve"><value>تبقى محفوظةً لك الحقوق التي لا يسمح القانون بتقييدها.</value></data>
-  <data name="Legal.Terms.S8.Heading" xml:space="preserve"><value>8. البيانات الشخصية</value></data>
-  <data name="Legal.Terms.S8.Text" xml:space="preserve"><value>بياناتك وبيانات العاملين لديك موضّحة في {0}. ولبيانات الزبائن الذين يطلبون يسري الملحق 1، {1}؛ والملحق 1 جزء من هذا العقد.</value></data>
-  <data name="Legal.Terms.S9.Heading" xml:space="preserve"><value>9. الإيقاف والإنهاء</value></data>
-  <data name="Legal.Terms.S9.Item1" xml:space="preserve"><value>يمكننا إيقاف الحساب عند مخالفة جسيمة أو خطر أمني أو عدم الدفع. وإن لم يكن الأمر عاجلًا، نخبرك أولًا ونمنحك 7 أيام للتصحيح.</value></data>
-  <data name="Legal.Terms.S9.Item2" xml:space="preserve"><value>عند انتهاء الاتفاق تُحذف بياناتك خلال 30 يومًا. وحتى ذلك الحين يمكنك طلب تقاريرك بصيغة PDF أو Excel.</value></data>
-  <data name="Legal.Terms.S9.Item3" xml:space="preserve"><value>احتفظ بنفسك بالسجلات التي يلزمك القانون بحفظها. Wasla ليس أرشيفًا.</value></data>
-  <data name="Legal.Terms.S10.Heading" xml:space="preserve"><value>10. تغيير الشروط</value></data>
-  <data name="Legal.Terms.S10.Text" xml:space="preserve"><value>نعرض عليك الإصدار الجديد ونكتب ما الذي تغيّر. أي تغيير ضد مصلحتك لا يسري عليك ما لم تقبله. وإن لم تقبله يمكنك إنهاء الاتفاق؛ ونعيد إليك ما دفعته عن المدة المتبقية.</value></data>
-  <data name="Legal.Terms.S11.Heading" xml:space="preserve"><value>11. الحقوق</value></data>
-  <data name="Legal.Terms.S11.Text" xml:space="preserve"><value>برنامج Wasla وعلامته ملك لنا؛ ونمنحك حق الاستخدام. قائمتك وطلباتك وتقاريرك ملك لك.</value></data>
-  <data name="Legal.Terms.S12.Heading" xml:space="preserve"><value>12. التواصل والقانون</value></data>
-  <data name="Legal.Terms.S12.Text" xml:space="preserve"><value>نُخطر بعضنا عبر البريد الإلكتروني: أنت على العنوان المسجّل في حسابك، ونحن على {0}. الإخطارات التي يشترط لها القانون طريقة خاصة تُرسل بتلك الطريقة. يُطبَّق القانون التركي، ويحدد القانون المحكمة المختصة. إذا اختلفت الترجمة عن النص التركي، يسري النص التركي. يمكنك حفظ هذا النص وطباعته؛ ونرسل إليك الإصدار الذي قبلته إذا طلبت.</value></data>
-  <data name="Legal.Annex.Name" xml:space="preserve"><value>شروط معالجة البيانات</value></data>
-  <data name="Legal.Annex.Title" xml:space="preserve"><value>الملحق 1. شروط معالجة البيانات</value></data>
-  <data name="Legal.Annex.S1.Heading" xml:space="preserve"><value>1. من المسؤول عن ماذا؟</value></data>
-  <data name="Legal.Annex.S1.Text" xml:space="preserve"><value>في بيانات زبائنك الذين يطلبون وبيانات سائقيك، أنت المسؤول عن البيانات، و Wasla هو معالج البيانات. نعالج هذه البيانات باسمك وبتعليماتك فقط. هذه الشروط واختياراتك في اللوحة هي تعليماتك. وإذا رأينا أن تعليمةً مخالفة للقانون نخبرك.</value></data>
-  <data name="Legal.Annex.S2.Heading" xml:space="preserve"><value>2. أي بيانات؟</value></data>
-  <data name="Legal.Annex.S2.Who" xml:space="preserve"><value>من</value></data>
-  <data name="Legal.Annex.S2.Data" xml:space="preserve"><value>البيانات</value></data>
-  <data name="Legal.Annex.S2.Row1.Who" xml:space="preserve"><value>من يطلب</value></data>
-  <data name="Legal.Annex.S2.Row1.Data" xml:space="preserve"><value>الاسم والهاتف ورمز الاتصال والعنوان والموقع ووصف العنوان وملاحظة الطلب ورمز الاستلام ومحتوى الطلب ومبلغه، وملاحظة الاسترداد ورابط الصورة إن وُجدا، والرسالة الواردة من المنصة</value></data>
-  <data name="Legal.Annex.S2.Row2.Who" xml:space="preserve"><value>السائق (إذا كانت هذه الميزة مفعّلة)</value></data>
-  <data name="Legal.Annex.S2.Row2.Data" xml:space="preserve"><value>الاسم والهاتف وعمليات التوصيل وأوقاتها</value></data>
-  <data name="Legal.Annex.S2.After" xml:space="preserve"><value>قد تحتوي ملاحظة الطلب على معلومات صحية مثل الحساسية. نعرض الملاحظة فقط لتحضير الطلب.</value></data>
-  <data name="Legal.Annex.S3.Heading" xml:space="preserve"><value>3. لأي غرض؟</value></data>
-  <data name="Legal.Annex.S3.Text" xml:space="preserve"><value>لعرض الطلب، ومتابعة تحضيره وتسليمه، وطباعة الإيصال، والرد على المنصة، وإعداد التقارير، واكتشاف أعطال الاتصال بالمنصة. لا نستخدمها لغرض آخر. لا نعلن ولا نبيعها ولا نراسل زبائنك لأنفسنا.</value></data>
-  <data name="Legal.Annex.S4.Heading" xml:space="preserve"><value>4. من أين تأتي وإلى أين تذهب؟</value></data>
-  <data name="Legal.Annex.S4.Item1" xml:space="preserve"><value>تأتي من المنصة التي جاء منها الطلب. وتعود حالة الطلب وردك إلى المنصة نفسها. المنصات مسؤولة مستقلة عن البيانات في أعمالها.</value></data>
-  <data name="Legal.Annex.S4.Item2" xml:space="preserve"><value>في Wasla لا يرى هذه البيانات إلا من يتطلب عمله ذلك، وللدعم والأعطال فقط.</value></data>
-  <data name="Legal.Annex.S4.Item3" xml:space="preserve"><value>معالجنا الفرعي الوحيد هو شركة الخادم: {0}. الخادم في تركيا. ونلزمها أيضًا بواجبات الحماية في هذه الشروط. نخبرك قبل 14 يومًا من إضافة شركة جديدة؛ وإن لم تقبل يمكنك إنهاء الاتفاق.</value></data>
-  <data name="Legal.Annex.S4.Item4" xml:space="preserve"><value>لا نرسل بيانات الزبائن بالبريد الإلكتروني. وباستثناء الرد الذي يذهب إلى المنصة، لا ننقلها إلى خارج تركيا دون تعليماتك.</value></data>
-  <data name="Legal.Annex.S5.Heading" xml:space="preserve"><value>5. إلى متى تبقى؟</value></data>
-  <data name="Legal.Annex.S5.Item1" xml:space="preserve"><value>اسم الزبون وهاتفه وعنوانه وموقعه وملاحظاته: تُحذف بعد 30 يومًا من انتهاء الطلب. وتبقى المنتجات والمبلغ والأوقات للتقارير.</value></data>
-  <data name="Legal.Annex.S5.Item2" xml:space="preserve"><value>بيانات الطلب الذي لا يظهر منتهيًا تبقى حتى يُغلق الطلب.</value></data>
-  <data name="Legal.Annex.S5.Item3" xml:space="preserve"><value>سجلات المراسلة مع المنصة (لاكتشاف الأعطال): 30 يومًا على الأكثر.</value></data>
-  <data name="Legal.Annex.S5.Item4" xml:space="preserve"><value>يُحذف هاتف السائق المُزال فورًا؛ ويبقى اسمه في عمليات التوصيل السابقة.</value></data>
-  <data name="Legal.Annex.S5.Item5" xml:space="preserve"><value>عند انتهاء الاتفاق تُحذف كلها خلال 30 يومًا.</value></data>
-  <data name="Legal.Annex.S5.Item6" xml:space="preserve"><value>قد تبقى البيانات المحذوفة في النسخ الاحتياطية 30 يومًا إضافيًا على الأكثر. وإذا استعدنا نسخة نعيد الحذف.</value></data>
-  <data name="Legal.Annex.S6.Heading" xml:space="preserve"><value>6. كيف تُحمى؟</value></data>
-  <data name="Legal.Annex.S6.Text" xml:space="preserve"><value>بيانات كل منشأة في قاعدة بيانات منفصلة. الاتصال مشفّر (HTTPS). مفاتيح المنصات محفوظة مشفّرة، ولا يمكن قراءة كلمات مرور المستخدمين. ولا يفتح أحد إلا الشاشات المسموح له بها. تؤخذ نسخة احتياطية كل يوم. نحافظ على سرية بيانات الزبائن، ويستمر هذا الوعد بعد انتهاء الاتفاق.</value></data>
-  <data name="Legal.Annex.S7.Heading" xml:space="preserve"><value>7. إذا حدث تسرّب</value></data>
-  <data name="Legal.Annex.S7.Text" xml:space="preserve"><value>إذا وصلت بيانات زبائنك إلى شخص غير مخوّل نخبرك دون تأخير، وخلال 48 ساعة على الأكثر من علمنا بذلك. نكتب ما حدث ومن تأثر وما فعلناه. إخطار الهيئة وزبائنك من واجبك؛ ونعطيك المعلومات اللازمة. مهلة إخطار الهيئة 72 ساعة من لحظة علمك.</value></data>
-  <data name="Legal.Annex.S8.Heading" xml:space="preserve"><value>8. الطلبات والرقابة</value></data>
-  <data name="Legal.Annex.S8.Text" xml:space="preserve"><value>إذا كتب إلينا زبونك بشأن حقوقه ننقل الأمر إليك ولا نرد بدلًا منك. نساعدك في العثور على البيانات أو تصحيحها أو حذفها. ولإثبات التزامنا بهذه الشروط نجيب عن أسئلتك كتابةً؛ وعند الحاجة يمكنك التحقق في يوم يُتفق عليه مسبقًا.</value></data>
-  <data name="Legal.Annex.S9.Heading" xml:space="preserve"><value>9. واجباتك</value></data>
-  <data name="Legal.Annex.S9.Item1" xml:space="preserve"><value>أن توضّح لزبائنك وسائقيك كيف تستخدم بياناتهم.</value></data>
-  <data name="Legal.Annex.S9.Item2" xml:space="preserve"><value>أن تستخدم بيانات الزبون لطلبه فقط؛ وألا ترسل رسائل إعلانية دون إذن.</value></data>
-  <data name="Legal.Annex.S9.Item3" xml:space="preserve"><value>أن تحمي الإيصالات المطبوعة وتتلفها عند انتهاء الحاجة إليها.</value></data>
+  <data name="Legal.Terms.AnnexNote" xml:space="preserve"><value>ملحق هذه الشروط: {0}. عند الطباعة يخرجان معًا.</value></data>
+  <data name="Legal.Terms.Subtitle" xml:space="preserve"><value>للتجربة المجانية وللاستخدام المدفوع</value></data>
+  <data name="Legal.Terms.S1.Heading" xml:space="preserve"><value>الأطراف والقبول</value></data>
+  <data name="Legal.Terms.S1.Text1" xml:space="preserve"><value>تُبرم شروط الاستخدام هذه («الاتفاقية») بين {0}، مشغّل خدمة Wasla (ويُشار إليه فيما يلي بـ «Wasla»)، والمنشأة التي تستخدم Wasla («المنشأة»). تسري الاتفاقية عندما تقبلها المنشأة إلكترونيًا أو بالتوقيع. يمكن التواصل مع Wasla على {1}؛ وعنوانه الكامل ورقم هاتفه في صفحة «{2}».</value></data>
+  <data name="Legal.Terms.S1.Text2" xml:space="preserve"><value>يقرّ من يقبل الاتفاقية بأنه أتم 18 عامًا وبأنه مخوّل بالتصرف باسم المنشأة. Wasla مخصّص للاستخدام التجاري والمهني فقط.</value></data>
+  <data name="Legal.Terms.S1.Text3" xml:space="preserve"><value>{0} جزء من الاتفاقية. يمكن للمنشأة حفظ الاتفاقية وطباعتها. ويُرسل إليها عند الطلب الإصدار الذي قبلته.</value></data>
+  <data name="Legal.Terms.S2.Heading" xml:space="preserve"><value>التعريفات</value></data>
+  <data name="Legal.Terms.S2.Text" xml:space="preserve"><value>للمصطلحات الواردة في الاتفاقية المعاني التالية:</value></data>
+  <data name="Legal.Terms.S2.Item1.Lead" xml:space="preserve"><value>الخدمة:</value></data>
+  <data name="Legal.Terms.S2.Item1" xml:space="preserve"><value>اللوحة التي يقدّمها Wasla عبر الإنترنت وتطبيق طباعة الإيصالات المرتبط بها.</value></data>
+  <data name="Legal.Terms.S2.Item2.Lead" xml:space="preserve"><value>المنصة:</value></data>
+  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>منصة طلب الطعام التي تربطها المنشأة بالخدمة؛ مثل Trendyol Go أو Yemeksepeti.</value></data>
+  <data name="Legal.Terms.S2.Item3.Lead" xml:space="preserve"><value>الزبون:</value></data>
+  <data name="Legal.Terms.S2.Item3" xml:space="preserve"><value>الشخص الذي يطلب من المنشأة عبر المنصة.</value></data>
+  <data name="Legal.Terms.S3.Heading" xml:space="preserve"><value>نطاق الخدمة</value></data>
+  <data name="Legal.Terms.S3.Text" xml:space="preserve"><value>تجمع الخدمة الطلبات الواردة من المنصات في لوحة واحدة، وتنقل رد المنشأة إلى المنصة، وترسل إيصال الطلب إلى طابعة المنشأة، وتقدّم تقارير المبيعات. وتُعرض الميزات المتاحة في اللوحة.</value></data>
+  <data name="Legal.Terms.S4.Heading" xml:space="preserve"><value>الاستخدام التجريبي المجاني</value></data>
+  <data name="Legal.Terms.S4.Item1" xml:space="preserve"><value>الاستخدام التجريبي مجاني. لا تُطلب معلومات بطاقة، ولا تتحول التجربة إلى استخدام مدفوع من تلقاء نفسها.</value></data>
+  <data name="Legal.Terms.S4.Item2" xml:space="preserve"><value>يستمر تطوير الخدمة خلال التجربة. وفي هذه المدة قد تتغير الشاشات والميزات وقد تظهر أخطاء.</value></data>
+  <data name="Legal.Terms.S4.Item3" xml:space="preserve"><value>يمكن للمنشأة ترك التجربة في أي يوم. ويمكن لـ Wasla إنهاء التجربة بإشعار قبل 14 يومًا على الأقل.</value></data>
+  <data name="Legal.Terms.S5.Heading" xml:space="preserve"><value>الرسوم والدفع</value></data>
+  <data name="Legal.Terms.S5.Item1" xml:space="preserve"><value>في الاستخدام المدفوع تُعرض الرسوم وضريبة القيمة المضافة وفترة الدفع على المنشأة مسبقًا. ولا تُحصَّل أي رسوم قبل موافقة المنشأة.</value></data>
+  <data name="Legal.Terms.S5.Item2" xml:space="preserve"><value>يُعلَن عن تغيير الرسوم قبل 30 يومًا على الأقل. وإذا وافقت المنشأة تُطبَّق الرسوم الجديدة في الفترة التالية. وإذا لم توافق تنتهي الخدمة بانتهاء الفترة المدفوعة.</value></data>
+  <data name="Legal.Terms.S6.Heading" xml:space="preserve"><value>التزامات المنشأة</value></data>
+  <data name="Legal.Terms.S6.Item1" xml:space="preserve"><value>المنشأة مسؤولة عن عقودها مع المنصات، وقائمتها، وأسعارها، والرد على الطلبات في وقتها.</value></data>
+  <data name="Legal.Terms.S6.Item2" xml:space="preserve"><value>لا تربط المنشأة بالخدمة إلا متجرها. وتحمي معلومات المنصات وكلمات المرور.</value></data>
+  <data name="Legal.Terms.S6.Item3" xml:space="preserve"><value>تفتح المنشأة حسابًا منفصلًا لكل عامل، وتحذف حساب من يترك العمل.</value></data>
+  <data name="Legal.Terms.S6.Item4" xml:space="preserve"><value>تستخدم المنشأة الخدمة وفق القانون. ولا تقوم بما يخلّ بأمان الخدمة أو عملها.</value></data>
+  <data name="Legal.Terms.S6.Item5" xml:space="preserve"><value>عندما لا تستطيع المنشأة الوصول إلى الخدمة تتابع الطلبات من شاشة المنصة نفسها.</value></data>
+  <data name="Legal.Terms.S6.Text" xml:space="preserve"><value>إذا كانت الموافقة التلقائية مفعّلة تُقبل الطلبات باسم المنشأة. إيصال Wasla مخصّص للمطبخ والتوصيل؛ ولا يحل محل الفاتورة أو الإيصال الضريبي أو السجل القانوني.</value></data>
+  <data name="Legal.Terms.S7.Heading" xml:space="preserve"><value>حدود الخدمة</value></data>
+  <data name="Legal.Terms.S7.Item1" xml:space="preserve"><value>قد تنقطع الخدمة أو تتأخر. يعمل Wasla على حل المشكلة في أقصر وقت، لكنه لا يتعهد بمدة محددة.</value></data>
+  <data name="Legal.Terms.S7.Item2" xml:space="preserve"><value>المنصات مستقلة عن Wasla. ويمكن للمنصة أن تغيّر قواعدها أو تقطع الاتصال أو ترسل الطلب متأخرًا أو تلغيه.</value></data>
+  <data name="Legal.Terms.S7.Item3" xml:space="preserve"><value>عبارة «أُرسل إلى الطابعة» في اللوحة تعني أن الإيصال أُضيف إلى قائمة الطباعة في Windows. ولا تثبت أنه طُبع على الورق؛ فقد تكون الطابعة مطفأة، أو يكون الورق أو الحبر قد نفد.</value></data>
+  <data name="Legal.Terms.S7.Item4" xml:space="preserve"><value>التقارير للاطلاع. وفي التسوية مع المنصة وفي المعاملات الضريبية يُعتدّ بسجلات المنصة.</value></data>
+  <data name="Legal.Terms.S8.Heading" xml:space="preserve"><value>تحديد المسؤولية</value></data>
+  <data name="Legal.Terms.S8.Item1" xml:space="preserve"><value>Wasla مسؤول دون حدّ عن الضرر الذي يسببه عمدًا أو بخطأ جسيم. ويشمل ذلك الطلبات الفائتة.</value></data>
+  <data name="Legal.Terms.S8.Item2" xml:space="preserve"><value>في حالة الخطأ اليسير لا يكون Wasla مسؤولًا عن أضرار مثل الطلب الفائت أو غرامة المنصة أو الربح الضائع. وفي الأضرار الأخرى تقتصر مسؤوليته الإجمالية على الرسوم التي دفعتها المنشأة خلال آخر 12 شهرًا.</value></data>
+  <data name="Legal.Terms.S8.Item3" xml:space="preserve"><value>تُطبَّق هذه المادة أيضًا على الأعطال الناتجة عن الشركة التي يحصل منها Wasla على خدمة الخادم.</value></data>
+  <data name="Legal.Terms.S8.Item4" xml:space="preserve"><value>في الاستخدام التجريبي المجاني لا يكون Wasla مسؤولًا عن الأضرار الناتجة عن خطئه اليسير.</value></data>
+  <data name="Legal.Terms.S8.Item5" xml:space="preserve"><value>تبقى محفوظةً الحقوق التي لا يسمح القانون بتقييدها.</value></data>
+  <data name="Legal.Terms.S9.Heading" xml:space="preserve"><value>القوة القاهرة</value></data>
+  <data name="Legal.Terms.S9.Text1" xml:space="preserve"><value>في الأحداث الخارجة عن سيطرة الطرفين، مثل الزلزال أو الحريق أو الوباء أو الحرب أو الانقطاع العام للكهرباء أو الإنترنت أو قرار جهة رسمية، لا يكون الطرف المتأثر مسؤولًا عن الالتزام الذي لا يستطيع الوفاء به ما دام الحدث مستمرًا. ويُبلغ الطرف الآخر بذلك دون تأخير.</value></data>
+  <data name="Legal.Terms.S9.Text2" xml:space="preserve"><value>إذا استمر الحدث أكثر من 30 يومًا يمكن لأي من الطرفين فسخ الاتفاقية. وفي هذه الحالة تُعاد الرسوم الخاصة بالمدة المتبقية.</value></data>
+  <data name="Legal.Terms.S10.Heading" xml:space="preserve"><value>السرية والبيانات الشخصية</value></data>
+  <data name="Legal.Terms.S10.Text1" xml:space="preserve"><value>يحافظ Wasla على سرية معلومات إيرادات المنشأة ومبيعاتها وتقاريرها، ولا يشاركها مع منشآت أخرى. ويُستثنى من ذلك خدمتا الخادم والبريد الإلكتروني المستخدمتان في تشغيل الخدمة، وطلبات الجهات المخوّلة قانونًا.</value></data>
+  <data name="Legal.Terms.S10.Text2" xml:space="preserve"><value>يوضّح {0} ما يتعلق بالبيانات الشخصية لصاحب المنشأة والعاملين فيها. وتُطبَّق على البيانات الشخصية للزبائن {1}.</value></data>
+  <data name="Legal.Terms.S11.Heading" xml:space="preserve"><value>الملكية الفكرية</value></data>
+  <data name="Legal.Terms.S11.Text" xml:space="preserve"><value>برنامج الخدمة وعلامة Wasla ملك لـ Wasla. وللمنشأة حق استخدام الخدمة طوال مدة الاتفاقية. ولا يجوز لها نسخ البرنامج أو إتاحة الخدمة لغيرها. ومعلومات القائمة والطلبات والتقارير ملك للمنشأة.</value></data>
+  <data name="Legal.Terms.S12.Heading" xml:space="preserve"><value>الإيقاف والفسخ</value></data>
+  <data name="Legal.Terms.S12.Item1" xml:space="preserve"><value>يمكن لـ Wasla إيقاف الحساب عند الإخلال الجسيم بالتزام، أو عند وجود خطر أمني، أو عند عدم الدفع. وباستثناء الحالات العاجلة يرسل إشعارًا أولًا ويمنح 7 أيام للتصحيح. وإذا لم يُزَل الإخلال يمكن لـ Wasla فسخ الاتفاقية.</value></data>
+  <data name="Legal.Terms.S12.Item2" xml:space="preserve"><value>يمكن للمنشأة إنهاء الاتفاقية في أي وقت. وفي الاستخدام المدفوع تستمر الخدمة حتى نهاية الفترة المدفوعة.</value></data>
+  <data name="Legal.Terms.S12.Item3" xml:space="preserve"><value>في الاستخدام المدفوع يمكن لـ Wasla إنهاء الاتفاقية في نهاية الفترة المدفوعة بإشعار قبل 30 يومًا على الأقل. وتُطبَّق المادة 4 على الاستخدام التجريبي.</value></data>
+  <data name="Legal.Terms.S12.Item4" xml:space="preserve"><value>عند انتهاء الاتفاقية تُحذف بيانات المنشأة خلال 30 يومًا. وتبقى سارية المدد المذكورة بشكل منفصل في إشعار الخصوصية. ويمكن للمنشأة طلب تقاريرها بصيغة PDF أو Excel حتى حذف البيانات.</value></data>
+  <data name="Legal.Terms.S12.Item5" xml:space="preserve"><value>تحفظ المنشأة بنفسها السجلات التي يجب حفظها قانونًا. ولا تحل الخدمة محل الأرشيف.</value></data>
+  <data name="Legal.Terms.S13.Heading" xml:space="preserve"><value>التغيير والتنازل</value></data>
+  <data name="Legal.Terms.S13.Item1" xml:space="preserve"><value>يُبلغ Wasla المنشأة بالإصدار الجديد من الاتفاقية وبالمواد التي تغيّرت. والتغيير الذي ليس في مصلحة المنشأة لا يسري عليها ما لم تقبله.</value></data>
+  <data name="Legal.Terms.S13.Item2" xml:space="preserve"><value>لا يمكن للمنشأة التنازل عن الاتفاقية دون موافقة Wasla.</value></data>
+  <data name="Legal.Terms.S13.Item3" xml:space="preserve"><value>إذا حوّل Wasla نشاطه إلى شركة أو نقله إلى غيره، يمكنه التنازل عن الاتفاقية للمشغّل الجديد بالشروط نفسها. وتأذن المنشأة بهذا التنازل مسبقًا. ويُعلَن عن التنازل قبل 30 يومًا على الأقل.</value></data>
+  <data name="Legal.Terms.S13.Item4" xml:space="preserve"><value>يمكن للمنشأة التي لا تقبل التغيير أو التنازل فسخ الاتفاقية. وفي هذه الحالة تُعاد الرسوم الخاصة بالمدة المتبقية.</value></data>
+  <data name="Legal.Terms.S14.Heading" xml:space="preserve"><value>الإشعارات</value></data>
+  <data name="Legal.Terms.S14.Text" xml:space="preserve"><value>تُرسل الإشعارات بالبريد الإلكتروني. يكتب Wasla إلى البريد الإلكتروني المسجّل في حساب المنشأة؛ وتكتب المنشأة إلى {0}. وتُبقي المنشأة بريدها الإلكتروني المسجّل محدّثًا. أما الإشعارات التي يشترط لها القانون طريقة خاصة فتُرسل بتلك الطريقة.</value></data>
+  <data name="Legal.Terms.S15.Heading" xml:space="preserve"><value>القانون الواجب التطبيق والاختصاص</value></data>
+  <data name="Legal.Terms.S15.Text" xml:space="preserve"><value>يُطبَّق القانون التركي. وتُحدَّد المحكمة المختصة وفق القانون. وإذا وُجد اختلاف بين الترجمات والنص التركي يسري النص التركي.</value></data>
+  <data name="Legal.Annex.Title" xml:space="preserve"><value>شروط معالجة البيانات</value></data>
+  <data name="Legal.Annex.Tag" xml:space="preserve"><value>الملحق 1</value></data>
+  <data name="Legal.Annex.Reference" xml:space="preserve"><value>شروط معالجة البيانات (الملحق 1)</value></data>
+  <data name="Legal.Annex.MetaDescription" xml:space="preserve"><value>كيف يعالج Wasla البيانات الشخصية لزبائن المطعم وسائقيه.</value></data>
+  <data name="Legal.Annex.Subtitle" xml:space="preserve"><value>ملحق شروط الاستخدام (الملحق 1). للبيانات الشخصية للزبائن والسائقين</value></data>
+  <data name="Legal.Annex.S1.Heading" xml:space="preserve"><value>دور الطرفين والتعليمات</value></data>
+  <data name="Legal.Annex.S1.Text1" xml:space="preserve"><value>تُطبَّق هذه الشروط على البيانات الشخصية التي يعالجها Wasla باسم المنشأة، طوال مدة الاتفاقية وحتى حذف هذه البيانات.</value></data>
+  <data name="Legal.Annex.S1.Text2" xml:space="preserve"><value>في البيانات الشخصية للزبائن والسائقين تكون المنشأة هي المسؤول عن البيانات، و Wasla هو معالج البيانات. ولا يعالج Wasla هذه البيانات إلا باسم المنشأة وبتعليماتها. وتُعدّ هذه الشروط واختيارات المنشأة في اللوحة تعليمات. ويُبلغ Wasla المنشأة بأي تعليمة يرى أنها مخالفة للقانون.</value></data>
+  <data name="Legal.Annex.S2.Heading" xml:space="preserve"><value>البيانات الشخصية المعالَجة</value></data>
+  <data name="Legal.Annex.S2.Column1" xml:space="preserve"><value>صاحب البيانات</value></data>
+  <data name="Legal.Annex.S2.Column2" xml:space="preserve"><value>البيانات الشخصية</value></data>
+  <data name="Legal.Annex.S2.Row1.Cell1" xml:space="preserve"><value>الزبون</value></data>
+  <data name="Legal.Annex.S2.Row1.Cell2" xml:space="preserve"><value>الاسم، والهاتف ورمز الاتصال، والعنوان، والموقع، ووصف العنوان، وملاحظة الطلب، ورمز الاستلام، ومحتوى الطلب ومبلغه، وملاحظة الاسترداد ورابط الصورة إن وُجدا، والرسالة الواردة من المنصة</value></data>
+  <data name="Legal.Annex.S2.Row2.Cell1" xml:space="preserve"><value>السائق (إذا كانت هذه الميزة مفعّلة)</value></data>
+  <data name="Legal.Annex.S2.Row2.Cell2" xml:space="preserve"><value>الاسم، والهاتف، وعمليات التوصيل وأوقاتها</value></data>
+  <data name="Legal.Annex.S2.Text" xml:space="preserve"><value>قد تحتوي ملاحظة الطلب على معلومات صحية مثل الحساسية. ولا تُعرض الملاحظة إلا لتحضير الطلب.</value></data>
+  <data name="Legal.Annex.S3.Heading" xml:space="preserve"><value>غرض المعالجة</value></data>
+  <data name="Legal.Annex.S3.Text" xml:space="preserve"><value>تُعالَج البيانات الشخصية لعرض الطلب، ومتابعة تحضيره وتسليمه، وطباعة الإيصال، والرد على المنصة، وإعداد التقارير، واكتشاف أعطال الاتصال بالمنصة. ولا تُستخدم لأي غرض آخر أو للإعلان، ولا تُباع. ولا يرسل Wasla رسائل إلى الزبائن باسمه.</value></data>
+  <data name="Legal.Annex.S4.Heading" xml:space="preserve"><value>النقل والمعالج الفرعي</value></data>
+  <data name="Legal.Annex.S4.Item1" xml:space="preserve"><value>تُؤخذ البيانات من المنصة التي جاء منها الطلب. وتُرسل حالة الطلب ورد المنشأة إلى المنصة نفسها. والمنصات مسؤولة مستقلة عن البيانات في أعمالها.</value></data>
+  <data name="Legal.Annex.S4.Item2" xml:space="preserve"><value>في Wasla لا يصل إلى هذه البيانات إلا من يتطلب عمله ذلك، لتقديم الدعم أو إصلاح عطل.</value></data>
+  <data name="Legal.Annex.S4.Item3" xml:space="preserve"><value>المعالج الفرعي الوحيد هو {0}، وخادمه في تركيا. وتُفرض عليه أيضًا واجبات الحماية الواردة في هذه الشروط. ويُعلَن عن أي معالج فرعي جديد قبل 14 يومًا على الأقل؛ ويمكن للمنشأة التي لا تقبله فسخ الاتفاقية.</value></data>
+  <data name="Legal.Annex.S4.Item4" xml:space="preserve"><value>لا تُرسل بيانات الزبائن بالبريد الإلكتروني. وباستثناء الرد المرسل إلى المنصة لا تُنقل إلى خارج تركيا دون تعليمات المنشأة.</value></data>
+  <data name="Legal.Annex.S5.Heading" xml:space="preserve"><value>الحفظ والحذف</value></data>
+  <data name="Legal.Annex.S5.Column1" xml:space="preserve"><value>البيانات الشخصية</value></data>
+  <data name="Legal.Annex.S5.Column2" xml:space="preserve"><value>مدة الحفظ</value></data>
+  <data name="Legal.Annex.S5.Row1.Cell1" xml:space="preserve"><value>اسم الزبون وهاتفه وعنوانه وموقعه وملاحظاته</value></data>
+  <data name="Legal.Annex.S5.Row1.Cell2" xml:space="preserve"><value>تُحذف بعد 30 يومًا من انتهاء الطلب. وتبقى معلومات المنتجات والمبالغ والأوقات للتقارير.</value></data>
+  <data name="Legal.Annex.S5.Row2.Cell1" xml:space="preserve"><value>بيانات الطلب الذي لم يُغلق</value></data>
+  <data name="Legal.Annex.S5.Row2.Cell2" xml:space="preserve"><value>تُحفظ حتى يُغلق الطلب.</value></data>
+  <data name="Legal.Annex.S5.Row3.Cell1" xml:space="preserve"><value>سجلات المراسلة مع المنصة</value></data>
+  <data name="Legal.Annex.S5.Row3.Cell2" xml:space="preserve"><value>تُحفظ 30 يومًا على الأكثر لاكتشاف الأعطال.</value></data>
+  <data name="Legal.Annex.S5.Row4.Cell1" xml:space="preserve"><value>بيانات السائق المحذوف</value></data>
+  <data name="Legal.Annex.S5.Row4.Cell2" xml:space="preserve"><value>يُحذف هاتفه فورًا. ويبقى اسمه في عمليات التوصيل السابقة.</value></data>
+  <data name="Legal.Annex.S5.Row5.Cell1" xml:space="preserve"><value>كل البيانات عند انتهاء الاتفاقية</value></data>
+  <data name="Legal.Annex.S5.Row5.Cell2" xml:space="preserve"><value>تُحذف خلال 30 يومًا.</value></data>
+  <data name="Legal.Annex.S5.Text" xml:space="preserve"><value>قد تبقى البيانات المحذوفة في النسخ الاحتياطية 30 يومًا إضافيًا على الأكثر. وإذا استُعيدت نسخة احتياطية يُعاد الحذف.</value></data>
+  <data name="Legal.Annex.S6.Heading" xml:space="preserve"><value>أمان البيانات والسرية</value></data>
+  <data name="Legal.Annex.S6.Text" xml:space="preserve"><value>تُحفظ بيانات كل منشأة في قاعدة بيانات منفصلة، والاتصال مشفّر (HTTPS). تُحفظ مفاتيح المنصات مشفّرة؛ ولا يمكن قراءة كلمات مرور المستخدمين. ولا يفتح أي مستخدم إلا الشاشات المخوّل بها. وتُؤخذ نسخة احتياطية من البيانات كل يوم. ويحافظ Wasla على سرية بيانات الزبائن؛ ويستمر هذا الالتزام بعد انتهاء الاتفاقية.</value></data>
+  <data name="Legal.Annex.S7.Heading" xml:space="preserve"><value>الإخطار بخرق البيانات</value></data>
+  <data name="Legal.Annex.S7.Text1" xml:space="preserve"><value>إذا وصلت بيانات الزبائن إلى شخص غير مخوّل يُبلغ Wasla المنشأة دون تأخير، وخلال 48 ساعة على الأكثر من لحظة علمه بذلك. ويتضمن الإخطار ما حدث، ومن تأثر، والتدابير المتخذة.</value></data>
+  <data name="Legal.Annex.S7.Text2" xml:space="preserve"><value>إخطار هيئة حماية البيانات الشخصية التركية والزبائن من التزام المنشأة؛ ويقدّم Wasla المعلومات اللازمة. ومهلة إخطار الهيئة 72 ساعة من علم المنشأة بالخرق.</value></data>
+  <data name="Legal.Annex.S8.Heading" xml:space="preserve"><value>الطلبات والرقابة</value></data>
+  <data name="Legal.Annex.S8.Text" xml:space="preserve"><value>ينقل Wasla طلب الزبون الذي يصل إليه إلى المنشأة ولا يرد بدلًا منها. ويساعد في العثور على البيانات أو تصحيحها أو حذفها. ولإثبات التزامه بهذه الشروط يجيب عن أسئلة المنشأة كتابةً؛ ويسمح عند الحاجة بالرقابة في يوم يُتفق عليه مسبقًا.</value></data>
+  <data name="Legal.Annex.S9.Heading" xml:space="preserve"><value>التزامات المنشأة</value></data>
+  <data name="Legal.Annex.S9.Item1" xml:space="preserve"><value>تُعلِم المنشأة زبائنها وسائقيها بمعالجة بياناتهم الشخصية.</value></data>
+  <data name="Legal.Annex.S9.Item2" xml:space="preserve"><value>لا تستخدم المنشأة بيانات الزبائن إلا للطلب. ولا ترسل إليهم رسائل إعلانية دون إذن.</value></data>
+  <data name="Legal.Annex.S9.Item3" xml:space="preserve"><value>تحمي المنشأة الإيصالات المطبوعة وتتلف ما انتهت الحاجة إليه.</value></data>
   <data name="Signup.Terms.Accept" xml:space="preserve"><value>قرأت {0} و{1} الملحقة بها، وأقبلها باسم منشأتي.</value></data>
   <data name="Signup.Terms.NoticeLine" xml:space="preserve"><value>كيف نستخدم بياناتك: {0}</value></data>
   <data name="Signup.Terms.Required" xml:space="preserve"><value>للمتابعة اقبل شروط الاستخدام.</value></data>
@@ -6319,7 +6421,6 @@
   <data name="Settings.LegalTexts.Description" xml:space="preserve"><value>الشروط بيننا وبين منشأتك، وكيف نستخدم بياناتك.</value></data>
   <data name="Settings.LegalTexts.TermsHint" xml:space="preserve"><value>الملحق 1 الخاص ببيانات الزبائن هنا أيضًا.</value></data>
   <data name="Settings.LegalTexts.Open" xml:space="preserve"><value>فتح</value></data>
-  <data name="Contact.Form.ClosedBody" xml:space="preserve"><value>نموذج الرسائل مغلق حاليًا. تواصل معنا عبر البريد الإلكتروني أو الهاتف في هذه الصفحة.</value></data>
   <data name="Marketing.PrivacyNotice.RightsText" xml:space="preserve"><value>لممارسة حقوقك بموجب المادة 11 من القانون يمكنك التقدّم إلينا.</value></data>
-  <data name="Marketing.PrivacyNotice.ApplyText" xml:space="preserve"><value>يمكنك إرسال طلبك من عنوان البريد الذي كتبت إلينا منه إلى {0}، أو كتابةً إلى عنواننا. نرد خلال 30 يومًا على الأكثر ودون مقابل.</value></data>
+  <data name="Marketing.PrivacyNotice.ApplyText" xml:space="preserve"><value>يمكنك إرسال طلبك من عنوان البريد الذي كتبت إلينا منه إلى {0}، أو كتابةً إلى العنوان الموجود في صفحة «{1}». نرد خلال 30 يومًا على الأكثر ودون مقابل.</value></data>
 </root>

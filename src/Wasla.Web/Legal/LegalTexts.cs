@@ -4,7 +4,8 @@ using Microsoft.Extensions.Options;
 namespace Wasla.Web.Legal;
 
 /// <summary>
-/// Whether the terms of use, the users' privacy notice and the contact form's privacy notice may be shown (WAS-314). A
+/// Whether the legal texts and the contact form's privacy notice may be shown (WAS-314): the terms of use with their
+/// annex, the users' privacy notice and the cookie policy are published together. A
 /// text is published only when every fact it names is configured and everything it promises is confirmed
 /// (<see cref="LegalTextOptions"/>). Until then it is a draft, which only the <c>Development</c> environment shows, with
 /// its blanks marked; everywhere else its page answers 404, and signup asks for no acceptance, as before the texts existed.
@@ -23,6 +24,9 @@ public sealed class LegalTexts
 
     /// <summary>The version of the users' privacy notice, under the same rule.</summary>
     public const string UserNoticeVersion = "1";
+
+    /// <summary>The version of the cookie policy, under the same rule. Nobody accepts it, so it is not stored.</summary>
+    public const string CookiePolicyVersion = "1";
 
     private readonly bool _development;
 
@@ -64,17 +68,23 @@ public sealed class LegalTexts
     /// <summary>The configured publication day; null when it is missing or not a <c>yyyy-MM-dd</c> date.</summary>
     public DateOnly? PublishedOn { get; }
 
-    /// <summary>The configuration keys the terms and the users' privacy notice still wait for.</summary>
+    /// <summary>The configuration keys the terms, the users' privacy notice and the cookie policy still wait for.</summary>
     public IReadOnlyList<string> MissingForUserTexts { get; }
 
     /// <summary>The configuration keys the contact form's privacy notice still waits for.</summary>
     public IReadOnlyList<string> MissingForContactNotice { get; }
 
-    /// <summary>The terms and the users' notice are shown, linked and asked for in signup and the pilot invitation.</summary>
+    /// <summary>The legal texts are shown and linked, and the terms are asked for in signup and the pilot invitation.</summary>
     public bool UserTextsAreOpen => MissingForUserTexts.Count == 0 || _development;
 
     /// <summary>The contact form and its privacy notice are shown.</summary>
     public bool ContactNoticeIsOpen => MissingForContactNotice.Count == 0 || _development;
+
+    /// <summary>
+    /// The contact page names who runs Wasla, with address and phone number: as soon as the first text is published that
+    /// sends its reader there for the address.
+    /// </summary>
+    public bool ContactDetailsAreOpen => UserTextsAreOpen || ContactNoticeIsOpen;
 
     private static void Require(List<string> missing, string name, string? value)
     {

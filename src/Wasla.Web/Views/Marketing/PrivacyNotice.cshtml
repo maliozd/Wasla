@@ -11,11 +11,10 @@
         L["Marketing.PrivacyNotice.MetaDescription"].Value,
         PublicSiteUrls.PrivacyNoticePath);
     var facts = Model.Facts;
-    var name = new LegalArgument.Fact(facts.ControllerName, "PilotPrivacy.ControllerName");
-    var address = new LegalArgument.Fact(facts.ControllerAddress, "PilotPrivacy.ControllerAddress");
+    var name = new LegalArgument.Fact(facts.ControllerName, "Legal.Contact.Provider");
     var email = new LegalArgument.Fact(facts.ContactEmail, "Legal.Fact.Email", IsEmail: true);
-    var phone = new LegalArgument.Fact(facts.ContactPhone, "Legal.Fact.Phone");
-    var hosting = new LegalArgument.Fact(facts.HostingProvider, "Legal.Fact.Hosting");
+    var hosting = new LegalArgument.Fact(facts.HostingProvider, "Legal.Contact.Hosting");
+    var contact = new LegalArgument.Link(PublicSiteUrls.ContactPath, LegalFramePages.ContactTitleKey);
     var published = new LegalArgument.Fact(Model.PublishedOn?.ToString("d MMMM yyyy", CultureInfo.CurrentCulture), "Legal.Fact.PublishedOn");
 
     // KVKK article 10 notice for the contact form; the headings follow the items the law requires (controller, data,
@@ -23,7 +22,7 @@
     LegalText Text(string key, params LegalArgument[] arguments) => new("Marketing.PrivacyNotice." + key, arguments);
     var sections = new (string Heading, LegalText? Paragraph, string[] Bullets)[]
     {
-        ("Marketing.PrivacyNotice.ControllerHeading", Text("ControllerText", name, address, email, phone), []),
+        ("Marketing.PrivacyNotice.ControllerHeading", Text("ControllerText", name, email, contact), []),
         ("Marketing.PrivacyNotice.DataHeading", Text("DataText"), []),
         ("Marketing.PrivacyNotice.PurposesHeading", null, ["Marketing.PrivacyNotice.Purpose1", "Marketing.PrivacyNotice.Purpose2", "Marketing.PrivacyNotice.Purpose3"]),
         ("Marketing.PrivacyNotice.LegalBasisHeading", Text("LegalBasisText"), []),
@@ -64,7 +63,7 @@
         }
         <section class="wm-legal__apply" aria-labelledby="privacy-apply">
             <h2 class="wm-heading-m" id="privacy-apply">@L["Marketing.PrivacyNotice.ApplyHeading"]</h2>
-            <p class="wm-body-m">@LegalTextHtml.Write(L, Text("ApplyText", email))</p>
+            <p class="wm-body-m">@LegalTextHtml.Write(L, Text("ApplyText", email, contact))</p>
         </section>
     </div>
 </article>

@@ -28,6 +28,7 @@ public sealed partial class LegalTextsTests
     {
         var user = Texts(LegalTextTestSettings.UserTexts);
         Assert.True(user.UserTextsAreOpen);
+        Assert.True(user.ContactDetailsAreOpen);
         Assert.Empty(user.MissingForUserTexts);
         Assert.Equal(new DateOnly(2027, 2, 1), user.PublishedOn);
         // The contact form's own promise is not made by the other two texts, and theirs not by the contact form's notice.
@@ -36,6 +37,7 @@ public sealed partial class LegalTextsTests
         var contact = Texts(LegalTextTestSettings.ContactNotice);
         Assert.True(contact.ContactNoticeIsOpen);
         Assert.False(contact.UserTextsAreOpen);
+        Assert.True(contact.ContactDetailsAreOpen);
     }
 
     [Theory]
@@ -49,6 +51,7 @@ public sealed partial class LegalTextsTests
                 continue;
             var texts = Texts(new Dictionary<string, string?>(LegalTextTestSettings.UserTexts) { [key] = value });
             Assert.False(texts.UserTextsAreOpen);
+            Assert.False(texts.ContactDetailsAreOpen);
             Assert.Equal([key], texts.MissingForUserTexts);
         }
     }
@@ -81,8 +84,9 @@ public sealed partial class LegalTextsTests
     /// corrected typing mistake the hash alone.
     /// </summary>
     [Theory]
-    [InlineData("terms", "1", "D68D61CD00EA4872")]
-    [InlineData("notice", "1", "A1BFAEA4E192BBD0")]
+    [InlineData("terms", "1", "6233F809CBB8F226")]
+    [InlineData("notice", "1", "C21061DA40B65DF9")]
+    [InlineData("cookies", "1", "C8B3CFE0976BB30F")]
     public void TheTurkishText_BelongsToItsVersion(string document, string version, string hash)
     {
         var text = Document(document);
@@ -96,19 +100,11 @@ public sealed partial class LegalTextsTests
     [Theory]
     [InlineData("terms")]
     [InlineData("notice")]
+    [InlineData("cookies")]
     public void EveryParagraph_ExistsInFourLanguages_WithItsArguments(string document)
     {
         var text = Document(document);
-        var written = text.Sections.Concat(text.Annex?.Sections ?? [])
-            .SelectMany(section => section.Blocks)
-            .SelectMany(block => block switch
-            {
-                LegalBlock.Paragraph paragraph => [paragraph.Text],
-                LegalBlock.Bullets bullets => bullets.Items,
-                LegalBlock.Table table => table.Rows.SelectMany(row => row),
-                _ => Array.Empty<LegalText>()
-            })
-            .ToList();
+        var written = text.Texts().Concat(text.Annex?.Texts() ?? []).ToList();
         Assert.Equal(text.Keys().Count(), text.Keys().Distinct().Count());
 
         foreach (var culture in Cultures)
@@ -127,7 +123,12 @@ public sealed partial class LegalTextsTests
     private static LegalDocument Document(string name)
     {
         var facts = Texts(LegalTextTestSettings.UserTexts).Facts;
-        return name == "terms" ? LegalDocument.Terms(facts) : LegalDocument.UserNotice(facts);
+        return name switch
+        {
+            "terms" => LegalDocument.Terms(facts),
+            "notice" => LegalDocument.UserNotice(facts),
+            _ => LegalDocument.CookiePolicy(facts)
+        };
     }
 
     private static LegalTexts Texts(IReadOnlyDictionary<string, string?> settings, string environment = "Production")

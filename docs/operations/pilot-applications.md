@@ -26,7 +26,7 @@ The pages exist on the marketing host only. On the application entry (`app.wasla
 `TenantResolutionMiddleware` answers 404 for `/pilot` and everything under it, before any tenant lookup
 ([../architecture/tenancy.md](../architecture/tenancy.md)). They are independent of
 `Wasla:MarketingSite:FullSiteEnabled` and of public signup: they open without publishing the rest of the marketing site
-(`/contact`, `/privacy-notice` and `/pos` stay closed while the full site is off).
+(`/privacy-notice`, `/pos` and the contact form stay closed while the full site is off).
 
 The form asks for the restaurant name, the city (one of the 81 Turkish provinces of the CentralDb city catalog), the
 contact person, a Turkish phone number (required, fixed `+90`, the contact form's rules), an email address and an
@@ -65,7 +65,7 @@ address or legal decision:
 | Key under `Wasla:PilotApplication:PrivacyNotice` | Content |
 |---|---|
 | `ControllerName` | The data controller's full legal (trade) name |
-| `ControllerAddress` | Its registered address |
+| `ControllerAddress` | Its registered address. Not needed once the contact page is published ([legal-texts.md](legal-texts.md#the-pages)): the notice then links to that page |
 | `ControllerContact` | Its contact address for the notice (email or KEP) |
 | `LegalBasis` | The legal basis under KVKK article 5, as decided by the legal review |
 | `Transfers` | Hosting and email providers and whether data goes abroad |
@@ -90,7 +90,7 @@ with a server in Türkiye, the Google contract and the cleanup schedule of [lega
 LegalBasis     = "Sözleşmenin kurulmasıyla doğrudan ilgili olması (Kanun m. 5/2-c). Bir şirket adına başvurduysanız başvuruyu yanıtlama menfaatimiz (m. 5/2-f)."
 Transfers      = "Başvurunuz sunucu firmamızda ([sunucu firması], Türkiye) durur. E-postayla yazışırsak yazışma Google’da da durur; sunucuları yurt dışındadır, aktarım Kanun’un 9. maddesindeki standart sözleşmeyle yapılır."
 Retention      = "Yedeklerde en çok 30 gün daha kalabilir. Başvurunun silindiğini gösteren ve kişisel bilgi içermeyen kayıt 3 yıl saklanır."
-RequestChannel = "Bize yazdığınız e-posta adresinden [e-posta] veya yazılı olarak adresimize. En geç 30 gün içinde ücretsiz yanıtlarız."
+RequestChannel = "Bize yazdığınız e-posta adresinden [e-posta] veya yazılı olarak İletişim sayfasındaki adres. En geç 30 gün içinde ücretsiz yanıtlarız."
 ```
 
 ### Before production

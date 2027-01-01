@@ -11,6 +11,7 @@ using Wasla.Application.Contact;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Central;
+using Wasla.UnitTests.Legal;
 using Wasla.UnitTests.Signup;
 using Wasla.UnitTests.Web;
 using Wasla.Web.Routing;
@@ -368,6 +369,24 @@ public sealed partial class PilotPageWebTests : IAsyncLifetime
             < html.IndexOf(string.Format(CultureInfo.InvariantCulture, Text(culture, "PilotPrivacy.RetentionText"), PilotApplicationRetention.PeriodDays), StringComparison.Ordinal));
     }
 
+    /// <summary>WAS-314: the address stands on the contact page only. Once that page is published the notice links to it.</summary>
+    [Fact]
+    public async Task OnceTheContactPageShowsTheAddress_TheNoticeLinksThere_AndNeedsNoneOfItsOwn()
+    {
+        var host = await StartAsync(configuration: new Dictionary<string, string?>(LegalTextTestSettings.UserTexts)
+        {
+            ["Wasla:PilotApplication:PrivacyNotice:ControllerAddress"] = ""
+        });
+        using var browser = Browser(host, "tr-TR");
+
+        var notice = await browser.GetAsync(PublicSiteUrls.PilotPrivacyNoticePath);
+
+        Assert.Equal(HttpStatusCode.OK, notice.Status);
+        Assert.Contains("data-pilot-notice-draft=\"false\"", notice.Body);
+        Assert.Contains("<dd data-notice-fact=\"ControllerAddress\"><a href=\"/contact\">İletişim</a> sayfasında</dd>", WebUtility.HtmlDecode(notice.Body));
+        Assert.DoesNotContain(LegalTextTestSettings.Address, WebUtility.HtmlDecode(notice.Body));
+    }
+
     [Theory]
     [MemberData(nameof(Cultures))]
     public async Task FormAndNotice_TakeBootstrapAndItsIconsFromTheSite(string culture)
@@ -414,7 +433,8 @@ public sealed partial class PilotPageWebTests : IAsyncLifetime
         Assert.Contains("data-pilot-notice-draft=\"true\"", notice.Body);
         var html = WebUtility.HtmlDecode(notice.Body);
         Assert.Contains(Text("tr-TR", "PilotPrivacy.DraftTitle"), html, StringComparison.Ordinal);
-        Assert.Equal(7, Regex.Matches(html, Regex.Escape(Text("tr-TR", "PilotPrivacy.NotConfigured"))).Count);
+        // Every fact but the address, which Development shows on the contact page (WAS-314).
+        Assert.Equal(6, Regex.Matches(html, Regex.Escape(Text("tr-TR", "PilotPrivacy.NotConfigured"))).Count);
         Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync(PublicSiteUrls.PilotPath)).Status);
     }
 

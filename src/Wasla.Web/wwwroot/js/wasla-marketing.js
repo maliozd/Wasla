@@ -1,6 +1,6 @@
 // Public marketing header (WAS-155): the mobile menu and the disclosure menus (products, language).
 // Everything opens on click or keyboard, never on hover, and Escape closes the open menu and returns focus.
-// Homepage pricing (issue #65): the billing period tabs.
+// Homepage pricing (issue #65): the billing period tabs. Legal pages (WAS-314): the phone menus and the print button.
 (function () {
   "use strict";
 
@@ -186,6 +186,30 @@
     });
   }
 
+  // The two lists above a legal text on a narrow screen are <details>, so they open without this script; it closes them
+  // after a section is chosen, on Escape and on a click outside. The print button stays hidden without it.
+  function initLegalPage() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-wm-print]"), function (button) {
+      button.hidden = false;
+      button.addEventListener("click", function () { window.print(); });
+    });
+
+    var bar = document.querySelector("[data-wm-legal-bar]");
+    if (!bar) return;
+    function close(restoreFocus) {
+      var open = bar.querySelector("details[open]");
+      if (!open) return;
+      open.open = false;
+      if (restoreFocus) open.querySelector("summary").focus();
+    }
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") close(true);
+    });
+    document.addEventListener("click", function (event) {
+      if (!bar.contains(event.target) || event.target.closest("a[href]")) close(false);
+    });
+  }
+
   // The error summary, a save failure or the received message takes focus when the page loads, so keyboard and screen
   // reader users start where the result is.
   function focusOnLoad() {
@@ -198,6 +222,7 @@
     initPeriodTabs();
     initSubmitOnce();
     initPhoneFields();
+    initLegalPage();
     focusOnLoad();
   }
 

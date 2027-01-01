@@ -15,17 +15,17 @@ using Wasla.Web.Security;
 namespace Wasla.Web.Controllers;
 
 /// <summary>
-/// The public contact page. A message is stored in CentralDb and emailed to the Wasla team
-/// (<see cref="IContactMessageService"/>); Central Admin lists it. After a stored message the page redirects to itself
-/// and shows the thank-you state, so a reload does not send it again. The page is part of the full marketing site and
-/// answers 404, for GET and POST, until it is published (<see cref="MarketingSiteOptions"/>), and on every host but the
+/// The public contact page: who runs Wasla and how to reach them (WAS-314), and a form on the full marketing site
+/// (<see cref="MarketingSiteOptions"/>). The page is shown once its facts are published
+/// (<see cref="LegalTexts.ContactDetailsAreOpen"/>) or the full site is, and answers 404 before and on every host but the
 /// marketing host (<see cref="MarketingHostRequiredAttribute"/>), so no tenant address repeats it or takes a message.
-/// While the form's privacy notice lacks a fact (<see cref="LegalTexts.ContactNoticeIsOpen"/>, WAS-314) the page shows
-/// only the direct channels and takes no message.
+/// A message is stored in CentralDb and emailed to the Wasla team (<see cref="IContactMessageService"/>); Central Admin
+/// lists it. After a stored message the page redirects to itself and shows the thank-you state, so a reload does not send
+/// it again. Without the full site, or while the form's privacy notice lacks a fact
+/// (<see cref="LegalTexts.ContactNoticeIsOpen"/>), there is no form and a post answers 404.
 /// </summary>
 [AllowAnonymous]
 [MarketingHostRequired]
-[FullMarketingSiteRequired]
 public sealed class ContactController : Controller, IAuthenticationRateLimitResponder
 {
     /// <summary>The TempData flag the redirect after a stored message carries to the page.</summary>
@@ -35,27 +35,31 @@ public sealed class ContactController : Controller, IAuthenticationRateLimitResp
 
     private readonly IContactMessageService _messages;
     private readonly IStringLocalizer<SharedResource> _localizer;
-    private readonly IOptions<LegalTextOptions> _legalTexts;
-    private readonly IWebHostEnvironment _environment;
+    private readonly LegalTexts _legalTexts;
+    private readonly bool _fullSite;
     private readonly ILogger<ContactController> _logger;
 
     public ContactController(
         IContactMessageService messages,
         IStringLocalizer<SharedResource> localizer,
         IOptions<LegalTextOptions> legalTexts,
+        IOptions<MarketingSiteOptions> marketingSite,
         IWebHostEnvironment environment,
         ILogger<ContactController> logger)
     {
         _messages = messages;
         _localizer = localizer;
-        _legalTexts = legalTexts;
-        _environment = environment;
+        _legalTexts = new LegalTexts(legalTexts, environment);
+        _fullSite = marketingSite.Value.FullSiteEnabled;
         _logger = logger;
     }
 
     [HttpGet(PublicSiteUrls.ContactPath)]
     public IActionResult Index()
     {
+        if (!_fullSite && !_legalTexts.ContactDetailsAreOpen)
+            return NotFound();
+
         var model = new ContactFormViewModel
         {
             Closed = !FormIsOpen,
@@ -65,6 +69,7 @@ public sealed class ContactController : Controller, IAuthenticationRateLimitResp
     }
 
     // Limited per client network before anything is stored or sent (AuthenticationRateLimiting:ContactSubmission).
+    [FullMarketingSiteRequired]
     [ValidateAntiForgeryToken]
     [AuthenticationRateLimit(AuthenticationRateLimitPolicies.ContactSubmission)]
     [HttpPost(PublicSiteUrls.ContactPath)]
@@ -122,7 +127,7 @@ public sealed class ContactController : Controller, IAuthenticationRateLimitResp
     }
 
     /// <summary>No message is taken without the notice that says what happens to it.</summary>
-    private bool FormIsOpen => new LegalTexts(_legalTexts, _environment).ContactNoticeIsOpen;
+    private bool FormIsOpen => _fullSite && _legalTexts.ContactNoticeIsOpen;
 
     private void Validate(ContactFormViewModel model)
     {

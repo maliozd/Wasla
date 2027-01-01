@@ -194,13 +194,13 @@ var legalTexts = new LegalTexts(app.Services.GetRequiredService<IOptions<LegalTe
 if (!legalTexts.UserTextsAreOpen)
 {
     app.Logger.LogWarning(
-        "The terms of use and the users' privacy notice are not published: {MissingLegalTextSettings} are not set. Their pages answer 404, and signup and the pilot invitation ask for no acceptance.",
+        "The terms of use, the users' privacy notice and the cookie policy are not published: {MissingLegalTextSettings} are not set. Their pages answer 404, and signup and the pilot invitation ask for no acceptance.",
         string.Join(", ", legalTexts.MissingForUserTexts));
 }
 if (!legalTexts.ContactNoticeIsOpen && app.Services.GetRequiredService<IOptions<MarketingSiteOptions>>().Value.FullSiteEnabled)
 {
     app.Logger.LogWarning(
-        "The contact form and its privacy notice are closed: {MissingLegalTextSettings} are not set. The contact page shows the direct channels only.",
+        "The contact form and its privacy notice are closed: {MissingLegalTextSettings} are not set.",
         string.Join(", ", legalTexts.MissingForContactNotice));
 }
 
