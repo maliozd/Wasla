@@ -26,7 +26,7 @@ Two more are decided but not built, and come after the pilot: a custom design, 2
 
 ## The order page's settings
 
-Own channel → Order page (`/own-channel`, `OwnChannelController`), for the Owner and the Manager. `IOwnChannelSettingsService` reads, checks and stores; the page only shows its answer.
+Web orders → Order page (`/own-channel`, `OwnChannelController`), for the Owner and the Manager. `IOwnChannelSettingsService` reads, checks and stores; the page only shows its answer.
 
 - **What is set:** pickup, delivery by the restaurant's own courier or both; cash or card on receipt; the phone number customers can call; the pickup address; the delivery fee, the minimum amount for delivery and the neighbourhoods, one per line; the opening hours per weekday. A closing time earlier than the opening time is on the next day, and the same time means open all day.
 - **Publishing** is refused while something is missing. Each missing thing has its own sentence (`OwnChannel.Problem.{OwnChannelProblem}`), in the list at the top and at its field. `NotReleased` is one of them, so a restaurant can prepare everything before the release.
@@ -37,7 +37,7 @@ Own channel → Order page (`/own-channel`, `OwnChannelController`), for the Own
 
 ## The catalog
 
-Own channel → Menu (`/own-channel/menu`, `OwnChannelMenuController`), for the Owner and the Manager. It is the menu of the own order page only. Nothing done here changes a menu on a platform, and no change goes from one menu to the other by itself. A restaurant can [copy its Trendyol Go menu](#filling-the-menu-was-425-was-426) here once, as a start.
+Web orders → Menu (`/own-channel/menu`, `OwnChannelMenuController`), for the Owner and the Manager. It is the menu of the own order page only. Nothing done here changes a menu on a platform, and no change goes from one menu to the other by itself. A restaurant can [copy its Trendyol Go menu](#filling-the-menu-was-425-was-426) here once, as a start.
 
 - **Categories** hold the products. Both have an order that the customer sees and that the up and down buttons change. Only an empty category can be removed. A removed product is gone for good; orders that were placed keep their own copy.
 - **Sold out** is one press in the list, for a short time; the customer still sees the product. **Hidden** is a field of the product; the customer does not see it.

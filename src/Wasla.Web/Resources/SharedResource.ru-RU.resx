@@ -1940,7 +1940,7 @@
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
   <data name="Orders.PlatformOwnChannel" xml:space="preserve">
-    <value>Свой канал</value>
+    <value>Веб-заказы</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>Restoran ID (идентификатор ресторана) в панели Trendyol Go by Uber Eats. Для операций с меню заполните оба поля. Если номер контрагента оставить пустым, Wasla также использует это значение как идентификатор поставщика.</value>
@@ -6392,22 +6392,22 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>Не удалось выполнить действие. Попробуйте снова.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>Сервер не ответил. Возможно, действие выполнено: проверьте список.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>Выполняется…</value></data>
-  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Собственный канал заказов</value></data>
-  <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Открыт</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Веб-заказы</value></data>
+  <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Открыты</value></data>
   <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>Бизнес может подготовить и опубликовать свою страницу заказов.</value></data>
-  <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Закрыт</value></data>
+  <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Закрыты</value></data>
   <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>Бизнес ничего не видит об этом канале.</value></data>
   <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Дополнительная услуга за 500 турецких лир в месяц, включая НДС. В пилоте её включают вручную, автоматически ничего не списывается. После отключения новые заказы не поступают, открытые можно завершить.</value></data>
   <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Открыть канал</value></data>
   <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Закрыть канал</value></data>
-  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Собственный канал заказов открыт.</value></data>
-  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Собственный канал заказов закрыт.</value></data>
-  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Закрыть собственный канал заказов для {0}?</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Веб-заказы открыты.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Веб-заказы закрыты.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Закрыть веб-заказы для {0}?</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Страница заказов закроется сразу, новые заказы не поступят. Открытые заказы можно завершить. Меню и настройки сохраняются; после повторного открытия страница продолжит работать как прежде.</value></data>
-  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Собственный канал заказов открывается только бизнесу, который использует Wasla Orders.</value></data>
-  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Свой канал</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Веб-заказы открываются только бизнесу, который использует Wasla Orders.</value></data>
+  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Веб-заказы</value></data>
   <data name="OwnChannel.PageDescription" xml:space="preserve"><value>На этой странице клиенты заказывают напрямую у вас.</value></data>
-  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Разделы своего канала</value></data>
+  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Разделы веб-заказов</value></data>
   <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>Страница заказов</value></data>
   <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>Меню</value></data>
   <data name="OwnChannel.State.Title" xml:space="preserve"><value>Состояние</value></data>

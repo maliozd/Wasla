@@ -46,11 +46,11 @@ public sealed class OwnChannelRightAdminWebTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, (await admin.PostFormAsync(Address(_tenant), Form("true"), token)).Status);
         page = await DetailsAsync(admin);
-        Assert.Contains("The Own Order Channel is open.", page, StringComparison.Ordinal);
+        Assert.Contains("Web orders are open.", page, StringComparison.Ordinal);
         Assert.Contains("data-own-channel=\"granted\"", page, StringComparison.Ordinal);
         // Ending it asks first: the page's button opens the question, whose own form sends it.
         Assert.Contains("data-bs-target=\"#endOwnChannelModal\"", page, StringComparison.Ordinal);
-        Assert.Contains("Close the Own Order Channel of Bravo &amp; Pide?", page, StringComparison.Ordinal);
+        Assert.Contains("Close web orders for Bravo &amp; Pide?", page, StringComparison.Ordinal);
 
         // Given twice is one change.
         Assert.Equal(HttpStatusCode.Redirect, (await admin.PostFormAsync(Address(_tenant), Form("true"), token)).Status);
@@ -73,7 +73,7 @@ public sealed class OwnChannelRightAdminWebTests : IAsyncLifetime
         using var admin = await _host.SignedInAdminAsync("en-US");
         var page = await DetailsAsync(admin);
         Assert.DoesNotContain(Address(_tenant), page, StringComparison.Ordinal);
-        Assert.Contains("The Own Order Channel can only be opened for a business that uses Wasla Orders.", page, StringComparison.Ordinal);
+        Assert.Contains("Web orders can only be opened for a business that uses Wasla Orders.", page, StringComparison.Ordinal);
 
         // A request made without the page is refused too.
         var token = AdminBrowser.AntiforgeryTokenIn(page);

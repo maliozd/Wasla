@@ -1188,7 +1188,7 @@ test("Board groups actual statuses, keeps item notes and authorized actions, and
 
 const LIST_WORDS = {
   elapsedMinutes: "{0} dk", elapsedHoursMinutes: "{0} sa {1} dk", boardItemsHidden: "+{0} ürün daha", itemNote: "Not", viewDetails: "Detayları Gör",
-  preOrder: "Ön sipariş", platformTrendyolYemek: "Trendyol Go", platformYemeksepeti: "Yemeksepeti", platformOwnChannel: "Kendi Kanalı", ordersAutoApproveUnconfirmedTitle: "Kabul doğrulanamadı"
+  preOrder: "Ön sipariş", platformTrendyolYemek: "Trendyol Go", platformYemeksepeti: "Yemeksepeti", platformOwnChannel: "Web Sipariş", ordersAutoApproveUnconfirmedTitle: "Kabul doğrulanamadı"
 };
 const listHarness = (canManage, extras) => boardHarness(canManage, Object.assign({ getMessage: key => LIST_WORDS[key] || key, opts: { removedOptionMark: " (çıkarıldı)" } }, extras));
 const cell = (line, name) => line.querySelector(".wasla-live-line__" + name).textContent;
@@ -1281,8 +1281,8 @@ test("an own-channel order has a shop sign and its name in every layout, and its
       h.browser.renderSnapshot(body);
       const badge = h.host.querySelector(".platform-badge--own");
       assert.ok(badge, layout);
-      assert.deepEqual([badge.getAttribute("role"), badge.getAttribute("aria-label")], ["img", "Kendi Kanalı"], layout);
-      assert.equal(badge.querySelector(".platform-badge__text").textContent, "Kendi Kanalı");
+      assert.deepEqual([badge.getAttribute("role"), badge.getAttribute("aria-label")], ["img", "Web Sipariş"], layout);
+      assert.equal(badge.querySelector(".platform-badge__text").textContent, "Web Sipariş");
       assert.equal(badge.querySelector(".platform-badge__glyph").getAttribute("aria-hidden"), "true");
       assert.equal(badge.querySelector("img"), null);
       if (layout !== "focus") assert.deepEqual(new Set(h.host.querySelectorAll("[data-order-action]").map(b => b.getAttribute("data-order-platform"))), new Set(["OwnChannel"]), layout);

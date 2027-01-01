@@ -1699,7 +1699,7 @@
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
   <data name="Orders.PlatformOwnChannel" xml:space="preserve">
-    <value>Kendi Kanalı</value>
+    <value>Web Sipariş</value>
   </data>
   <data name="PlatformConnections.ListIntro" xml:space="preserve"><value>Sipariş aldığınız platformlar. Her platforma işletmenizin tek mağazası bağlanır.</value></data>
   <data name="PlatformConnections.ConnectedGroup" xml:space="preserve"><value>Bağlı platformlar</value></data>
@@ -4478,7 +4478,7 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>İşlem yapılamadı. Yeniden deneyin.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>Sunucudan cevap gelmedi. İşlem yapılmış olabilir, listeyi kontrol edin.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>Yapılıyor…</value></data>
-  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Kendi Sipariş Kanalı</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Web Sipariş</value></data>
   <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Açık</value></data>
   <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>İşletme kendi sipariş sayfasını hazırlayıp yayınlayabilir.</value></data>
   <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Kapalı</value></data>
@@ -4486,14 +4486,14 @@
   <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Aylık 500 TL ek hizmet, KDV dahil. Pilotta elle verilir, hiçbir ücret otomatik alınmaz. Bitirilince yeni sipariş gelmez, açık siparişler tamamlanabilir.</value></data>
   <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Kanalı aç</value></data>
   <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Kanalı kapat</value></data>
-  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Kendi Sipariş Kanalı açıldı.</value></data>
-  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Kendi Sipariş Kanalı kapatıldı.</value></data>
-  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>{0} için Kendi Sipariş Kanalı kapatılsın mı?</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Web Sipariş açıldı.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Web Sipariş kapatıldı.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>{0} için Web Sipariş kapatılsın mı?</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Sipariş sayfası hemen kapanır ve yeni sipariş gelmez. Açık siparişler tamamlanabilir. Menü ve ayarlar silinmez; kanal yeniden açılınca sayfa kaldığı yerden devam eder.</value></data>
-  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Kendi Sipariş Kanalı yalnızca Wasla Orders kullanan işletmeye açılır.</value></data>
-  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Kendi Kanalı</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Web Sipariş yalnızca Wasla Orders kullanan işletmeye açılır.</value></data>
+  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Web Sipariş</value></data>
   <data name="OwnChannel.PageDescription" xml:space="preserve"><value>Müşterileriniz bu sayfadan doğrudan size sipariş verir.</value></data>
-  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Kendi Kanalı bölümleri</value></data>
+  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Web Sipariş bölümleri</value></data>
   <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>Sipariş sayfası</value></data>
   <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>Menü</value></data>
   <data name="OwnChannel.State.Title" xml:space="preserve"><value>Durum</value></data>

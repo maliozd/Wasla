@@ -247,7 +247,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         Assert.Equal("2", Figure(html, "data-rpt-unanswered"));
         Assert.Contains("Cancelled because it was not answered", html, StringComparison.Ordinal);
         Assert.Contains("Item unavailable", html, StringComparison.Ordinal);
-        Assert.Contains("aria-label=\"Own channel\"", html, StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"Web orders\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-rpt-missing-data-note", html, StringComparison.Ordinal);
     }
 

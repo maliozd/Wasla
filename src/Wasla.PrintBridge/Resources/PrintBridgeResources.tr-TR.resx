@@ -140,7 +140,7 @@
     <value>Yemeksepeti</value>
   </data>
   <data name="Platform.OwnChannel" xml:space="preserve">
-    <value>Kendi Kanalı</value>
+    <value>Web Sipariş</value>
   </data>
   <data name="PrintHistory.Empty" xml:space="preserve">
     <value>Basılan fişler burada gün gün listelenir.</value>

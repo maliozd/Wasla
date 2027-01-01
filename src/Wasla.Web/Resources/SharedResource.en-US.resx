@@ -1940,7 +1940,7 @@
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
   <data name="Orders.PlatformOwnChannel" xml:space="preserve">
-    <value>Own channel</value>
+    <value>Web orders</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>The Restoran ID (restaurant ID) in the Trendyol Go by Uber Eats panel. Fill in both fields for menu operations. If the supplier account number is left empty, Wasla also uses this value as the supplier id.</value>
@@ -6016,7 +6016,7 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>That did not work. Try again.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>No answer came from the server. It may have been done; check the list.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>Working…</value></data>
-  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Own Order Channel</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Web orders</value></data>
   <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Open</value></data>
   <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>The business can prepare and publish its own order page.</value></data>
   <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Closed</value></data>
@@ -6024,14 +6024,14 @@
   <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>An add-on of 500 TL a month, VAT included. In the pilot it is given by hand and nothing is charged automatically. Ending it stops new orders; open orders can be finished.</value></data>
   <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Open the channel</value></data>
   <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Close the channel</value></data>
-  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>The Own Order Channel is open.</value></data>
-  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>The Own Order Channel is closed.</value></data>
-  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Close the Own Order Channel of {0}?</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Web orders are open.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Web orders are closed.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Close web orders for {0}?</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>The order page closes at once and no new orders arrive. Open orders can be finished. The menu and settings are kept; when the channel is opened again, the page continues where it stopped.</value></data>
-  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>The Own Order Channel can only be opened for a business that uses Wasla Orders.</value></data>
-  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Own channel</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Web orders can only be opened for a business that uses Wasla Orders.</value></data>
+  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Web orders</value></data>
   <data name="OwnChannel.PageDescription" xml:space="preserve"><value>Your customers order from you directly on this page.</value></data>
-  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Own channel sections</value></data>
+  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Web orders sections</value></data>
   <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>Order page</value></data>
   <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>Menu</value></data>
   <data name="OwnChannel.State.Title" xml:space="preserve"><value>Status</value></data>

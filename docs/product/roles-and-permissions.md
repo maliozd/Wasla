@@ -126,7 +126,7 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
 
 **Source:** `_TenantLayout.cshtml`, `_TenantSettingsNav.cshtml` and `_TenantSidebarFooter.cshtml` (`src/Wasla.Web/Areas/Tenant/Views/Shared/`), with the permissions of `TenantNavigationAuthorizationService`, read once per page.
 
-The tenant sidebar groups its links. Store status, Menu and products and Own channel follow Operations as links of their own, without a group heading. Each link is shown only with the policy of the page it opens, and a group with no link the user may open is not rendered, heading included. Hiding a link is not the check: every page enforces its own policy.
+The tenant sidebar groups its links. Store status, Menu and products and Web orders follow Operations as links of their own, without a group heading. Each link is shown only with the policy of the page it opens, and a group with no link the user may open is not rendered, heading included. Hiding a link is not the check: every page enforces its own policy.
 
 | Group | Link | Route | Policy |
 |-------|------|-------|--------|
@@ -137,7 +137,7 @@ The tenant sidebar groups its links. Store status, Menu and products and Own cha
 | | Reports | `/reports` | `CanViewReports` |
 | (no heading) | Store status | `/platform-management` | `CanManagePlatformStoreAndMenu` |
 | | Menu and products | `/platform-management/menu` | `CanManagePlatformStoreAndMenu` |
-| | Own channel | `/own-channel` | `TenantManagerOrOwner`, only while the business has the [right](../orders/own-channel.md#the-right) |
+| | Web orders | `/own-channel` | `TenantManagerOrOwner`, only while the business has the [right](../orders/own-channel.md#the-right) |
 | Receipt printing | Devices | `/print-bridge/devices` | `CanManagePrintBridgeDevices` |
 | | Printing setup | `/print-bridge/setup` | `CanManageDeviceSecurity` |
 | | Receipt and printer settings | `/settings/receipt-printer` | `CanManageTenantSettings` |
@@ -155,7 +155,7 @@ The tenant sidebar groups its links. Store status, Menu and products and Own cha
 - What each role sees today:
   - Owner: every group.
   - Deliveries stands in Operations for the Owner, the Manager, the Kitchen and the Cashier only with a courier package, which no business has yet.
-  - Own channel stands below Menu and products for the Owner and the Manager only with the right to the channel.
+  - Web orders stands below Menu and products for the Owner and the Manager only with the right to the channel.
   - Manager: Operations, Store status and Menu and products, and Setup and settings with Order settings, Account settings and Logout.
   - Kitchen and Cashier: Orders and Live Screen, and Setup and settings with Account settings and Logout.
   - Viewer: the four Operations links, and Setup and settings with Account settings and Logout.

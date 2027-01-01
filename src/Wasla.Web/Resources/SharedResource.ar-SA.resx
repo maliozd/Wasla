@@ -1940,7 +1940,7 @@
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
   <data name="Orders.PlatformOwnChannel" xml:space="preserve">
-    <value>القناة الخاصة</value>
+    <value>طلبات الويب</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>معرّف المطعم (Restoran ID) في لوحة Trendyol Go by Uber Eats. لعمليات قائمة الطعام املأ الحقلين كليهما. إذا تُرك رقم الحساب الجاري فارغاً، يستخدم Wasla هذه القيمة أيضاً كمعرّف المورّد.</value>
@@ -6016,7 +6016,7 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>تعذّر تنفيذ الإجراء. حاول مرة أخرى.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>لم يصل رد من الخادم. ربما نُفّذ الإجراء، تحقق من القائمة.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>جارٍ التنفيذ…</value></data>
-  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>قناة الطلبات الخاصة</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>طلبات الويب</value></data>
   <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>مفتوحة</value></data>
   <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>يمكن للنشاط التجاري تجهيز صفحة الطلبات الخاصة به ونشرها.</value></data>
   <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>مغلقة</value></data>
@@ -6024,14 +6024,14 @@
   <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>خدمة إضافية بقيمة 500 ليرة تركية شهريًا، شاملة ضريبة القيمة المضافة. تُمنح يدويًا خلال المرحلة التجريبية ولا يُحصَّل أي مبلغ تلقائيًا. عند إنهائها لا تصل طلبات جديدة، ويمكن إكمال الطلبات المفتوحة.</value></data>
   <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>فتح القناة</value></data>
   <data name="Admin.OwnChannel.End" xml:space="preserve"><value>إغلاق القناة</value></data>
-  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>فُتحت قناة الطلبات الخاصة.</value></data>
-  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>أُغلقت قناة الطلبات الخاصة.</value></data>
-  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>هل تريد إغلاق قناة الطلبات الخاصة لـ {0}؟</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>فُتحت طلبات الويب.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>أُغلقت طلبات الويب.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>هل تريد إغلاق طلبات الويب لـ {0}؟</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>تُغلق صفحة الطلبات فورًا ولا تصل طلبات جديدة. يمكن إكمال الطلبات المفتوحة. لا تُحذف القائمة والإعدادات، وعند فتح القناة من جديد تعود الصفحة كما كانت.</value></data>
-  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>لا تُفتح قناة الطلبات الخاصة إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
-  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>القناة الخاصة</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>لا تُفتح طلبات الويب إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
+  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>طلبات الويب</value></data>
   <data name="OwnChannel.PageDescription" xml:space="preserve"><value>يطلب عملاؤك منك مباشرة عبر هذه الصفحة.</value></data>
-  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>أقسام القناة الخاصة</value></data>
+  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>أقسام طلبات الويب</value></data>
   <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>صفحة الطلبات</value></data>
   <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>القائمة</value></data>
   <data name="OwnChannel.State.Title" xml:space="preserve"><value>الحالة</value></data>
