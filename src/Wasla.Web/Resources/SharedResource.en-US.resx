@@ -4338,6 +4338,7 @@
     <value>Refresh status</value>
   </data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>The page may have been removed or moved, or its address may be out of date.</value></data>
+  <data name="StatusPage.Site.Body" xml:space="preserve"><value>There is no page at this address; you can continue from the homepage.</value></data>
   <data name="StatusPage.Plate.Title" xml:space="preserve"><value>This plate came back empty</value></data>
   <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>Everything is in place in your panel.</value></data>
   <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>Someone ate this slice</value></data>

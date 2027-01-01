@@ -1,5 +1,15 @@
 namespace Wasla.Web.StatusPages;
 
+/// <summary>Where a status page is shown: it decides the page's frame, its sentence and its way back.</summary>
+public enum StatusPageSite
+{
+    /// <summary>A restaurant's address: the page stands on its own and leads back to the panel.</summary>
+    Panel,
+
+    /// <summary>The public site: the same page between the site's own header and footer, leading to the homepage.</summary>
+    Marketing
+}
+
 /// <summary>What a status page tells the person who opened it.</summary>
 public enum StatusPageKind
 {
