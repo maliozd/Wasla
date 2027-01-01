@@ -120,7 +120,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
 
             var decisions = await RaceAsync(6, i => i % 2 == 0
                 ? Instance($"approve-{i}").TryApproveAsync(_tenantId, orderId, Ct)
-                : Instance($"reject-{i}").TryRejectAsync(_tenantId, orderId, null, Ct));
+                : Instance($"reject-{i}").TryRejectAsync(_tenantId, orderId, 1, Ct));
 
             var winner = Assert.Single(decisions, r => r.Succeeded);
             Assert.All(decisions.Where(r => !r.Succeeded), r => Assert.Contains(r.MessageKey, LoserKeys));

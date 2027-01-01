@@ -109,44 +109,80 @@ public sealed class OwnChannelOrderWebTests : IAsyncLifetime
         var (client, token) = await SignInAsync(UserRole.Kitchen);
         await AssertNoConnectionAsync();
 
-        // The own channel has no reject reasons yet (WAS-419), so a platform's reason is refused and changes nothing.
+        // WAS-419: a reason is needed, and it must be one of the channel's own.
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersRejectReasonRequired"), await PressAsync(client, token, orderId, "reject"));
         Assert.Equal((HttpStatusCode.BadRequest, "ordersRejectReasonNotSupported"), await PressAsync(client, token, orderId, "reject", reasonId: 623));
-        Assert.Equal(OrderStatus.New, (await ReadAsync(_host.AlphaId, orderId)).InternalStatus);
+        var untouched = await ReadAsync(_host.AlphaId, orderId);
+        Assert.Equal((OrderStatus.New, 0L), (untouched.InternalStatus, untouched.ChangeVersion));
 
-        Assert.Equal((HttpStatusCode.OK, "ordersRejectSuccess"), await PressAsync(client, token, orderId, "reject"));
+        Assert.Equal((HttpStatusCode.OK, "ordersRejectSuccess"), await PressAsync(client, token, orderId, "reject", reasonId: 1));
         var rejected = await ReadAsync(_host.AlphaId, orderId);
         Assert.Equal(OrderStatus.Cancelled, rejected.InternalStatus);
         Assert.NotNull(rejected.CancelledAt);
         Assert.Equal(OrderCancellationOrigin.OperatorRejected, rejected.CancellationOrigin);
-        Assert.Null(rejected.CancellationReasonPlatform);
-        Assert.Null(rejected.CancellationReasonCode);
+        Assert.Equal((FoodPlatform.OwnChannel, 1), (rejected.CancellationReasonPlatform, rejected.CancellationReasonCode));
         Assert.Null(rejected.AcceptedAt);
 
-        foreach (var action in new[] { "approve", "reject", "mark-ready", "mark-delivered" })
+        foreach (var action in new[] { "approve", "reject", "mark-ready", "mark-delivered", "cancel" })
             Assert.Equal((action, (HttpStatusCode.BadRequest, "ordersInvalidStatusForAction")), (action, await PressAsync(client, token, orderId, action)));
         Assert.Equal(rejected.ChangeVersion, (await ReadAsync(_host.AlphaId, orderId)).ChangeVersion);
         AssertNoProviderCall();
     }
 
-    /// <summary>A step out of order, a courier step of a pickup and a cancellation after the approval (WAS-417) change nothing.</summary>
+    /// <summary>
+    /// WAS-417: an accepted order is cancelled from the order's details with one of the same reasons, by the write alone.
+    /// </summary>
+    [Theory]
+    [InlineData(OrderStatus.Preparing)]
+    [InlineData(OrderStatus.ReadyForPickup)]
+    public async Task AnAcceptedOrder_IsCancelled_WithAReason_WithoutAConnectionOrAProviderCall(OrderStatus status)
+    {
+        var orderId = SeedNewOrder(_host.AlphaId, status);
+        var (client, token) = await SignInAsync(UserRole.Kitchen);
+        await AssertNoConnectionAsync();
+
+        var details = await (await client.GetAsync($"/orders/details/{orderId}")).Content.ReadAsStringAsync(Ct);
+        Assert.Matches($"data-order-action=\"cancel\"\\s+data-order-id=\"{orderId}\"\\s+data-order-platform=\"OwnChannel\"", details);
+        Assert.Contains("data-order-reject-reasons=\"OwnChannel\"", details, StringComparison.Ordinal);
+
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersCancelReasonRequired"), await PressAsync(client, token, orderId, "cancel"));
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersRejectReasonNotSupported"), await PressAsync(client, token, orderId, "cancel", reasonId: 5));
+        Assert.Equal(status, (await ReadAsync(_host.AlphaId, orderId)).InternalStatus);
+
+        Assert.Equal((HttpStatusCode.OK, "ordersCancelSuccess"), await PressAsync(client, token, orderId, "cancel", reasonId: 2));
+        var cancelled = await ReadAsync(_host.AlphaId, orderId);
+        Assert.Equal((OrderStatus.Cancelled, 1L), (cancelled.InternalStatus, cancelled.ChangeVersion));
+        Assert.NotNull(cancelled.CancelledAt);
+        Assert.Equal(
+            (OrderCancellationOrigin.OperatorCancelled, FoodPlatform.OwnChannel, 2),
+            (cancelled.CancellationOrigin, cancelled.CancellationReasonPlatform, cancelled.CancellationReasonCode));
+
+        // A second press changes nothing, and the action is no longer offered.
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersInvalidStatusForAction"), await PressAsync(client, token, orderId, "cancel", reasonId: 2));
+        Assert.Equal(1L, (await ReadAsync(_host.AlphaId, orderId)).ChangeVersion);
+        Assert.DoesNotContain("data-order-action=\"cancel\"", await (await client.GetAsync($"/orders/details/{orderId}")).Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        AssertNoProviderCall();
+    }
+
+    /// <summary>A step out of order, a courier step on a pickup and cancelling an order that is not accepted change nothing.</summary>
     [Theory]
     [InlineData(OrderStatus.New, "mark-ready")]
     [InlineData(OrderStatus.New, "mark-delivered")]
     [InlineData(OrderStatus.Preparing, "approve")]
     [InlineData(OrderStatus.Preparing, "reject")]
     [InlineData(OrderStatus.Preparing, "mark-delivered")]
-    [InlineData(OrderStatus.Preparing, "cancel")]
+    [InlineData(OrderStatus.New, "cancel")]
+    [InlineData(OrderStatus.OnTheWay, "cancel")]
     [InlineData(OrderStatus.ReadyForPickup, "hand-to-courier")]
-    [InlineData(OrderStatus.ReadyForPickup, "cancel")]
     [InlineData(OrderStatus.Delivered, "mark-delivered")]
     public async Task AStepTheOrderDoesNotAllow_ChangesNothing(OrderStatus status, string action)
     {
         var orderId = SeedNewOrder(_host.AlphaId, status);
         var (client, token) = await SignInAsync(UserRole.Owner);
 
-        var (code, _) = await PressAsync(client, token, orderId, action);
+        var (code, message) = await PressAsync(client, token, orderId, action, action is "cancel" or "reject" ? 1 : null);
 
-        Assert.Equal(HttpStatusCode.BadRequest, code);
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersInvalidStatusForAction"), (code, message));
         var after = await ReadAsync(_host.AlphaId, orderId);
         Assert.Equal((status, 0L), (after.InternalStatus, after.ChangeVersion));
         AssertNoProviderCall();
