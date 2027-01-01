@@ -604,7 +604,8 @@
     }
 
     /**
-     * Nothing here runs on load except the Windows notice. Each step appears after an explicit click, and focus
+     * Nothing here runs on load except the Windows notice, and the way back to a setup that was left after its token was
+     * made: it goes on at the manual step, where a new token is one click away. Each step appears after an explicit click, and focus
      * follows only that click. The download is the link's own navigation: no session, device or token is created,
      * and starting a download says nothing about installing. None of these buttons creates a session either: only
      * "Open Print Bridge and connect" does (the automatic flow above), and only the user's own choice opens the manual
@@ -615,6 +616,7 @@
 
         var notice = document.getElementById("pbNotWindowsNotice");
         if (notice && !isWindowsDesktop(window.navigator)) notice.classList.remove("d-none");
+        if (cfg.continuesManually) showStage(2, true);
 
         bindStep("pbDownloadBtn", 1, "pbStepPrepareTitle");
         bindStep("pbPreparedBtn", 2, "pbStepConnectTitle");

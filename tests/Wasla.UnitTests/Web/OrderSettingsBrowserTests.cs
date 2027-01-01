@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Printing;
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
@@ -965,6 +966,93 @@ public sealed class OrderSettingsBrowserTests
         await browser.EvaluateAsync<bool>("(() => { document.getElementById('tplShowWaslaLogo').click(); return true; })()", ct);
         Assert.Equal(JsonValueKind.Null, (await browser.EvaluateAsync<JsonElement>(Read, ct)).GetProperty("logo").ValueKind);
         Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The text size: a named choice whose sentences say that larger text uses more paper and that plain text does not
+    /// change. The preview follows it at once, on both of its papers and without leaving them, the logo keeps its size,
+    /// and what was saved is there when the page is opened again.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "tr", 1440)]
+    [InlineData("ar-SA", "ar", 1440)]
+    [InlineData("ru-RU", "ru", 390)]
+    public async Task TheReceiptsTextSize_IsChosenAndSaved_AndThePreviewFollows(string culture, string language, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, culture, width, 980, "light", ct, path: "/settings/receipt-printer");
+        const string Rendered = "!!document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper')";
+        Assert.True(await browser.WaitForAsync(Rendered, Wait, ct), $"The preview did not render. {host.ServerErrors}");
+        await ChooseAsync("receiptLanguageSelect", language);
+
+        const string Read = """
+            (() => {
+              const papers = [...document.querySelectorAll('#receiptPreviewPanel .wasla-receipt-preview-paper, #receiptPreOrderPreview .wasla-receipt-preview-paper')];
+              const content = papers[0].firstElementChild;
+              const inside = paper => { const box = paper.getBoundingClientRect(); return [...paper.querySelectorAll('*')].every(el => { const r = el.getBoundingClientRect(); return r.left >= box.left - 1 && r.right <= box.right + 1; }); };
+              return {
+                size: document.getElementById('receiptTextSizeSelect').value,
+                sizes: [...document.getElementById('receiptTextSizeSelect').options].map(o => o.textContent.trim()),
+                letters: parseFloat(getComputedStyle(content).fontSize),
+                time: parseFloat(getComputedStyle(papers[1].querySelector('.wasla-receipt-preview-frame-time')).fontSize),
+                height: content.getBoundingClientRect().height,
+                logo: papers[0].querySelector('.wasla-receipt-preview-logo').getBoundingClientRect().width,
+                inside: papers.every(inside),
+                pageFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+                help: [...document.querySelectorAll('#receiptTextSizeHelp, #receiptTextSizePlainNote')].map(p => p.textContent.trim())
+              };
+            })()
+            """;
+        var normal = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        Assert.Equal("normal", normal.GetProperty("size").GetString());
+        Assert.Equal(
+            new[] { "ExtraSmall", "Small", "Normal", "Large", "ExtraLarge" }.Select(size => Resource(culture, "Settings.ReceiptTextSize." + size)),
+            normal.GetProperty("sizes").EnumerateArray().Select(size => size.GetString()));
+        Assert.Equal(
+            new[] { Resource(culture, "Settings.ReceiptTextSize.Description"), Resource(culture, "Settings.ReceiptTextSize.PlainTextNote") },
+            normal.GetProperty("help").EnumerateArray().Select(p => p.GetString()));
+        Assert.Equal(
+            Resource(culture, "Settings.ReceiptTextSize.Title"),
+            Assert.Single(await browser.AccessibleNodesAsync("#receiptTextSizeSelect", ct)).Name);
+
+        var before = 0.0;
+        foreach (var size in ReceiptTextSizes.All)
+        {
+            await ChooseAsync("receiptTextSizeSelect", size);
+            var shown = await browser.EvaluateAsync<JsonElement>(Read, ct);
+            var factor = (double)ReceiptTextSizes.Percent(size, isNarrowPaper: false) / ReceiptTextSizes.Percent(ReceiptTextSizes.Normal, isNarrowPaper: false);
+            Assert.Equal(Number(normal, "letters") * factor, Number(shown, "letters"), 1);
+            Assert.Equal(Number(normal, "time") * factor, Number(shown, "time"), 1);
+            Assert.Equal(Number(normal, "logo"), Number(shown, "logo"), 1);
+            Assert.True(shown.GetProperty("inside").GetBoolean(), $"A line leaves the paper in {size}.");
+            Assert.True(shown.GetProperty("pageFits").GetBoolean(), $"The page scrolls sideways in {size}.");
+            Assert.True(Number(shown, "height") > before, $"{size} is not longer than the size before it.");
+            before = Number(shown, "height");
+        }
+
+        await ChooseAsync("receiptTextSizeSelect", ReceiptTextSizes.ExtraSmall);
+        await browser.EvaluateAsync<bool>("(() => { document.getElementById('receiptTextSizeSelect').closest('section').scrollIntoView({ block: 'start', behavior: 'instant' }); return true; })()", ct);
+        await SaveScreenshotAsync(browser, $"receipt-text-{culture}-{width}", ct);
+
+        await browser.EvaluateAsync<bool>("(() => { document.getElementById('saveReceiptTemplateBtn').click(); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync($"document.body.textContent.includes({JsonSerializer.Serialize(Resource(culture, "Settings.SavedSuccessfully"))})", Wait, ct), "Not saved.");
+        await browser.NavigateAsync(new Uri(host.BaseAddress, "/settings/receipt-printer"), ct);
+        Assert.True(await browser.WaitForAsync(Rendered, Wait, ct), "The preview did not render again.");
+        var again = await browser.EvaluateAsync<JsonElement>(Read, ct);
+        Assert.Equal("extraSmall", again.GetProperty("size").GetString());
+        Assert.Null(host.ServerErrors);
+
+        Task ChooseAsync(string id, string value) => browser.EvaluateAsync<bool>($$"""
+            (() => {
+              const select = document.getElementById({{JsonSerializer.Serialize(id)}});
+              select.value = {{JsonSerializer.Serialize(value)}};
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+              return true;
+            })()
+            """, ct);
+
+        static double Number(JsonElement read, string name) => read.GetProperty(name).GetDouble();
     }
 
     /// <summary>

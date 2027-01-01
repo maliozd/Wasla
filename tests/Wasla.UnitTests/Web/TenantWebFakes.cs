@@ -104,6 +104,7 @@ internal static class TenantWebFakes
         }
 
         public Task<GeneratePrintBridgeTokenResult> CreateDeviceAsync(Guid tenantId, string deviceName, Guid setupAttemptId, CancellationToken ct) => throw Forbidden();
+        public Task<GeneratePrintBridgeTokenResult?> RenewUnusedDeviceAsync(Guid tenantId, CancellationToken ct) => throw Forbidden();
         public Task<GeneratePrintBridgeTokenResult> RegenerateTokenAsync(Guid tenantId, Guid deviceId, CancellationToken ct) => throw Forbidden();
         public Task<bool> SetDeviceActiveAsync(Guid tenantId, Guid deviceId, bool isActive, CancellationToken ct) => throw Forbidden();
         public Task<RemovePrintBridgeDeviceResult> RemoveDeviceAsync(Guid tenantId, Guid deviceId, CancellationToken ct) => throw Forbidden();

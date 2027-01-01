@@ -26,7 +26,10 @@ public sealed record PrintJobHistoryItemDto(
     /// <summary>The order's own number (WAS-358); null for an order stored without one.</summary>
     public int? WaslaOrderNumber { get; init; }
 
-    public string StatusLabelKey => PrintJobStatusLabelKeys.Get(Status);
+    /// <inheritdoc cref="OrderReceiptJobDto.OrderEndedAs"/>
+    public OrderStatus? OrderEndedAs { get; init; }
+
+    public string StatusLabelKey => PrintJobStatusLabelKeys.Get(Status, OrderEndedAs);
 
     public bool CanReprint =>
         Status is PrintJobStatus.Printed or PrintJobStatus.Failed;
@@ -41,7 +44,14 @@ public sealed record OrderReceiptJobDto(
     PrintJobStatus Status,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
-    DateTime? PrintedAtUtc);
+    DateTime? PrintedAtUtc)
+{
+    /// <summary>
+    /// How the order had ended when this receipt was cancelled because of it (WAS-341). Null for every other receipt, also
+    /// for a cancelled one whose order went on: a newer receipt took its place (WAS-375).
+    /// </summary>
+    public OrderStatus? OrderEndedAs { get; init; }
+}
 
 public sealed record ReprintReceiptResult(
     bool Success,
@@ -88,14 +98,20 @@ public interface IPrintJobHistoryService
 
 public static class PrintJobStatusLabelKeys
 {
-    public static string Get(PrintJobStatus status) =>
+    /// <param name="orderEndedAs">Why a cancelled receipt was not printed (<see cref="OrderReceiptJobDto.OrderEndedAs"/>).</param>
+    public static string Get(PrintJobStatus status, OrderStatus? orderEndedAs) =>
         status switch
         {
             PrintJobStatus.Pending => "PrintBridge.PrintJobStatusPending",
             PrintJobStatus.Printing => "PrintBridge.PrintJobStatusPrinting",
             PrintJobStatus.Printed => "PrintBridge.PrintJobStatusPrinted",
             PrintJobStatus.Failed => "PrintBridge.PrintJobStatusFailed",
-            PrintJobStatus.Cancelled => "PrintBridge.PrintJobStatusCancelled",
+            PrintJobStatus.Cancelled => orderEndedAs switch
+            {
+                OrderStatus.Cancelled => "PrintBridge.PrintJobStatusCancelled",
+                OrderStatus.Delivered => "PrintBridge.PrintJobStatusNotPrintedDelivered",
+                _ => "PrintBridge.PrintJobStatusNotPrinted"
+            },
             _ => "PrintBridge.PrintJobStatusPending"
         };
 }

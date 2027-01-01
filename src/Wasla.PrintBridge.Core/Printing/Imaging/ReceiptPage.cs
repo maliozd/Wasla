@@ -104,14 +104,17 @@ internal sealed class ReceiptPage(int width, bool rightToLeft)
     public void Text(int indent, int endIndent, params TextPiece[] pieces) =>
         Place(Set(pieces, width - indent - endIndent), indent);
 
-    /// <summary>Centred text of at most <paramref name="maxWidth"/>, its lines about equally long.</summary>
+    /// <summary>
+    /// Centred text of at most <paramref name="maxWidth"/>, its lines about equally long. A word that fits on a line is not
+    /// broken for that.
+    /// </summary>
     public void Centered(int maxWidth, params TextPiece[] pieces)
     {
         var available = Math.Min(width, maxWidth);
         var block = Set(pieces, available);
         if (block.Lines.Count is > 1 and <= MaxBalancedLines)
         {
-            var (narrow, wide) = (0, available);
+            var (narrow, wide) = (Math.Max(0, (int)MathF.Ceiling(WidestWord(pieces, available)) - 1), available);
             while (narrow + 1 < wide)
             {
                 var middle = (narrow + wide) / 2;
@@ -134,9 +137,9 @@ internal sealed class ReceiptPage(int width, bool rightToLeft)
     /// under the first or, with <paramref name="wrapFirst"/>, the first wraps beside it as long as none of its words has to
     /// be broken for that. Nothing is ever cut.
     /// </summary>
-    public void Row(TextPiece[] first, TextPiece[] second, bool wrapFirst = false)
+    /// <param name="between">The least room between the two when they stand beside each other.</param>
+    public void Row(TextPiece[] first, TextPiece[] second, int between, bool wrapFirst = false)
     {
-        const int between = 24;
         var end = Set(second, width);
         var available = width - end.Width - between;
         var start = Set(first, wrapFirst && WidestWord(first) <= available ? available : width);
@@ -150,8 +153,13 @@ internal sealed class ReceiptPage(int width, bool rightToLeft)
         PlaceBeside(onOneBaseline: true, (start, 0), (end, width - end.Width));
     }
 
-    /// <summary>A product: its quantity, its name and its amount in three columns, the name wrapping in its own.</summary>
-    public void Product(TextPiece quantity, int quantityWidth, TextPiece name, TextPiece? amount, int beforeAmount)
+    /// <summary>
+    /// A product: its quantity, its name and its amount in three columns, the name wrapping in its own. When one of its words
+    /// would break there but not on a line of its own, the name has the line to itself, and the amount stands at the end of
+    /// its last line or under it.
+    /// </summary>
+    /// <param name="nameAlone">Gives every name the line to itself.</param>
+    public void Product(TextPiece quantity, int quantityWidth, TextPiece name, TextPiece? amount, int beforeAmount, bool nameAlone)
     {
         const int between = 8;
         var count = Set([quantity], width);
@@ -159,12 +167,19 @@ internal sealed class ReceiptPage(int width, bool rightToLeft)
         // An amount as wide as the name's column leaves no room for a name: it stands alone under it then.
         var nameWidth = width - quantityWidth - between - (price.Width > 0 ? price.Width + beforeAmount : beforeAmount);
         var beside = nameWidth >= width / 4f;
-        var text = Set([name], beside ? nameWidth : width - quantityWidth - between);
-        if (beside)
+        var lineWidth = width - quantityWidth - between;
+        var wholeLine = price.Lines.Count == 1 && (nameAlone || (beside && WidestWord([name], lineWidth) > nameWidth));
+        var text = Set([name], beside && !wholeLine ? nameWidth : lineWidth);
+        if (beside && !wholeLine)
+        {
             PlaceBeside(onOneBaseline: false, (count, 0), (text, quantityWidth + between), (price, width - price.Width));
+            return;
+        }
+
+        PlaceBeside(onOneBaseline: false, (count, 0), (text, quantityWidth + between));
+        if (wholeLine && text.Lines.Count > 0 && text.Lines[^1].Width + beforeAmount + price.Width <= lineWidth)
+            PlaceOnLastLine(text.Lines[^1], price.Lines[0]);
         else
-            PlaceBeside(onOneBaseline: false, (count, 0), (text, quantityWidth + between));
-        if (!beside)
             Place(price, 0, atEnd: true);
     }
 
@@ -174,8 +189,9 @@ internal sealed class ReceiptPage(int width, bool rightToLeft)
 
     public float WidthOf(TextPiece piece) => Set([piece], int.MaxValue).Width;
 
-    private float WidestWord(IEnumerable<TextPiece> pieces) =>
-        pieces.SelectMany(piece => Words(piece.Text).Select(word => WidthOf(piece with { Text = word }))).DefaultIfEmpty(0).Max();
+    /// <summary>The width of the widest word, of those no wider than <paramref name="limit"/>.</summary>
+    private float WidestWord(IEnumerable<TextPiece> pieces, float limit = float.MaxValue) =>
+        pieces.SelectMany(piece => Words(piece.Text).Select(word => WidthOf(piece with { Text = word }))).Where(w => w <= limit).DefaultIfEmpty(0).Max();
 
     private void TakeGap()
     {
@@ -191,6 +207,15 @@ internal sealed class ReceiptPage(int width, bool rightToLeft)
         TakeGap();
         foreach (var line in block.Lines)
             PlaceLine(line, atEnd ? width - line.Width : indent);
+    }
+
+    /// <summary>Sets <paramref name="line"/> at the end of the line that was set last, on its baseline.</summary>
+    private void PlaceOnLastLine(TextLine last, TextLine line)
+    {
+        var bottom = _y;
+        _y = bottom - last.Below - line.Above;
+        PlaceLine(line, width - line.Width);
+        _y = Math.Max(bottom, _y);
     }
 
     /// <summary>Sets blocks side by side, with their first lines on one baseline or with their tops at one height.</summary>

@@ -42,6 +42,7 @@ public sealed class SignalRTenantChangeNotifier : ITenantChangeNotifier
         {
             PrintJobChanged printJob => (TenantEventGroups.PrintStatus(tenantId), TenantChangeClientMessage.From(printJob)),
             OrderChanged order => (TenantEventGroups.LiveScreen(tenantId), OrderChangeClientMessage.From(order)),
+            AutomationSettingsChanged => (TenantEventGroups.LiveScreen(tenantId), new AutomationSettingsChangeClientMessage(AutomationSettingsChanged.TypeName)),
             _ => null
         };
         if (target is not { } send)
@@ -120,3 +121,9 @@ public sealed record OrderChangeClientMessage(string Type, Guid OrderId, long Ve
     public static OrderChangeClientMessage From(OrderChanged change) =>
         new(OrderChanged.TypeName, change.OrderId, change.Version);
 }
+
+/// <summary>
+/// What a Live Screen receives when automatic approval or automatic receipts were switched on or off: the type only. No
+/// setting and no value; the screen reads its snapshot.
+/// </summary>
+public sealed record AutomationSettingsChangeClientMessage(string Type);

@@ -37,6 +37,17 @@ public sealed class YemeksepetiChangedOrderTests
         Assert.Equal(22m, change.Order.Total);
     }
 
+    /// <summary>What went is worth what it added to the total, its paid extras included, as a whole line and as some of its units.</summary>
+    [Fact]
+    public void WhatIsGone_TakesItsPaidExtrasAlong()
+    {
+        var change = Read(
+            Order(P("1", "Menü", 2, 100m) with { Extra = 15m }, P("2", "Künefe", 3, 120m) with { Extra = 10m }, P("3", "Ayran", 1, 50m)),
+            Order(P("2", "Künefe", 1, 120m) with { Extra = 10m }, P("3", "Ayran", 1, 50m)))!;
+
+        Assert.Equal([new("Menü", 2, 100m, 0, true, 230m), new RemovedPackageUnits("Künefe", 2, 120m, 0, false, 260m)], change.Replacement.Removed);
+    }
+
     /// <summary>The platform might number the products of a changed order anew: then the name and the price tell them apart.</summary>
     [Fact]
     public void ProductsWithNewIds_AreFoundByNameAndPrice()

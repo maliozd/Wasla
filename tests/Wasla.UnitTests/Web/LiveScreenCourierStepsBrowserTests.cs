@@ -206,7 +206,8 @@ public sealed class LiveScreenCourierStepsBrowserTests : IAsyncLifetime
               // A card's button is as tall as "Hazır" on the card of the preparing order; the window and Focus have 40 px or more.
               const ready = document.querySelector('{{container}}#ordersLiveScreenHost [data-order-action="mark-ready"]');
               const least = ready ? ready.getBoundingClientRect().height : 40;
-              return [...document.querySelectorAll('{{container}} [data-order-action][data-order-id="{{id}}"]')].filter(b => b.getClientRects().length).map(b => {
+              // Cancelling an accepted order (WAS-302) stands under the products and is no step.
+              return [...document.querySelectorAll('{{container}} [data-order-action]:not([data-order-action="cancel"])[data-order-id="{{id}}"]')].filter(b => b.getClientRects().length).map(b => {
                 const s = getComputedStyle(b), r = b.getBoundingClientRect(), box = b.closest('.wasla-live-screen-card, .wasla-live-list-row, .wasla-focus-order, .modal-content').getBoundingClientRect();
                 return {
                   step: b.getAttribute('data-order-action') + (b.hasAttribute('data-order-variant') ? ':' + b.getAttribute('data-order-variant') : ''),

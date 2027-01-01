@@ -57,7 +57,7 @@ public sealed class PrintBridgeReceiptController(
             var result = await receipts.UpdateSettingsAsync(
                 auth.TenantId,
                 auth.TenantName,
-                new PrintBridgeReceiptSettingsChange(body.Version, body.Fields, body.Language, body.HeaderText, body.FooterText),
+                new PrintBridgeReceiptSettingsChange(body.Version, body.Fields, body.Language, body.HeaderText, body.FooterText, body.TextSize),
                 ct).ConfigureAwait(false);
             // No user is signed in: the device is the only trace of who changed them.
             if (result.Saved)
@@ -71,5 +71,5 @@ public sealed class PrintBridgeReceiptController(
     }
 
     private static PrintBridgeReceiptSettingsResponse Map(PrintBridgeReceiptSettings s) =>
-        new(s.Version, s.Fields, s.Language, s.HeaderText, s.FooterText);
+        new(s.Version, s.Fields, s.Language, s.HeaderText, s.FooterText, s.TextSize);
 }

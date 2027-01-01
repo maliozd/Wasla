@@ -16,10 +16,10 @@ namespace Wasla.UnitTests.Realtime;
 /// Covered: a new order and a lifecycle action shown without waiting for polling, one browser notification per new
 /// order however many invalidations arrive, a burst read together, the 10-second fallback while disconnected, the
 /// immediate read on reconnect and after a back/forward-cache restore with one connection throughout, training
-/// isolation (no sound or card for a real order, only its count), and a Kitchen screen. The host runs with Web's
-/// internal listener on (<c>Realtime:Internal</c>), as a deployment with Worker changes pushed does; without it a
-/// connected screen keeps the 10-second rate (WAS-103). Skips only when no Chromium browser is installed or Bootstrap
-/// cannot be loaded from its CDN.
+/// isolation (no sound or card for a real order, only its count), a Kitchen screen, and a switched automation setting in
+/// the settings menu. The host runs with Web's internal listener on (<c>Realtime:Internal</c>), as a deployment with
+/// Worker changes pushed does; without it a connected screen keeps the 10-second rate (WAS-103). Skips only when no
+/// Chromium browser is installed or Bootstrap cannot be loaded from its CDN.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class LiveScreenRealtimeBrowserTests
@@ -366,6 +366,30 @@ public sealed class LiveScreenRealtimeBrowserTests
         Assert.Equal(1, await browser.EvaluateAsync<int>("window.__connectionsBuilt", ct));
     }
 
+    [Fact]
+    public async Task AfterALanguageChangeInAnotherTab_ItOpensInTheNewLanguage_AtTheSamePlace_AndAnnouncesWhatArrivedMeanwhile()
+    {
+        // WAS-405. Another tab's change is the cookie and, for a tab that hears of it late, being shown again. The order is
+        // stored without a notice, so the page that leaves does not know it (its next poll is 30 seconds away).
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await StartHostAsync();
+        await using var browser = await OpenLiveScreenAsync(host, "en-US", signInAs: null, ct, moreInstrumentation: AnnouncementLog);
+        await WaitForReadsToSettleAsync(browser, host, ct);
+        await browser.EvaluateAsync<bool>("(window.WaslaOrders.liveView.setView('focus'), window.WaslaOrders.liveStore.selectOrder('" + TenantVisualWebHost.DetailOrderId + "'), true)", ct);
+        var arrived = await InsertNewOrderAsync(host, "RT-LANGUAGE-1", ct);
+
+        await browser.EvaluateAsync<bool>("(document.cookie = '.AspNetCore.Culture=' + encodeURIComponent('c=ar-SA|uic=ar-SA') + '; path=/', document.dispatchEvent(new Event('visibilitychange')), true)", ct);
+
+        Assert.True(await browser.WaitForAsync("document.documentElement.lang === 'ar-SA' && document.documentElement.dir === 'rtl'", TimeSpan.FromSeconds(15), ct),
+            $"The Live Screen did not follow the language. {host.ServerErrors}");
+        Assert.True(await browser.WaitForAsync(CardShown(arrived), TimeSpan.FromSeconds(15), ct), $"The new order is not shown. {host.ServerErrors}");
+        Assert.True(await browser.WaitForAsync("sessionStorage.getItem('__announced') !== null", Push, ct), "The order that arrived meanwhile was not announced.");
+        Assert.Equal($"[\"{arrived}\"]", await browser.EvaluateAsync<string>("sessionStorage.getItem('__announced')", ct));
+        Assert.Equal("focus", await browser.EvaluateAsync<string>("window.WaslaOrders.liveView.getView()", ct));
+        Assert.Equal(TenantVisualWebHost.DetailOrderId.ToString(), await browser.EvaluateAsync<string>("window.WaslaOrders.liveStore.getSelectedOrderId()", ct));
+        Assert.Null(host.ServerErrors);
+    }
+
     // The header's active count as a number (en-US digits).
     private const string WaitingCount = "Number(document.getElementById('ordersLiveDisplayActiveCount').textContent.replace(/[^0-9]/g, ''))";
 
@@ -427,6 +451,30 @@ public sealed class LiveScreenRealtimeBrowserTests
         var orderId = await InsertNewOrderAsync(host, "RT-KITCHEN-1", ct);
         await AnnounceAsync(host, orderId, ct);
         Assert.True(await browser.WaitForAsync(CardShown(orderId), Push, ct), $"The Kitchen screen did not show the new order. {host.ServerErrors}");
+    }
+
+    [Fact]
+    public async Task ASwitchedAutomationSetting_ShowsInTheSettingsMenu_WithoutPolling()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await StartHostAsync();
+        // Another user's screen than the one that saves.
+        await using var browser = await OpenLiveScreenAsync(host, "en-US", signInAs: "kitchen", ct);
+        await WaitForReadsToSettleAsync(browser, host, ct);
+        using var scope = host.Services.CreateScope();
+        var settings = scope.ServiceProvider.GetRequiredService<ITenantOrderSettingsService>();
+        var before = await settings.GetAsync(Tenant, ct);
+        static string Shown(bool approve, bool receipt) =>
+            string.Join(" && ", new[] { ("automationStatusAutoApprove", approve), ("automationStatusReceipt", receipt) }
+                .Select(i => $"document.getElementById('{i.Item1}').classList.contains('wasla-orders-status-chip--{(i.Item2 ? "active" : "muted")}')"));
+        Assert.True(await browser.EvaluateAsync<bool>(Shown(before.AutoApproveNewOrders, before.AutoPrintReceiptOnAutoApprove), ct),
+            "The menu does not show the saved settings.");
+
+        await settings.UpdateAsync(Tenant, new(!before.AutoApproveNewOrders, !before.AutoPrintReceiptOnAutoApprove), ct);
+
+        Assert.True(await browser.WaitForAsync(Shown(!before.AutoApproveNewOrders, !before.AutoPrintReceiptOnAutoApprove), Push, ct),
+            $"The switched settings did not appear without polling. {host.ServerErrors}");
+        Assert.Null(host.ServerErrors);
     }
 
     private static async Task<HeadlessChromium> OpenLiveScreenAsync(

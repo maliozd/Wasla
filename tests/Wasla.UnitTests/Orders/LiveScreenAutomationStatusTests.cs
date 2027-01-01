@@ -11,6 +11,7 @@ using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Services;
 using Wasla.UnitTests.Setup;
 using Wasla.Web.Areas.Tenant.Controllers;
@@ -259,7 +260,7 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
             new FixedTenant(tenantId),
             new OrderReadService(_tenants, TimeProvider.System, NullLogger<OrderReadService>.Instance),
             actions: null!,
-            orderSettings: new TenantOrderSettingsService(_tenants, null!, TimeProvider.System, NullLogger<TenantOrderSettingsService>.Instance),
+            orderSettings: new TenantOrderSettingsService(_tenants, null!, NullTenantChangeNotifier.Instance, TimeProvider.System, NullLogger<TenantOrderSettingsService>.Instance),
             receiptCreation: null!,
             manualPrint: null!,
             receiptTemplateSettings: null!,

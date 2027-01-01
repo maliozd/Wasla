@@ -30,6 +30,8 @@ using StoreChangeRequest = Wasla.Domain.Entities.Central.StoreChangeRequest;
 using CourierPackageChange = Wasla.Domain.Entities.Central.CourierPackageChange;
 using CourierPhone = Wasla.Domain.Entities.Central.CourierPhone;
 using CourierCodeTries = Wasla.Domain.Entities.Central.CourierCodeTries;
+using TrendyolGoWebhookRoute = Wasla.Domain.Entities.Central.TrendyolGoWebhookRoute;
+using TrendyolGoWebhookEvent = Wasla.Domain.Entities.Central.TrendyolGoWebhookEvent;
 using Wasla.Infrastructure.Persistence.Central.Configurations;
 
 namespace Wasla.Infrastructure.Persistence.Central;
@@ -72,6 +74,8 @@ public class CentralDbContext : DbContext
     public DbSet<CourierPackageChange> CourierPackageChanges => Set<CourierPackageChange>();
     public DbSet<CourierPhone> CourierPhones => Set<CourierPhone>();
     public DbSet<CourierCodeTries> CourierCodeTries => Set<CourierCodeTries>();
+    public DbSet<TrendyolGoWebhookRoute> TrendyolGoWebhookRoutes => Set<TrendyolGoWebhookRoute>();
+    public DbSet<TrendyolGoWebhookEvent> TrendyolGoWebhookEvents => Set<TrendyolGoWebhookEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -106,5 +110,7 @@ public class CentralDbContext : DbContext
         modelBuilder.ApplyConfiguration(new CourierPackageChangeConfiguration());
         modelBuilder.ApplyConfiguration(new CourierPhoneConfiguration());
         modelBuilder.ApplyConfiguration(new CourierCodeTriesConfiguration());
+        modelBuilder.ApplyConfiguration(new TrendyolGoWebhookRouteConfiguration());
+        modelBuilder.ApplyConfiguration(new TrendyolGoWebhookEventConfiguration());
     }
 }

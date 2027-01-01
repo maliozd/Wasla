@@ -22,8 +22,16 @@
   const DIALOG_WAITS_MS = 8000;
 
   /**
-   * What the choice means. lines: { quantity, unitPrice, picked, units } in the order of the dialog, units 0 while no number
-   * is chosen for a picked line of several. problem: "nothing", "count", "last" (nothing would be left) or null.
+   * What the chosen units of a line cost: the whole line as it stands in the order, or so many times one of its units. In
+   * hundredths, so the sum of amounts such as 0,1 and 0,2 stays exact.
+   */
+  function centsOf(line) {
+    return line.units >= line.quantity ? Math.round(line.linePrice * 100) : Math.round(line.unitPrice * 100) * line.units;
+  }
+
+  /**
+   * What the choice means. lines: { quantity, linePrice, unitPrice, picked, units } in the order of the dialog, units 0 while
+   * no number is chosen for a picked line of several. problem: "nothing", "count", "last" (nothing would be left) or null.
    */
   function evaluate(lines) {
     const picked = lines.filter(function (l) { return l.picked; });
@@ -33,8 +41,7 @@
     if (!picked.length) problem = "nothing";
     else if (picked.some(function (l) { return !l.units; })) problem = "count";
     else if (units >= all) problem = "last";
-    // In hundredths, so the sum of amounts such as 0,1 and 0,2 stays exact.
-    const amount = picked.reduce(function (sum, l) { return sum + Math.round(l.unitPrice * 100) * l.units; }, 0) / 100;
+    const amount = picked.reduce(function (sum, l) { return sum + centsOf(l); }, 0) / 100;
     return { problem: problem, units: units, amount: amount };
   }
 
@@ -58,14 +65,17 @@
         const quantity = Number(el.getAttribute("data-quantity"));
         // Without a number to choose the line goes as a whole.
         const counted = el.querySelector("[data-removal-count]");
+        // A product that cannot be taken out has no box.
+        const pick = el.querySelector("[data-removal-pick]");
         const chosen = counted ? counted.querySelector("input:checked") : null;
         return {
           el: el,
           line: Number(el.getAttribute("data-removal-line")),
           name: el.getAttribute("data-name") || "",
           quantity: quantity,
+          linePrice: Number(el.getAttribute("data-line-price")),
           unitPrice: Number(el.getAttribute("data-unit-price")),
-          picked: el.querySelector("[data-removal-pick]").checked,
+          picked: !!pick && pick.checked,
           units: counted ? (chosen ? Number(chosen.value) : 0) : quantity,
           needsCall: el.getAttribute("data-needs-call") === "true",
           wantsCancel: el.getAttribute("data-wants-cancel") === "true"
@@ -136,12 +146,15 @@
         qty.dir = "ltr";
         qty.textContent = l.units + "×";
         const text = document.createElement("span");
-        text.className = "wasla-removal__text";
+        text.className = "wasla-removal__text wasla-od";
         const name = document.createElement("span");
         name.className = "wasla-removal__name";
         name.dir = "auto";
         name.textContent = l.name;
         text.appendChild(name);
+        // The same product can be in the order twice: its note says which one goes.
+        const note = l.el.querySelector("[data-removal-item-note]");
+        if (note) text.appendChild(note.cloneNode(true));
         if (l.units < l.quantity) {
           const small = document.createElement("small");
           small.textContent = part.replace("{0}", l.quantity).replace("{1}", l.units).replace("{2}", l.quantity - l.units);
@@ -150,10 +163,10 @@
         li.appendChild(qty);
         li.appendChild(text);
         // Left out where a line alone does not say what goes with it.
-        if (l.el.getAttribute("data-unit-price")) {
+        if (l.el.getAttribute("data-line-price")) {
           const price = document.createElement("span");
           price.className = "wasla-removal__price";
-          price.textContent = "\u2212" + money.format(l.unitPrice * l.units);
+          price.textContent = "\u2212" + money.format(centsOf(l) / 100);
           li.appendChild(price);
         }
         out.appendChild(li);
@@ -177,8 +190,9 @@
         return;
       }
       showError(problem);
-      const at = problem === "count" ? lines.filter(function (l) { return l.picked && !l.units; })[0] : lines[0];
-      const field = at.el.querySelector(problem === "count" ? "[data-removal-count] input" : "[data-removal-pick]");
+      const field = problem === "count"
+        ? lines.filter(function (l) { return l.picked && !l.units; })[0].el.querySelector("[data-removal-count] input")
+        : form().querySelector("[data-removal-pick]");
       if (field) field.focus();
     }
 
@@ -221,6 +235,11 @@
       await actions.readAgain(request.orderId);
     }
 
+    /** What to say when this session may not do it (any more); null for every other answer. */
+    function deniedKey(response) {
+      return response.status === 401 ? "ordersActionSessionExpired" : response.status === 403 ? "ordersActionNotAllowed" : null;
+    }
+
     /** Sends one request and resolves with the message to show; it never fails. */
     async function post(address, body) {
       try {
@@ -233,8 +252,7 @@
         // A redirect is the sign-in page answering for an ended session.
         if (response.redirected || response.status >= 500 || response.status === 408) return { type: "warning", key: "ordersActionUnverified" };
         if (response.ok) return { type: key === "ordersItemsWaiting" ? "warning" : "success", key: key || "ordersItemsRemoved" };
-        if (response.status === 401) return { type: "error", key: "ordersActionSessionExpired" };
-        if (response.status === 403) return { type: "error", key: "ordersActionNotAllowed" };
+        if (deniedKey(response)) return { type: "error", key: deniedKey(response) };
         return { type: key === "ordersItemsUnconfirmed" || key === "ordersItemsWaiting" ? "warning" : "error", key: key || "ordersOrderActionFailed" };
       } catch (_) {
         // No answer from Wasla: whether the platform was asked shows on the order itself.
@@ -279,10 +297,12 @@
         const response = await global.fetch(url(orderId), { headers: { "X-Requested-With": "XMLHttpRequest" }, cache: "no-store" });
         const isPage = response.ok && !response.redirected;
         if (!isPage) {
+          // A redirect is the sign-in page answering for an ended session, and nothing was sent that could have an effect.
+          const denied = response.redirected ? "ordersActionSessionExpired" : deniedKey(response);
           const payload = await response.json().catch(function () { return null; });
-          actions.toast("error", payload && payload.message ? String(payload.message) : "ordersItemsDialogFailed", { key: "order-item-removal" });
+          actions.toast("error", denied || (payload && payload.message ? String(payload.message) : "ordersItemsDialogFailed"), { key: "order-item-removal" });
           finish(false);
-          await actions.readAgain(orderId);
+          if (!denied) await actions.readAgain(orderId);
           return;
         }
         const html = await response.text();
@@ -340,7 +360,7 @@
     });
     dialog.addEventListener("hide.bs.modal", function (ev) { if (current && current.sending) ev.preventDefault(); });
     dialog.addEventListener("shown.bs.modal", function () {
-      const first = host.querySelector("[data-removal-pick]:not(:disabled)") || host.querySelector("#orderItemRemovalTitle");
+      const first = host.querySelector("[data-removal-pick]") || host.querySelector("#orderItemRemovalTitle");
       if (first) first.focus();
     });
     dialog.addEventListener("hidden.bs.modal", function () { finish(true); });

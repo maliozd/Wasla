@@ -182,25 +182,28 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
     }
 
     /// <summary>
-    /// WAS-341, through the real sync: the receipt waits (no Print Bridge running) while the provider cancels the order.
-    /// When Print Bridge comes back and asks for it, the claim is skipped and the receipt is cancelled, not printed.
+    /// WAS-341, through the real sync: the receipt waits (no Print Bridge running) while the provider cancels the order or
+    /// reports it delivered. When Print Bridge comes back and asks for it, the claim is skipped and the receipt is
+    /// cancelled, not printed.
     /// </summary>
-    [Fact]
-    public async Task ProviderCancellationWhileTheReceiptWaits_StopsTheReceipt()
+    [Theory]
+    [InlineData("Cancelled", OrderStatus.Cancelled)]
+    [InlineData("Delivered", OrderStatus.Delivered)]
+    public async Task AProviderEndWhileTheReceiptWaits_StopsTheReceipt(string providerStatus, OrderStatus expected)
     {
         await SeedTenantAsync(_tenantId, autoPrintOnAccepted: true);
         var client = new FakeFoodPlatformClient(FoodPlatform.TrendyolYemek, AcceptedOrder("provider-cancel-1"));
         var sync = CreateSyncService(client);
         await sync.SyncTenantAsync(_tenantId, TestContext.Current.CancellationToken);
 
-        client.ReplaceOrders(Order("provider-cancel-1", "Cancelled"));
+        client.ReplaceOrders(Order("provider-cancel-1", providerStatus));
         await sync.SyncTenantAsync(_tenantId, TestContext.Current.CancellationToken);
 
         Guid jobId;
         await using (var beforeDb = await _dbFactory.CreateAsync(_tenantId, TestContext.Current.CancellationToken))
         {
             var waiting = await beforeDb.PrintJobs.Include(j => j.Order).SingleAsync(TestContext.Current.CancellationToken);
-            Assert.Equal(OrderStatus.Cancelled, waiting.Order!.InternalStatus);
+            Assert.Equal(expected, waiting.Order!.InternalStatus);
             Assert.Equal(PrintJobStatus.Pending, waiting.Status);
             jobId = waiting.Id;
         }
@@ -208,7 +211,7 @@ public sealed class OrderSyncPrintJobCreationTests : IDisposable
         var polling = new PrintBridgeJobService(_dbFactory, NullTenantChangeNotifier.Instance, NullLogger<PrintBridgeJobService>.Instance);
         var result = await polling.TryMarkPrintingAsync(_tenantId, jobId, "Kitchen POS", Guid.NewGuid(), TestContext.Current.CancellationToken);
 
-        Assert.Equal(new PrintJobClaimResponse(PrintJobClaimResult.Skipped, "PrintBridge.JobOrderCancelled"), result);
+        Assert.Equal(new PrintJobClaimResponse(PrintJobClaimResult.Skipped, "PrintBridge.JobOrderEnded"), result);
         await using var afterDb = await _dbFactory.CreateAsync(_tenantId, TestContext.Current.CancellationToken);
         var job = await afterDb.PrintJobs.SingleAsync(TestContext.Current.CancellationToken);
         Assert.Equal(PrintJobStatus.Cancelled, job.Status);

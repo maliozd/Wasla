@@ -10,8 +10,8 @@
   if (!O || (!detailPage && (!O.table || typeof O.table.refreshOrdersTable !== "function"))) return;
 
   /**
-   * @type {Record<string, { routine: boolean, confirmTitle: string, confirmMessage: string, confirmAction: string,
-   *   confirmClass: string, pending: string, requiredStatus: string, resultStatus: string, fallbackSuccess: string,
+   * @type {Record<string, { routine: boolean, confirmTitle?: string, confirmMessage?: string, confirmAction?: string,
+   *   confirmClass?: string, pending: string, requiredStatus: string|string[], resultStatus: string, fallbackSuccess: string,
    *   toastKey: string, toastIcon: string, toastTone?: string }>}
    */
   // toastIcon and toastTone pick the success toast's icon and colour (WAS-351): a rejected order's confirmation is a
@@ -44,6 +44,18 @@
       resultStatus: "Cancelled",
       fallbackSuccess: "ordersRejectSuccess",
       toastKey: "order-reject-success",
+      toastIcon: "reject",
+      toastTone: "danger"
+    },
+    // WAS-302: an order that was accepted already. Always asked in the reject dialog, which has its words: a reason is
+    // needed, so without that dialog nothing is sent.
+    cancel: {
+      routine: false,
+      pending: "ordersCancelling",
+      requiredStatus: ["Preparing", "ReadyForPickup"],
+      resultStatus: "Cancelled",
+      fallbackSuccess: "ordersCancelSuccess",
+      toastKey: "order-cancel-success",
       toastIcon: "reject",
       toastTone: "danger"
     },
@@ -122,6 +134,11 @@
   function specFor(btn, action) {
     const variant = btn.getAttribute("data-order-variant");
     return (variant ? actionSpecs[action + ":" + variant] : null) || actionSpecs[action];
+  }
+
+  /** The order can still take the action in this status. */
+  function isWaiting(spec, status) {
+    return [].concat(spec.requiredStatus).indexOf(status) >= 0;
   }
 
   function getCsrfToken() {
@@ -226,7 +243,7 @@
     };
   }
 
-  async function chooseRejectReason(found, btn, orderId, spec) {
+  async function chooseRejectReason(found, btn, orderId, action, spec) {
     // Bootstrap does not stack modals: a Reject inside the order detail modal closes it first, after it has finished
     // opening when it is still opening.
     if (!await global.WaslaConfirm.whenHidden(btn.closest(".modal"))) return null;
@@ -241,6 +258,12 @@
       groups[i].hidden = !active;
       groups[i].disabled = !active;
     }
+    // Rejecting a new order and cancelling an accepted one ask the same in different words. The page is drawn with the
+    // rejection's; only one of the two is ever in the dialog.
+    dialog.querySelectorAll("[data-cancel-text]").forEach(function (el) {
+      if (!el.hasAttribute("data-reject-text")) el.setAttribute("data-reject-text", el.textContent);
+      el.textContent = el.getAttribute(action === "cancel" ? "data-cancel-text" : "data-reject-text");
+    });
     const inputs = group.querySelectorAll("input[name=\"reasonId\"]");
     for (let i = 0; i < inputs.length; i++) {
       inputs[i].checked = false;
@@ -252,7 +275,7 @@
     const submitBtn = dialog.querySelector("[data-order-reject-confirm]");
     const unavailableNotice = dialog.querySelector("[data-order-reject-stale]");
     const context = dialog.querySelectorAll("[data-order-reject-context]");
-    // Like the shared confirmation: when a refresh shows the order can no longer be rejected, the dialog says so and
+    // Like the shared confirmation: when a refresh shows that the action is no longer possible, the dialog says so and
     // only Cancel remains.
     function setUnavailable(text) {
       unavailableNotice.textContent = text || "";
@@ -363,18 +386,18 @@
     if (!Array.isArray(orders)) return null;
     const order = orders.filter(function (o) { return String(o.id) === String(orderId); })[0];
     if (!order) return localize("ordersConfirmGone");
-    if (order.status === spec.requiredStatus) return null;
+    if (isWaiting(spec, order.status)) return null;
     return localize("ordersConfirmStale").replace("{0}", localize("status" + order.status));
   }
 
   /** Resolves with what to send (direct: nobody was asked), or null when nothing should be sent. */
   async function resolveConfirmation(btn, orderId, action, spec) {
 
-    const reasons = action === "reject" ? rejectReasonGroup(btn.getAttribute("data-order-platform")) : null;
+    const reasons = action === "reject" || action === "cancel" ? rejectReasonGroup(btn.getAttribute("data-order-platform")) : null;
     if (reasons) {
       rejectDialogOpen = true;
       try {
-        const reasonId = await chooseRejectReason(reasons, btn, orderId, spec);
+        const reasonId = await chooseRejectReason(reasons, btn, orderId, action, spec);
         return reasonId ? { reasonId: reasonId } : null;
       } finally {
         rejectDialogOpen = false;
@@ -382,7 +405,7 @@
     }
 
     if (spec.routine && O.actionPreference && !O.actionPreference.confirmsRoutineActions()) return { direct: true };
-    if (!global.WaslaConfirm) return null;
+    if (!global.WaslaConfirm || !spec.confirmTitle) return null;
 
     const confirmed = await global.WaslaConfirm.ask({
       title: localize(spec.confirmTitle),
@@ -496,7 +519,7 @@
     if (status === spec.resultStatus) {
       toastSuccess(null, spec);
       announceCompleted(orderId, action, false);
-    } else if (status === spec.requiredStatus) {
+    } else if (isWaiting(spec, status)) {
       toastWarning("ordersActionStillWaiting", "order-action-error");
     } else if (status) {
       if (global.WaslaToast && typeof global.WaslaToast.warning === "function") {
@@ -534,7 +557,9 @@
           const defaultErr = denied
             || (action === "approve" || action === "reject" ? "ordersActionFailed" : "ordersOrderActionFailed");
           const msgKey = (result.payload && result.payload.message) ? String(result.payload.message) : defaultErr;
-          toastError(msgKey, "order-action-error");
+          // Without the platform's answer nothing is known to have failed.
+          if (msgKey === "ordersCancelUnconfirmed") toastWarning(msgKey, "order-action-error");
+          else toastError(msgKey, "order-action-error");
           // A refusal usually means the order moved on: the Orders list with its side window, and the order page, read it
           // again. The Live Screen does by itself.
           if (!denied && detailPage) await detailPage.refresh();
@@ -584,8 +609,10 @@
   const PAUSE_MS = 3000;
   const REPEAT_MS = 1200;
   const CHANGE_MS = 10000;
-  const orderHosts = "#ordersTableHost, #ordersCardsHost, #ordersLiveDisplayCardsHost, #ordersLiveScreenHost, #ordersLiveDetailModal, [data-order-details-actions]";
-  /** @type {{ key: boolean, x: number, y: number, action: string, until: number, accepted?: boolean, waiting?: boolean }[]} */
+  // A press that came too late for an order that moved away: long enough to see that it did not count.
+  const SHOWN_MS = 300;
+  const orderHosts = "#ordersTableHost, #ordersCardsHost, #ordersLiveDisplayCardsHost, #ordersLiveScreenHost, #ordersLiveDetailModal, [data-order-details-actions], [data-order-items-actions]";
+  /** @type {{ key: boolean, x: number, y: number, action: string|null, until: number, accepted?: boolean, waiting?: boolean, moved?: boolean }[]} */
   let spots = [];
   /** @type {{ held: boolean, used: boolean, click?: Event }|null} */
   let keyPress = null;
@@ -675,7 +702,7 @@
   /** A List row opens its details from any free part: this click repeats an action's press and must not. */
   function holdsPress(ev) {
     const spot = currentSpots().filter(function (s) {
-      return !s.key && Math.hypot(ev.clientX - s.x, ev.clientY - s.y) <= SAME_SPOT_PX;
+      return !s.key && !s.moved && Math.hypot(ev.clientX - s.x, ev.clientY - s.y) <= SAME_SPOT_PX;
     })[0];
     if (spot) spot.until = Math.max(spot.until, performance.now() + REPEAT_MS);
     return !!spot;
@@ -686,6 +713,23 @@
     const identity = controlIdentity(control);
     if (ev.detail > 0) return { key: false, x: ev.clientX, y: ev.clientY, action: identity, until: 0 };
     return keyPress && (!keyPress.used || keyPress.click === ev) ? { key: true, x: 0, y: 0, action: identity, until: 0 } : null;
+  }
+
+  /**
+   * The Live Screen's orders moved while this press was on its way (orders-live-press-guard.js): it was aimed at another
+   * order and starts nothing. The control there looks unavailable until a press counts again.
+   */
+  function stopAimedElsewhere(ev, control) {
+    const guard = O.liveStore ? O.liveStore.pressGuard : null;
+    const until = guard ? guard.holds(ev) : 0;
+    if (!until) return false;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    if (control) {
+      spots.push({ key: false, x: ev.clientX, y: ev.clientY, action: null, until: Math.max(until, performance.now() + SHOWN_MS), moved: true });
+      showPauses();
+    }
+    return true;
   }
 
   function initRepeatedPressGuard() {
@@ -704,6 +748,7 @@
     document.addEventListener("pointercancel", function () { endPauses(false); }, true);
     document.addEventListener("click", function (ev) {
       const control = hostedControl(ev.target);
+      if (stopAimedElsewhere(ev, control)) return;
       if (!control) return;
       const spot = spotOf(ev, control);
       if (!spot) return;
@@ -714,7 +759,7 @@
       }
       const pause = pauseOver(control, spot.key);
       if (held || pause) {
-        if (pause) pause.until = Math.max(pause.until, performance.now() + REPEAT_MS);
+        if (pause && !pause.moved) pause.until = Math.max(pause.until, performance.now() + REPEAT_MS);
         ev.preventDefault();
         ev.stopImmediatePropagation();
       } else if (!spot.action) {

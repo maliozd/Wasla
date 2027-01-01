@@ -21,6 +21,7 @@
   var HISTORY_RESULT = 'history.result';
   var RECEIPT_CONTENT = 'receipt.content';
   var RECEIPT_SETTINGS_RESULT = 'receiptSettings.result';
+  var RECEIPT_PREVIEW_RESULT = 'receiptPreview.result';
   var UI_NAVIGATE = 'ui.navigate';
 
   // Mirrors ShellMessageContract.Commands on the host: command -> allowed payload fields.
@@ -41,7 +42,8 @@
     'history.resolve': ['requestId', 'itemRef', 'printed'],
     'receipt.load': ['requestId', 'itemRef'],
     'receiptSettings.load': ['requestId'],
-    'receiptSettings.save': ['requestId', 'version', 'shown', 'language', 'headerText', 'footerText'],
+    'receiptSettings.save': ['requestId', 'version', 'shown', 'language', 'headerText', 'footerText', 'textSize'],
+    'receiptPreview.draw': ['requestId', 'receiptForm', 'shown', 'language', 'headerText', 'footerText', 'textSize'],
     'logs.openFolder': ['requestId'],
     'settings.save': ['requestId', 'testMode', 'idlePollSeconds', 'busyPollSeconds', 'errorPollSeconds'],
     'theme.save': ['requestId', 'theme'],
@@ -67,12 +69,16 @@
   var PRINTER_STATES = ['ready', 'notConfigured', 'notFound', 'dryRun', 'unavailable'];
   var RECEIPT_STATUSES = ['printed', 'printing', 'pending', 'failed', 'unreported', 'skipped', 'uncertain'];
   var THEMES = ['system', 'light', 'dark'];
-  // Mirrors ReceiptFieldNames, ReceiptLanguageCodes, ReceiptTemplateLimits and ShellReceiptSettingsOutcomes on the host.
+  // Mirrors ReceiptFieldNames, ReceiptLanguageCodes, ReceiptTextSizes, ReceiptTemplateLimits and
+  // ShellReceiptSettingsOutcomes on the host.
   var RECEIPT_FIELDS = ['waslaLogo', 'restaurantName', 'platformName', 'receivedTime', 'paymentMethod', 'customerName', 'customerPhone',
     'deliveryAddress', 'productNotes', 'productOptions', 'subtotal', 'discount', 'deliveryFee', 'footerMessage'];
   // How receipts go to the printer (ReceiptForms on the host): a picture for its paper, or plain text.
   var RECEIPT_FORMS = ['80mm', '58mm', 'text'];
+  // About a line of the drawn receipt.
+  var RECEIPT_LINE_DOTS = 48;
   var RECEIPT_LANGUAGES = ['tr', 'en', 'ar', 'ru'];
+  var RECEIPT_TEXT_SIZES = ['extraSmall', 'small', 'normal', 'large', 'extraLarge'];
   var RECEIPT_TEXT_LIMITS = { header: 60, footer: 160 };
   var RECEIPT_SETTINGS_OUTCOMES = ['loaded', 'saved', 'changed', 'failed', 'unknown'];
   var OUTCOMES = ['succeeded', 'failed', 'busy', 'duplicate', 'rejected', 'cancelled'];
@@ -278,6 +284,12 @@
       && (value.picture === null || (value.text !== null && isPicture(value.picture)));
   }
 
+  /** Without a text the sample receipt could not be made. */
+  function isReceiptPreview(value) {
+    return isObject(value) && isString(value.requestId) && isOptionalString(value.text)
+      && (value.picture === null || (value.text !== null && isPicture(value.picture)));
+  }
+
   /** The drawn receipt: its size in dots, and the dots as the host's base64 of one bit each. */
   function isPicture(value) {
     return isObject(value)
@@ -297,13 +309,50 @@
     return colours;
   }
 
+  /** Where two texts begin to differ, or -1. */
+  function firstDifference(a, b) {
+    var end = Math.min(a.length, b.length);
+    for (var i = 0; i < end; i += 1) {
+      if (a[i] !== b[i]) {
+        return i;
+      }
+    }
+    return a.length === b.length ? -1 : end;
+  }
+
+  /**
+   * Where a sample receipt changed, in rows of dots, or null: the first row that is not the same any more, and as many as
+   * were added there, at least a line. The pictures are of one paper.
+   */
+  function pictureChange(before, after) {
+    var at = firstDifference(before.dots, after.dots);
+    // Base64: four characters are three bytes, of eight dots each.
+    return at < 0 ? null : {
+      top: Math.floor(Math.floor(at * 3 / 4) / (after.width / 8)),
+      height: Math.max(RECEIPT_LINE_DOTS, after.height - before.height)
+    };
+  }
+
+  /**
+   * Whether the sample receipt goes to what changed. A tick or a text belongs to one place on it; another language, size or
+   * paper changes all of it, and then it stays where the user looks.
+   */
+  function previewFollows(before, after) {
+    return ['about', 'receiptForm', 'language', 'textSize'].every(function (key) { return before[key] === after[key]; });
+  }
+
+  function samePreview(a, b) {
+    return previewFollows(a, b) && sameReceiptTexts(a, b) && a.shown.join() === b.shown.join();
+  }
+
   function isReceiptSettings(value) {
     return isObject(value)
       && isString(value.version) && value.version !== ''
       && isReceiptFieldList(value.shown)
       && RECEIPT_LANGUAGES.indexOf(value.language) >= 0
       && isString(value.headerText)
-      && isString(value.footerText);
+      && isString(value.footerText)
+      && RECEIPT_TEXT_SIZES.indexOf(value.textSize) >= 0;
   }
 
   function isReceiptFieldList(value) {
@@ -332,6 +381,7 @@
   VALIDATORS[HISTORY_RESULT] = { kind: 'history', check: isHistoryResult };
   VALIDATORS[RECEIPT_CONTENT] = { kind: 'receiptContent', check: isReceiptContent };
   VALIDATORS[RECEIPT_SETTINGS_RESULT] = { kind: 'receiptSettings', check: isReceiptSettingsResult };
+  VALIDATORS[RECEIPT_PREVIEW_RESULT] = { kind: 'receiptPreview', check: isReceiptPreview };
   VALIDATORS[UI_NAVIGATE] = { kind: 'navigate', check: isNavigate };
 
   /**
@@ -376,6 +426,8 @@
         return RECEIPT_LANGUAGES.indexOf(value) >= 0;
       case 'receiptForm':
         return RECEIPT_FORMS.indexOf(value) >= 0;
+      case 'textSize':
+        return RECEIPT_TEXT_SIZES.indexOf(value) >= 0;
       case 'headerText':
         return isString(value) && value.length <= RECEIPT_TEXT_LIMITS.header && !CONTROL.test(value);
       case 'footerText':
@@ -566,12 +618,17 @@
     });
   }
 
+  /** One line without what no command accepts: control characters, as pasted from a PDF, and halves of a character. */
+  function oneLine(text) {
+    return text.replace(/[\s\p{Cc}\p{Cs}]+/gu, ' ').trim();
+  }
+
   /** The two texts as the host accepts them: one line, and at most the footer's own lines. */
   function withReceiptTexts(settings, header, footer) {
     return withReceipt(settings, {
-      headerText: header.replace(/\s+/g, ' ').trim().slice(0, RECEIPT_TEXT_LIMITS.header),
+      headerText: oneLine(header).slice(0, RECEIPT_TEXT_LIMITS.header),
       footerText: footer.split(/\r?\n/)
-        .map(function (line) { return line.replace(/\s+/g, ' ').trim(); })
+        .map(oneLine)
         .filter(function (line) { return line !== ''; })
         .join('\n').slice(0, RECEIPT_TEXT_LIMITS.footer)
     });
@@ -579,7 +636,7 @@
 
   function withReceipt(settings, changes) {
     var next = {};
-    ['version', 'shown', 'language', 'headerText', 'footerText'].forEach(function (key) {
+    ['version', 'shown', 'language', 'headerText', 'footerText', 'textSize'].forEach(function (key) {
       next[key] = Object.prototype.hasOwnProperty.call(changes, key) ? changes[key] : settings[key];
     });
     return next;
@@ -771,7 +828,7 @@
 
   /** What keeps the printer step from working, in the words of the printer row in Settings, or an empty text. */
   function setupPrinterProblem(snapshot) {
-    var help = printerHelp(snapshot, null, false);
+    var help = printerHelp(snapshot, false);
     return help.tone === 'warning' ? help.text : '';
   }
 
@@ -788,11 +845,8 @@
     return flag(snapshot, 'actions', 'reconnect') ? 'Shell.Action.Reconnect' : 'Shell.Action.ChangeConnection';
   }
 
-  /**
-   * The line under the receipt printer: the most useful thing to know about the choice. `justSaved` is the printer the
-   * host confirmed while this page was open; "Saved" is shown only while it is still the saved one.
-   */
-  function printerHelp(snapshot, justSaved, refreshing) {
+  /** The line under the receipt printer: the most useful thing to know about the choice. */
+  function printerHelp(snapshot, refreshing) {
     var printer = snapshot.printer;
     if (printer.installed.length === 0 && !refreshing) {
       return { text: text(snapshot, 'Shell.Printer.NoneInstalled'), tone: 'warning' };
@@ -802,9 +856,6 @@
     }
     if (savedPrinterMissing(snapshot)) {
       return { text: text(snapshot, 'Shell.Printer.SavedNotInstalled'), tone: 'warning' };
-    }
-    if (justSaved !== null && justSaved === printer.name) {
-      return { text: text(snapshot, 'Shell.Printer.Saved'), tone: 'success' };
     }
     return { text: text(snapshot, 'Shell.Printer.SavedOnChoice'), tone: null };
   }
@@ -944,6 +995,10 @@
     sameReceiptTexts: sameReceiptTexts,
     receiptArrived: receiptArrived,
     pictureColours: pictureColours,
+    firstDifference: firstDifference,
+    pictureChange: pictureChange,
+    previewFollows: previewFollows,
+    samePreview: samePreview,
     nowView: nowView,
     receiptTone: receiptTone,
     rowText: rowText,

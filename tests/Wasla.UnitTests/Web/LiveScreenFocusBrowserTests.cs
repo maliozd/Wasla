@@ -55,7 +55,7 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
 
     /// <summary>
     /// A short order (owner, 2026-12-28): the panel is not white in light mode, the total stands right under the last
-    /// product, and the customer stays at the bottom. An order without an address shows no dash for it, and a receipt that
+    /// product, and the customer beside the products (owner, 2027-01-01). An order without an address shows no dash for it, and a receipt that
     /// waits says so in the same words on the button and in the receipt line.
     /// </summary>
     [Theory]
@@ -74,10 +74,11 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
               const order = document.querySelector('.wasla-focus-order'), q = s => order.querySelector(s);
               const shown = e => !!e && e.getClientRects().length > 0;
               const items = [...order.querySelectorAll('.wasla-focus-item')].map(i => i.getBoundingClientRect().bottom);
+              const facts = q('.wasla-focus-order__facts').getBoundingClientRect(), total = q('.wasla-focus-order__totals').getBoundingClientRect();
               return {
                 ground: getComputedStyle(document.querySelector('.wasla-live-focus__panel')).backgroundColor,
                 gap: q('.wasla-focus-order__totals').getBoundingClientRect().top - Math.max(...items),
-                customerEnd: innerHeight - q('.wasla-focus-order__facts').getBoundingClientRect().bottom,
+                beside: facts.top <= Math.min(...items) && facts.bottom <= innerHeight && (document.documentElement.dir === 'rtl' ? facts.right <= total.left : facts.left >= total.right),
                 address: [...order.querySelectorAll('.wasla-focus-order__address')].filter(shown).length,
                 button: q('[data-print-label]').textContent.trim(),
                 receipt: [...q('.wasla-focus-order__receipt').children].filter(shown).map(e => e.textContent.trim()).filter(t => t)
@@ -88,12 +89,46 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         if (theme == "light")
             Assert.Equal("rgb(248, 246, 241)", panel.GetProperty("ground").GetString());
         Assert.InRange(panel.GetProperty("gap").GetDouble(), 0, 40);
-        Assert.InRange(panel.GetProperty("customerEnd").GetDouble(), -1, 1);
+        Assert.True(panel.GetProperty("beside").GetBoolean(), $"The customer is not beside the products: {panel}");
         Assert.Equal(0, panel.GetProperty("address").GetInt32());
         var waiting = Resource(culture, "Orders.Print.InQueue");
         Assert.Equal(waiting, panel.GetProperty("button").GetString());
         Assert.Equal([waiting], panel.GetProperty("receipt").EnumerateArray().Select(t => t.GetString()));
         await SaveScreenshotAsync(browser, $"short-{width}-{theme}-{culture[..2]}", ct);
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// Trendyol Go's number and code are whole in the column beside the products, also where it is narrower than "Call:"
+    /// and the number together: the line breaks before the number, never in it (WAS-409).
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1024, 768)]
+    [InlineData("ru-RU", 1024, 768)]
+    [InlineData("ar-SA", 1200, 800)]
+    [InlineData("tr-TR", 1920, 1080)]
+    public async Task ThePhoneToCall_IsNeverCut(string culture, int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, height, "light", ct);
+        await LoadAsync(browser, ct);
+        await SelectAsync(browser, LiveScreenFocusSeed.PreparingId, ct);
+
+        var phone = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const facts = document.querySelector('.wasla-focus-order__facts'), line = facts.querySelector('[data-order-call-line]');
+              const room = facts.getBoundingClientRect(), values = [...line.querySelectorAll('a, bdi')];
+              return {
+                texts: values.map(v => v.textContent.trim()),
+                lines: values.map(v => v.getClientRects().length),
+                outside: Math.max(...values.map(v => v.getBoundingClientRect()).map(r => Math.max(room.left - r.left, r.right - room.right))),
+                sideways: facts.scrollWidth - facts.clientWidth
+              };
+            })()
+            """, ct);
+        Assert.Equal(["0850 000 00 00", "900000557"], phone.GetProperty("texts").EnumerateArray().Select(t => t.GetString()));
+        Assert.All(phone.GetProperty("lines").EnumerateArray(), l => Assert.Equal(1, l.GetInt32()));
+        Assert.True(phone.GetProperty("outside").GetDouble() < 1 && phone.GetProperty("sideways").GetDouble() < 1, $"The phone line is cut: {phone}");
         Assert.Null(_host.ServerErrors);
     }
 
@@ -133,14 +168,15 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
 
     /// <summary>
     /// The list and the panel fill the page below the counters to its edges, and the selected line joins the panel. Only
-    /// the products of a long order scroll: the actions, the total and the customer stay on the screen.
+    /// the products of a long order scroll: the actions, the total and the customer stay on the screen. The screens are
+    /// lower than real ones, so that the seven products do not fit.
     /// </summary>
     [Theory]
     [InlineData("tr-TR", 1440, 900, "light", 364)]
     [InlineData("tr-TR", 1440, 900, "dark", 364)]
-    [InlineData("tr-TR", 1366, 768, "light", 320)]
-    [InlineData("ar-SA", 1366, 768, "light", 320)]
-    [InlineData("tr-TR", 1024, 768, "light", 320)]
+    [InlineData("tr-TR", 1366, 640, "light", 320)]
+    [InlineData("ar-SA", 1366, 640, "light", 320)]
+    [InlineData("tr-TR", 1024, 640, "light", 320)]
     [InlineData("tr-TR", 820, 1180, "light", 280)]
     public async Task TheListAndThePanel_ShareTheScreen_AndOnlyTheProductsScroll(string culture, int width, int height, string theme, int listWidth)
     {
@@ -186,12 +222,14 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
 
         Assert.True(page.GetProperty("pageScrolls").GetDouble() < 1, $"The page scrolls: {described}");
         Assert.True(page.GetProperty("sideways").GetDouble() < 1, $"The page scrolls sideways: {described}");
-        // At 900 px of height the seven products all but fit since the texts are a step smaller (owner, 2026-12-28).
         if (height < 900)
             Assert.True(page.GetProperty("productsScroll").GetDouble() > 20, $"The long order's products do not scroll: {described}");
         Assert.True(Of("products", "height") >= 100, $"There is no room for the products: {described}");
-        Assert.True(Of("products", "bottom") <= Of("total", "top") + 1 && Of("total", "bottom") <= Of("facts", "top") + 1 && Of("facts", "bottom") <= height + 1,
-            $"The total and the customer are not below the products on the screen: {described}");
+        Assert.True(Of("products", "bottom") <= Of("total", "top") + 1 && Of("total", "bottom") <= height + 1 && Of("facts", "bottom") <= height + 1,
+            $"The total is not below the products on the screen: {described}");
+        // From 992 px on the customer, the payment and the receipt are beside the products, below that under the total.
+        Assert.True(width >= 992 ? Of("facts", "start") >= Of("total", "end") && Of("facts", "top") <= Of("products", "top") : Of("facts", "top") >= Of("total", "bottom") - 1,
+            $"The customer is not in its place: {described}");
 
         // Reading direction: print, then the next step at the end. The step line is below them.
         var actions = page.GetProperty("buttons").EnumerateArray().ToList();
@@ -208,8 +246,8 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// The words of the panel: the pre-order and the note in the soft area, and times only on the steps the platform or
-    /// Wasla has a time for.
+    /// The words of the panel: the time that counts beside the waiting time, with whose time it is (WAS-409), the pickup
+    /// code and the note in the soft area, and times only on the steps the platform or Wasla has a time for.
     /// </summary>
     [Fact]
     public async Task ThePanel_NamesWhatTheOrderHas_AndGivesATimeOnlyToKnownSteps()
@@ -229,7 +267,9 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         var preOrder = await PanelAsync(browser, ct);
         Assert.Equal("151", preOrder.GetProperty("code").GetString());
         Assert.Contains("a1b2-2652-x7k9", preOrder.GetProperty("origin").GetString());
-        Assert.Matches("Ön sipariş.*Beklenen teslimat.*[0-9]{2}:[0-9]{2}.*Sipariş notu.*Kapıda zil çalmayın", preOrder.GetProperty("info").GetString());
+        // A run in the evening has the pre-order's time on the next day: then the date stands with it instead of the time left.
+        Assert.Matches(@"^Ön sipariş · Müşteriye teslim ([0-9]{2}:[0-9]{2} 4 sa [0-9]+ dk var|[0-9.]+ [0-9]{2}:[0-9]{2})$", preOrder.GetProperty("when").GetString());
+        Assert.Matches("^Sipariş notu Kapıda zil çalmayın", preOrder.GetProperty("info").GetString());
         Assert.Equal(["Placed", "Approval", "Preparing", "Ready", "HandedToCourier"], Steps(preOrder).Select(s => s.Kind));
         Assert.Contains(Steps(preOrder)[0].Note, TimeTexts(placedAt, startDay));
         Assert.All(Steps(preOrder).Skip(1), step => Assert.DoesNotMatch("[0-9]{2}:[0-9]{2}", step.Note));
@@ -238,14 +278,16 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
 
         await SelectAsync(browser, LiveScreenFocusSeed.PickupId, ct);
         var pickup = await PanelAsync(browser, ct);
-        Assert.Matches("Gel Al.*Q-7314.*[0-9]{2}:[0-9]{2}", pickup.GetProperty("info").GetString());
+        Assert.Matches("^Müşteri alacak [0-9]{2}:[0-9]{2} [345] dk var$", pickup.GetProperty("when").GetString());
+        Assert.Matches("^Gel Al .*Q-7314$", pickup.GetProperty("info").GetString());
         Assert.Contains(Steps(pickup), step => step.Kind == "Approval" && System.Text.RegularExpressions.Regex.IsMatch(step.Note, "[0-9]{2}:[0-9]{2}"));
         Assert.All(Steps(pickup).Where(s => s.Kind is "Preparing" or "Ready"), step => Assert.DoesNotMatch("[0-9]{2}:[0-9]{2}", step.Note));
         Assert.Contains(pickup.GetProperty("receipt").GetString(), TimeTexts(printedAt, startDay).Select(time => $"Fiş yazıcıya gönderildi · {time}"));
 
         // Nothing to say, no empty box.
         await SelectAsync(browser, LiveScreenFocusSeed.OnTheWayId, ct);
-        Assert.Equal("", (await PanelAsync(browser, ct)).GetProperty("info").GetString());
+        var plain = await PanelAsync(browser, ct);
+        Assert.Equal(("", ""), (plain.GetProperty("info").GetString(), plain.GetProperty("when").GetString()));
         Assert.Null(_host.ServerErrors);
     }
 
@@ -276,7 +318,7 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
                 back: box('[data-focus-back]'), open: shown('.wasla-focus-order__open') ? box('.wasla-focus-order__open') : null,
                 actions: shown('.wasla-focus-order__actions') ? box('.wasla-focus-order__actions') : null,
                 buttons: [...document.querySelectorAll('.wasla-focus-order__actions .btn')].map(b => { const r = b.getBoundingClientRect(); return [r.width, r.height]; }),
-                pageScroll: scrollY, sideways: document.documentElement.scrollWidth - innerWidth, detailScroll: detail ? detail.scrollTop : 0,
+                pageScroll: scrollY, pageRoom: document.documentElement.scrollHeight - innerHeight, sideways: document.documentElement.scrollWidth - innerWidth, detailScroll: detail ? detail.scrollTop : 0,
                 detailRoom: detail ? detail.scrollHeight - detail.clientHeight : 0,
                 focused: document.activeElement.getAttribute('data-order-id') || (document.activeElement.hasAttribute('data-focus-back') ? 'back' : document.activeElement.tagName)
               };
@@ -297,6 +339,7 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
             Assert.False(order.GetProperty("bar").GetBoolean() || order.GetProperty("counters").GetBoolean() || order.GetProperty("list").GetBoolean(), described);
             Assert.True(order.GetProperty("detailRoom").GetDouble() > 50, $"The order fits the screen, so this shows nothing: {described}");
             Assert.True(order.GetProperty("sideways").GetDouble() < 1 && order.GetProperty("pageScroll").GetDouble() < 1, described);
+            Assert.True(order.GetProperty("pageRoom").GetDouble() < 1, $"The page is higher than the screen behind the order: {described}");
             double[] Box(string name) => order.GetProperty(name).EnumerateArray().Select(v => v.GetDouble()).ToArray();
             Assert.True(Math.Abs(Box("back")[1]) < 1 && Box("back")[3] >= 44, $"The way back is not at the top: {described}");
             Assert.True(Math.Abs(Box("open")[1]) < 1, $"The link to the full order left the top bar: {described}");
@@ -368,11 +411,22 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
     public async Task APoll_KeepsTheSelectionTheFocusAndTheScroll()
     {
         var ct = TestContext.Current.CancellationToken;
+        // Ten products: more than the panel shows at once, also after "Biten ürünü çıkar" has left with the new status.
+        await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
+        {
+            foreach (var item in new[] { LiveScreenFocusSeed.Item("Patates Kızartması", 2, 180m, "Az tuzlu"), LiveScreenFocusSeed.Item("Künefe", 1, 150m, "Kaymaklı"), LiveScreenFocusSeed.Item("Şalgam", 2, 80m, "Acılı") })
+            {
+                item.OrderId = LiveScreenFocusSeed.LongId;
+                db.OrderItems.Add(item);
+            }
+            await db.SaveChangesAsync(ct);
+        }
+
         await using var browser = await BrowserAsync("tr-TR", 1366, 768, "light", ct);
         await LoadAsync(browser, ct);
         await SelectAsync(browser, LiveScreenFocusSeed.LongId, ct);
         var line = $"[data-focus-select][data-order-id=\"{LiveScreenFocusSeed.LongId}\"]";
-        await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('{line}').focus(); document.querySelector('[data-detail-scroll]').scrollTop = 90; return true; }})()", ct);
+        Assert.Equal(90, await browser.EvaluateAsync<double>($"(() => {{ document.querySelector('{line}').focus(); const products = document.querySelector('[data-detail-scroll]'); products.scrollTop = 90; return products.scrollTop; }})()", ct), 1.0);
 
         await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
             await db.Orders.Where(o => o.Id == LiveScreenFocusSeed.LongId)
@@ -389,6 +443,145 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         Assert.True(after.GetProperty("focused").GetBoolean(), $"The keyboard focus left the line: {after}");
         Assert.True(Math.Abs(after.GetProperty("scroll").GetDouble() - 90) < 2, $"The products jumped: {after}");
         Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// WAS-404 (owner, 2026-12-31): the open order is cancelled while another one arrives. Its place stays empty for three
+    /// seconds, so that a late press finds no other order's buttons; then the new order opens by itself, marked in the list,
+    /// without the keyboard focus and without any action. The line under its products, whatever it offers, has the same room above and below.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, 900, "light")]
+    [InlineData("ar-SA", 1024, 768, "dark")]
+    public async Task TheNextOrder_OpensByItself_WhenNoneIsOpen(string culture, int width, int height, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, height, theme, ct);
+        await LoadAsync(browser, ct);
+        var first = LiveScreenFocusSeed.PreOrderId;
+        const string shown = "(document.querySelector('#ordersLiveFocusDetail .wasla-live-detail')?.dataset.orderId ?? (document.querySelector('#ordersLiveFocusDetail [data-live-empty]') ? 'empty' : 'loading'))";
+        Assert.Equal(first.ToString(), await browser.EvaluateAsync<string>(shown, ct));
+        await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              document.getElementById('ordersLiveDisplaySettingsToggle').focus();
+              window.__shown = [];
+              const note = () => { const now = {{shown}}; if (window.__shown.at(-1)?.what !== now) window.__shown.push({ what: now, at: performance.now() }); };
+              new MutationObserver(note).observe(document.getElementById('ordersLiveFocusDetail'), { childList: true, subtree: true });
+              note();
+              return true;
+            })()
+            """, ct);
+
+        var next = await ReplaceAsync(first, ct);
+        await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
+
+        Assert.True(await browser.WaitForAsync($"{shown} === '{next}'", Wait, ct), $"The new order did not open by itself. {_host.ServerErrors}");
+        var order = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const line = [...document.querySelector('.wasla-focus-order .wasla-item-removal').children].map(e => e.getBoundingClientRect());
+              const texts = [...document.querySelectorAll('.wasla-focus-item:last-child .wasla-focus-item__name')].map(e => e.getBoundingClientRect().bottom);
+              const states = window.__shown.filter(s => s.what !== 'loading');
+              return {
+                states: states.map(s => s.what), pause: states.at(-1).at - states.at(-2).at,
+                marked: [...document.querySelectorAll('[data-focus-select][aria-pressed="true"]')].map(e => e.dataset.orderId),
+                focused: document.activeElement.id,
+                above: Math.min(...line.map(r => r.top)) - Math.max(...texts), below: document.querySelector('.wasla-focus-order__totals').getBoundingClientRect().top - Math.max(...line.map(r => r.bottom))
+              };
+            })()
+            """, ct);
+        Assert.Equal([first.ToString(), "empty", next.ToString()], order.GetProperty("states").EnumerateArray().Select(s => s.GetString()));
+        Assert.True(order.GetProperty("pause").GetDouble() >= 2900, order.ToString());
+        Assert.Equal([next.ToString()], order.GetProperty("marked").EnumerateArray().Select(s => s.GetString()));
+        Assert.Equal("ordersLiveDisplaySettingsToggle", order.GetProperty("focused").GetString());
+        Assert.InRange(order.GetProperty("above").GetDouble(), 12, 18);
+        Assert.True(Math.Abs(order.GetProperty("above").GetDouble() - order.GetProperty("below").GetDouble()) <= 2, order.ToString());
+        await SaveScreenshotAsync(browser, $"next-{width}-{theme}-{culture[..2]}", ct);
+        await AssertUntouchedAsync(next, ct);
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>On a phone an order would cover the list, so none opens by itself: once the open one has left, the list is back.</summary>
+    [Fact]
+    public async Task OnAPhone_TheListComesBack_WhenTheOpenOrderLeaves()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 390, 844, "light", ct);
+        await LoadAsync(browser, ct);
+        await SelectAsync(browser, LiveScreenFocusSeed.PreOrderId, ct);
+        const string list = "document.querySelector('.wasla-live-focus__queue').getClientRects().length";
+        Assert.Equal(0, await browser.EvaluateAsync<int>(list, ct));
+
+        var next = await ReplaceAsync(LiveScreenFocusSeed.PreOrderId, ct);
+        await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
+
+        Assert.True(await browser.WaitForAsync($"{list} > 0", Wait, ct), "The list did not come back.");
+        Assert.Equal("true,true,true", await browser.EvaluateAsync<string>(
+            $"[WaslaOrders.liveStore.getSelectedOrderId() === null, document.activeElement.matches('[data-focus-select]'), !!document.querySelector('[data-focus-select][data-order-id=\"{next}\"]').getClientRects().length].join()", ct));
+        await SaveScreenshotAsync(browser, "next-390-list", ct);
+        await AssertUntouchedAsync(next, ct);
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>The platform cancels the order, and another one arrives. Returns the new one.</summary>
+    private async Task<Guid> ReplaceAsync(Guid cancelled, CancellationToken ct)
+    {
+        var id = Guid.NewGuid();
+        await using var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        (await db.Orders.SingleAsync(o => o.Id == cancelled, ct)).InternalStatus = OrderStatus.Cancelled;
+        db.Orders.Add(LiveScreenFocusSeed.Order(id, 153, FoodPlatform.TrendyolYemek, "11900000499", "2C7", OrderStatus.New, DateTime.UtcNow, 710m,
+            LiveScreenFocusSeed.Item("Adana Kebap", 2, 640m), LiveScreenFocusSeed.Item("Ayran", 2, 70m)));
+        await db.SaveChangesAsync(ct);
+        return id;
+    }
+
+    /// <summary>The order is still new and has no receipt.</summary>
+    private async Task AssertUntouchedAsync(Guid id, CancellationToken ct)
+    {
+        await using var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        Assert.Equal(OrderStatus.New, await db.Orders.Where(o => o.Id == id).Select(o => o.InternalStatus).SingleAsync(ct));
+        Assert.False(await db.PrintJobs.AnyAsync(j => j.OrderId == id, ct));
+    }
+
+    /// <summary>
+    /// WAS-409 (owner, 2027-01-01): an empty group is its heading alone. New keeps the room of one order, so the first one
+    /// that arrives moves no other line.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, 900)]
+    [InlineData("ar-SA", 1024, 768)]
+    public async Task AnEmptyGroup_IsOneLine_AndTheFirstNewOrderMovesNothing(string culture, int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await SetStatusAsync(OrderStatus.Cancelled, ct, LiveScreenFocusSeed.PreOrderId, LiveScreenFocusSeed.PlainNewId, LiveScreenFocusSeed.PickupId);
+        await using var browser = await BrowserAsync(culture, width, height, "light", ct);
+        // A page nobody has pressed may not play the first order's sound, and the warning about that stands above all orders
+        // and moves them down. This test is about the groups, so the sound is allowed here.
+        await browser.AddScriptBeforePageScriptsAsync("window.Audio = function () { return { addEventListener() { }, pause() { }, play() { return Promise.resolve(); } }; };", ct);
+        await LoadAsync(browser, ct);
+        const string places = """
+            (() => {
+              const of = key => { const g = document.querySelector(`.wasla-live-focus__group[data-board-column="${key}"]`); return { group: g.getBoundingClientRect(), heading: g.querySelector('.wasla-live-focus__heading').getBoundingClientRect() }; };
+              return { ready: of('ready').group.height - of('ready').heading.height, tops: ['new', 'preparing', 'ready', 'on-the-way', 'completed'].map(k => of(k).heading.top) };
+            })()
+            """;
+        var before = await browser.EvaluateAsync<JsonElement>(places, ct);
+        Assert.InRange(before.GetProperty("ready").GetDouble(), -0.5, 0.5);
+        await SaveScreenshotAsync(browser, $"empty-{width}-{culture[..2]}", ct);
+
+        // No pre-order and no pickup: their line is one row higher.
+        await SetStatusAsync(OrderStatus.New, ct, LiveScreenFocusSeed.PlainNewId);
+        await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
+        Assert.True(await browser.WaitForAsync($"!!document.querySelector('[data-focus-select][data-order-id=\"{LiveScreenFocusSeed.PlainNewId}\"]')?.getClientRects().length", Wait, ct), $"The new order did not arrive. {_host.ServerErrors}");
+        var after = await browser.EvaluateAsync<JsonElement>(places, ct);
+        double[] Tops(JsonElement state) => state.GetProperty("tops").EnumerateArray().Select(t => t.GetDouble()).ToArray();
+        Assert.All(Tops(before).Zip(Tops(after)), pair => Assert.True(Math.Abs(pair.First - pair.Second) < 1, $"The lines moved: {before} -> {after}"));
+        Assert.Null(_host.ServerErrors);
+    }
+
+    private async Task SetStatusAsync(OrderStatus status, CancellationToken ct, params Guid[] ids)
+    {
+        await using var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        await db.Orders.Where(o => ids.Contains(o.Id)).ExecuteUpdateAsync(s => s.SetProperty(o => o.InternalStatus, status).SetProperty(o => o.UpdatedAt, DateTime.UtcNow), ct);
     }
 
     /// <summary>
@@ -516,7 +709,7 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
               const text = s => { const e = panel.querySelector(s); return !e || e.getClientRects().length === 0 ? '' : e.innerText.replace(/\s+/g, ' ').trim(); };
               const start = e => e.getBoundingClientRect().left;
               return {
-                code: text('.wasla-focus-order__code'), origin: text('.wasla-focus-order__origin'), info: text('[data-focus-info]'), receipt: text('.wasla-focus-order__receipt'),
+                code: text('.wasla-focus-order__code'), origin: text('.wasla-focus-order__origin'), info: text('[data-focus-info]'), when: text('[data-focus-when]'), receipt: text('.wasla-focus-order__receipt'),
                 buttons: [...panel.querySelectorAll('.wasla-focus-order__actions .btn')].sort((a, b) => start(a) - start(b))
                   .map(b => ({ approve: 'Approve', reject: 'Reject' })[b.getAttribute('data-order-action')] || 'Print').join(','),
                 steps: [...panel.querySelectorAll('[data-focus-step]')].map(e => ({ kind: e.getAttribute('data-focus-step'), note: (e.querySelector('.wasla-focus-step__note') || { innerText: '' }).innerText.trim() }))

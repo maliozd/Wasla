@@ -94,6 +94,7 @@ internal sealed class TenantSessionApiHost : IAsyncDisposable
         services.AddScoped<IOrderSyncService, OrderSyncService>();
         services.AddWaslaInfrastructure(builder.Configuration);
         services.AddTrendyolGoMealWebhookPilot(builder.Configuration);
+        services.AddTrendyolGoMealWebhook(builder.Configuration);
         services.AddYemeksepetiDirect(builder.Configuration);
         services.AddWaslaHealthChecks();
         services.Configure<RequestDiagnosticsOptions>(options => options.LogRequestCompletion = false);

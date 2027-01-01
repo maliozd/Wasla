@@ -2,10 +2,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Orders;
+using Wasla.Application.Abstractions.Realtime;
 using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Realtime;
 
 namespace Wasla.Infrastructure.Services;
 
@@ -15,17 +17,20 @@ public sealed class TenantOrderSettingsService : ITenantOrderSettingsService
 
     private readonly ITenantDbContextFactory _dbFactory;
     private readonly IValidator<UpdateTenantOrderSettingsCommand> _validator;
+    private readonly ITenantChangeNotifier _notifier;
     private readonly TimeProvider _time;
     private readonly ILogger<TenantOrderSettingsService> _logger;
 
     public TenantOrderSettingsService(
         ITenantDbContextFactory dbFactory,
         IValidator<UpdateTenantOrderSettingsCommand> validator,
+        ITenantChangeNotifier notifier,
         TimeProvider time,
         ILogger<TenantOrderSettingsService> logger)
     {
         _dbFactory = dbFactory;
         _validator = validator;
+        _notifier = notifier;
         _time = time;
         _logger = logger;
     }
@@ -80,6 +85,9 @@ public sealed class TenantOrderSettingsService : ITenantOrderSettingsService
             db.TenantOperationalSettings.Add(row);
         }
 
+        // What open Live Screens show now; a tenant without a row has both off, as a new row does.
+        var automationBefore = (row.AutoApproveNewOrders, row.AutoPrintReceiptOnAutoApprove);
+
         // Only what was sent. For a stored row, EF writes the changed columns only, as for the numbering below.
         row.AutoApproveNewOrders = command.AutoApproveNewOrders ?? row.AutoApproveNewOrders;
         row.AutoPrintReceiptOnAutoApprove = command.AutoPrintReceiptOnAutoApprove ?? row.AutoPrintReceiptOnAutoApprove;
@@ -94,6 +102,11 @@ public sealed class TenantOrderSettingsService : ITenantOrderSettingsService
             row.AutoApproveNewOrders,
             row.AutoPrintReceiptOnAutoApprove,
             row.ReceiptPrintCopyCount);
+
+        // Saved: open Live Screens read their snapshot again now. The copy count is not on that screen, and a save that
+        // switched neither setting changed nothing there.
+        if (automationBefore != (row.AutoApproveNewOrders, row.AutoPrintReceiptOnAutoApprove))
+            await TenantChangePublisher.PublishAsync(_notifier, tenantId, new AutomationSettingsChanged(), _logger).ConfigureAwait(false);
 
         return Map(row);
     }

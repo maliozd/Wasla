@@ -19,11 +19,14 @@ public sealed class PrintBridgeSetupViewModel
     public bool CanManageDevices { get; set; }
 
     /// <summary>
-    /// The first install: the business has no Print Bridge device, so the page offers one linear path for a new one
-    /// (download, install, connect, test) instead of the setup-type choice and reconnect. A device that is offline,
-    /// switched off or was never connected is a device; a removed one is not.
+    /// The first install: no Print Bridge device of the business was ever used, so the page offers one linear path for a
+    /// new one (download, install, connect, test) instead of the setup-type choice and reconnect. A device that is offline
+    /// or switched off was used; a removed one does not count, and one that only got its token leaves the setup unfinished.
     /// </summary>
     public bool IsFirstInstall { get; set; }
+
+    /// <summary>The first install has made its device token, and nothing connected with it: the page opens at that step.</summary>
+    public bool ContinuesManually { get; set; }
 }
 
 public sealed class PrintBridgeSetupDeviceOptionViewModel

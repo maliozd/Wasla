@@ -41,7 +41,8 @@
       O.audio.initAudioUnlock();
     }
     if (O.notificationSettings && typeof O.notificationSettings.load === "function") {
-      await O.notificationSettings.load();
+      O.notificationSettingsReady = O.notificationSettings.load();
+      await O.notificationSettingsReady;
     }
     if (O.audio && typeof O.audio.syncSoundEnableUi === "function") {
       O.audio.syncSoundEnableUi();

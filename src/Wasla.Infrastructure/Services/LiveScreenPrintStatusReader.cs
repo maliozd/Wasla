@@ -7,6 +7,7 @@ using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Printing;
 
 namespace Wasla.Infrastructure.Services;
 
@@ -50,6 +51,7 @@ public sealed class LiveScreenPrintStatusReader : ILiveScreenPrintStatusReader
         CancellationToken ct)
     {
         int waiting = 0, stuck = 0, failed = 0;
+        int? waitingOrderNumber = null;
         var orderProblems = new Dictionary<Guid, LiveScreenReceiptProblem>();
 
         await using (var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false))
@@ -58,14 +60,18 @@ public sealed class LiveScreenPrintStatusReader : ILiveScreenPrintStatusReader
 
             var counts = await problems
                 .GroupBy(job => job.Status)
-                .Select(group => new { Status = group.Key, Count = group.Count() })
+                .Select(group => new { Status = group.Key, Count = group.Count(), OrderNumber = group.Max(job => job.Order!.WaslaOrderNumber) })
                 .ToListAsync(ct)
                 .ConfigureAwait(false);
             foreach (var count in counts)
             {
                 switch (count.Status)
                 {
-                    case PrintJobStatus.Pending: waiting = count.Count; break;
+                    case PrintJobStatus.Pending:
+                        waiting = count.Count;
+                        // The highest number of a group of one is that order's own.
+                        waitingOrderNumber = count.Count == 1 ? count.OrderNumber : null;
+                        break;
                     case PrintJobStatus.Printing: stuck = count.Count; break;
                     case PrintJobStatus.Failed: failed = count.Count; break;
                 }
@@ -92,27 +98,32 @@ public sealed class LiveScreenPrintStatusReader : ILiveScreenPrintStatusReader
         }
 
         var presence = await ReadPresenceAsync(tenantId, nowUtc, ct).ConfigureAwait(false);
-        return new LiveScreenPrintReading(new LiveScreenPrintingStatus(waiting, stuck, failed, presence), orderProblems);
+        var status = new LiveScreenPrintingStatus(waiting, stuck, failed, presence) { WaitingOrderNumber = waitingOrderNumber };
+        return new LiveScreenPrintReading(status, orderProblems);
     }
 
     /// <summary>
     /// The tenant's receipt jobs that the warning reports. Pending: not taken by Print Bridge for
-    /// <see cref="LiveScreenPrintRules.WaitingAfter"/> since it was created. Printing: taken longer than
+    /// <see cref="LiveScreenPrintRules.WaitingAfter"/> since it was created, and still to be printed: one whose order ended
+    /// while it waited will not be (WAS-341, <see cref="EndedOrders"/>). Printing: taken longer than
     /// <see cref="LiveScreenPrintRules.StuckAfter"/> ago. Failed: within <see cref="LiveScreenPrintRules.FailedShownFor"/>,
     /// still the order's latest receipt (a newer one, in any status, replaces it: each new receipt starts above every
-    /// <c>StatusVersion</c> of its order), and the order was not cancelled or failed. Pending and Printing jobs count
-    /// whatever their order's status: they are still in the queue.
+    /// <c>StatusVersion</c> of its order), and the order was not cancelled or failed. Printing jobs count whatever their
+    /// order's status: they are in the printer's hands.
     /// </summary>
     private static IQueryable<PrintJob> ProblemJobs(TenantDbContext db, DateTime nowUtc)
     {
         var waitingBefore = nowUtc - LiveScreenPrintRules.WaitingAfter;
         var stuckBefore = nowUtc - LiveScreenPrintRules.StuckAfter;
         var failedSince = nowUtc - LiveScreenPrintRules.FailedShownFor;
+        var ended = EndedOrders.In(db);
 
         return db.PrintJobs
             .AsNoTracking()
             .Where(job => job.Type == PrintJobType.Receipt
-                && ((job.Status == PrintJobStatus.Pending && job.CreatedAt <= waitingBefore)
+                && ((job.Status == PrintJobStatus.Pending
+                        && job.CreatedAt <= waitingBefore
+                        && !ended.Any(order => order.OrderId == job.OrderId && job.CreatedAt <= order.EndedAt))
                     || (job.Status == PrintJobStatus.Printing && (job.LockedAt ?? job.UpdatedAt) <= stuckBefore)
                     || (job.Status == PrintJobStatus.Failed
                         && job.UpdatedAt >= failedSince

@@ -670,9 +670,6 @@ Fiş yazdırma arka planda sürüyor.</value>
   <data name="Shell.Printer.SavedOnChoice" xml:space="preserve">
     <value>Seçtiğiniz anda kaydedilir.</value>
   </data>
-  <data name="Shell.Printer.Saved" xml:space="preserve">
-    <value>Kaydedildi.</value>
-  </data>
   <data name="Shell.Settings.ConnectionSection" xml:space="preserve">
     <value>Bağlantı</value>
   </data>
@@ -726,6 +723,51 @@ Fiş yazdırma arka planda sürüyor.</value>
   </data>
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>Fiş içeriği şimdilik yalnızca Wasla Web'den değiştirilebilir.</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Title" xml:space="preserve">
+    <value>Örnek fiş</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Wide" xml:space="preserve">
+    <value>80 mm kâğıt · gerçek sipariş değil</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Narrow" xml:space="preserve">
+    <value>58 mm kâğıt · gerçek sipariş değil</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Text" xml:space="preserve">
+    <value>Düz yazı · gerçek sipariş değil</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Failed" xml:space="preserve">
+    <value>Örnek fiş şu an gösterilemiyor. Ayarlarınız bundan etkilenmez.</value>
+  </data>
+  <data name="ReceiptSample.CustomerName" xml:space="preserve">
+    <value>Ayşe Yılmaz</value>
+  </data>
+  <data name="ReceiptSample.Address" xml:space="preserve">
+    <value>Örnek Mah. Deneme Cad. No:12 Kadıköy</value>
+  </data>
+  <data name="ReceiptSample.AddressDirections" xml:space="preserve">
+    <value>Zil bozuk, gelince arayın</value>
+  </data>
+  <data name="ReceiptSample.OrderNote" xml:space="preserve">
+    <value>Çatal bıçak koymayın</value>
+  </data>
+  <data name="ReceiptSample.Product" xml:space="preserve">
+    <value>Tavuk Pilav</value>
+  </data>
+  <data name="ReceiptSample.ProductNote" xml:space="preserve">
+    <value>Az acılı</value>
+  </data>
+  <data name="ReceiptSample.ProductOption" xml:space="preserve">
+    <value>Ekstra sos</value>
+  </data>
+  <data name="ReceiptSample.SecondProduct" xml:space="preserve">
+    <value>Ayran</value>
+  </data>
+  <data name="ReceiptSample.Payment" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="Shell.SavedMark" xml:space="preserve">
+    <value>✓ Kaydedildi</value>
   </data>
   <data name="Shell.ReceiptSettings.Always" xml:space="preserve">
     <value>Sipariş numarası, ürünler ve genel toplam her zaman yazılır.</value>
@@ -786,6 +828,27 @@ Fiş yazdırma arka planda sürüyor.</value>
   </data>
   <data name="Shell.ReceiptSettings.ArabicNote" xml:space="preserve">
     <value>Arapça fişi her yazıcı basamaz; önce deneyin.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize" xml:space="preserve">
+    <value>Yazı boyutu</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSizeHelp" xml:space="preserve">
+    <value>Daha büyük yazı daha çok kâğıt kullanır. Fiş kâğıdı Düz yazı olan yazıcılarda boyut değişmez.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.ExtraSmall" xml:space="preserve">
+    <value>Çok küçük</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Small" xml:space="preserve">
+    <value>Küçük</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Large" xml:space="preserve">
+    <value>Büyük</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.ExtraLarge" xml:space="preserve">
+    <value>Çok büyük</value>
   </data>
   <data name="Shell.ReceiptSettings.Header" xml:space="preserve">
     <value>Fiş başlığı</value>

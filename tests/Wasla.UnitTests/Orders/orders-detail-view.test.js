@@ -162,6 +162,29 @@ test("focus returns to the same control, else to the next action, else to the he
   assert.deepEqual([title.focused, next.focused], [1, 1]);
 });
 
+test("a read that followed no action moves the focus to no other control", function () {
+  const NEXT = "[data-order-details-actions] [data-order-action]";
+  const doc = { body: {} };
+  doc.body.ownerDocument = doc;
+  const print = element({ "data-order-print": "1" }, { ownerDocument: doc });
+  const phone = element({ href: "tel:1" }, { ownerDocument: doc });
+  const heading = element({}, { ownerDocument: doc });
+  const next = element({ "data-order-action": "mark-ready" });
+  const old = scope({}, [print, phone, heading]);
+  const again = function (active, fresh) { view.restoreFocus(scope(Object.assign({ [NEXT]: [next], "[data-od-heading]": [heading] }, fresh)), view.focusKey(active, old, true)); };
+
+  again(doc.body);
+  assert.deepEqual([next.focused, heading.focused], [0, 0], "the focus was on nothing and stays there");
+
+  again(print, { "[data-order-print]": [print] });
+  again(phone, { "[href]": [phone] });
+  assert.deepEqual([print.focused, phone.focused, next.focused, heading.focused], [1, 1, 0, 0]);
+
+  again(heading);
+  again(print);
+  assert.deepEqual([next.focused, heading.focused], [0, 2], "without its control it goes to the order's heading");
+});
+
 test("the receipt's version is the newest shown one", function () {
   const versions = function (values) { return values.map(function (v) { return element({ "data-print-version": v }); }); };
   assert.equal(view.shownVersion([]), -1);

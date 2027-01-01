@@ -38,3 +38,13 @@ public sealed record OrderChanged(Guid OrderId, long Version) : TenantChange
 {
     public const string TypeName = nameof(OrderChanged);
 }
+
+/// <summary>
+/// The tenant's automatic approval or automatic receipts were switched on or off, so the Live Screen's indicators may
+/// differ. It names no setting and no value: the screen reads its snapshot, which carries the saved state. There is one
+/// settings row per tenant and no version to compare, so the screen always reads.
+/// </summary>
+public sealed record AutomationSettingsChanged : TenantChange
+{
+    public const string TypeName = nameof(AutomationSettingsChanged);
+}

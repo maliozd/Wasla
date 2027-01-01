@@ -3,6 +3,7 @@ using System.Drawing.Imaging;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
+using Wasla.Application.Abstractions.Printing;
 using Wasla.PrintBridge.Printing.Imaging;
 
 namespace Wasla.PrintBridge.Tests;
@@ -10,7 +11,8 @@ namespace Wasla.PrintBridge.Tests;
 /// <summary>
 /// The receipt drawn as a picture (WAS-332), against stored pictures in <c>ReceiptImages</c>: a payload (<c>.json</c>) and the
 /// picture it gives (<c>.png</c>, one bit for each printer dot), named with its paper. The first eleven are the states of the
-/// drawing the owner approved on 2026-12-31. Every name, address and number in them is invented.
+/// drawing the owner approved on 2026-12-31; the <c>text-*</c> ones are the text sizes the owner chose the same
+/// day, when Normal became a little smaller than the drawing. Every name, address and number in them is invented.
 /// <para>
 /// To accept a change of the layout, run these tests once with <c>WASLA_UPDATE_RECEIPT_IMAGES=1</c>, look at every changed
 /// picture, and commit it.
@@ -48,6 +50,16 @@ public sealed class ReceiptImageTests
     [InlineData("own-courier.58mm", 384)]
     public void APicture_IsAsWideAsThePaperPrints(string name, int width) =>
         Assert.Equal((width, 0), (Draw(Stored(name), PaperOf(name)).Width, width % 8));
+
+    /// <summary>The label is the text receipt's: under the address of the approved drawing the text stands by itself.</summary>
+    [Fact]
+    public void TheNoteForTheCourier_HasNoLabelOnThePicture()
+    {
+        var payload = JsonNode.Parse(Stored("everything.80mm"))!;
+        payload["deliveryAddressDirectionsLabel"] = "Kuryeye not";
+
+        AssertSame(Draw(Stored("everything.80mm"), ReceiptPaper.Mm80), Draw(payload.ToJsonString(), ReceiptPaper.Mm80));
+    }
 
     /// <summary>Each switch of the template takes something away, alone and on both papers.</summary>
     [Theory]
@@ -92,6 +104,85 @@ public sealed class ReceiptImageTests
         Assert.True(on.Rows(0, on.Height).SequenceEqual(unknown.Rows(0, unknown.Height)));
         // The logo and the space below it.
         Assert.Equal(ReceiptLogo.Height + 12, on.Height - off.Height);
+    }
+
+    /// <summary>A size this version does not know prints as Normal, and so does a payload that has none.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("huge")]
+    [InlineData("LARGE")]
+    public void AnUnknownTextSize_IsNormal(string? value)
+    {
+        foreach (var name in new[] { "own-courier.80mm", "own-courier.58mm" })
+            AssertSame(Draw(Stored(name), PaperOf(name)), InSize(name, value));
+    }
+
+    [Theory]
+    [InlineData("own-courier.80mm")]
+    [InlineData("own-courier.58mm")]
+    [InlineData("everything-arabic.58mm")]
+    public void ALargerText_MakesALongerReceipt(string name)
+    {
+        var heights = ReceiptTextSizes.All.Select(size => InSize(name, size).Height).ToArray();
+
+        Assert.Equal(heights.Order().Distinct(), heights);
+    }
+
+    /// <summary>
+    /// A word of a product's name is never broken for the amount beside it: the name takes the whole line then. A name whose
+    /// words all fit beside the amount keeps it there.
+    /// </summary>
+    [Theory]
+    [InlineData(ReceiptPaper.Mm58, "normal")]
+    [InlineData(ReceiptPaper.Mm58, "small")]
+    [InlineData(ReceiptPaper.Mm80, "small")]
+    [InlineData(ReceiptPaper.Mm80, "normal")]
+    [InlineData(ReceiptPaper.Mm80, "extraLarge")]
+    public void AWideAmount_DoesNotBreakAWordOfTheName(ReceiptPaper paper, string size)
+    {
+        ReceiptImage With(string name, decimal amount)
+        {
+            var payload = JsonNode.Parse(Stored("own-courier.80mm"))!;
+            payload["items"] = new JsonArray(new JsonObject { ["quantity"] = 1, ["productName"] = name, ["lineTotal"] = amount });
+            payload["template"]!["textSize"] = size;
+            return Draw(payload.ToJsonString(), paper);
+        }
+
+        // The longest word that still stands beside the amount, and one letter more.
+        const decimal amount = 10788.5m;
+        var oneLine = With("n", amount).Height;
+        var beside = Enumerable.Range(2, 40).TakeWhile(letters => With(new string('n', letters), amount).Height == oneLine).Last();
+        var longer = new string('n', beside + 1);
+
+        // The word stays on one line and the amount goes under it.
+        Assert.Equal(With("n\nn", amount).Height, With(longer, amount).Height);
+        Assert.Equal(With("n\nn\nn", amount).Height, With(longer + "\n" + longer, amount).Height);
+        // A short last line has room for the amount, which stands on its baseline and so reaches a little lower.
+        Assert.InRange(With(longer + "\nn", amount).Height - With("n\nn", amount).Height, 0, 4);
+    }
+
+    /// <summary>
+    /// Two centred lines are made about equally long, but no word is broken for it. (One wider than the paper has to be: the
+    /// very long texts of the stored pictures.)
+    /// </summary>
+    [Theory]
+    [InlineData("extraSmall")]
+    [InlineData("small")]
+    [InlineData("normal")]
+    [InlineData("large")]
+    [InlineData("extraLarge")]
+    public void ACentredName_KeepsItsWordsWhole(string size)
+    {
+        ReceiptImage With(string name)
+        {
+            var payload = JsonNode.Parse(Stored("own-courier.58mm"))!;
+            payload["tenantDisplayName"] = name;
+            payload["template"]!["textSize"] = size;
+            return Draw(payload.ToJsonString(), ReceiptPaper.Mm58);
+        }
+
+        AssertSame(With("Büyükkaraosmanoğlu\nLokantası"), With("Büyükkaraosmanoğlu Lokantası"));
     }
 
     [Theory]
@@ -273,10 +364,15 @@ public sealed class ReceiptImageTests
         var payload = JsonNode.Parse(Stored(name))!.AsObject();
         payload["fulfillmentMode"] = "PlatformCourier";
         if (payload["template"] is JsonObject template)
+        {
             template["showWaslaLogo"] = false;
+            template["textSize"] = "extraLarge";
+        }
+
         var with = new Printing.ReceiptFormatter(new Clock()).Format(payload.ToJsonString());
         payload.Remove("fulfillmentMode");
-        (payload["template"] as JsonObject)?.Remove("showWaslaLogo");
+        foreach (var part in new[] { "showWaslaLogo", "textSize" })
+            (payload["template"] as JsonObject)?.Remove(part);
 
         Assert.Equal(new Printing.ReceiptFormatter(new Clock()).Format(payload.ToJsonString()), with);
     }
@@ -393,6 +489,14 @@ public sealed class ReceiptImageTests
         Assert.True(expected.Height == actual.Height && expected.Rows(0, expected.Height).SequenceEqual(actual.Rows(0, actual.Height)));
 
     internal static string Stored(string name) => File.ReadAllText(Path.Combine(Folder(), name + ".json"));
+
+    /// <summary>A stored receipt in another text size.</summary>
+    private static ReceiptImage InSize(string name, string? size)
+    {
+        var payload = JsonNode.Parse(Stored(name))!;
+        payload["template"]!["textSize"] = size;
+        return Draw(payload.ToJsonString(), PaperOf(name));
+    }
 
     internal static ReceiptImage Draw(string payload, ReceiptPaper paper) =>
         new ReceiptImageRenderer(new Clock()).Render(payload, paper) ?? throw new InvalidOperationException("Nothing was drawn.");
