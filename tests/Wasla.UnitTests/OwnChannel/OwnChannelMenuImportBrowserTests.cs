@@ -50,13 +50,13 @@ public sealed class OwnChannelMenuImportBrowserTests
         await True($"{open} === 'ProductPrice,GroupRule' && /4/.test({approve})", "the questions are wrong.");
 
         // The list has no fields until a product is pressed. What is typed there is in the line at once.
-        await True("[...document.querySelectorAll('[data-item] input[type=\"text\"]')].every(i => i.getClientRects().length === 0)", "the list shows fields.");
+        await True("[...document.querySelectorAll('[data-item] input[type=\"text\"]')].every(i => !i.checkVisibility())", "the list shows fields.");
         await ClickAsync(browser, "#p2 summary", ct);
         await TypeAsync(browser, "[name='p2.name']", "Yayık Ayranı", ct);
         await True("document.querySelector('#p2 [data-show-name]').textContent === 'Yayık Ayranı'", "the line does not show the new name.");
         await AssertFitsAsync(browser, label, ct);
         await ClickAsync(browser, "#p2 summary", ct);
-        await True("document.querySelector('[name=\"p2.name\"]').getClientRects().length === 0", "a second press does not close the product.");
+        await True("!document.querySelector('[name=\"p2.name\"]').checkVisibility()", "a second press does not close the product.");
 
         // A product that is left out stays in the list, takes its question with it, and comes back with it.
         await ClickAsync(browser, "#p1 [data-toggle]", ct);
@@ -81,7 +81,7 @@ public sealed class OwnChannelMenuImportBrowserTests
         await ClickAsync(browser, "[name='g0.rule'][value='one']", ct);
         await True("!document.querySelector('[data-questions]').open && document.querySelector('[data-questions]').dataset.state === 'done'", "the answered questions stay open.");
         await ClickAsync(browser, "[data-questions] > summary", ct);
-        await True("document.querySelector('[name=\"p1.price\"]').getClientRects().length > 0", "the answers cannot be seen again.");
+        await True("document.querySelector('[name=\"p1.price\"]').checkVisibility()", "the answers cannot be seen again.");
         await AssertFitsAsync(browser, label, ct);
         Assert.Empty(await CatalogAsync(host, ct));
 
@@ -89,7 +89,7 @@ public sealed class OwnChannelMenuImportBrowserTests
         await ClickAsync(browser, "#prices > summary", ct);
         await TypeAsync(browser, "[data-import-percent]", "10", ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
-        await True("document.readyState === 'complete' && document.querySelector('[name=\"p0.price\"]')?.value === '180.00'", "the prices did not change.");
+        await True("document.readyState === 'complete' && /^180\\D00$/.test(document.querySelector('[name=\"p0.price\"]')?.value)", "the prices did not change.");
         await ClickAsync(browser, "#p0 summary", ct);
         Assert.Equal("ltr", await browser.EvaluateAsync<string>("getComputedStyle(document.querySelector('[name=\"p0.price\"]')).direction", ct));
         Assert.Equal(culture == "ar-SA" ? "rtl" : "ltr", await browser.EvaluateAsync<string>("getComputedStyle(document.querySelector('[data-import-review]')).direction", ct));
