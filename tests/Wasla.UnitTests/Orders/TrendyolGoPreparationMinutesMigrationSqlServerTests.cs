@@ -12,7 +12,7 @@ namespace Wasla.UnitTests.Orders;
 /// </summary>
 public sealed class TrendyolGoPreparationMinutesMigrationSqlServerTests(SqlServerTenantDatabase database) : IClassFixture<SqlServerTenantDatabase>
 {
-    private const string PreviousMigration = "AddOwnChannel";
+    private const string PreviousMigration = "AddCatalogProductPhotos";
     private const string Migration = "AddTrendyolGoPreparationMinutes";
     private static readonly string[] Column = ["int 1"];
 
