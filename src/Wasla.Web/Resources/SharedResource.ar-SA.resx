@@ -6024,7 +6024,7 @@
   <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>يمكن للنشاط التجاري تجهيز صفحة الطلبات الخاصة به ونشرها.</value></data>
   <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>مغلقة</value></data>
   <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>لا يرى النشاط التجاري أي شيء عن هذه القناة.</value></data>
-  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>خدمة إضافية بقيمة 500 ليرة تركية شهريًا. تُمنح يدويًا خلال المرحلة التجريبية ولا يُحصَّل أي مبلغ تلقائيًا. عند إنهائها لا تصل طلبات جديدة، ويمكن إكمال الطلبات المفتوحة.</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>خدمة إضافية بقيمة 500 ليرة تركية شهريًا، شاملة ضريبة القيمة المضافة. تُمنح يدويًا خلال المرحلة التجريبية ولا يُحصَّل أي مبلغ تلقائيًا. عند إنهائها لا تصل طلبات جديدة، ويمكن إكمال الطلبات المفتوحة.</value></data>
   <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>فتح القناة</value></data>
   <data name="Admin.OwnChannel.End" xml:space="preserve"><value>إغلاق القناة</value></data>
   <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>فُتحت قناة الطلبات الخاصة.</value></data>

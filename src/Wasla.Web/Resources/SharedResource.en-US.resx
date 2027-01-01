@@ -6024,7 +6024,7 @@
   <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>The business can prepare and publish its own order page.</value></data>
   <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Closed</value></data>
   <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>The business sees nothing about this channel.</value></data>
-  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>An add-on of 500 TL a month. In the pilot it is given by hand and nothing is charged automatically. Ending it stops new orders; open orders can be finished.</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>An add-on of 500 TL a month, VAT included. In the pilot it is given by hand and nothing is charged automatically. Ending it stops new orders; open orders can be finished.</value></data>
   <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Open the channel</value></data>
   <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Close the channel</value></data>
   <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>The Own Order Channel is open.</value></data>

@@ -4472,7 +4472,7 @@
   <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>İşletme kendi sipariş sayfasını hazırlayıp yayınlayabilir.</value></data>
   <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Kapalı</value></data>
   <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>İşletme bu kanalla ilgili hiçbir şey görmez.</value></data>
-  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Aylık 500 TL ek hizmet. Pilotta elle verilir, hiçbir ücret otomatik alınmaz. Bitirilince yeni sipariş gelmez, açık siparişler tamamlanabilir.</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Aylık 500 TL ek hizmet, KDV dahil. Pilotta elle verilir, hiçbir ücret otomatik alınmaz. Bitirilince yeni sipariş gelmez, açık siparişler tamamlanabilir.</value></data>
   <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Kanalı aç</value></data>
   <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Kanalı kapat</value></data>
   <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Kendi Sipariş Kanalı açıldı.</value></data>
