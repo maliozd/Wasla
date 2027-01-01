@@ -2020,7 +2020,7 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
    below them. */
 .wasla-live-focus-entry {
   display: grid;
-  grid-template-columns: max-content max-content minmax(max-content, 1fr);
+  grid-template-columns: minmax(0, max-content) max-content minmax(max-content, 1fr);
   align-items: center;
   gap: 2px 8px;
   width: 100%;
@@ -2042,12 +2042,12 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
   outline-offset: -3px;
 }
 
-/* The number is always whole; only an older order's long platform code can be cut. */
+/* The number leads the line and is always whole; only an older order's long platform code can be cut, so that the waiting time stays. */
 .wasla-live-focus-entry__code {
   min-width: 45px;
   max-width: 160px;
   overflow: hidden;
-  font-size: 17px;
+  font-size: 20px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   line-height: 24px;
@@ -2117,8 +2117,9 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
 .wasla-live-focus-entry__summary {
   grid-column: 1 / -1;
   overflow: hidden;
-  color: var(--lf-ink-2);
+  color: var(--lf-ink);
   font-size: 15px;
+  font-weight: 600;
   line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2126,6 +2127,8 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
 /* On the way and Completed have nothing to prepare: no products. */
 .wasla-live-focus [data-board-column="on-the-way"] .wasla-live-focus-entry,
 .wasla-live-focus [data-board-column="completed"] .wasla-live-focus-entry { padding-block: 9px; }
+.wasla-live-focus [data-board-column="on-the-way"] .wasla-live-focus-entry__code,
+.wasla-live-focus [data-board-column="completed"] .wasla-live-focus-entry__code { font-size: 17px; }
 .wasla-live-focus [data-board-column="on-the-way"] .wasla-live-focus-entry__summary,
 .wasla-live-focus [data-board-column="completed"] .wasla-live-focus-entry__summary { display: none; }
 
