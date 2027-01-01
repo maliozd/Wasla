@@ -3731,7 +3731,8 @@
   margin: 0;
 }
 
-.wm-legal-doc .wm-legal__section {
+/* The heading carries the anchor: a jump to it stops below the header and the bar. */
+.wm-legal-doc .wm-legal__section h2 {
   scroll-margin-block-start: calc(var(--wm-legal-top) + 64px);
 }
 
@@ -3941,7 +3942,7 @@
     padding-block-start: 0;
   }
 
-  .wm-legal-doc .wm-legal__section {
+  .wm-legal-doc .wm-legal__section h2 {
     scroll-margin-block-start: calc(var(--wm-legal-top) + 24px);
   }
 
