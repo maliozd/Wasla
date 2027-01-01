@@ -9,6 +9,7 @@ using Wasla.Web.Controllers;
 using Wasla.Web.Models.Dashboard;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
+using Wasla.Web.Ui;
 
 namespace Wasla.Web.Areas.Tenant.Controllers;
 
@@ -41,7 +42,7 @@ public sealed class DashboardController : BaseController
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index([FromServices] IOrderRefundReader refunds, CancellationToken ct)
+    public async Task<IActionResult> Index([FromServices] IOrderRefundReader refunds, [FromServices] NoPlatformReader noPlatform, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
@@ -57,7 +58,11 @@ public sealed class DashboardController : BaseController
             MayApprove: await MayAsync(TenantPolicies.CanManageOrders),
             MayManageConnections: await MayAsync(TenantPolicies.CanManageTenantSettings),
             MayOpenDevices: await MayAsync(TenantPolicies.CanManagePrintBridgeDevices));
-        return View("Index", new DashboardPresenter(_localizer, user).Build(panel, await NextStartStepAsync(tenant.Id, ct), waitingRefunds, refundStates));
+        var model = new DashboardPresenter(_localizer, user).Build(panel, await NextStartStepAsync(tenant.Id, ct), waitingRefunds, refundStates);
+        // The reader also knows the restaurant's own order page; asked only when the notice would be shown.
+        if (model.NoPlatform is not null && await noPlatform.ReadAsync(User, tenant.Id, ct) is null)
+            model.NoPlatform = null;
+        return View("Index", model);
     }
 
     [ValidateAntiForgeryToken]

@@ -1,0 +1,30 @@
+@model Wasla.Web.Models.OwnChannel.StorefrontProductRow
+@using Wasla.Application.OwnChannel
+@{
+    var product = Model.Product;
+}
+<li class="sf-product@(product.IsSoldOut ? " sf-product--sold-out" : null)">
+    <div class="sf-product__words">
+        <h3 id="product-@product.Id"><bdi>@product.Name</bdi></h3>
+        @if (product.Description is not null)
+        {
+            <p class="sf-product__description"><bdi>@product.Description</bdi></p>
+        }
+        @if (product.IsSoldOut)
+        {
+            <p class="sf-product__foot">@L["OwnChannel.Store.SoldOut"]</p>
+        }
+        else
+        {
+            <p class="sf-product__foot"><span>@OrderUiHelper.FormatMoney(product.Price)</span> <span class="sf-tag" data-in-cart="@product.Id" hidden></span></p>
+        }
+    </div>
+    @if (Model.PhotoUrl is not null)
+    {
+        <img class="sf-product__photo" src="@Model.PhotoUrl" alt="" width="@ProductPhotoRules.SmallSide" height="@ProductPhotoRules.SmallSide" loading="lazy" decoding="async" />
+    }
+    @if (!product.IsSoldOut)
+    {
+        <button type="button" class="sf-add" id="add-@product.Id" data-product="@product.Id" aria-label="@L["OwnChannel.Store.Add"]" aria-labelledby="add-@product.Id product-@product.Id" disabled="@(!Model.IsOpen)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+    }
+</li>

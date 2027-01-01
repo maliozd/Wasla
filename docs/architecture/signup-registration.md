@@ -143,7 +143,7 @@ Conventions:
 | `POST /signup/draft/phone/send` | Yes | `SignupPhoneSend` | — | `200` phone status `codeSent` | `409 Signup.Draft.Missing`, `Signup.Draft.Submitted`, `Signup.Phone.OwnerIncomplete`, `Signup.Phone.AlreadyVerified`; `429 Signup.Phone.ResendNotAvailable`, `Signup.Phone.Locked`, `Signup.Phone.SendLimitReached`, `Signup.TooManyAttempts`; `502 Signup.Phone.DeliveryFailed`; `503 Signup.Phone.Unavailable`, `Signup.Phone.CapacityReached` |
 | `POST /signup/draft/phone/verify` | Yes | `SignupPhoneVerify` | `{ code }` | `200` phone status `verified` | `400 Signup.Draft.InvalidRequest`, `Signup.Phone.CodeFormatInvalid`, `Signup.Phone.CodeIncorrect`, `Signup.Phone.CodeExpired`; `409 Signup.Draft.Missing`, `Signup.Draft.Submitted`, `Signup.Phone.OwnerIncomplete`, `Signup.Phone.NoActiveCode`, `Signup.Phone.AlreadyVerified`; `429 Signup.Phone.Locked`, `Signup.TooManyAttempts` |
 | `PUT /signup/draft/phone` | Yes | `SignupDraftSave` | `{ mobilePhone }` | `200` phone status (`notSent` for a new number) | `400 Signup.Draft.InvalidRequest`, `Signup.Draft.ValidationFailed` (`owner.mobilePhone`); `409 Signup.Draft.Missing`, `Signup.Draft.Submitted`, `Signup.Phone.OwnerIncomplete`; `429` |
-| `POST /signup/draft/submit` | Yes | `SignupSubmission` | — (any body is ignored) | `200 { registrationId, redirectUrl }`; ownership cookie granted, draft cookie cleared; a repeated submit returns the same registration | `409 Signup.Draft.Missing`, `Signup.Draft.Incomplete` (`missingSections`), `Signup.Phone.NotVerified`, `Signup.SlugUnavailable` (field `restaurant.slug`); `400 Signup.Draft.ValidationFailed`; `429 Signup.TooManyAttempts`; `500 Signup.ProvisioningFailed` |
+| `POST /signup/draft/submit` | Yes | `SignupSubmission` | `{ acceptedTermsVersion }` while the terms of use are published; otherwise any body is ignored | `200 { registrationId, redirectUrl }`; ownership cookie granted, draft cookie cleared; a repeated submit returns the same registration | `409 Signup.Draft.Missing`, `Signup.Draft.Incomplete` (`missingSections`), `Signup.Phone.NotVerified`, `Signup.SlugUnavailable` (field `restaurant.slug`); `400 Signup.Terms.NotAccepted`, `Signup.Draft.ValidationFailed`; `429 Signup.TooManyAttempts`; `500 Signup.ProvisioningFailed` |
 | `GET /signup/address-availability?slug=` | No | `SignupAddressAvailability` | query `slug` | `200 { slug, status }`, status `available`, `taken` (also reserved) or `invalid`; advisory only, never a reservation | `429` |
 | `GET /signup/draft/phone/fake-outbox` | No | — | — | Development with `Fake` only: `200 { messages: [{ maskedPhone, code, sentAtUtc }] }` | `404` everywhere else |
 
@@ -241,7 +241,7 @@ City, district, neighbourhood and street use one searchable list control (`signu
 
 ## Submit boundary
 
-`POST /signup/draft/submit` is the only way a signup creates a `PendingRegistration`. It uses nothing from the request except the page's UI language, which becomes the email language (step 5):
+`POST /signup/draft/submit` is the only way a signup creates a `PendingRegistration`. It uses nothing from the request except the page's UI language, which becomes the email language (step 5), and the accepted version of the terms of use. While the terms are published, a submit without their current version is refused after step 1's cookie check with `Signup.Terms.NotAccepted` and creates nothing; the acceptance is stored in the transaction of step 5 (WAS-314, [legal-texts.md](../operations/legal-texts.md#the-acceptance)). While they are not, nothing is asked for or stored.
 
 1. The draft from the cookie; a submitted draft returns its registration.
 2. Every section saved (`Signup.Draft.Incomplete` with `missingSections`), the full validation of the stored values (`Signup.Draft.ValidationFailed`), a self-service plan, the panel address free and not reserved (`Signup.SlugUnavailable`).
@@ -312,6 +312,7 @@ New keys returned by the API (the page adds them in every culture):
 | `Signup.Draft.Submitted` | Bu kayıt zaten gönderildi. | This registration has already been submitted. |
 | `Signup.Draft.ValidationFailed` | Lütfen işaretli alanları düzeltin. | Please correct the highlighted fields. |
 | `Signup.Draft.Incomplete` | Devam etmeden önce tüm adımları tamamlayın. | Complete every step before you continue. |
+| `Signup.Terms.NotAccepted` | Kullanım Koşulları kabul edilmedi veya bu arada değişti. Sayfayı yenileyip yeniden deneyin. | The Terms of Use were not accepted, or they changed meanwhile. Reload the page and try again. |
 | `Signup.Draft.InvalidRequest` | İstek işlenemedi. Sayfayı yenileyip tekrar deneyin. | The request could not be processed. Reload the page and try again. |
 | `Signup.Phone.OwnerIncomplete` | Doğrulama kodu istemeden önce hesap sahibi bilgilerini kaydedin. | Save the account owner details before requesting a verification code. |
 | `Signup.Phone.AlreadyVerified` | Bu telefon numarası zaten doğrulandı. | This phone number is already verified. |

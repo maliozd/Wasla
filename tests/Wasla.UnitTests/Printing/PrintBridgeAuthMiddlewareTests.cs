@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Printing;
+using Wasla.Infrastructure.Security.RateLimiting;
 using Wasla.Web.Middleware;
 
 namespace Wasla.UnitTests.Printing;
@@ -22,7 +25,7 @@ public sealed class PrintBridgeAuthMiddlewareTests
         await middleware.InvokeAsync(
             context,
             new FakePrintBridgeAuthService(PrintBridgeAuthFailureCode.DeviceRemoved),
-            NullLogger<PrintBridgeAuthMiddleware>.Instance);
+            Attempts());
 
         context.Response.Body.Position = 0;
         var body = await new StreamReader(context.Response.Body)
@@ -35,6 +38,13 @@ public sealed class PrintBridgeAuthMiddlewareTests
         Assert.DoesNotContain(tokenHash, body, StringComparison.Ordinal);
         Assert.DoesNotContain(setupCode, body, StringComparison.Ordinal);
     }
+
+    /// <summary>The shared check of a process that has seen no request yet, with the default limits.</summary>
+    internal static PrintBridgeDeviceAttempts Attempts() => new(
+        new CredentialAttemptLimiter(Options.Create(new AuthenticationRateLimitOptions()), TimeProvider.System),
+        new MemoryCache(new MemoryCacheOptions()),
+        TimeProvider.System,
+        NullLogger<PrintBridgeDeviceAttempts>.Instance);
 
     private sealed class FakePrintBridgeAuthService : IPrintBridgeAuthService
     {

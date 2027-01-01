@@ -4,7 +4,7 @@ using Wasla.Domain.Enums;
 namespace Wasla.UnitTests.Orders;
 
 /// <summary>
-/// When a platform cancels a new order nobody accepted, and from when the Live Screen warns and rings (WAS-367). The
+/// When a platform, or Wasla for the own channel, cancels a new order nobody accepted, and from when the Live Screen warns and rings (WAS-367). The
 /// expected times are written out, so a changed value is a changed test.
 /// </summary>
 public sealed class OrderAcceptDeadlineTests
@@ -12,10 +12,12 @@ public sealed class OrderAcceptDeadlineTests
     private static readonly DateTime Placed = new(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime Received = Placed.AddSeconds(3);
 
-    [Fact]
-    public void AYemeksepetiOrder_WarnsAtTheSixthMinute_RingsAtTheEighth_AndIsLostAtTheTenth()
+    [Theory]
+    [InlineData(FoodPlatform.Yemeksepeti)]
+    [InlineData(FoodPlatform.OwnChannel)]
+    public void AnOrder_WarnsAtTheSixthMinute_RingsAtTheEighth_AndIsLostAtTheTenth(FoodPlatform platform)
     {
-        var deadline = For();
+        var deadline = For(platform: platform);
 
         Assert.Equal(new OrderAcceptDeadline(Placed.AddMinutes(10), Placed.AddMinutes(6), Placed.AddMinutes(8)), deadline);
         Assert.All([deadline!.DueAtUtc, deadline.WarnAtUtc, deadline.RingAtUtc], time => Assert.Equal(DateTimeKind.Utc, time.Kind));
@@ -25,7 +27,7 @@ public sealed class OrderAcceptDeadlineTests
     public void OnlyAPlatformWithAKnownLimit_HasADeadline()
     {
         Assert.Null(For(platform: FoodPlatform.TrendyolYemek));
-        Assert.Equal([FoodPlatform.Yemeksepeti], Enum.GetValues<FoodPlatform>().Where(p => OrderAcceptDeadline.TimeToAccept(p) is not null));
+        Assert.Equal([FoodPlatform.Yemeksepeti, FoodPlatform.OwnChannel], Enum.GetValues<FoodPlatform>().Where(p => OrderAcceptDeadline.TimeToAccept(p) is not null));
     }
 
     [Fact]

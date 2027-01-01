@@ -165,11 +165,33 @@ public sealed record PlatformMenuOverview(
 {
     /// <summary>Every product, once, whatever the number of sections that list it.</summary>
     public int ProductCount { get; init; }
+
+    /// <summary>
+    /// The option groups of the menu in the platform's order (WAS-425). A product names its own with
+    /// <see cref="PlatformMenuProductOverview.OptionGroupIds"/>. Read only.
+    /// </summary>
+    public IReadOnlyList<PlatformMenuOptionGroupOverview> OptionGroups { get; init; } = [];
 }
+
+/// <summary>An option group (a choice offered with a product). A null minimum, maximum or price was not reported; it is never 0.</summary>
+public sealed record PlatformMenuOptionGroupOverview(
+    string Id,
+    string Name,
+    PlatformTargetStatus Status,
+    int? Min,
+    int? Max,
+    IReadOnlyList<PlatformMenuOptionOverview> Options);
+
+/// <param name="Name">Empty when the platform reports none.</param>
+public sealed record PlatformMenuOptionOverview(string Name, PlatformTargetStatus Status, decimal? Price);
 
 /// <summary>A section (category) and its products. Read only: M1 writes no section status.</summary>
 /// <param name="Name">The name the platform shows; empty when it reports none.</param>
-public sealed record PlatformMenuSectionOverview(string Id, string Name, IReadOnlyList<PlatformMenuProductOverview> Products);
+public sealed record PlatformMenuSectionOverview(string Id, string Name, IReadOnlyList<PlatformMenuProductOverview> Products)
+{
+    /// <summary>Whether the platform reports the whole section as off sale (WAS-425). A status it does not name counts as no.</summary>
+    public bool IsOffSale { get; init; }
+}
 
 /// <summary>
 /// One product of the menu. Only its sale status can be changed (<see cref="IPlatformCommandService.SetProductSaleStatusAsync"/>);
@@ -212,4 +234,10 @@ public sealed record PlatformMenuProductOverview(
     /// a price there. Shown beside the platform's price, never in its place.
     /// </summary>
     public PlatformPriceCommandSummary? PriceRequest { get; init; }
+
+    /// <summary>The ids of the product's option groups, in the platform's order (<see cref="PlatformMenuOverview.OptionGroups"/>).</summary>
+    public IReadOnlyList<string> OptionGroupIds { get; init; } = [];
+
+    /// <summary>Whether an option group offers this product as one of its options.</summary>
+    public bool IsOption { get; init; }
 }

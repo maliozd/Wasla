@@ -189,7 +189,7 @@ public sealed class PrintBridgeReleaseTests : IDisposable
             return Task.CompletedTask;
         });
 
-        await middleware.InvokeAsync(context, null!, NullLogger<PrintBridgeAuthMiddleware>.Instance);
+        await middleware.InvokeAsync(context, null!, PrintBridgeAuthMiddlewareTests.Attempts());
 
         Assert.False(nextCalled);
         Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);

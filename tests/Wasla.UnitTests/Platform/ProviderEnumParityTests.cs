@@ -21,7 +21,6 @@ public sealed class ProviderEnumParityTests
 {
     public static TheoryData<Type, Type> Pairs => new()
     {
-        { typeof(ProviderPlatform), typeof(FoodPlatform) },
         { typeof(ProviderPaymentMethod), typeof(PaymentMethod) },
         { typeof(ProviderPaymentStatus), typeof(PaymentStatus) },
         { typeof(ProviderMealCardBrand), typeof(MealCardBrand) },
@@ -45,6 +44,21 @@ public sealed class ProviderEnumParityTests
         Assert.NotEmpty(Members(provider));
     }
 
+    /// <summary>
+    /// The provider library knows every platform with a provider and nothing else: the restaurant's own channel is an
+    /// Orders source only (WAS-411).
+    /// </summary>
+    [Fact]
+    public void TheProvidersPlatforms_AreTheOrdersPlatformsWithAProvider()
+    {
+        Assert.Equal(Enum.GetUnderlyingType(typeof(FoodPlatform)), Enum.GetUnderlyingType(typeof(ProviderPlatform)));
+        Assert.Equal(
+            FoodPlatforms.WithProvider.Select(p => (p.ToString(), (int)p)),
+            Enum.GetValues<ProviderPlatform>().Select(p => (p.ToString(), (int)p)));
+        Assert.Equal([FoodPlatform.OwnChannel], Enum.GetValues<FoodPlatform>().Except(FoodPlatforms.WithProvider));
+        Assert.False(Enum.IsDefined(FoodPlatform.OwnChannel.ToProviderPlatform()));
+    }
+
     [Fact]
     public void ToFoodPlatform_AndBack_KeepEveryMember()
     {
@@ -56,7 +70,7 @@ public sealed class ProviderEnumParityTests
             Assert.Equal(platform, orders.ToProviderPlatform());
         }
 
-        foreach (var platform in Enum.GetValues<FoodPlatform>())
+        foreach (var platform in FoodPlatforms.WithProvider)
             Assert.Equal(platform, platform.ToProviderPlatform().ToFoodPlatform());
     }
 

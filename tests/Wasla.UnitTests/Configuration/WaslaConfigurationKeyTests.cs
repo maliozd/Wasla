@@ -9,6 +9,7 @@ using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Web.PrintBridge;
+using Wasla.Web.Legal;
 using Wasla.Web.Routing;
 
 namespace Wasla.UnitTests.Configuration;
@@ -172,7 +173,7 @@ public sealed partial class WaslaConfigurationKeyTests
         new ServiceCollection().AddWaslaInfrastructure(configuration);
 
         Assert.Equal(
-            new[] { "Email", "OrderRefunds", "Platform:TrendyolGo", "Platform:Yemeksepeti", "Platforms:ProviderMode", "TrendyolGoMealWebhookPilot", "Wasla:PlatformManagement", "Wasla:TenantOnboarding" },
+            new[] { "Email", "OrderRefunds", "Platform:TrendyolGo", "Platform:Yemeksepeti", "Platforms:ProviderMode", "TrendyolGoMealWebhookPilot", "Wasla:OwnChannel", "Wasla:OwnChannel:MenuImport", "Wasla:PlatformManagement", "Wasla:TenantOnboarding" },
             configuration.Paths);
     }
 
@@ -329,6 +330,10 @@ public sealed partial class WaslaConfigurationKeyTests
             "DataProtection:KeyPath",
             "Platforms:ProviderMode", "Platform:TrendyolGo:BaseUrl", "Platform:Yemeksepeti:BaseUrl",
             "Platform:Yemeksepeti:CallbackBaseUrl",
+            // WAS-416: the release of the restaurants' own order channel; no secret.
+            "Wasla:OwnChannel:Enabled", "Wasla:OwnChannel:CustomerPrivacyNoticeUrl",
+            // WAS-425: the copy of a restaurant's menu from Trendyol Go, off by default.
+            "Wasla:OwnChannel:MenuImport:TrendyolGoCopyEnabled",
             // WAS-328: Wasla's Yemeksepeti plugin credentials, in the secrets file.
             "Platform:Yemeksepeti:PluginUsername", "Platform:Yemeksepeti:PluginPassword",
             // WAS-375: fewer of a product in a Yemeksepeti order, off by default.
@@ -355,6 +360,12 @@ public sealed partial class WaslaConfigurationKeyTests
         approved.UnionWith(typeof(PilotPrivacyNoticeOptions).GetProperties()
             .Select(p => $"{PilotApplicationOptions.SectionName}:{nameof(PilotApplicationOptions.PrivacyNotice)}:{p.Name}"));
         approved.Add("Wasla:Contact:PilotRecipientEmail");
+        // The facts and confirmations of the terms of use and the privacy notices (WAS-314).
+        approved.UnionWith(typeof(LegalTextOptions).GetProperties()
+            .Where(p => p.PropertyType != typeof(LegalTextConfirmations))
+            .Select(p => $"{LegalTextOptions.SectionName}:{p.Name}"));
+        approved.UnionWith(typeof(LegalTextConfirmations).GetProperties()
+            .Select(p => $"{LegalTextOptions.SectionName}:{nameof(LegalTextOptions.Confirmed)}:{p.Name}"));
         // Registration drafts and owner phone verification (WAS-192).
         approved.Add($"{SmsOptions.SectionName}:{nameof(SmsOptions.Mode)}");
         approved.Add($"{SignupOptions.SectionName}:{nameof(SignupOptions.SupportEmail)}");
@@ -367,6 +378,8 @@ public sealed partial class WaslaConfigurationKeyTests
             .Select(p => $"{PlatformManagementOptions.SectionName}:{p.Name}"));
         // The failure limit of the password checks and the account backoff (WAS-99).
         approved.Add("AuthenticationRateLimiting:TenantLogin:FailureLimit");
+        // The failed Print Bridge device tokens of one network (WAS-299).
+        approved.Add("AuthenticationRateLimiting:PrintBridgeDevice:FailureLimit");
         approved.UnionWith(typeof(Wasla.Infrastructure.Security.RateLimiting.AccountAuthenticationBackoffOptions).GetProperties()
             .Select(p => $"{Wasla.Infrastructure.Security.RateLimiting.AccountAuthenticationBackoffOptions.SectionName}:{p.Name}"));
         // Email delivery: the single sender, the shared SMTP settings and the sender profiles (operations/email.md).

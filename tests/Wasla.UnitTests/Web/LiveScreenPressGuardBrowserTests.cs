@@ -161,7 +161,9 @@ public sealed class LiveScreenPressGuardBrowserTests : IAsyncLifetime
     {
         await ArriveAsync(ct);
         await browser.EvaluateAsync<bool>($"(async () => {{ WaslaOrders.opts.livePressSettleMs = {settleMs}; await WaslaOrders.liveStore.requestRefresh(); return true; }})()", ct);
-        Assert.True(await browser.EvaluateAsync<bool>(Shown(Arriving), ct), "The new order is not on the screen.");
+        // A poll that was already on its way answers for the refresh and may have read before the order was there; the store
+        // then reads once more by itself.
+        Assert.True(await browser.WaitForAsync(Shown(Arriving), Wait, ct), "The new order is not on the screen.");
     }
 
     private async Task<HeadlessChromium> OpenAsync(string view, int width, int height, CancellationToken ct)

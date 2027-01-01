@@ -69,9 +69,10 @@ public sealed class TrendyolGoMealWebhookWorkerTests : IAsyncDisposable
 
         await worker.StartDueAsync(_host.Token);
         await UntilAsync(async () => await StatusAsync("pkg-1") == ProviderWebhookEventStatus.Processed);
+        // Started first, but the two run side by side: the other one can be done before this one has taken its event.
+        await UntilAsync(async () => await StatusAsync("pkg-stuck") == ProviderWebhookEventStatus.Processing);
 
         // It still hangs, and the next look serves the other one again without starting it a second time.
-        Assert.Equal(ProviderWebhookEventStatus.Processing, await StatusAsync("pkg-stuck"));
         await AddEventAsync(other, "pkg-2");
         await worker.StartDueAsync(_host.Token);
         await UntilAsync(async () => await StatusAsync("pkg-2") == ProviderWebhookEventStatus.Processed);

@@ -173,12 +173,13 @@ test("sound enabled with unknown runtime state does not show the permission bann
   assert.equal(h.O.audio.isSoundUnlocked(), false);
 });
 
-test("a new document starts unknown and ignores a previously stored unlock flag", function () {
-  const storage = { Wasla: { "Wasla.soundUnlocked": "true" } };
-  const first = load({ storage: storage });
+test("a new document starts unknown after sound was allowed in an earlier one", async function () {
+  const storage = { Wasla: {} };
+  const first = load({ storage: storage, playback: "ok" });
   first.O.audio.initAudioUnlock();
-  assert.equal(first.O.audio.getAudioState(), "unknown");
-  assert.equal(visible(first.els.ordersLiveDisplaySoundBanner), false);
+  await first.O.audio.playSoundNow(playbackState());
+  assert.equal(first.O.audio.isSoundUnlocked(), true);
+  assert.deepEqual(storage.Wasla, {});
 
   const second = load({ storage: storage });
   second.O.audio.initAudioUnlock();

@@ -1,4 +1,5 @@
 ﻿using Wasla.Application.Abstractions.Printing;
+using Wasla.Infrastructure.Security.RateLimiting;
 using Wasla.Web.PrintBridge;
 using Wasla.Web.Realtime;
 
@@ -23,7 +24,7 @@ public sealed class PrintBridgeAuthMiddleware
     public async Task InvokeAsync(
         HttpContext context,
         IPrintBridgeAuthService authService,
-        ILogger<PrintBridgeAuthMiddleware> logger)
+        PrintBridgeDeviceAttempts attempts)
     {
         var path = context.Request.Path.Value ?? string.Empty;
         // The device hub (WAS-364) is admitted by the same token check as the device API, before the connection opens.
@@ -43,15 +44,6 @@ public sealed class PrintBridgeAuthMiddleware
         }
 
         var token = ReadToken(context.Request);
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            await WriteAuthFailureAsync(
-                context,
-                PrintBridgeAuthFailureCode.MissingToken,
-                "Print Bridge token is required.");
-            return;
-        }
-
         var clientInfo = new PrintBridgeClientInfo(
             context.Request.Headers.TryGetValue(NameHeader, out var nameValues) ? nameValues.FirstOrDefault() : null,
             context.Request.Headers.TryGetValue(VersionHeader, out var versionValues) ? versionValues.FirstOrDefault() : null,
@@ -59,18 +51,21 @@ public sealed class PrintBridgeAuthMiddleware
             context.Connection.RemoteIpAddress?.ToString(),
             ReadInstallationId(context.Request));
 
-        var auth = await authService.AuthenticateDetailedAsync(token, clientInfo, context.RequestAborted)
+        // Answered 429 when this network sent too many missing or wrong tokens (WAS-299); a registered device never is.
+        var auth = await attempts.AuthenticateAsync(context, token, clientInfo, authService)
             .ConfigureAwait(false);
+        if (auth is null)
+            return;
 
-        if (!auth.Succeeded || auth.Context is null)
+        if (auth.Context is null)
         {
-            logger.LogWarning(
-                "Print Bridge request rejected. FailureCode={FailureCode}",
-                auth.FailureCode);
+            var failureCode = auth.FailureCode ?? PrintBridgeAuthFailureCode.InvalidToken;
             await WriteAuthFailureAsync(
                 context,
-                auth.FailureCode ?? PrintBridgeAuthFailureCode.InvalidToken,
-                "Invalid Print Bridge token.");
+                failureCode,
+                failureCode == PrintBridgeAuthFailureCode.MissingToken
+                    ? "Print Bridge token is required."
+                    : "Invalid Print Bridge token.");
             return;
         }
 

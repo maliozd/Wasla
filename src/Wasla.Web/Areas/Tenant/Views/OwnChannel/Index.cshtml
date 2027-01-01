@@ -1,0 +1,128 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelPageViewModel
+@using System.Text.Json
+@using Wasla.Application.Abstractions.OwnChannel
+@using Wasla.Web.Models.OwnChannel
+@using Wasla.Web.OwnChannel
+@{
+    ViewData["Title"] = L["OwnChannel.PageTitle"];
+
+    // Published, but something that is not in this form was taken away later: customers see no menu they can order from.
+    var closedAlthoughPublished = Model.IsPublished && Model.Missing.Count > 0;
+    var (tone, icon, state) = Model switch
+    {
+        { IsPublished: true, Missing.Count: > 0 } => ("warning", "bi-exclamation-triangle", "OwnChannel.State.PublishedIncomplete"),
+        { IsPublished: true } => ("success", "bi-check-circle", "OwnChannel.State.Published"),
+        { Missing.Count: > 0 } => ("neutral", "bi-pencil", "OwnChannel.State.Incomplete"),
+        _ => ("neutral", "bi-pause-circle", "OwnChannel.State.Stopped")
+    };
+
+    string? PlaceOf(OwnChannelProblem problem) => problem == OwnChannelProblem.NoProduct
+        ? Url.Action("Index", "OwnChannelMenu", new { area = "Tenant" })
+        : OwnChannelPageViewModel.FieldOf(problem) is { } field ? $"#{field}" : null;
+
+    var options = new
+    {
+        confirmStopTitle = L["OwnChannel.Stop.ConfirmTitle"].Value,
+        confirmStopBody = L["OwnChannel.Stop.ConfirmBody"].Value,
+        stop = L["OwnChannel.Stop"].Value,
+        confirmPublishTitle = L["OwnChannel.Publish.ConfirmTitle"].Value,
+        publish = L["OwnChannel.Publish"].Value,
+        unsaved = L["OwnChannel.Unsaved"].Value,
+        copied = L["OwnChannel.Address.Copied"].Value,
+        copyFailed = L["OwnChannel.Address.CopyFailed"].Value,
+        nextDay = L["OwnChannel.Hours.NextDay"].Value,
+        allDay = L["OwnChannel.Hours.AllDay"].Value
+    };
+}
+<link rel="stylesheet" href="~/css/wasla-deliveries.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-own-channel.css" asp-append-version="true" />
+
+@*
+    The restaurant's own order page (WAS-412): its state, its address with a QR code, and what it offers. Publish and Stop act on
+    the saved settings, so they stand apart from the settings form.
+*@
+<div class="wasla-own-channel wasla-settings-page" data-own-channel-page>
+    <header class="wasla-page-header">
+        <div class="wasla-page-header__main">
+            <h1 class="wasla-page-header__title">@L["OwnChannel.PageTitle"]</h1>
+            <p class="wasla-page-header__description">@L["OwnChannel.PageDescription"]</p>
+        </div>
+        <partial name="_OwnChannelTabs" model="@("page")" />
+    </header>
+
+    <section class="wasla-settings-group" aria-labelledby="ownChannelStateTitle">
+        <div class="wasla-settings-group__header">
+            <h2 class="wasla-settings-group__title" id="ownChannelStateTitle">@L["OwnChannel.State.Title"]</h2>
+        </div>
+        <div class="wasla-settings-panel">
+            <div class="wasla-settings-row" data-own-channel-state="@(Model.IsPublished ? "published" : Model.Missing.Count > 0 ? "incomplete" : "stopped")">
+                <div class="wasla-settings-row__text">
+                    <span class="wasla-pc-badge" data-tone="@tone"><i class="bi @icon" aria-hidden="true"></i>@L[state]</span>
+                    <p class="wasla-settings-row__description" id="ownChannelStateText">@L[$"{state}.Text"]</p>
+                    @if (Model.Missing.Count > 0)
+                    {
+                        <ul class="wasla-own-channel__missing" id="ownChannelMissing">
+                            @foreach (var problem in Model.Missing)
+                            {
+                                <li data-missing="@problem">
+                                    @if (PlaceOf(problem) is { } place)
+                                    {
+                                        <a href="@place">@L.Text(problem)</a>
+                                    }
+                                    else
+                                    {
+                                        @L.Text(problem)
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+                <div class="wasla-settings-row__control">
+                    @if (Model.IsPublished)
+                    {
+                        <form method="post" asp-area="Tenant" asp-controller="OwnChannel" asp-action="Stop" asp-antiforgery="true" data-own-channel-state-form="stop">
+                            <button type="submit" class="wasla-settings-action">@L["OwnChannel.Stop"]</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form method="post" asp-area="Tenant" asp-controller="OwnChannel" asp-action="Publish" asp-antiforgery="true" data-own-channel-state-form="publish">
+                            <button type="submit" class="btn btn-primary wasla-settings-primary" disabled="@(Model.Missing.Count > 0)" aria-describedby="@(Model.Missing.Count > 0 ? "ownChannelMissing" : null)">@L["OwnChannel.Publish"]</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="wasla-settings-group" aria-labelledby="ownChannelAddressTitle">
+        <div class="wasla-settings-group__header">
+            <h2 class="wasla-settings-group__title" id="ownChannelAddressTitle">@L["OwnChannel.Address.Title"]</h2>
+            <p class="wasla-settings-group__description">@L[Model.IsPublished && !closedAlthoughPublished ? "OwnChannel.Address.Description" : "OwnChannel.Address.NotYet"]</p>
+        </div>
+        <div class="wasla-settings-panel wasla-own-channel__address">
+            <div class="wasla-own-channel__link">
+                <a href="@Model.OrderPageUrl" target="_blank" rel="noopener noreferrer" dir="ltr" data-order-page-link>@Model.OrderPageUrl<span class="visually-hidden"> (@L["Common.OpensInNewTab"])</span></a>
+                <div class="wasla-own-channel__buttons">
+                    <button type="button" class="wasla-settings-action" data-copy="@Model.OrderPageUrl">
+                        <i class="bi bi-copy" aria-hidden="true"></i><span>@L["OwnChannel.Address.Copy"]</span>
+                    </button>
+                    <a class="wasla-settings-action" asp-area="Tenant" asp-controller="OwnChannel" asp-action="QrCode" download>
+                        <i class="bi bi-download" aria-hidden="true"></i><span>@L["OwnChannel.Address.DownloadQr"]</span>
+                    </a>
+                </div>
+            </div>
+            <img class="wasla-own-channel__qr" src="@Model.QrImage" alt="@L["OwnChannel.Address.QrAlt"]" width="160" height="160" />
+        </div>
+    </section>
+
+    <partial name="_Settings" model="Model.Form" />
+</div>
+
+@section Scripts {
+    <script>
+        window.waslaOwnChannelMessages = @Html.Raw(JsonSerializer.Serialize(options));
+    </script>
+    <script src="~/js/own-channel/own-channel-page.js" asp-append-version="true"></script>
+}

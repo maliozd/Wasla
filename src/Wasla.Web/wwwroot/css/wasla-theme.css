@@ -2928,6 +2928,17 @@ body.wasla-tenant.wasla-app .table thead th {
   background: color-mix(in srgb, var(--wasla-surface) 88%, transparent);
 }
 
+/* The restaurant's own channel has no logo: a shop sign and its name in the colour of the text around it, without a frame. */
+body .platform-badge.platform-badge--own.platform-badge--own {
+  gap: .35em;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+
 /* The steps after preparation on the Orders list, in its side window and on the order page. The Live Screen colours its own
    (wasla-live-screen.css). */
 body.wasla-tenant.wasla-app :is(.wasla-orders-page, .wasla-od) .wasla-orders-actions .btn-primary:is([data-order-action="mark-ready"], [data-order-action="hand-to-courier"], [data-order-action="mark-delivered"]) {

@@ -1,0 +1,30 @@
+@using Microsoft.Extensions.Localization
+@using Microsoft.Extensions.Options
+@using Wasla.Web.Legal
+@using Wasla.Web.Routing
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@inject IOptions<LegalTextOptions> LegalOptions
+@inject IWebHostEnvironment Environment
+@{
+    var newTab = L["Common.OpensInNewTab"].Value;
+}
+@* The acceptance of the terms, above the button that submits signup and the pilot invitation (WAS-314). The box always
+   starts empty; the server refuses a submit without it. The privacy notice has no box: it is information, and asking to
+   accept it is what the data protection authority calls wrong. Nothing is shown while the texts are not published. *@
+@if (new LegalTexts(LegalOptions, Environment).UserTextsAreOpen)
+{
+    <div class="su-terms">
+        <div class="su-terms__accept">
+            <input type="checkbox" class="su-terms__box" id="signupTerms" value="@LegalTexts.TermsVersion" autocomplete="off"
+                   aria-required="true" aria-describedby="signupTerms-error" data-su-terms data-su-field="terms.accepted" />
+            <label for="signupTerms">@LegalTextHtml.Format(
+                L["Signup.Terms.Accept"].Value,
+                LegalTextHtml.Link(PublicSiteUrls.TermsPath, L["Legal.Terms.Title"].Value, newTab, "su-link"),
+                LegalTextHtml.Link(PublicSiteUrls.DataProcessingPath, L["Legal.Annex.Title"].Value, newTab, "su-link"))</label>
+        </div>
+        <span class="field-validation-valid" id="signupTerms-error" data-su-error-for="terms.accepted"></span>
+        <p class="su-help">@LegalTextHtml.Format(
+            L["Signup.Terms.NoticeLine"].Value,
+            LegalTextHtml.Link(PublicSiteUrls.UserPrivacyNoticePath, L["Legal.Notice.Title"].Value, newTab, "su-link"))</p>
+    </div>
+}

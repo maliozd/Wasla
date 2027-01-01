@@ -73,6 +73,12 @@ public class Tenant : BaseEntity
     /// </summary>
     public CourierPackage CourierPackage { get; set; } = CourierPackage.Closed;
 
+    /// <summary>
+    /// The right to the own order channel (WAS-412), an add-on to Wasla Orders and the one record of it. Changed through
+    /// <c>IOwnChannelRightService</c>, which also records every change, and read again for every new order (<c>IOwnChannelGate</c>).
+    /// </summary>
+    public bool HasOwnChannel { get; set; }
+
     /// <summary>Future billing payment state for tenant subscription (not order payment).</summary>
     public TenantBillingPaymentStatus BillingPaymentStatus { get; set; } = TenantBillingPaymentStatus.Pending;
 
