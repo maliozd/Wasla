@@ -251,6 +251,14 @@ Yemeksepeti's real client accepts, rejects and reports a pickup's handover (`ord
 
 The client reads a page of orders while it arrives. Above 16 KB, about six orders, a JSON converter sees an unfinished page, so it passes over an unexpected value with `TrySkip` (`PassOver`), never with `Skip`: that one throws and fails the whole page, which stops every new order and status change of the connection (stage API, 2026-12-28). A new tolerant field needs a row in `TrendyolGoLargePageTests`.
 
+### Trendyol GO preparation time (WAS-356)
+
+The accept (`PUT …/packages/picked`) carries `preparationTime`, documented as the minutes to prepare the package, without a limit. Wasla sends [the restaurant's setting](../orders/lifecycle.md#preparation-time-sent-with-an-accept-was-356), 20 while none is chosen.
+
+- **Seen on the stage API (2026-12-27):** 0 and 20 were both accepted, and the package returns the value that was sent. `eta` did not change. Both were own-courier orders.
+- **Not known:** whether the value moves the platform courier's arrival or the customer's estimate, so the settings page promises neither.
+- **Why not 0:** in stores moved to Uber Eats, Uber can set `Invoiced` ("ready") itself from the preparation time ([provider-webhooks.md](provider-webhooks.md)). What it does with 0 is not documented.
+
 ### Trendyol GO step times
 
 "Ready", "courier left" and "delivered" carry the time of the step as `actualDate`. Trendyol GO refuses one that is ahead of its own clock with HTTP 400 `actualDate.invalid` (stage API, 2026-12-28; the sending clock was 0.45 s ahead). Wasla sends it 2 seconds in the past (`TrendyolGoFoodPlatformClient.ActualDateMargin`), so a server clock that runs slightly ahead does not fail the step. A time before the accept was taken.

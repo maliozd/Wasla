@@ -6311,6 +6311,10 @@
   <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Чтобы отклонить запрос, напишите комментарий для заведения.</value></data>
   <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>Комментарий может содержать не более 500 символов.</value></data>
   <data name="Orders.PlatformCodes" xml:space="preserve"><value>Код платформы</value></data>
+  <data name="Orders.PreparationMinutesOutOfRange" xml:space="preserve"><value>Время приготовления должно быть от 5 до 120 минут.</value></data>
+  <data name="Settings.PreparationTime.Title" xml:space="preserve"><value>Среднее время приготовления</value></data>
+  <data name="Settings.PreparationTime.Description" xml:space="preserve"><value>Сколько минут в среднем нужно вашей кухне на один заказ. При утверждении заказа это время передаётся только платформе {0}.</value></data>
+  <data name="Settings.PreparationTime.Minutes" xml:space="preserve"><value>{0} мин.</value></data>
   <data name="Orders.OrderNumberingInvalid" xml:space="preserve"><value>Недопустимый вариант номера заказа.</value></data>
   <data name="Settings.OrderNumbering.Title" xml:space="preserve"><value>Номер заказа</value></data>
   <data name="Settings.OrderNumbering.Description" xml:space="preserve"><value>Wasla присваивает каждому новому заказу ваш собственный номер. Номер заказа на платформе и короткий код показаны под ним.</value></data>

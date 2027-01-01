@@ -44,5 +44,11 @@ public sealed class TenantOperationalSettings : BaseEntity
 
     /// <summary>The 05:00 (Turkey time) at which the last change applies; null when the choice was never changed.</summary>
     public DateTime? OrderNumberingChangesAtUtc { get; set; }
+
+    /// <summary>
+    /// The average preparation time sent to Trendyol GO with every accept, in minutes (WAS-356); null when the restaurant
+    /// chose none, and then the default is sent.
+    /// </summary>
+    public int? TrendyolGoPreparationMinutes { get; set; }
 }
 
