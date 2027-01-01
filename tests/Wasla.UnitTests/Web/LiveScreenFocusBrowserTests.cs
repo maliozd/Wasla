@@ -172,12 +172,12 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
     /// lower than real ones, so that the seven products do not fit.
     /// </summary>
     [Theory]
-    [InlineData("tr-TR", 1440, 900, "light", 364)]
-    [InlineData("tr-TR", 1440, 900, "dark", 364)]
-    [InlineData("tr-TR", 1366, 640, "light", 320)]
-    [InlineData("ar-SA", 1366, 640, "light", 320)]
-    [InlineData("tr-TR", 1024, 640, "light", 320)]
-    [InlineData("tr-TR", 820, 1180, "light", 280)]
+    [InlineData("tr-TR", 1440, 900, "light", 414)]
+    [InlineData("tr-TR", 1440, 900, "dark", 414)]
+    [InlineData("tr-TR", 1366, 640, "light", 364)]
+    [InlineData("ar-SA", 1366, 640, "light", 364)]
+    [InlineData("tr-TR", 1024, 640, "light", 364)]
+    [InlineData("tr-TR", 820, 1180, "light", 318)]
     public async Task TheListAndThePanel_ShareTheScreen_AndOnlyTheProductsScroll(string culture, int width, int height, string theme, int listWidth)
     {
         var ct = TestContext.Current.CancellationToken;

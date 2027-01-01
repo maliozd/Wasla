@@ -79,11 +79,10 @@ public sealed class LiveScreenProductNoteBrowserTests : IAsyncLifetime
             {
                 Assert.NotEqual(option.GetProperty("ground").GetString(), note.GetProperty("ground").GetString());
                 Assert.True(option.GetProperty("bar").GetDouble() == 0, where);
-                // In Focus the options are what the kitchen makes: dark, and a step larger than the note (owner, 2027-01-01).
-                if (focus)
-                    return;
-                Assert.NotEqual(option.GetProperty("ink").GetString(), note.GetProperty("ink").GetString());
                 Assert.True(option.GetProperty("size").GetDouble() <= note.GetProperty("size").GetDouble(), where);
+                // In Focus the options are what the kitchen makes, so they are as dark as the note (owner, 2027-01-01).
+                if (!focus)
+                    Assert.NotEqual(option.GetProperty("ink").GetString(), note.GetProperty("ink").GetString());
             });
             // The first options are what the customer added; a removed ingredient is as heavy as the note, in red.
             Assert.True(note.GetProperty("weight").GetInt32() > options[0].GetProperty("weight").GetInt32(), where);

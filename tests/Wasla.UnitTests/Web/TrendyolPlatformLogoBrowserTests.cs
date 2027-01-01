@@ -136,7 +136,7 @@ public sealed class TrendyolPlatformLogoBrowserTests
                         "list" => theme == "light" ? 28 : 32,
                         "orders" => width >= 1200 ? 32 : 26,
                         "share" => width < 768 ? 32 : 26,
-                        "focus-line" => 21,
+                        "focus-line" => 24,
                         "focus-panel" => 34,
                         _ => 26
                     };

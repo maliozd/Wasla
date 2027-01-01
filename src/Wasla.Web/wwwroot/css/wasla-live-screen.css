@@ -1876,18 +1876,18 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
    list has no cards: every status group has a tinted heading and one status-coloured line down its side, and the
    selected line takes the panel's surface and joins it. In the panel (_OrderFocusPanel) the actions stay at the top end
    and only the products scroll. From 992 px on the customer, the payment and the receipt stand beside the products
-   (owner, 2027-01-01), so the products get the height and larger texts; below that they are at the bottom. Below 768 px
-   the list comes first and an opened order takes the whole screen. Sizes are in px like the Board card's: the root is 14 px on phones.
+   (owner, 2027-01-01), so the products get the height; below that they are at the bottom. Below 768 px the list comes
+   first and an opened order takes the whole screen. Sizes are in px like the Board card's: the root is 14 px on phones.
    --------------------------------------------------------------------------------------------------------------- */
 /* The colours start at the body: the page's ground and the order dialog stand outside the page root. */
 body.wasla-orders-live-display,
 .wasla-live-screen-page {
-  --lf-queue: 364px;
+  --lf-queue: 414px;
   --lf-row-inset: 16px;
   --lf-row-block: 12px;
   --lf-heading: 38px;
   /* A line of the list: number, codes, products. */
-  --lf-entry: calc(2 * var(--lf-row-block) + 60px);
+  --lf-entry: calc(2 * var(--lf-row-block) + 66px);
   --lf-side: 36px;
   /* Where the products end: at the facts beside them, or at the panel's edge when the facts are below. */
   --lf-end: 0px;
@@ -2101,22 +2101,22 @@ body.wasla-orders-live-display,
 body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
   margin: 0;
   color: var(--lf-fg);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 22px;
 }
 
 .wasla-live-focus__count {
-  min-width: 25px;
+  min-width: 26px;
   margin-inline-start: auto;
   padding: 2px 9px;
   border-radius: 11px;
   background: var(--lf-count);
   color: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 16px;
+  line-height: 18px;
   text-align: center;
 }
 
@@ -2162,8 +2162,8 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
   padding-block: 10px;
   padding-inline: var(--lf-row-inset) 20px;
   color: var(--lf-ink-3);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 15px;
+  line-height: 20px;
 }
 .wasla-live-focus .wasla-live-more { padding: 10px var(--lf-row-inset); }
 
@@ -2195,13 +2195,13 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
 
 /* The number is always whole; only an older order's long platform code can be cut. */
 .wasla-live-focus-entry__code {
-  min-width: 40px;
-  max-width: 140px;
+  min-width: 45px;
+  max-width: 160px;
   overflow: hidden;
-  font-size: 15px;
+  font-size: 17px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  line-height: 22px;
+  line-height: 24px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2211,9 +2211,9 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
   grid-row: 2;
   grid-column: 1 / -1;
   color: var(--lf-ink-3);
-  font-size: 12px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
-  line-height: 16px;
+  line-height: 18px;
 }
 .wasla-live-focus-entry__codes:empty { display: none; }
 .wasla-live-focus-entry__codes > .wasla-order-codes {
@@ -2232,12 +2232,12 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
 }
 .wasla-live-focus-entry__platform > * { flex: none; }
 .wasla-live-focus-entry .platform-badge {
-  --wasla-trendyol-badge-height: 21px;
+  --wasla-trendyol-badge-height: 24px;
   min-height: 0;
   padding: 2px 6px;
-  font-size: 12px;
+  font-size: 13px;
 }
-.wasla-live-focus-entry .platform-badge--yemeksepeti .platform-badge__icon { height: 11px; max-width: none; }
+.wasla-live-focus-entry .platform-badge--yemeksepeti .platform-badge__icon { height: 13px; max-width: none; }
 .wasla-live-screen-page .wasla-live-focus-entry .platform-badge.platform-badge--trendyol.platform-badge--wordmark:not(.platform-badge--icon-missing) { padding: 2px 3px; }
 /* The logo's own shape, so its line keeps its width before the image is there. */
 .wasla-live-screen-page .wasla-live-focus .platform-badge.platform-badge--trendyol.platform-badge--wordmark:not(.platform-badge--icon-missing) .platform-badge__icon {
@@ -2249,9 +2249,9 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
 .wasla-live-focus-entry__elapsed {
   justify-self: end;
   color: var(--lf-ink-2);
-  font-size: 13px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
-  line-height: 18px;
+  line-height: 20px;
   white-space: nowrap;
 }
 .wasla-live-focus-entry[aria-pressed="true"] .wasla-live-focus-entry__elapsed {
@@ -2269,8 +2269,8 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
   grid-column: 1 / -1;
   overflow: hidden;
   color: var(--lf-ink-2);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 15px;
+  line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2285,9 +2285,9 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
   flex-wrap: wrap;
   grid-column: 1 / -1;
   column-gap: 12px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 16px;
+  line-height: 18px;
 }
 .wasla-live-focus-entry__extra:not(:has([data-preorder-badge], [data-fulfillment-badge])) { display: none; }
 .wasla-live-focus-entry__preorder,
@@ -2456,7 +2456,10 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
   align-items: center;
   gap: 2px 16px;
   min-width: 0;
-  padding: 24px var(--lf-side) 0;
+  /* Cut 12 px beside its texts: the line before the time that counts is gone when that time starts a line of its own. */
+  margin-inline-start: calc(var(--lf-side) - 12px);
+  padding: 24px 12px 0;
+  overflow-x: clip;
 }
 .wasla-focus-order__head::before {
   content: "";
@@ -2469,11 +2472,11 @@ body.wasla-app .wasla-live-screen-page .wasla-focus-order__code {
   max-width: 100%;
   margin: 0;
   color: inherit;
-  font-size: 44px;
+  font-size: 34px;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   letter-spacing: 0;
-  line-height: 50px;
+  line-height: 40px;
   overflow-wrap: anywhere;
 }
 /* An order without the restaurant's own number shows the platform's code, which is much longer. */
@@ -2482,10 +2485,11 @@ body.wasla-app .wasla-live-screen-page .wasla-focus-order__code--long { font-siz
 .wasla-focus-order__status { display: inline-flex; order: 3; }
 .wasla-focus-order__elapsed {
   order: 4;
-  font-size: 20px;
+  margin-inline-end: 18px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  line-height: 28px;
+  line-height: 22px;
   white-space: nowrap;
 }
 /* Both logos grew by the same fifth (owner, 2027-01-01); the head's line stays as high as the number. */
@@ -2494,11 +2498,16 @@ body.wasla-app .wasla-live-screen-page .wasla-focus-order__code--long { font-siz
 
 /* The time that counts, beside the waiting time: whose it is, when, and how long until then (WAS-409). */
 .wasla-focus-when {
-  flex: 1 1 200px;
+  position: relative;
+  flex: 1 1 150px;
   order: 4;
   min-width: 0;
-  margin-inline-start: 14px;
-  padding-inline-start: 30px;
+}
+.wasla-focus-when::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -18px;
   border-inline-start: 1px solid var(--lf-line);
 }
 .wasla-focus-when[hidden],
@@ -2506,33 +2515,33 @@ body.wasla-app .wasla-live-screen-page .wasla-focus-order__code--long { font-siz
 .wasla-focus-when__label {
   display: block;
   color: var(--lf-ink-2);
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 500;
-  line-height: 20px;
+  line-height: 16px;
 }
 .wasla-focus-when__row {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 14px;
+  gap: 0 10px;
 }
 .wasla-focus-when__time {
-  font-size: 32px;
+  font-size: 20px;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  line-height: 36px;
-  white-space: nowrap;
-}
-.wasla-focus-when__left {
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
   line-height: 24px;
   white-space: nowrap;
 }
-.wasla-focus-when__travel { color: var(--lf-ink-3); font-size: 15px; line-height: 24px; white-space: nowrap; }
+.wasla-focus-when__left {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.wasla-focus-when__travel { color: var(--lf-ink-3); font-size: 13px; line-height: 20px; white-space: nowrap; }
 /* News of the courier without a time: "Kurye geldi". */
-.wasla-focus-when--words .wasla-focus-when__time { font-size: 24px; white-space: normal; }
+.wasla-focus-when--words .wasla-focus-when__time { font-size: 18px; white-space: normal; }
 .wasla-focus-when[data-tone="near"] .wasla-focus-when__left,
 .wasla-focus-when[data-tone="near"]:has(.wasla-focus-when__left[hidden]) .wasla-focus-when__label,
 .wasla-focus-when--words[data-tone="near"] .wasla-focus-when__time { color: var(--lf-new-ink); }
@@ -2562,9 +2571,9 @@ body.wasla-app .wasla-live-screen-page .wasla-focus-order__code--long { font-siz
   order: 6;
   min-width: 0;
   color: var(--lf-ink-3);
-  font-size: 15px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
-  line-height: 22px;
+  line-height: 18px;
 }
 .wasla-focus-order__origin > :not(:last-child)::after {
   content: "\00B7";
@@ -2583,9 +2592,9 @@ body.wasla-app .wasla-live-screen-page .wasla-focus-order__code--long { font-siz
   order: 7;
   margin-inline-start: -4px;
   padding-block: 2px;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 22px;
+  line-height: 18px;
   text-decoration: none;
 }
 .wasla-focus-order__open:hover { text-decoration: underline; }
@@ -2621,12 +2630,12 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
   flex: none;
   align-items: center;
   justify-content: center;
-  min-height: 56px;
+  min-height: 48px;
   margin: 0;
-  padding: 0 20px;
+  padding: 0 18px;
   border: 1px solid var(--lf-button-line);
   border-radius: 8px;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 20px;
 }
@@ -2722,17 +2731,17 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 .wasla-focus-step__note { display: block; overflow-wrap: anywhere; }
 .wasla-focus-step__label {
   color: var(--lf-ink-3);
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 13px;
+  line-height: 18px;
 }
 .wasla-focus-step--done .wasla-focus-step__label { color: var(--lf-ink-2); }
 .wasla-focus-step--current .wasla-focus-step__label,
 .wasla-focus-step--ended .wasla-focus-step__label { color: var(--lf-ink); font-weight: 600; }
 .wasla-focus-step__note {
   color: var(--lf-ink-3);
-  font-size: 14px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  line-height: 18px;
+  line-height: 16px;
 }
 .wasla-focus-step--current .wasla-focus-step__note { color: var(--lf-step-now); }
 .wasla-focus-steps__short { display: none; }
@@ -2761,9 +2770,9 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 .wasla-focus-info__label,
 .wasla-live-focus-order-note__label {
   flex: 0 0 104px;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 24px;
+  line-height: 18px;
 }
 .wasla-focus-info--pickup .wasla-focus-info__label { color: var(--lf-pickup); }
 .wasla-focus-info__value {
@@ -2777,8 +2786,8 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 .wasla-focus-info__part { white-space: nowrap; }
 .wasla-focus-order__info .wasla-order-requested__label {
   color: var(--lf-ink-2);
-  font-size: 15px;
-  line-height: 24px;
+  font-size: 14px;
+  line-height: 20px;
 }
 .wasla-focus-info__strong {
   margin-inline-start: 6px;
@@ -2800,9 +2809,9 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  font-size: 19px;
+  font-size: 15px;
   font-weight: 500;
-  line-height: 26px;
+  line-height: 22px;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
@@ -2828,8 +2837,6 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 
 /* The products: the only part of the panel that scrolls on a wide screen. */
 .wasla-focus-order__products {
-  /* The room above and below a product. */
-  --lf-item: 16px;
   grid-area: products;
   min-width: 0;
   min-height: 0;
@@ -2846,18 +2853,18 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 .wasla-focus-item {
   display: flex;
   align-items: flex-start;
-  gap: 18px;
-  padding-block: var(--lf-item);
+  gap: 14px;
+  padding-block: 10px;
 }
 .wasla-focus-item + .wasla-focus-item { border-block-start: 1px solid var(--lf-hair); }
 .wasla-focus-item__qty {
   flex: none;
-  min-width: 58px;
+  min-width: 44px;
   padding: 2px 6px;
-  border-radius: 8px;
-  font-size: 24px;
+  border-radius: 6px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
-  line-height: 32px;
+  line-height: 22px;
   text-align: center;
   white-space: nowrap;
 }
@@ -2865,18 +2872,17 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 .wasla-focus-item__body { flex: 1 1 auto; min-width: 0; padding-block-start: 2px; }
 .wasla-focus-item__name {
   display: block;
-  font-size: 26px;
+  font-size: 17px;
   font-weight: 600;
-  line-height: 32px;
+  line-height: 22px;
   overflow-wrap: anywhere;
 }
 /* The kitchen makes the order from these: dark, and one below the other. A paid extra stands out from the product's own
    parts. */
 .wasla-focus-item__options {
-  margin-block-start: 4px;
-  font-size: 20px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 30px;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 .wasla-focus-item__options .is-paid { font-weight: 700; }
@@ -2898,34 +2904,22 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
   border-radius: 4px;
   background: var(--lv-note-bg);
   color: var(--wasla-text, #212529);
-  font-size: 18px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 26px;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 .wasla-focus-item__amount {
   flex: none;
   padding-block-start: 3px;
   color: var(--lf-ink-2);
-  font-size: 18px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
-  line-height: 32px;
+  line-height: 22px;
   white-space: nowrap;
 }
-/* From five products on: closer, and a product's options share a line, so that a long order stays in sight. */
-.wasla-focus-order__products:has(.wasla-focus-item:nth-child(5)) { --lf-item: 7px; }
-.wasla-focus-items:has(> :nth-child(5)) .wasla-focus-item__qty { font-size: 20px; line-height: 26px; }
-.wasla-focus-items:has(> :nth-child(5)) .wasla-focus-item__name { font-size: 21px; line-height: 28px; }
-.wasla-focus-items:has(> :nth-child(5)) .wasla-focus-item__options {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 24px;
-  margin-block-start: 0;
-  font-size: 17px;
-  line-height: 24px;
-}
-.wasla-focus-items:has(> :nth-child(5)) .wasla-focus-item__note { margin-block: 3px 0; font-size: 16px; line-height: 22px; }
-.wasla-focus-items:has(> :nth-child(5)) .wasla-focus-item__amount { font-size: 17px; line-height: 28px; }
+/* From five products on a product's options share a line, so that a long order stays in sight. */
+.wasla-focus-items:has(> :nth-child(5)) .wasla-focus-item__options { display: flex; flex-wrap: wrap; column-gap: 14px; }
 .wasla-focus-order .wasla-order-unavailable {
   margin: 2px 0 0;
   color: var(--lf-ink-2);
@@ -2941,8 +2935,8 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
   border-block-start: 1px solid var(--lf-hair);
 }
 .wasla-focus-items + .wasla-order-unavailable .wasla-order-unavailable__label { flex: none; }
-/* The room below the last product and these 4px above the button, as much below it before the total's line (WAS-404). */
-.wasla-focus-order .wasla-item-removal { padding-block: 4px calc(var(--lf-item) + 4px); }
+/* The last product's own 10px and these 4px above the button, as much below it before the total's line (WAS-404). */
+.wasla-focus-order .wasla-item-removal { padding-block: 4px 14px; }
 .wasla-focus-order__empty { margin: 0; padding-block: 12px; color: var(--lf-ink-3); font-size: 14px; }
 
 /* Fees and VAT at the start, the total at the end. */
@@ -2962,23 +2956,23 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
   align-items: baseline;
   gap: 8px;
   color: var(--lf-ink-3);
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 13px;
+  line-height: 18px;
 }
 .wasla-focus-order__totals dt { font-weight: 400; }
 .wasla-focus-order__totals dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wasla-focus-order__totals > .wasla-live-detail__grand { gap: 21px; margin-inline-start: auto; }
 .wasla-focus-order__totals > .wasla-live-detail__grand dt {
   color: var(--lf-ink-2);
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 24px;
+  line-height: 20px;
 }
 .wasla-focus-order__totals > .wasla-live-detail__grand dd {
   color: var(--lf-ink);
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
-  line-height: 32px;
+  line-height: 28px;
 }
 
 /* Customer, payment and receipt, beside the products. */
@@ -2997,23 +2991,23 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 }
 .wasla-focus-order__fact { flex: none; min-width: 0; }
 body.wasla-app .wasla-live-screen-page .wasla-focus-order__fact-title {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   color: var(--lf-ink-3);
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 400;
-  line-height: 20px;
+  line-height: 16px;
 }
 .wasla-focus-order__fact-text {
   margin: 0;
   color: var(--lf-ink);
-  font-size: 18px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 26px;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 .wasla-focus-order__customer { display: flex; flex-direction: column; align-items: flex-start; margin: 0; }
-.wasla-focus-order__customer-name { font-size: 20px; font-weight: 600; line-height: 28px; overflow-wrap: anywhere; }
-.wasla-focus-order__phone { font-size: 18px; font-weight: 500; line-height: 26px; }
+.wasla-focus-order__customer-name { font-size: 15px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
+.wasla-focus-order__phone { font-size: 14px; font-weight: 500; line-height: 20px; }
 .wasla-focus-order__phone a { text-decoration: none; }
 html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__phone a { color: var(--color-info); }
 .wasla-focus-order__phone a:hover { text-decoration: underline; }
@@ -3023,16 +3017,16 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
 .wasla-focus-order__phone .wasla-order-call__separator { display: none; }
 .wasla-focus-order__phone .wasla-order-call__part { white-space: normal; }
 .wasla-focus-order__phone .wasla-order-call__part > :is(a, bdi) { white-space: nowrap; }
-.wasla-focus-order__address { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 6px 0 0; }
+.wasla-focus-order__address { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 2px 0 0; }
 .wasla-focus-order__address dd { margin: 0; }
 .wasla-focus-order__address-text {
   flex: 0 0 100%;
-  font-size: 18px;
-  line-height: 26px;
+  font-size: 14px;
+  line-height: 20px;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
-.wasla-focus-order .wasla-order-directions { font-size: 17px; font-weight: 500; line-height: 24px; }
+.wasla-focus-order .wasla-order-directions { font-size: 13px; font-weight: 500; line-height: 18px; }
 .wasla-focus-order .wasla-order-directions__label { margin-inline-end: 2px; color: var(--lf-ink-3); font-weight: 400; }
 
 /* The receipt's outcome, or "no receipt yet" while there is none. */
@@ -3065,7 +3059,7 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
 /* --- Smaller laptops (1366 × 768): the same content, tighter. ------------------------------------------------- */
 @media (min-width: 768px) and (max-width: 1399.98px), (min-width: 768px) and (max-height: 820px) {
   .wasla-live-screen-page {
-    --lf-queue: 320px;
+    --lf-queue: 364px;
     --lf-row-inset: 12px;
     --lf-row-block: 9px;
     --lf-heading: 34px;
@@ -3078,56 +3072,14 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
   .wasla-live-focus__empty { padding-inline: var(--lf-row-inset) 16px; }
   .wasla-live-focus [data-board-column="on-the-way"] .wasla-live-focus-entry,
   .wasla-live-focus [data-board-column="completed"] .wasla-live-focus-entry { padding-block: 7px; }
-}
-/* The panel keeps the smaller texts up to 1599 px: the head's time has to fit beside the actions. */
-@media (min-width: 768px) and (max-width: 1599.98px), (min-width: 768px) and (max-height: 820px) {
   .wasla-focus-order__head { padding-block-start: 16px; }
-  body.wasla-app .wasla-live-screen-page .wasla-focus-order__code { font-size: 34px; line-height: 38px; }
-  .wasla-focus-order__elapsed { font-size: 15px; line-height: 22px; }
-  .wasla-focus-order__origin,
-  .wasla-focus-order__open { font-size: 13px; line-height: 18px; }
-  .wasla-focus-when { margin-inline-start: 4px; padding-inline-start: 18px; }
-  .wasla-focus-when__label { font-size: 13px; line-height: 16px; }
-  .wasla-focus-when__row { column-gap: 10px; }
-  .wasla-focus-when__time { font-size: 24px; line-height: 26px; }
-  .wasla-focus-when--words .wasla-focus-when__time { font-size: 18px; line-height: 24px; }
-  .wasla-focus-when__left { font-size: 16px; line-height: 22px; }
-  .wasla-focus-when__travel { font-size: 13px; }
+  body.wasla-app .wasla-live-screen-page .wasla-focus-order__code { line-height: 38px; }
   .wasla-live-screen-page .wasla-live-focus .wasla-focus-order__actions { min-height: 64px; padding-block-start: 16px; }
-  .wasla-live-screen-page .wasla-live-focus .wasla-focus-order__actions .btn { min-height: 48px; padding-inline: 18px; font-size: 15px; }
   .wasla-focus-order__steps { padding-block-start: 14px; }
-  .wasla-focus-step__label { font-size: 13px; line-height: 18px; }
-  .wasla-focus-step__note { font-size: 12px; line-height: 16px; }
   .wasla-focus-order__info { margin-block-start: 12px; padding-block: 9px; }
-  .wasla-focus-info__label,
-  .wasla-live-focus-order-note__label { font-size: 13px; line-height: 18px; }
-  .wasla-live-focus-order-note__text { font-size: 16px; line-height: 22px; }
-  .wasla-focus-order__info .wasla-order-requested__label { font-size: 14px; line-height: 20px; }
-
-  .wasla-focus-order__products { --lf-item: 9px; padding-block-start: 4px; }
-  .wasla-focus-order__products:has(.wasla-focus-item:nth-child(5)) { --lf-item: 5px; }
-  .wasla-focus-item { gap: 14px; }
-  .wasla-focus-item__qty { min-width: 44px; font-size: 18px; line-height: 24px; }
-  .wasla-focus-item__name { font-size: 20px; line-height: 26px; }
-  .wasla-focus-item__options { margin-block-start: 2px; font-size: 17px; line-height: 24px; }
-  .wasla-focus-item__note { font-size: 16px; line-height: 22px; }
-  .wasla-focus-item__amount { font-size: 16px; line-height: 24px; }
-  .wasla-focus-items:has(> :nth-child(5)) :is(.wasla-focus-item__name, .wasla-focus-item__qty) { font-size: 18px; line-height: 24px; }
-  .wasla-focus-items:has(> :nth-child(5)) .wasla-focus-item__options { column-gap: 20px; font-size: 16px; line-height: 22px; }
-  .wasla-focus-items:has(> :nth-child(5)) .wasla-focus-item__amount { font-size: 16px; line-height: 24px; }
-
+  .wasla-focus-order__products { padding-block-start: 4px; }
   .wasla-focus-order__totals { padding-block: 8px; }
-  .wasla-focus-order__totals > div { font-size: 13px; line-height: 18px; }
-  .wasla-focus-order__totals > .wasla-live-detail__grand dt { font-size: 14px; line-height: 20px; }
-  .wasla-focus-order__totals > .wasla-live-detail__grand dd { font-size: 22px; line-height: 28px; }
-
   .wasla-focus-order__facts { margin-block: 14px 16px; }
-  body.wasla-app .wasla-live-screen-page .wasla-focus-order__fact-title { margin-block-end: 4px; font-size: 13px; line-height: 18px; }
-  .wasla-focus-order__fact-text,
-  .wasla-focus-order__address-text,
-  .wasla-focus-order__phone { font-size: 15px; line-height: 21px; }
-  .wasla-focus-order__customer-name { font-size: 16px; line-height: 22px; }
-  .wasla-focus-order .wasla-order-directions { font-size: 14px; line-height: 20px; }
 }
 
 /* The header has no room for the actions beside it: they take a line of their own. */
@@ -3137,6 +3089,7 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
     grid-template-rows: auto auto auto auto auto minmax(var(--lf-products-min, 7rem), max-content) auto 1fr;
     grid-template-areas: "head head" "actions actions" "steps facts" "notices facts" "info facts" "products facts" "totals facts" ". facts";
   }
+  .wasla-focus-order__head { margin-inline-end: calc(var(--lf-side) - 12px); }
   .wasla-focus-order__facts { gap: 14px; margin-inline-start: 24px; padding-inline-start: 18px; }
   .wasla-live-screen-page .wasla-live-focus .wasla-focus-order__actions {
     flex-direction: row;
@@ -3201,7 +3154,7 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
 }
 
 @media (min-width: 768px) and (max-width: 991.98px) {
-  .wasla-live-screen-page { --lf-queue: 280px; }
+  .wasla-live-screen-page { --lf-queue: 318px; }
   /* The time that counts takes a line of its own under the codes. */
   .wasla-focus-when {
     display: flex;
@@ -3209,11 +3162,8 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
     align-items: baseline;
     order: 8;
     gap: 12px;
-    margin: 8px 0 0;
-    padding: 0;
-    border: 0;
+    margin-block-start: 8px;
   }
-  .wasla-focus-when__label { font-size: 16px; line-height: 26px; }
 }
 
 /* --- Phone: the list first; an opened order fills the screen. ------------------------------------------------- */
@@ -3283,22 +3233,15 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
   body.wasla-app .wasla-live-screen-page .wasla-focus-order__code { font-size: 30px; line-height: 36px; }
   body.wasla-app .wasla-live-screen-page .wasla-focus-order__code--long { font-size: 19px; }
   .wasla-focus-order__platform { margin-inline-start: 4px; }
-  .wasla-focus-order__elapsed { order: 3; margin-inline-start: auto; font-size: 16px; line-height: 22px; }
+  .wasla-focus-order__elapsed { order: 3; margin-inline: auto 0; }
   .wasla-focus-order__status { order: 5; }
-  .wasla-focus-order__origin,
-  .wasla-focus-order__open { font-size: 13px; line-height: 18px; }
   .wasla-focus-when {
     flex: 0 0 100%;
     order: 8;
-    margin: 8px 0 0;
-    padding: 10px 0 0;
-    border: 0;
+    margin-block-start: 8px;
+    padding-block-start: 10px;
     border-block-start: 1px solid var(--lf-line);
   }
-  .wasla-focus-when__label { font-size: 14px; line-height: 18px; }
-  .wasla-focus-when__time { font-size: 28px; line-height: 32px; }
-  .wasla-focus-when--words .wasla-focus-when__time { font-size: 20px; line-height: 26px; }
-  .wasla-focus-when__left { font-size: 17px; }
   .wasla-focus-order__steps { padding-block-start: 16px; }
 
   .wasla-focus-order__info { margin-block-start: 14px; padding: 12px 14px; }
@@ -3306,36 +3249,17 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
   .wasla-focus-info__label { flex: none; }
   .wasla-live-focus-order-note { flex-direction: column; align-items: stretch; gap: 2px; }
   .wasla-live-focus-order-note__label { flex: none; }
-  .wasla-focus-info__label,
-  .wasla-live-focus-order-note__label { font-size: 13px; line-height: 18px; }
-  .wasla-live-focus-order-note__text { font-size: 16px; line-height: 22px; }
 
-  .wasla-focus-order__products { --lf-item: 12px; flex: none; padding-block-start: 4px; overflow: visible; }
-  .wasla-focus-order__products:has(.wasla-focus-item:nth-child(5)) { --lf-item: 9px; }
+  .wasla-focus-order__products { flex: none; padding-block-start: 4px; overflow: visible; }
   .wasla-focus-item { gap: 10px; }
-  .wasla-focus-item__qty { min-width: 38px; padding: 1px 4px; font-size: 19px; line-height: 26px; }
+  .wasla-focus-item__qty { min-width: 38px; padding: 1px 4px; }
   .wasla-focus-item__body,
   .wasla-focus-item__amount { padding-block-start: 2px; }
-  .wasla-focus-item__name { font-size: 20px; line-height: 26px; }
-  .wasla-focus-item__options { margin-block-start: 2px; font-size: 17px; line-height: 25px; }
-  .wasla-focus-item__note { font-size: 16px; line-height: 22px; }
-  .wasla-focus-item__amount { font-size: 16px; line-height: 24px; }
-  .wasla-focus-items:has(> :nth-child(5)) .wasla-focus-item__qty { font-size: 19px; }
-  .wasla-focus-items:has(> :nth-child(5)) .wasla-focus-item__name { font-size: 20px; line-height: 26px; }
-  .wasla-focus-items:has(> :nth-child(5)) .wasla-focus-item__options { column-gap: 18px; }
-  .wasla-focus-items:has(> :nth-child(5)) .wasla-focus-item__amount { font-size: 16px; line-height: 24px; }
+  .wasla-focus-item__name { font-size: 16px; line-height: 22px; }
   .wasla-focus-items + .wasla-order-unavailable { padding-block: 10px 12px; }
-  .wasla-focus-order__totals > div { font-size: 13px; line-height: 18px; }
   .wasla-focus-order__totals > .wasla-live-detail__grand { gap: 10px; }
-  .wasla-focus-order__totals > .wasla-live-detail__grand dt { font-size: 14px; line-height: 20px; }
-  .wasla-focus-order__totals > .wasla-live-detail__grand dd { font-size: 20px; line-height: 28px; }
+  .wasla-focus-order__totals > .wasla-live-detail__grand dd { font-size: 20px; }
   .wasla-focus-order__facts { padding-block: 14px 20px; }
-  body.wasla-app .wasla-live-screen-page .wasla-focus-order__fact-title { margin-block-end: 4px; font-size: 13px; line-height: 18px; }
-  .wasla-focus-order__fact-text,
-  .wasla-focus-order__address-text,
-  .wasla-focus-order__phone { font-size: 15px; line-height: 21px; }
-  .wasla-focus-order__customer-name { font-size: 16px; line-height: 22px; }
-  .wasla-focus-order .wasla-order-directions { font-size: 14px; line-height: 20px; }
 
   /* Always in reach at the bottom: the next action wide, then reject, then print as its icon. */
   .wasla-live-screen-page .wasla-live-focus .wasla-focus-order__actions {
@@ -3350,7 +3274,6 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
     border-block-start: 1px solid var(--lf-line);
     background: var(--lf-panel);
   }
-  .wasla-live-screen-page .wasla-live-focus .wasla-focus-order__actions .btn { min-height: 48px; padding-inline: 18px; font-size: 15px; }
   .wasla-live-screen-page .wasla-live-focus .wasla-focus-order__actions :is(.btn-success, .btn-primary)[data-order-action] {
     flex: 1 1 auto;
     min-width: 0;
