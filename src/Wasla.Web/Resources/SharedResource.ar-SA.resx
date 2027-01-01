@@ -6107,6 +6107,72 @@
   <data name="OwnChannel.Hours.Invalid" xml:space="preserve"><value>أدخل وقت الفتح ووقت الإغلاق أو حدّد اليوم مغلقًا.</value></data>
   <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>يُغلق في اليوم التالي</value></data>
   <data name="OwnChannel.Hours.AllDay" xml:space="preserve"><value>مفتوح طوال اليوم</value></data>
+  <data name="OwnChannel.Menu.Title" xml:space="preserve"><value>قائمة صفحة الطلبات</value></data>
+  <data name="OwnChannel.Menu.Description" xml:space="preserve"><value>يرى العملاء المنتجات بهذا الترتيب. لا تتغير قوائمك على المنصات.</value></data>
+  <data name="OwnChannel.Menu.Empty" xml:space="preserve"><value>قائمتك فارغة. أضف فئة أولًا ثم منتجاتك.</value></data>
+  <data name="OwnChannel.Menu.CategoryFirst" xml:space="preserve"><value>أضف فئة قبل إضافة منتج.</value></data>
+  <data name="OwnChannel.Menu.AddCategory" xml:space="preserve"><value>فئة جديدة</value></data>
+  <data name="OwnChannel.Menu.CategoryName" xml:space="preserve"><value>اسم الفئة</value></data>
+  <data name="OwnChannel.Menu.CategoryExample" xml:space="preserve"><value>مثلًا: بيتزا</value></data>
+  <data name="OwnChannel.Menu.Add" xml:space="preserve"><value>إضافة</value></data>
+  <data name="OwnChannel.Menu.CategoryAdded" xml:space="preserve"><value>أُضيفت الفئة.</value></data>
+  <data name="OwnChannel.Menu.CategoryRenamed" xml:space="preserve"><value>غُيّر اسم الفئة.</value></data>
+  <data name="OwnChannel.Menu.CategoryRemoved" xml:space="preserve"><value>حُذفت الفئة.</value></data>
+  <data name="OwnChannel.Menu.CategoryEmpty" xml:space="preserve"><value>لا توجد منتجات في هذه الفئة. لا يرى العملاء الفئة الفارغة.</value></data>
+  <data name="OwnChannel.Menu.Rename" xml:space="preserve"><value>تغيير الاسم</value></data>
+  <data name="OwnChannel.Menu.RemoveCategory" xml:space="preserve"><value>حذف الفئة {0}</value></data>
+  <data name="OwnChannel.Menu.MoveUp" xml:space="preserve"><value>نقل لأعلى: {0}</value></data>
+  <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>نقل لأسفل: {0}</value></data>
+  <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>إضافة منتج</value></data>
+  <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>تعديل: {0}</value></data>
+  <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>حُفظ المنتج.</value></data>
+  <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>حُذف المنتج.</value></data>
+  <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>نفد</value></data>
+  <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>إعادة إلى البيع</value></data>
+  <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>نفد حاليًا</value></data>
+  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>مخفي</value></data>
+  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>مجموعات الخيارات: {0}</value></data>
+  <data name="OwnChannel.Catalog.Problem.NotFound" xml:space="preserve"><value>لم يعد هذا العنصر موجودًا. تحقق من القائمة.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameRequired" xml:space="preserve"><value>اكتب اسمًا.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameTooLong" xml:space="preserve"><value>الاسم طويل جدًا، اختصره.</value></data>
+  <data name="OwnChannel.Catalog.Problem.DescriptionTooLong" xml:space="preserve"><value>يجب ألا يتجاوز الوصف {0} حرف.</value></data>
+  <data name="OwnChannel.Catalog.Problem.PriceInvalid" xml:space="preserve"><value>اكتب سعرًا أكبر من 0 ولا يتجاوز {0}. مثال: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionGroupInvalid" xml:space="preserve"><value>اكتب اسم المجموعة وأضف خيارًا واحدًا على الأقل أو احذف المجموعة.</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionInvalid" xml:space="preserve"><value>اكتب اسم الخيار، ويجب أن يكون السعر الإضافي بين 0 و{0}. مثال: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChoiceRuleInvalid" xml:space="preserve"><value>الأعداد غير متوافقة: يجب أن يكون الحد الأقصى 1 على الأقل، وألا يقل عن الحد الأدنى ولا يزيد على عدد الخيارات.</value></data>
+  <data name="OwnChannel.Catalog.Problem.CategoryNotEmpty" xml:space="preserve"><value>توجد منتجات في الفئة. احذفها أو انقلها إلى فئة أخرى أولًا.</value></data>
+  <data name="OwnChannel.Catalog.Problem.TooMany" xml:space="preserve"><value>بلغت الحد الأقصى: {0} فئة و{1} منتج في القائمة، و{2} مجموعة خيارات في المنتج، و{3} خيار في المجموعة.</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChangedMeanwhile" xml:space="preserve"><value>تغيّرت القائمة في هذه الأثناء. أعد المحاولة.</value></data>
+  <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>منتج جديد</value></data>
+  <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>تعديل المنتج</value></data>
+  <data name="OwnChannel.Product.About" xml:space="preserve"><value>بيانات المنتج</value></data>
+  <data name="OwnChannel.Product.Name" xml:space="preserve"><value>اسم المنتج</value></data>
+  <data name="OwnChannel.Product.Description" xml:space="preserve"><value>الوصف (اختياري)</value></data>
+  <data name="OwnChannel.Product.Category" xml:space="preserve"><value>الفئة</value></data>
+  <data name="OwnChannel.Product.Price" xml:space="preserve"><value>السعر (₺)</value></data>
+  <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>السعر الذي يدفعه العميل شاملًا ضريبة القيمة المضافة.</value></data>
+  <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>عدم الإظهار في صفحة الطلبات</value></data>
+  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>إذا نفد لفترة قصيرة فاضغط «نفد» في القائمة بدلًا من إخفائه.</value></data>
+  <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>غيّر شخص آخر هذا المنتج أثناء تعديلك له. لم يُحفظ تغييرك، وما كتبته ما زال أدناه. افتح النسخة الحالية وأجرِ تغييرك هناك ثم احفظه.</value></data>
+  <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>فتح النسخة الحالية</value></data>
+  <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>حذف المنتج</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmTitle" xml:space="preserve"><value>هل تريد حذف المنتج؟</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmBody" xml:space="preserve"><value>يُحذف المنتج من القائمة نهائيًا. لا تتغير الطلبات السابقة.</value></data>
+  <data name="OwnChannel.Options.Title" xml:space="preserve"><value>الخيارات</value></data>
+  <data name="OwnChannel.Options.Description" xml:space="preserve"><value>ما يختاره العميل مثل الحجم أو الإضافات. اتركه فارغًا إن لم تحتج إليه.</value></data>
+  <data name="OwnChannel.Options.Group" xml:space="preserve"><value>مجموعة خيارات</value></data>
+  <data name="OwnChannel.Options.AddGroup" xml:space="preserve"><value>إضافة مجموعة خيارات</value></data>
+  <data name="OwnChannel.Options.RemoveGroup" xml:space="preserve"><value>حذف المجموعة</value></data>
+  <data name="OwnChannel.Options.GroupName" xml:space="preserve"><value>اسم المجموعة</value></data>
+  <data name="OwnChannel.Options.GroupExample" xml:space="preserve"><value>مثلًا: الحجم</value></data>
+  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>أقل عدد خيارات</value></data>
+  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>أكثر عدد خيارات</value></data>
+  <data name="OwnChannel.Options.RuleHint" xml:space="preserve"><value>إذا كان الحد الأدنى 0 يمكن للعميل ألا يختار شيئًا. لاختيار واحد إلزامي اكتب 1 في الحقلين.</value></data>
+  <data name="OwnChannel.Options.OptionName" xml:space="preserve"><value>الخيار</value></data>
+  <data name="OwnChannel.Options.OptionExample" xml:space="preserve"><value>مثلًا: كبير</value></data>
+  <data name="OwnChannel.Options.ExtraPrice" xml:space="preserve"><value>سعر إضافي (₺)</value></data>
+  <data name="OwnChannel.Options.AddOption" xml:space="preserve"><value>إضافة خيار</value></data>
+  <data name="OwnChannel.Options.RemoveOption" xml:space="preserve"><value>حذف الخيار</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>اختر الطلب وأسنده إلى مندوب.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>أقسام التوصيلات</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>الإسناد</value></data>

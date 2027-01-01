@@ -6483,6 +6483,72 @@
   <data name="OwnChannel.Hours.Invalid" xml:space="preserve"><value>Укажите время открытия и закрытия или отметьте день как закрытый.</value></data>
   <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>Закрытие на следующий день</value></data>
   <data name="OwnChannel.Hours.AllDay" xml:space="preserve"><value>Круглосуточно</value></data>
+  <data name="OwnChannel.Menu.Title" xml:space="preserve"><value>Меню страницы заказов</value></data>
+  <data name="OwnChannel.Menu.Description" xml:space="preserve"><value>Клиенты видят товары в этом порядке. Ваши меню на платформах не меняются.</value></data>
+  <data name="OwnChannel.Menu.Empty" xml:space="preserve"><value>Меню пустое. Сначала добавьте категорию, затем товары.</value></data>
+  <data name="OwnChannel.Menu.CategoryFirst" xml:space="preserve"><value>Чтобы добавить товар, сначала добавьте категорию.</value></data>
+  <data name="OwnChannel.Menu.AddCategory" xml:space="preserve"><value>Новая категория</value></data>
+  <data name="OwnChannel.Menu.CategoryName" xml:space="preserve"><value>Название категории</value></data>
+  <data name="OwnChannel.Menu.CategoryExample" xml:space="preserve"><value>Например: Пиццы</value></data>
+  <data name="OwnChannel.Menu.Add" xml:space="preserve"><value>Добавить</value></data>
+  <data name="OwnChannel.Menu.CategoryAdded" xml:space="preserve"><value>Категория добавлена.</value></data>
+  <data name="OwnChannel.Menu.CategoryRenamed" xml:space="preserve"><value>Категория переименована.</value></data>
+  <data name="OwnChannel.Menu.CategoryRemoved" xml:space="preserve"><value>Категория удалена.</value></data>
+  <data name="OwnChannel.Menu.CategoryEmpty" xml:space="preserve"><value>В этой категории нет товаров. Пустую категорию клиенты не видят.</value></data>
+  <data name="OwnChannel.Menu.Rename" xml:space="preserve"><value>Переименовать</value></data>
+  <data name="OwnChannel.Menu.RemoveCategory" xml:space="preserve"><value>Удалить категорию {0}</value></data>
+  <data name="OwnChannel.Menu.MoveUp" xml:space="preserve"><value>Выше: {0}</value></data>
+  <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>Ниже: {0}</value></data>
+  <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>Добавить товар</value></data>
+  <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>Изменить: {0}</value></data>
+  <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>Товар сохранён.</value></data>
+  <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>Товар удалён.</value></data>
+  <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>Закончился</value></data>
+  <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>Вернуть в продажу</value></data>
+  <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>Сейчас нет в наличии</value></data>
+  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Скрыт</value></data>
+  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Групп вариантов: {0}</value></data>
+  <data name="OwnChannel.Catalog.Problem.NotFound" xml:space="preserve"><value>Этой записи больше нет. Проверьте меню.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameRequired" xml:space="preserve"><value>Введите название.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameTooLong" xml:space="preserve"><value>Слишком длинное название, сократите его.</value></data>
+  <data name="OwnChannel.Catalog.Problem.DescriptionTooLong" xml:space="preserve"><value>Описание может содержать не более {0} символов.</value></data>
+  <data name="OwnChannel.Catalog.Problem.PriceInvalid" xml:space="preserve"><value>Введите цену больше 0 и не выше {0}. Пример: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionGroupInvalid" xml:space="preserve"><value>Назовите группу и добавьте хотя бы один вариант или удалите группу.</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionInvalid" xml:space="preserve"><value>Назовите вариант; доплата должна быть от 0 до {0}. Пример: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChoiceRuleInvalid" xml:space="preserve"><value>Числа не сходятся: максимум должен быть не меньше 1, не меньше минимума и не больше числа вариантов.</value></data>
+  <data name="OwnChannel.Catalog.Problem.CategoryNotEmpty" xml:space="preserve"><value>В категории есть товары. Сначала удалите их или перенесите в другую категорию.</value></data>
+  <data name="OwnChannel.Catalog.Problem.TooMany" xml:space="preserve"><value>Достигнут предел: в меню не более {0} категорий и {1} товаров, у товара {2} групп вариантов, в группе {3} вариантов.</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChangedMeanwhile" xml:space="preserve"><value>Меню за это время изменилось. Попробуйте ещё раз.</value></data>
+  <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>Новый товар</value></data>
+  <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>Изменить товар</value></data>
+  <data name="OwnChannel.Product.About" xml:space="preserve"><value>Сведения о товаре</value></data>
+  <data name="OwnChannel.Product.Name" xml:space="preserve"><value>Название товара</value></data>
+  <data name="OwnChannel.Product.Description" xml:space="preserve"><value>Описание (необязательно)</value></data>
+  <data name="OwnChannel.Product.Category" xml:space="preserve"><value>Категория</value></data>
+  <data name="OwnChannel.Product.Price" xml:space="preserve"><value>Цена (₺)</value></data>
+  <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>Цена, которую платит клиент, с НДС.</value></data>
+  <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>Не показывать на странице заказов</value></data>
+  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>Если товар закончился ненадолго, нажмите «Закончился» в меню, а не скрывайте его.</value></data>
+  <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>Пока вы редактировали товар, его изменил кто-то другой. Ваши изменения не сохранены; введённое осталось ниже. Откройте текущую версию, внесите изменения там и сохраните.</value></data>
+  <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>Открыть текущую версию</value></data>
+  <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>Удалить товар</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmTitle" xml:space="preserve"><value>Удалить товар?</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmBody" xml:space="preserve"><value>Товар будет удалён из меню безвозвратно. Уже сделанные заказы не изменятся.</value></data>
+  <data name="OwnChannel.Options.Title" xml:space="preserve"><value>Варианты</value></data>
+  <data name="OwnChannel.Options.Description" xml:space="preserve"><value>То, что выбирает клиент: размер, добавки. Если не нужно, оставьте пустым.</value></data>
+  <data name="OwnChannel.Options.Group" xml:space="preserve"><value>Группа вариантов</value></data>
+  <data name="OwnChannel.Options.AddGroup" xml:space="preserve"><value>Добавить группу вариантов</value></data>
+  <data name="OwnChannel.Options.RemoveGroup" xml:space="preserve"><value>Удалить группу</value></data>
+  <data name="OwnChannel.Options.GroupName" xml:space="preserve"><value>Название группы</value></data>
+  <data name="OwnChannel.Options.GroupExample" xml:space="preserve"><value>Например: Размер</value></data>
+  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>Минимум</value></data>
+  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>Максимум</value></data>
+  <data name="OwnChannel.Options.RuleHint" xml:space="preserve"><value>При минимуме 0 клиент может ничего не выбирать. Если нужен ровно один вариант, укажите 1 в обоих полях.</value></data>
+  <data name="OwnChannel.Options.OptionName" xml:space="preserve"><value>Вариант</value></data>
+  <data name="OwnChannel.Options.OptionExample" xml:space="preserve"><value>Например: Большая</value></data>
+  <data name="OwnChannel.Options.ExtraPrice" xml:space="preserve"><value>Доплата (₺)</value></data>
+  <data name="OwnChannel.Options.AddOption" xml:space="preserve"><value>Добавить вариант</value></data>
+  <data name="OwnChannel.Options.RemoveOption" xml:space="preserve"><value>Удалить вариант</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>Выберите заказ и передайте его курьеру.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>Разделы доставок</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>Назначение</value></data>

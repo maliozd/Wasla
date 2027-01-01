@@ -6107,6 +6107,72 @@
   <data name="OwnChannel.Hours.Invalid" xml:space="preserve"><value>Açılış ve kapanış saatini girin ya da günü kapalı işaretleyin.</value></data>
   <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>Ertesi gün kapanır</value></data>
   <data name="OwnChannel.Hours.AllDay" xml:space="preserve"><value>Tüm gün açık</value></data>
+  <data name="OwnChannel.Menu.Title" xml:space="preserve"><value>Sipariş sayfasının menüsü</value></data>
+  <data name="OwnChannel.Menu.Description" xml:space="preserve"><value>Müşteriler ürünleri bu sırayla görür. Platformlardaki menüleriniz değişmez.</value></data>
+  <data name="OwnChannel.Menu.Empty" xml:space="preserve"><value>Menünüz boş. Önce bir kategori ekleyin, sonra ürünlerinizi yazın.</value></data>
+  <data name="OwnChannel.Menu.CategoryFirst" xml:space="preserve"><value>Ürün eklemek için önce bir kategori ekleyin.</value></data>
+  <data name="OwnChannel.Menu.AddCategory" xml:space="preserve"><value>Yeni kategori</value></data>
+  <data name="OwnChannel.Menu.CategoryName" xml:space="preserve"><value>Kategori adı</value></data>
+  <data name="OwnChannel.Menu.CategoryExample" xml:space="preserve"><value>Örneğin: Pizzalar</value></data>
+  <data name="OwnChannel.Menu.Add" xml:space="preserve"><value>Ekle</value></data>
+  <data name="OwnChannel.Menu.CategoryAdded" xml:space="preserve"><value>Kategori eklendi.</value></data>
+  <data name="OwnChannel.Menu.CategoryRenamed" xml:space="preserve"><value>Kategori adı değiştirildi.</value></data>
+  <data name="OwnChannel.Menu.CategoryRemoved" xml:space="preserve"><value>Kategori silindi.</value></data>
+  <data name="OwnChannel.Menu.CategoryEmpty" xml:space="preserve"><value>Bu kategoride ürün yok. Boş kategori müşteriye görünmez.</value></data>
+  <data name="OwnChannel.Menu.Rename" xml:space="preserve"><value>Adını değiştir</value></data>
+  <data name="OwnChannel.Menu.RemoveCategory" xml:space="preserve"><value>{0} kategorisini sil</value></data>
+  <data name="OwnChannel.Menu.MoveUp" xml:space="preserve"><value>Yukarı taşı: {0}</value></data>
+  <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>Aşağı taşı: {0}</value></data>
+  <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>Ürün ekle</value></data>
+  <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>Düzenle: {0}</value></data>
+  <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>Ürün kaydedildi.</value></data>
+  <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>Ürün silindi.</value></data>
+  <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>Tükendi</value></data>
+  <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>Satışa aç</value></data>
+  <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>Şu an tükendi</value></data>
+  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Gizli</value></data>
+  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Seçenek grubu: {0}</value></data>
+  <data name="OwnChannel.Catalog.Problem.NotFound" xml:space="preserve"><value>Bu kayıt artık yok. Menüyü kontrol edin.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameRequired" xml:space="preserve"><value>Bir ad yazın.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameTooLong" xml:space="preserve"><value>Ad çok uzun, kısaltın.</value></data>
+  <data name="OwnChannel.Catalog.Problem.DescriptionTooLong" xml:space="preserve"><value>Açıklama en fazla {0} karakter olabilir.</value></data>
+  <data name="OwnChannel.Catalog.Problem.PriceInvalid" xml:space="preserve"><value>0'dan büyük, en fazla {0} bir fiyat yazın. Örnek: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionGroupInvalid" xml:space="preserve"><value>Grubun adını yazın ve en az bir seçenek ekleyin ya da grubu silin.</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionInvalid" xml:space="preserve"><value>Seçeneğin adını yazın; ek fiyat 0 ile {0} arasında olmalı. Örnek: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChoiceRuleInvalid" xml:space="preserve"><value>Seçim sayıları uyuşmuyor: en çok en az 1 olmalı, en azdan küçük ve seçenek sayısından büyük olmamalı.</value></data>
+  <data name="OwnChannel.Catalog.Problem.CategoryNotEmpty" xml:space="preserve"><value>Kategoride ürün var. Önce ürünleri silin ya da başka kategoriye taşıyın.</value></data>
+  <data name="OwnChannel.Catalog.Problem.TooMany" xml:space="preserve"><value>Sınıra ulaşıldı: menüde en fazla {0} kategori ve {1} ürün, üründe {2} seçenek grubu, grupta {3} seçenek olabilir.</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChangedMeanwhile" xml:space="preserve"><value>Menü bu sırada değişti. Yeniden deneyin.</value></data>
+  <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>Yeni ürün</value></data>
+  <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>Ürünü düzenle</value></data>
+  <data name="OwnChannel.Product.About" xml:space="preserve"><value>Ürün bilgileri</value></data>
+  <data name="OwnChannel.Product.Name" xml:space="preserve"><value>Ürün adı</value></data>
+  <data name="OwnChannel.Product.Description" xml:space="preserve"><value>Açıklama (isteğe bağlı)</value></data>
+  <data name="OwnChannel.Product.Category" xml:space="preserve"><value>Kategori</value></data>
+  <data name="OwnChannel.Product.Price" xml:space="preserve"><value>Fiyat (₺)</value></data>
+  <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>Müşterinin ödeyeceği fiyat, KDV dahil.</value></data>
+  <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>Sipariş sayfasında gösterme</value></data>
+  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>Kısa süre bittiyse gizlemek yerine menüde “Tükendi”ye basın.</value></data>
+  <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>Bu ürün, siz düzenlerken başka biri tarafından değiştirildi. Değişikliğiniz kaydedilmedi; yazdıklarınız aşağıda duruyor. Güncel halini açın ve değişikliğinizi orada yapıp kaydedin.</value></data>
+  <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>Güncel halini aç</value></data>
+  <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>Ürünü sil</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmTitle" xml:space="preserve"><value>Ürün silinsin mi?</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmBody" xml:space="preserve"><value>Ürün menüden kalıcı olarak silinir. Verilmiş siparişler değişmez.</value></data>
+  <data name="OwnChannel.Options.Title" xml:space="preserve"><value>Seçenekler</value></data>
+  <data name="OwnChannel.Options.Description" xml:space="preserve"><value>Boy, ekstra malzeme gibi müşterinin seçeceği şeyler. Gerekmiyorsa boş bırakın.</value></data>
+  <data name="OwnChannel.Options.Group" xml:space="preserve"><value>Seçenek grubu</value></data>
+  <data name="OwnChannel.Options.AddGroup" xml:space="preserve"><value>Seçenek grubu ekle</value></data>
+  <data name="OwnChannel.Options.RemoveGroup" xml:space="preserve"><value>Grubu sil</value></data>
+  <data name="OwnChannel.Options.GroupName" xml:space="preserve"><value>Grup adı</value></data>
+  <data name="OwnChannel.Options.GroupExample" xml:space="preserve"><value>Örneğin: Boy</value></data>
+  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>En az seçim</value></data>
+  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>En çok seçim</value></data>
+  <data name="OwnChannel.Options.RuleHint" xml:space="preserve"><value>En az 0 ise müşteri seçim yapmadan geçebilir. Tek seçim zorunluysa ikisine de 1 yazın.</value></data>
+  <data name="OwnChannel.Options.OptionName" xml:space="preserve"><value>Seçenek</value></data>
+  <data name="OwnChannel.Options.OptionExample" xml:space="preserve"><value>Örneğin: Büyük</value></data>
+  <data name="OwnChannel.Options.ExtraPrice" xml:space="preserve"><value>Ek fiyat (₺)</value></data>
+  <data name="OwnChannel.Options.AddOption" xml:space="preserve"><value>Seçenek ekle</value></data>
+  <data name="OwnChannel.Options.RemoveOption" xml:space="preserve"><value>Seçeneği sil</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>Siparişi seçin, kuryeye verin.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>Teslimatlar bölümleri</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>Atama</value></data>
