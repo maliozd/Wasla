@@ -378,6 +378,8 @@ public sealed partial class WaslaConfigurationKeyTests
             .Select(p => $"{PlatformManagementOptions.SectionName}:{p.Name}"));
         // The failure limit of the password checks and the account backoff (WAS-99).
         approved.Add("AuthenticationRateLimiting:TenantLogin:FailureLimit");
+        // The failed Print Bridge device tokens of one network (WAS-299).
+        approved.Add("AuthenticationRateLimiting:PrintBridgeDevice:FailureLimit");
         approved.UnionWith(typeof(Wasla.Infrastructure.Security.RateLimiting.AccountAuthenticationBackoffOptions).GetProperties()
             .Select(p => $"{Wasla.Infrastructure.Security.RateLimiting.AccountAuthenticationBackoffOptions.SectionName}:{p.Name}"));
         // Email delivery: the single sender, the shared SMTP settings and the sender profiles (operations/email.md).

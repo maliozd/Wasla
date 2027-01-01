@@ -25,6 +25,12 @@ public sealed record PrintBridgeAuthResult(
 {
     public bool Succeeded => Context is not null;
 
+    /// <summary>The refused device when the token belongs to one; for the log, never for the answer.</summary>
+    public Guid? RefusedDeviceId { get; init; }
+
+    /// <summary>The tenant of <see cref="RefusedDeviceId"/>.</summary>
+    public Guid? RefusedTenantId { get; init; }
+
     public static PrintBridgeAuthResult Success(PrintBridgeAuthContext context) =>
         new(context, null);
 

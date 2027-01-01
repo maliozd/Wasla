@@ -29,6 +29,9 @@ public static class AuthenticationRateLimiting
 {
     public const string LoggerCategory = "Wasla.Security.AuthenticationRateLimiting";
 
+    /// <summary>The JSON error of a rejected Api or device request: <c>{"error":"too_many_requests"}</c>.</summary>
+    public const string JsonErrorCode = "too_many_requests";
+
     private const string NoTenant = "no-tenant";
     private const string RejectionLogCachePrefix = "wasla:auth-rate-limit-rejected:";
     private const string CooldownLogCachePrefix = "wasla:auth-account-cooldown:";
@@ -63,6 +66,7 @@ public static class AuthenticationRateLimiting
         services.AddWaslaAuthenticationRateLimitOptions(configuration);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<CredentialAttemptLimiter>();
+        services.TryAddSingleton<PrintBridgeDeviceAttempts>();
 
         services.AddOptions<AccountAuthenticationBackoffOptions>()
             .Bind(configuration.GetSection(AccountAuthenticationBackoffOptions.SectionName))
@@ -119,6 +123,16 @@ public static class AuthenticationRateLimiting
         response.StatusCode = StatusCodes.Status429TooManyRequests;
         response.Headers.RetryAfter = RetryAfterHeaderValue(retryAfter);
         response.Headers.CacheControl = "no-store";
+    }
+
+    /// <summary>
+    /// <see cref="ApplyRejection"/> with a fixed JSON error: no redirect, no HTML, nothing about the tenant, the account,
+    /// the device, the partition or which limit applied.
+    /// </summary>
+    public static async Task WriteJsonRejectionAsync(HttpContext context, TimeSpan retryAfter, CancellationToken cancellationToken)
+    {
+        ApplyRejection(context.Response, retryAfter);
+        await context.Response.WriteAsJsonAsync(new { error = JsonErrorCode }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

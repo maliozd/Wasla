@@ -243,6 +243,58 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         Assert.Equal(1, api.CountRequests("api/print-bridge/health"));
     }
 
+    /// <summary>
+    /// WAS-299: the server answers 429 while its network is over the limit of wrong tokens. That says nothing about this
+    /// device: it keeps its token and its place, and is connected again at a later poll.
+    /// </summary>
+    [Fact]
+    public async Task TooManyRequests_KeepsTheTokenAndKeepsPolling()
+    {
+        var api = new FakeWaslaApi { HealthFailure = (HttpStatusCode.TooManyRequests, "too_many_requests") };
+        using var harness = CreateHarness(api, dryRun: true);
+
+        harness.Runtime.Start();
+        await WaitUntilAsync(() => api.CountRequests("api/print-bridge/health") >= 2);
+
+        Assert.True(harness.Runtime.IsRunning);
+        Assert.Equal(PrintBridgeRuntimeIssueCode.RequestFailed, harness.Runtime.GetStatus().LastIssue?.Code);
+        Assert.Equal(FakeToken, harness.Holder.Connection.AgentToken);
+
+        api.HealthFailure = null;
+        await WaitUntilAsync(() => harness.Runtime.GetStatus().IsConnected);
+        await harness.Runtime.StopAsync();
+        Assert.Equal(FakeToken, new PrintBridgeSettingsStore().Load().Wasla.AgentToken);
+    }
+
+    /// <summary>WAS-299: a claim or a result answered 429 is sent again later; the receipt is printed once.</summary>
+    [Theory]
+    [InlineData("mark-printing")]
+    [InlineData("mark-printed")]
+    public async Task TooManyRequests_ForAClaimOrAResult_PrintsOnceAndReportsPrinted(string action)
+    {
+        var jobId = Guid.NewGuid();
+        var api = new FakeWaslaApi { RefuseOnce = action };
+        api.EnqueueJob(jobId, copyCount: 1);
+        using var harness = CreateHarness(api, dryRun: false);
+        harness.Runtime.JournalRetryInterval = TimeSpan.Zero;
+
+        harness.Runtime.Start();
+        await WaitUntilAsync(() => api.RefuseOnce is null);
+        // A refused claim leaves the job Pending on the server, which offers it again.
+        if (action == "mark-printing")
+            api.EnqueueJob(jobId, copyCount: 1);
+        await api.JobFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await api.PolledAfterJobFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await harness.Runtime.StopAsync();
+
+        Assert.Single(harness.Printer.Calls);
+        var actions = api.JobActionPaths(jobId).Select(path => path.Split('/')[^1]).ToArray();
+        Assert.Equal(
+            action == "mark-printing" ? ["mark-printing", "mark-printing", "mark-printed"] : ["mark-printing", "mark-printed", "mark-printed"],
+            actions);
+        Assert.Equal(FakeToken, harness.Holder.Connection.AgentToken);
+    }
+
     [Fact]
     public async Task SuccessfulContact_IsReportedAsConnectedWithTheServersDeviceAndRestaurantNames()
     {
@@ -761,7 +813,10 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
 
         public (bool Success, bool Skipped) ClaimResult { get; init; } = (true, false);
 
-        public (HttpStatusCode Status, string ErrorCode)? HealthFailure { get; init; }
+        public (HttpStatusCode Status, string ErrorCode)? HealthFailure { get; set; }
+
+        /// <summary>A job action (such as <c>mark-printed</c>) whose next request is answered 429; null once it was.</summary>
+        public string? RefuseOnce { get; set; }
 
         public TaskCompletionSource FirstHealthRequest { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -822,6 +877,15 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
                 while (_pendingJobs.TryDequeue(out var job))
                     jobs.Add(job);
                 return Json(new { jobs });
+            }
+
+            if (RefuseOnce is { } refused && path.EndsWith("/" + refused, StringComparison.Ordinal))
+            {
+                RefuseOnce = null;
+                return new HttpResponseMessage(HttpStatusCode.TooManyRequests)
+                {
+                    Content = new StringContent("""{"error":"too_many_requests"}""", Encoding.UTF8, "application/json")
+                };
             }
 
             if (path.EndsWith("/mark-printing", StringComparison.Ordinal))
