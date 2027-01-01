@@ -6032,6 +6032,81 @@
   <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>هل تريد إغلاق قناة الطلبات الخاصة لـ {0}؟</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>تُغلق صفحة الطلبات فورًا ولا تصل طلبات جديدة. يمكن إكمال الطلبات المفتوحة. لا تُحذف القائمة والإعدادات، وعند فتح القناة من جديد تعود الصفحة كما كانت.</value></data>
   <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>لا تُفتح قناة الطلبات الخاصة إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
+  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>القناة الخاصة</value></data>
+  <data name="OwnChannel.PageDescription" xml:space="preserve"><value>يطلب عملاؤك منك مباشرة عبر هذه الصفحة.</value></data>
+  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>أقسام القناة الخاصة</value></data>
+  <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>صفحة الطلبات</value></data>
+  <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>القائمة</value></data>
+  <data name="OwnChannel.State.Title" xml:space="preserve"><value>الحالة</value></data>
+  <data name="OwnChannel.State.Published" xml:space="preserve"><value>منشورة</value></data>
+  <data name="OwnChannel.State.Published.Text" xml:space="preserve"><value>يمكن للعملاء الطلب خلال ساعات عملك.</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete" xml:space="preserve"><value>منشورة، لكنها لا تستقبل الطلبات</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete.Text" xml:space="preserve"><value>لا يمكن للعملاء الطلب حتى يكتمل ما يلي:</value></data>
+  <data name="OwnChannel.State.Incomplete" xml:space="preserve"><value>غير منشورة</value></data>
+  <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>أكمل ما يلي قبل النشر:</value></data>
+  <data name="OwnChannel.State.Stopped" xml:space="preserve"><value>متوقفة</value></data>
+  <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>كل شيء جاهز. لا تصل طلبات جديدة حتى تنشر الصفحة.</value></data>
+  <data name="OwnChannel.Publish" xml:space="preserve"><value>نشر</value></data>
+  <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>هل تريد النشر دون حفظ؟</value></data>
+  <data name="OwnChannel.Publish.Done" xml:space="preserve"><value>نُشرت صفحة الطلبات.</value></data>
+  <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>لم تُنشر الصفحة. أكمل ما ينقص.</value></data>
+  <data name="OwnChannel.Stop" xml:space="preserve"><value>إيقاف استقبال الطلبات</value></data>
+  <data name="OwnChannel.Stop.ConfirmTitle" xml:space="preserve"><value>هل تريد إيقاف استقبال الطلبات؟</value></data>
+  <data name="OwnChannel.Stop.ConfirmBody" xml:space="preserve"><value>تُغلق الصفحة فورًا ولا تصل طلبات جديدة. يمكنك متابعة طلباتك المفتوحة حتى تكتمل.</value></data>
+  <data name="OwnChannel.Stop.Done" xml:space="preserve"><value>توقف استقبال الطلبات.</value></data>
+  <data name="OwnChannel.Unsaved" xml:space="preserve"><value>ستضيع التغييرات التي لم تحفظها.</value></data>
+  <data name="OwnChannel.Problem.NotReleased" xml:space="preserve"><value>هذه الميزة غير متاحة بعد. يمكنك النشر عند إتاحتها.</value></data>
+  <data name="OwnChannel.Problem.NoProduct" xml:space="preserve"><value>أضف منتجًا واحدًا على الأقل إلى القائمة.</value></data>
+  <data name="OwnChannel.Problem.NoFulfillment" xml:space="preserve"><value>اختر طريقة تسليم واحدة على الأقل.</value></data>
+  <data name="OwnChannel.Problem.NoPayment" xml:space="preserve"><value>اختر طريقة دفع واحدة على الأقل.</value></data>
+  <data name="OwnChannel.Problem.NoContactPhone" xml:space="preserve"><value>اكتب رقم الهاتف الذي يتصل به العميل.</value></data>
+  <data name="OwnChannel.Problem.NoPickupAddress" xml:space="preserve"><value>اكتب عنوان استلام الطلب.</value></data>
+  <data name="OwnChannel.Problem.NoDeliveryArea" xml:space="preserve"><value>اكتب حيًا واحدًا على الأقل توصّل إليه.</value></data>
+  <data name="OwnChannel.Problem.NoOpeningHours" xml:space="preserve"><value>أدخل ساعات العمل ليوم واحد على الأقل.</value></data>
+  <data name="OwnChannel.Problem.ContactPhoneInvalid" xml:space="preserve"><value>تحقق من رقم الهاتف. مثال: 0212 000 00 00</value></data>
+  <data name="OwnChannel.Problem.PickupAddressTooLong" xml:space="preserve"><value>يجب ألا يتجاوز العنوان {0} حرف.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAreasTooMany" xml:space="preserve"><value>يمكنك كتابة {0} حي كحد أقصى، وكل اسم لا يتجاوز {1} حرف.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAmountInvalid" xml:space="preserve"><value>اكتب مبلغًا بين 0 و{0}. مثال: {1}</value></data>
+  <data name="OwnChannel.Address.Title" xml:space="preserve"><value>عنوان صفحتك</value></data>
+  <data name="OwnChannel.Address.Description" xml:space="preserve"><value>شارك هذا العنوان ورمز QR مع عملائك.</value></data>
+  <data name="OwnChannel.Address.NotYet" xml:space="preserve"><value>ما دامت الصفحة غير منشورة فلن تظهر القائمة في هذا العنوان.</value></data>
+  <data name="OwnChannel.Address.Copy" xml:space="preserve"><value>نسخ العنوان</value></data>
+  <data name="OwnChannel.Address.Copied" xml:space="preserve"><value>نُسخ العنوان.</value></data>
+  <data name="OwnChannel.Address.CopyFailed" xml:space="preserve"><value>تعذّر النسخ. حدّد العنوان وانسخه يدويًا.</value></data>
+  <data name="OwnChannel.Address.DownloadQr" xml:space="preserve"><value>تنزيل رمز QR</value></data>
+  <data name="OwnChannel.Address.QrAlt" xml:space="preserve"><value>رمز QR لصفحة طلباتك</value></data>
+  <data name="OwnChannel.Settings.Saved" xml:space="preserve"><value>حُفظت الإعدادات.</value></data>
+  <data name="OwnChannel.Settings.Refused" xml:space="preserve"><value>لم يتم الحفظ. صحّح الحقول المحددة.</value></data>
+  <data name="OwnChannel.Settings.RefusedPublished" xml:space="preserve"><value>لم يتم الحفظ. يجب أن تبقى بيانات الصفحة مكتملة وهي منشورة. صحّحها أو أوقف استقبال الطلبات أولًا.</value></data>
+  <data name="OwnChannel.Ways.Title" xml:space="preserve"><value>طريقة تسليم الطلب</value></data>
+  <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>اختر إحداهما أو كلتيهما.</value></data>
+  <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>يستلمه العميل من المطعم</value></data>
+  <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>يوصله مندوبي</value></data>
+  <data name="OwnChannel.PickupAddress" xml:space="preserve"><value>عنوان الاستلام</value></data>
+  <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>يرى هذا العنوان العميل الذي يستلم طلبه بنفسه.</value></data>
+  <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>التوصيل</value></data>
+  <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>للطلبات التي يوصلها مندوبك.</value></data>
+  <data name="OwnChannel.Delivery.Fee" xml:space="preserve"><value>رسوم التوصيل (₺)</value></data>
+  <data name="OwnChannel.Delivery.FeeHint" xml:space="preserve"><value>يعني 0 أن التوصيل مجاني.</value></data>
+  <data name="OwnChannel.Delivery.Minimum" xml:space="preserve"><value>الحد الأدنى للطلب (₺)</value></data>
+  <data name="OwnChannel.Delivery.MinimumHint" xml:space="preserve"><value>دون رسوم التوصيل. يعني 0 عدم وجود حد أدنى.</value></data>
+  <data name="OwnChannel.Delivery.Areas" xml:space="preserve"><value>الأحياء التي توصّل إليها</value></data>
+  <data name="OwnChannel.Delivery.AreasHint" xml:space="preserve"><value>اكتب حيًا واحدًا في كل سطر. يختار العميل من هذه القائمة.</value></data>
+  <data name="OwnChannel.Payment.Title" xml:space="preserve"><value>الدفع عند الاستلام</value></data>
+  <data name="OwnChannel.Payment.Description" xml:space="preserve"><value>تستلم المبلغ بنفسك عند تسليم الطلب.</value></data>
+  <data name="OwnChannel.Payment.Cash" xml:space="preserve"><value>نقدًا</value></data>
+  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>بطاقة</value></data>
+  <data name="OwnChannel.Contact.Title" xml:space="preserve"><value>التواصل</value></data>
+  <data name="OwnChannel.Contact.Phone" xml:space="preserve"><value>الهاتف</value></data>
+  <data name="OwnChannel.Contact.PhoneHint" xml:space="preserve"><value>يتصل العميل بهذا الرقم بشأن طلبه.</value></data>
+  <data name="OwnChannel.Hours.Title" xml:space="preserve"><value>ساعات العمل</value></data>
+  <data name="OwnChannel.Hours.Description" xml:space="preserve"><value>خارج هذه الساعات يرى العميل القائمة ولا يمكنه الطلب. إذا كان وقت الإغلاق أبكر من وقت الفتح فهو في اليوم التالي، وإذا تساويا فأنت مفتوح طوال اليوم.</value></data>
+  <data name="OwnChannel.Hours.Closed" xml:space="preserve"><value>مغلق</value></data>
+  <data name="OwnChannel.Hours.Opens" xml:space="preserve"><value>وقت الفتح يوم {0}</value></data>
+  <data name="OwnChannel.Hours.Closes" xml:space="preserve"><value>وقت الإغلاق يوم {0}</value></data>
+  <data name="OwnChannel.Hours.Invalid" xml:space="preserve"><value>أدخل وقت الفتح ووقت الإغلاق أو حدّد اليوم مغلقًا.</value></data>
+  <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>يُغلق في اليوم التالي</value></data>
+  <data name="OwnChannel.Hours.AllDay" xml:space="preserve"><value>مفتوح طوال اليوم</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>اختر الطلب وأسنده إلى مندوب.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>أقسام التوصيلات</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>الإسناد</value></data>

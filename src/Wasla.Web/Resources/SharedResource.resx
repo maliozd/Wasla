@@ -4480,6 +4480,81 @@
   <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>{0} için Kendi Sipariş Kanalı kapatılsın mı?</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Sipariş sayfası hemen kapanır ve yeni sipariş gelmez. Açık siparişler tamamlanabilir. Menü ve ayarlar silinmez; kanal yeniden açılınca sayfa kaldığı yerden devam eder.</value></data>
   <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Kendi Sipariş Kanalı yalnızca Wasla Orders kullanan işletmeye açılır.</value></data>
+  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Kendi Kanalı</value></data>
+  <data name="OwnChannel.PageDescription" xml:space="preserve"><value>Müşterileriniz bu sayfadan doğrudan size sipariş verir.</value></data>
+  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Kendi Kanalı bölümleri</value></data>
+  <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>Sipariş sayfası</value></data>
+  <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>Menü</value></data>
+  <data name="OwnChannel.State.Title" xml:space="preserve"><value>Durum</value></data>
+  <data name="OwnChannel.State.Published" xml:space="preserve"><value>Yayında</value></data>
+  <data name="OwnChannel.State.Published.Text" xml:space="preserve"><value>Müşteriler çalışma saatlerinizde sipariş verebilir.</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete" xml:space="preserve"><value>Yayında, sipariş alınamıyor</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete.Text" xml:space="preserve"><value>Bunlar tamamlanana kadar müşteriler sipariş veremez:</value></data>
+  <data name="OwnChannel.State.Incomplete" xml:space="preserve"><value>Yayında değil</value></data>
+  <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>Yayınlamadan önce bunları tamamlayın:</value></data>
+  <data name="OwnChannel.State.Stopped" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>Her şey hazır. Yayınlayana kadar yeni sipariş gelmez.</value></data>
+  <data name="OwnChannel.Publish" xml:space="preserve"><value>Yayınla</value></data>
+  <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>Kaydetmeden yayınlansın mı?</value></data>
+  <data name="OwnChannel.Publish.Done" xml:space="preserve"><value>Sipariş sayfası yayında.</value></data>
+  <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>Yayınlanamadı. Eksikleri tamamlayın.</value></data>
+  <data name="OwnChannel.Stop" xml:space="preserve"><value>Sipariş almayı durdur</value></data>
+  <data name="OwnChannel.Stop.ConfirmTitle" xml:space="preserve"><value>Sipariş alma durdurulsun mu?</value></data>
+  <data name="OwnChannel.Stop.ConfirmBody" xml:space="preserve"><value>Sayfa hemen kapanır ve yeni sipariş gelmez. Açık siparişlerinizi tamamlamaya devam edersiniz.</value></data>
+  <data name="OwnChannel.Stop.Done" xml:space="preserve"><value>Sipariş alma durduruldu.</value></data>
+  <data name="OwnChannel.Unsaved" xml:space="preserve"><value>Kaydetmediğiniz değişiklikler silinir.</value></data>
+  <data name="OwnChannel.Problem.NotReleased" xml:space="preserve"><value>Bu özellik henüz kullanıma açılmadı. Açıldığında yayınlayabilirsiniz.</value></data>
+  <data name="OwnChannel.Problem.NoProduct" xml:space="preserve"><value>Menüye en az bir ürün ekleyin.</value></data>
+  <data name="OwnChannel.Problem.NoFulfillment" xml:space="preserve"><value>En az bir teslim şekli seçin.</value></data>
+  <data name="OwnChannel.Problem.NoPayment" xml:space="preserve"><value>En az bir ödeme şekli seçin.</value></data>
+  <data name="OwnChannel.Problem.NoContactPhone" xml:space="preserve"><value>Müşterinin arayacağı telefon numarasını yazın.</value></data>
+  <data name="OwnChannel.Problem.NoPickupAddress" xml:space="preserve"><value>Siparişin alınacağı adresi yazın.</value></data>
+  <data name="OwnChannel.Problem.NoDeliveryArea" xml:space="preserve"><value>Teslimat yaptığınız en az bir mahalle yazın.</value></data>
+  <data name="OwnChannel.Problem.NoOpeningHours" xml:space="preserve"><value>En az bir gün için çalışma saati girin.</value></data>
+  <data name="OwnChannel.Problem.ContactPhoneInvalid" xml:space="preserve"><value>Telefon numarasını kontrol edin. Örnek: 0212 000 00 00</value></data>
+  <data name="OwnChannel.Problem.PickupAddressTooLong" xml:space="preserve"><value>Adres en fazla {0} karakter olabilir.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAreasTooMany" xml:space="preserve"><value>En fazla {0} mahalle yazabilirsiniz; her ad en fazla {1} karakter olabilir.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAmountInvalid" xml:space="preserve"><value>0 ile {0} arasında bir tutar yazın. Örnek: {1}</value></data>
+  <data name="OwnChannel.Address.Title" xml:space="preserve"><value>Sayfanızın adresi</value></data>
+  <data name="OwnChannel.Address.Description" xml:space="preserve"><value>Bu adresi ve QR kodu müşterilerinizle paylaşın.</value></data>
+  <data name="OwnChannel.Address.NotYet" xml:space="preserve"><value>Sayfa yayında değilken bu adreste menü görünmez.</value></data>
+  <data name="OwnChannel.Address.Copy" xml:space="preserve"><value>Adresi kopyala</value></data>
+  <data name="OwnChannel.Address.Copied" xml:space="preserve"><value>Adres kopyalandı.</value></data>
+  <data name="OwnChannel.Address.CopyFailed" xml:space="preserve"><value>Kopyalanamadı. Adresi seçip elle kopyalayın.</value></data>
+  <data name="OwnChannel.Address.DownloadQr" xml:space="preserve"><value>QR kodu indir</value></data>
+  <data name="OwnChannel.Address.QrAlt" xml:space="preserve"><value>Sipariş sayfanızın QR kodu</value></data>
+  <data name="OwnChannel.Settings.Saved" xml:space="preserve"><value>Ayarlar kaydedildi.</value></data>
+  <data name="OwnChannel.Settings.Refused" xml:space="preserve"><value>Kaydedilmedi. İşaretli alanları düzeltin.</value></data>
+  <data name="OwnChannel.Settings.RefusedPublished" xml:space="preserve"><value>Kaydedilmedi. Sayfa yayındayken bilgiler eksik kalamaz. Düzeltin ya da önce sipariş almayı durdurun.</value></data>
+  <data name="OwnChannel.Ways.Title" xml:space="preserve"><value>Siparişin teslimi</value></data>
+  <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>Birini ya da ikisini seçin.</value></data>
+  <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>Müşteri gelip alır</value></data>
+  <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>Kendi kuryem götürür</value></data>
+  <data name="OwnChannel.PickupAddress" xml:space="preserve"><value>Alım adresi</value></data>
+  <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>Siparişini gelip alan müşteri bu adresi görür.</value></data>
+  <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>Teslimat</value></data>
+  <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>Kendi kuryenizle götürdüğünüz siparişler için.</value></data>
+  <data name="OwnChannel.Delivery.Fee" xml:space="preserve"><value>Teslimat ücreti (₺)</value></data>
+  <data name="OwnChannel.Delivery.FeeHint" xml:space="preserve"><value>0 yazarsanız teslimat ücretsiz olur.</value></data>
+  <data name="OwnChannel.Delivery.Minimum" xml:space="preserve"><value>En az sipariş tutarı (₺)</value></data>
+  <data name="OwnChannel.Delivery.MinimumHint" xml:space="preserve"><value>Teslimat ücreti hariç. 0 yazarsanız sınır olmaz.</value></data>
+  <data name="OwnChannel.Delivery.Areas" xml:space="preserve"><value>Teslimat yaptığınız mahalleler</value></data>
+  <data name="OwnChannel.Delivery.AreasHint" xml:space="preserve"><value>Her satıra bir mahalle yazın. Müşteri bu listeden seçer.</value></data>
+  <data name="OwnChannel.Payment.Title" xml:space="preserve"><value>Teslimde ödeme</value></data>
+  <data name="OwnChannel.Payment.Description" xml:space="preserve"><value>Ödemeyi siparişi teslim ederken siz alırsınız.</value></data>
+  <data name="OwnChannel.Payment.Cash" xml:space="preserve"><value>Nakit</value></data>
+  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>Kart</value></data>
+  <data name="OwnChannel.Contact.Title" xml:space="preserve"><value>İletişim</value></data>
+  <data name="OwnChannel.Contact.Phone" xml:space="preserve"><value>Telefon</value></data>
+  <data name="OwnChannel.Contact.PhoneHint" xml:space="preserve"><value>Müşteri siparişiyle ilgili bu numarayı arar.</value></data>
+  <data name="OwnChannel.Hours.Title" xml:space="preserve"><value>Çalışma saatleri</value></data>
+  <data name="OwnChannel.Hours.Description" xml:space="preserve"><value>Bu saatlerin dışında müşteri menüyü görür ama sipariş veremez. Kapanış açılıştan erkense ertesi gündür; ikisi aynıysa tüm gün açıksınız.</value></data>
+  <data name="OwnChannel.Hours.Closed" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="OwnChannel.Hours.Opens" xml:space="preserve"><value>{0} açılış</value></data>
+  <data name="OwnChannel.Hours.Closes" xml:space="preserve"><value>{0} kapanış</value></data>
+  <data name="OwnChannel.Hours.Invalid" xml:space="preserve"><value>Açılış ve kapanış saatini girin ya da günü kapalı işaretleyin.</value></data>
+  <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>Ertesi gün kapanır</value></data>
+  <data name="OwnChannel.Hours.AllDay" xml:space="preserve"><value>Tüm gün açık</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>Siparişi seçin, kuryeye verin.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>Teslimatlar bölümleri</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>Atama</value></data>

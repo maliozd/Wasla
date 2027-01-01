@@ -6032,6 +6032,81 @@
   <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Close the Own Order Channel of {0}?</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>The order page closes at once and no new orders arrive. Open orders can be finished. The menu and settings are kept; when the channel is opened again, the page continues where it stopped.</value></data>
   <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>The Own Order Channel can only be opened for a business that uses Wasla Orders.</value></data>
+  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Own channel</value></data>
+  <data name="OwnChannel.PageDescription" xml:space="preserve"><value>Your customers order from you directly on this page.</value></data>
+  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Own channel sections</value></data>
+  <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>Order page</value></data>
+  <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>Menu</value></data>
+  <data name="OwnChannel.State.Title" xml:space="preserve"><value>Status</value></data>
+  <data name="OwnChannel.State.Published" xml:space="preserve"><value>Published</value></data>
+  <data name="OwnChannel.State.Published.Text" xml:space="preserve"><value>Customers can order during your opening hours.</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete" xml:space="preserve"><value>Published, but taking no orders</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete.Text" xml:space="preserve"><value>Customers cannot order until this is done:</value></data>
+  <data name="OwnChannel.State.Incomplete" xml:space="preserve"><value>Not published</value></data>
+  <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>Complete this before you publish:</value></data>
+  <data name="OwnChannel.State.Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>Everything is ready. No new orders arrive until you publish.</value></data>
+  <data name="OwnChannel.Publish" xml:space="preserve"><value>Publish</value></data>
+  <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>Publish without saving?</value></data>
+  <data name="OwnChannel.Publish.Done" xml:space="preserve"><value>The order page is published.</value></data>
+  <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>Not published. Complete what is missing.</value></data>
+  <data name="OwnChannel.Stop" xml:space="preserve"><value>Stop taking orders</value></data>
+  <data name="OwnChannel.Stop.ConfirmTitle" xml:space="preserve"><value>Stop taking orders?</value></data>
+  <data name="OwnChannel.Stop.ConfirmBody" xml:space="preserve"><value>The page closes at once and no new orders arrive. You can still finish your open orders.</value></data>
+  <data name="OwnChannel.Stop.Done" xml:space="preserve"><value>Order taking has stopped.</value></data>
+  <data name="OwnChannel.Unsaved" xml:space="preserve"><value>Changes you have not saved will be lost.</value></data>
+  <data name="OwnChannel.Problem.NotReleased" xml:space="preserve"><value>This feature is not released yet. You can publish once it is.</value></data>
+  <data name="OwnChannel.Problem.NoProduct" xml:space="preserve"><value>Add at least one product to the menu.</value></data>
+  <data name="OwnChannel.Problem.NoFulfillment" xml:space="preserve"><value>Choose at least one way to hand over orders.</value></data>
+  <data name="OwnChannel.Problem.NoPayment" xml:space="preserve"><value>Choose at least one payment method.</value></data>
+  <data name="OwnChannel.Problem.NoContactPhone" xml:space="preserve"><value>Enter the phone number customers can call.</value></data>
+  <data name="OwnChannel.Problem.NoPickupAddress" xml:space="preserve"><value>Enter the address where orders are picked up.</value></data>
+  <data name="OwnChannel.Problem.NoDeliveryArea" xml:space="preserve"><value>Enter at least one neighbourhood you deliver to.</value></data>
+  <data name="OwnChannel.Problem.NoOpeningHours" xml:space="preserve"><value>Enter opening hours for at least one day.</value></data>
+  <data name="OwnChannel.Problem.ContactPhoneInvalid" xml:space="preserve"><value>Check the phone number. Example: 0212 000 00 00</value></data>
+  <data name="OwnChannel.Problem.PickupAddressTooLong" xml:space="preserve"><value>The address can have at most {0} characters.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAreasTooMany" xml:space="preserve"><value>You can enter at most {0} neighbourhoods, each with at most {1} characters.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAmountInvalid" xml:space="preserve"><value>Enter an amount between 0 and {0}. Example: {1}</value></data>
+  <data name="OwnChannel.Address.Title" xml:space="preserve"><value>Your page’s address</value></data>
+  <data name="OwnChannel.Address.Description" xml:space="preserve"><value>Share this address and the QR code with your customers.</value></data>
+  <data name="OwnChannel.Address.NotYet" xml:space="preserve"><value>While the page is not published, this address shows no menu.</value></data>
+  <data name="OwnChannel.Address.Copy" xml:space="preserve"><value>Copy address</value></data>
+  <data name="OwnChannel.Address.Copied" xml:space="preserve"><value>Address copied.</value></data>
+  <data name="OwnChannel.Address.CopyFailed" xml:space="preserve"><value>Could not copy. Select the address and copy it by hand.</value></data>
+  <data name="OwnChannel.Address.DownloadQr" xml:space="preserve"><value>Download QR code</value></data>
+  <data name="OwnChannel.Address.QrAlt" xml:space="preserve"><value>QR code of your order page</value></data>
+  <data name="OwnChannel.Settings.Saved" xml:space="preserve"><value>Settings saved.</value></data>
+  <data name="OwnChannel.Settings.Refused" xml:space="preserve"><value>Not saved. Correct the marked fields.</value></data>
+  <data name="OwnChannel.Settings.RefusedPublished" xml:space="preserve"><value>Not saved. While the page is published, its details must stay complete. Correct them or stop taking orders first.</value></data>
+  <data name="OwnChannel.Ways.Title" xml:space="preserve"><value>How orders are handed over</value></data>
+  <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>Choose one or both.</value></data>
+  <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>The customer picks it up</value></data>
+  <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>My own courier delivers it</value></data>
+  <data name="OwnChannel.PickupAddress" xml:space="preserve"><value>Pickup address</value></data>
+  <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>Customers who pick up their order see this address.</value></data>
+  <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>Delivery</value></data>
+  <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>For orders your own courier delivers.</value></data>
+  <data name="OwnChannel.Delivery.Fee" xml:space="preserve"><value>Delivery fee (₺)</value></data>
+  <data name="OwnChannel.Delivery.FeeHint" xml:space="preserve"><value>0 means free delivery.</value></data>
+  <data name="OwnChannel.Delivery.Minimum" xml:space="preserve"><value>Minimum order amount (₺)</value></data>
+  <data name="OwnChannel.Delivery.MinimumHint" xml:space="preserve"><value>Without the delivery fee. 0 means no minimum.</value></data>
+  <data name="OwnChannel.Delivery.Areas" xml:space="preserve"><value>Neighbourhoods you deliver to</value></data>
+  <data name="OwnChannel.Delivery.AreasHint" xml:space="preserve"><value>Write one neighbourhood per line. The customer chooses from this list.</value></data>
+  <data name="OwnChannel.Payment.Title" xml:space="preserve"><value>Payment on receipt</value></data>
+  <data name="OwnChannel.Payment.Description" xml:space="preserve"><value>You take the payment when you hand over the order.</value></data>
+  <data name="OwnChannel.Payment.Cash" xml:space="preserve"><value>Cash</value></data>
+  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>Card</value></data>
+  <data name="OwnChannel.Contact.Title" xml:space="preserve"><value>Contact</value></data>
+  <data name="OwnChannel.Contact.Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="OwnChannel.Contact.PhoneHint" xml:space="preserve"><value>Customers call this number about their order.</value></data>
+  <data name="OwnChannel.Hours.Title" xml:space="preserve"><value>Opening hours</value></data>
+  <data name="OwnChannel.Hours.Description" xml:space="preserve"><value>Outside these hours customers see the menu but cannot order. A closing time earlier than the opening time is on the next day; the same time means open all day.</value></data>
+  <data name="OwnChannel.Hours.Closed" xml:space="preserve"><value>Closed</value></data>
+  <data name="OwnChannel.Hours.Opens" xml:space="preserve"><value>{0} opening time</value></data>
+  <data name="OwnChannel.Hours.Closes" xml:space="preserve"><value>{0} closing time</value></data>
+  <data name="OwnChannel.Hours.Invalid" xml:space="preserve"><value>Enter the opening and closing time, or mark the day as closed.</value></data>
+  <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>Closes the next day</value></data>
+  <data name="OwnChannel.Hours.AllDay" xml:space="preserve"><value>Open all day</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>Choose an order and give it to a courier.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>Sections of Deliveries</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>Assignment</value></data>

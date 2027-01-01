@@ -1,0 +1,6 @@
+@model (string Id, string? Text)
+@* The sentence under a refused field; its id is the field's aria-describedby. Nothing when the field is fine. *@
+@if (!string.IsNullOrEmpty(Model.Text))
+{
+    <p class="wasla-settings-row__error wasla-account-field__error" id="@Model.Id"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>@Model.Text</span></p>
+}
