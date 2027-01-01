@@ -181,8 +181,8 @@ public sealed class OrdersLiveScreenNavigationTests
         var table = ReadRepositoryFile("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrdersTable.cshtml");
 
         Assert.Contains("[Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanViewOrders)]", controller, StringComparison.Ordinal);
-        // Approve, reject, mark ready, hand to courier, mark delivered: approving starts preparation (WAS-185).
-        Assert.Equal(10, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
+        // Approve, reject, cancel, mark ready, hand to courier, mark delivered: approving starts preparation (WAS-185).
+        Assert.Equal(11, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
         Assert.Contains("TenantPolicies.CanManageOrders", table, StringComparison.Ordinal);
     }
 

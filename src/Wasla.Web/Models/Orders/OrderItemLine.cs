@@ -52,7 +52,7 @@ public sealed record OrderItemLine(OrderDetailViewModel.ItemRow Item, bool IsOut
         ProductName = gone.ProductName,
         Quantity = gone.Quantity,
         UnitPrice = gone.UnitPrice,
-        TotalPrice = gone.UnitPrice * gone.Quantity
+        TotalPrice = gone.Total
     };
 }
 
@@ -60,6 +60,8 @@ public sealed record OrderItemLine(OrderDetailViewModel.ItemRow Item, bool IsOut
 public sealed record OrderItemRemovalOpenModel(OrderDetailViewModel Order, bool CanManageOrders)
 {
     public bool Offered => CanManageOrders && Order.CanRemoveItems;
+
+    public bool OffersCancel => CanManageOrders && Order.CanCancel;
 }
 
 /// <summary>A word about the units of a line: a resource key, the number it names when it is only a part, and its tone.</summary>

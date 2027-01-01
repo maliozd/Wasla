@@ -83,6 +83,25 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         await using var browser = await BrowserAsync(culture, width, theme, place == "focus" ? "focus" : "board", ct);
         var context = $"{place} {culture} {width} {theme}";
 
+        if (place == "focus")
+        {
+            // The Focus panel says it beside the waiting time, in the place of every other time that counts (WAS-409).
+            foreach (var (id, expected, tone) in new (Guid, string?, string)[]
+            {
+                (ExpectedId, $"{Text(culture, "Orders.FocusTime.CourierEstimate")} {Times} {string.Format(CultureInfo.InvariantCulture, Text(culture, "Orders.FocusTime.Left"), string.Format(CultureInfo.InvariantCulture, Text(culture, "Orders.LiveScreen.ElapsedMinutes"), "[78]"))}", "near"),
+                (UnassignedId, Text(culture, "Orders.CourierArrival.NotAssigned"), "near"),
+                (SoonId, $"{Text(culture, "Orders.CourierArrival.Soon")} {Times}", "near"),
+                (WithoutIds[0], null, "")
+            })
+            {
+                await AssertFocusTimeAsync(browser, await OpenAsync(browser, place, id, ct), expected, tone, context, ct);
+                await SaveScreenshotAsync(browser, $"{place}-{culture}-{width}-{theme}-{id.ToString("N")[^1..]}", ct);
+            }
+
+            Assert.Null(_host.ServerErrors);
+            return;
+        }
+
         foreach (var (id, words, times) in new (Guid, string?, bool)[]
         {
             (ExpectedId, Expected(culture), true),
@@ -149,7 +168,11 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         {
             foreach (var (id, state, _, key) in states)
             {
-                await AssertLineAsync(browser, await OpenAsync(browser, place, id, ct), Text(culture, key), hasTimes: false, context, ct);
+                var root = await OpenAsync(browser, place, id, ct);
+                if (place == "focus")
+                    await AssertFocusTimeAsync(browser, root, Text(culture, key), state == OrderCourierArrivalState.Waiting ? "near" : "", context, ct);
+                else
+                    await AssertLineAsync(browser, root, Text(culture, key), hasTimes: false, context, ct);
                 await SaveScreenshotAsync(browser, $"there-{place}-{culture}-{width}-{theme}-{state}", ct);
             }
         }
@@ -171,7 +194,7 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         await using var browser = await BrowserAsync("tr-TR", 1440, "light", view, ct);
         var root = await OpenAsync(browser, view == "focus" ? "focus" : "dialog", UnassignedId, ct);
         var card = view == "focus" ? null : Card(UnassignedId);
-        await AssertTextsAsync("Kurye henüz atanmadı");
+        await AssertTextsAsync("Kurye henüz atanmadı", inFocus: "Kurye henüz atanmadı");
         await browser.EvaluateAsync<bool>($$"""
             (() => {
               window.__kept = [document.querySelector('{{card ?? root}}'), document.querySelector('{{root}}')];
@@ -184,9 +207,9 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
 
         var now = DateTime.UtcNow;
         await ChangeAsync(OrderCourierArrivalState.Estimated, now.AddMinutes(20.5), now.AddMinutes(25));
-        await AssertTextsAsync("Kurye yaklaşık 21 dk sonra");
+        await AssertTextsAsync("Kurye yaklaşık 21 dk sonra", inFocus: "21 dk var");
         await ChangeAsync(OrderCourierArrivalState.Estimated, now.AddMinutes(12.5), now.AddMinutes(17));
-        await AssertTextsAsync("Kurye yaklaşık 13 dk sonra");
+        await AssertTextsAsync("Kurye yaklaşık 13 dk sonra", inFocus: "13 dk var");
         await ChangeAsync(null, null, null);
         await AssertTextsAsync(null);
 
@@ -205,20 +228,55 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
             await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
         }
 
-        async Task AssertTextsAsync(string? words)
+        async Task AssertTextsAsync(string? words, string? inFocus = null)
         {
-            await AssertShownAsync(root, words);
+            await AssertShownAsync(root, view == "focus" ? inFocus : words);
             if (card is not null)
                 await AssertShownAsync(card, words);
         }
 
         async Task AssertShownAsync(string scope, string? words)
         {
-            var shown = $"(() => {{ const e = [...document.querySelectorAll('{scope} [data-courier-text]')].filter(x => x.getClientRects().length)[0]; return e ? e.textContent : null; }})()";
+            // In Focus the last thing it says: how long is left, or the words alone.
+            var texts = view == "focus" ? "[data-focus-when] :is([data-when-time], [data-when-left])" : "[data-courier-text]";
+            var shown = $"(() => {{ const e = [...document.querySelectorAll('{scope} {texts}')].filter(x => x.getClientRects().length).at(-1); return e ? e.textContent : null; }})()";
             var expected = words is null ? "null" : $"'{words}'";
             Assert.True(await browser.WaitForAsync($"{shown} === {expected}", Wait, ct),
                 $"{view}, {scope}: expected {expected}, shown {await browser.EvaluateAsync<string?>(shown, ct)}. {_host.ServerErrors}");
         }
+    }
+
+    /// <summary>Two times with a dash, in any of the languages' digits.</summary>
+    private const string Times = @"\S[^-]*[:٫.][^-]*-[^-]*[:٫.][^-]*\S";
+
+    /// <summary>
+    /// The time that counts in the Focus panel: its words and tone, whole and inside the order's head, at least 12 px,
+    /// readable, and without scrolling the page sideways. Null: nothing, and no room kept for it.
+    /// </summary>
+    private static async Task AssertFocusTimeAsync(HeadlessChromium browser, string root, string? expected, string tone, string context, CancellationToken ct)
+    {
+        var time = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const { parse, ratio, behind } = (() => { {{TenantDarkModeBrowserTests.Library}} return { parse, ratio, behind }; })();
+              const host = document.querySelector('{{root}} [data-focus-when]'), parts = [...host.querySelectorAll('[data-when-label], [data-when-time], [data-when-left], [data-when-travel]')].filter(e => e.getClientRects().length);
+              const head = host.closest('.wasla-focus-order__head').getBoundingClientRect();
+              return {
+                shown: host.getClientRects().length > 0, text: parts.map(e => e.textContent.trim()).join(' '), tone: host.getAttribute('data-tone') || '',
+                whole: parts.every(e => { const r = e.getBoundingClientRect(); return r.left >= head.left - 1 && r.right <= head.right + 1 && e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'; }),
+                size: Math.min(99, ...parts.map(e => parseFloat(getComputedStyle(e).fontSize))), contrast: Math.min(99, ...parts.map(e => ratio(parse(getComputedStyle(e).color), behind(e)))),
+                sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth
+              };
+            })()
+            """, ct);
+
+        Assert.True(time.GetProperty("sideways").GetDouble() <= 0, $"{context}: the page scrolls sideways.");
+        Assert.True(time.GetProperty("shown").GetBoolean() == expected is not null, $"{context}: {time}");
+        if (expected is null)
+            return;
+        Assert.Matches("^" + expected + "$", time.GetProperty("text").GetString()!);
+        Assert.True(time.GetProperty("tone").GetString() == tone, $"{context}: {time}");
+        Assert.True(time.GetProperty("whole").GetBoolean(), $"{context}: a part of it is cut: {time}");
+        Assert.True(time.GetProperty("size").GetDouble() >= 12 && time.GetProperty("contrast").GetDouble() >= 4.5, $"{context}: hard to read: {time}");
     }
 
     private static string Card(Guid id) => $"#ordersLiveScreenHost .wasla-live-screen-card[data-order-id=\"{id}\"]";

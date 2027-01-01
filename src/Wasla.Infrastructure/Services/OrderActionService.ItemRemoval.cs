@@ -161,25 +161,9 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
         Task<OrderItemRemovalState?> ReadStateAsync() =>
             db.Orders.AsNoTracking().Where(o => o.Id == orderId).Select(o => o.ItemRemovalState).SingleOrDefaultAsync(CancellationToken.None);
 
-        // Reads twice within OrderItemRemovals.BelievedAfter, and stops at the first reading that shows the change.
-        async Task<Seen> SeeAsync()
-        {
-            var wasRead = false;
-            foreach (var pause in read is null ? [] : OrderItemRemovals.ReadsAfter)
-            {
-                await wait(pause);
-                wasRead = await read!(CancellationToken.None);
-                // The order moved to the new package, or ended meanwhile: the request is over either way.
-                if (await db.Orders.AsNoTracking().AnyAsync(
-                        o => o.Id == orderId && (o.ExternalOrderId != package.ExternalOrderId || o.ItemRemovalState == null), CancellationToken.None))
-                    return Seen.Changed;
-            }
-
-            // A closed package whose successor is still to come is a change too, only not a finished one.
-            return wasRead && !await db.Orders.AsNoTracking().AnyAsync(o => o.Id == orderId && o.PackageClosedAt != null, CancellationToken.None)
-                ? Seen.Unchanged
-                : Seen.Unknown;
-        }
+        // The order moved to the new package, or ended meanwhile: the request is over either way.
+        Task<Seen> SeeAsync() => LookAsync(
+            db, orderId, db.Orders.Where(o => o.Id == orderId && (o.ExternalOrderId != package.ExternalOrderId || o.ItemRemovalState == null)), read, wait);
 
         Task<bool> WriteOpenRequestAsync(OrderItemRemovalState? state) => WriteRequestAsync(
             db.Orders.Where(o => o.Id == orderId && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking)),
@@ -209,6 +193,27 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
 
         /// <summary>The order could not be read, or its new package is still missing.</summary>
         Unknown
+    }
+
+    /// <summary>
+    /// Reads the order twice within <see cref="OrderItemRemovals.BelievedAfter"/>, and stops at the first reading after which
+    /// it matches <paramref name="changed"/>.
+    /// </summary>
+    private static async Task<Seen> LookAsync(TenantDbContext db, Guid orderId, IQueryable<Order> changed, ReadPackages? read, Func<TimeSpan, Task> wait)
+    {
+        var wasRead = false;
+        foreach (var pause in read is null ? [] : OrderItemRemovals.ReadsAfter)
+        {
+            await wait(pause);
+            wasRead = await read!(CancellationToken.None);
+            if (await changed.AnyAsync(CancellationToken.None))
+                return Seen.Changed;
+        }
+
+        // A closed package whose successor is still to come is a change too, only not a finished one.
+        return wasRead && !await db.Orders.AnyAsync(o => o.Id == orderId && o.PackageClosedAt != null, CancellationToken.None)
+            ? Seen.Unchanged
+            : Seen.Unknown;
     }
 
     private static string KeyOf(OrderItemRemovalState? state) => state switch

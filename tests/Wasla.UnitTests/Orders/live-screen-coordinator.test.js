@@ -1021,8 +1021,13 @@ function fakeDocument() {
     });
     return current;
   }
+  const listeners = [];
   doc = {
-    addEventListener: function () {},
+    addEventListener: function (type, handler) { listeners.push({ type: type, handler: handler }); },
+    /** Sends an event of the page to everything that listens for it. */
+    send: function (type, event) {
+      listeners.filter(function (l) { return l.type === type; }).forEach(function (l) { l.handler(event); });
+    },
     dispatchEvent: function () { return true; },
     createElement: function (tag) { return new El(tag); },
     createTextNode: function (text) { return { nodeType: 3, textContent: String(text), parentElement: null }; },
@@ -1934,6 +1939,338 @@ test("narrow Focus shows the queue until an order is chosen", () => {
   } finally { h.restore(); }
 });
 
+// WAS-404 (owner, 2026-12-31): with no order open in Focus, the next one opens by itself instead of an empty panel.
+function openingHarness(options) {
+  const settings = options || {};
+  const time = attentionClock(1000);
+  const opened = [];
+  const mediaListeners = [];
+  const media = { matches: !!settings.narrow, addEventListener: (type, fn) => mediaListeners.push(fn) };
+  const page = {
+    setTimeout: time.setTimeout, clearTimeout: time.clearTimeout, scrollY: 0,
+    matchMedia: () => media, scrollTo: to => { page.scrollY = to.top; }
+  };
+  const h = boardHarness(true, {
+    global: page,
+    liveDetailModal: {
+      loadPanel: (container, id) => { opened.push(id); paintFocusDetail(container, id); return Promise.resolve(true); },
+      cancelPanel: () => {}
+    }
+  });
+  h.view("focus");
+  return Object.assign(h, {
+    opened, time, page,
+    show: body => h.browser.renderSnapshot(body),
+    open: () => h.browser.getSelectedOrderId(),
+    empty: () => {
+      const message = h.host.querySelector("[data-focus-detail] .wasla-live-empty");
+      return !!message && !h.host.querySelector("[data-focus-detail] .wasla-live-detail");
+    },
+    covers: () => hasClass(h.host.querySelector(".wasla-live-focus"), "wasla-live-focus--show-detail"),
+    press: element => h.doc.send("pointerdown", { target: { closest: selector => selector === "#ordersLiveScreenHost" && h.host.contains(element) ? h.host : null } }),
+    dialog: shown => {
+      h.doc.body.classList.toggle("modal-open", shown);
+      if (!shown) h.doc.send("hidden.bs.modal", {});
+    },
+    narrow: on => { media.matches = on; mediaListeners.forEach(fn => fn()); }
+  });
+}
+
+/** Orders as [number, status, minute of the order time]; a later minute is a newer order. */
+function queued(...orders) {
+  const body = snapshot(orders.map(order => guid(order[0])));
+  orders.forEach((order, i) => Object.assign(body.orders[i], { status: order[1], receivedAtUtc: "2026-09-23T07:" + String(order[2]).padStart(2, "0") + ":00Z" }));
+  return body;
+}
+
+test("with no order open, the newest of the orders that arrive opens, is marked in the list and leaves the focus where it is", async () => {
+  const h = openingHarness();
+  try {
+    h.show(queued());
+    const elsewhere = h.doc.createElement("button");
+    h.doc.body.appendChild(elsewhere);
+    elsewhere.focus();
+    h.show(queued([1, "New", 10], [2, "New", 12], [3, "New", 11]));
+    await flush();
+    assert.equal(h.open(), guid(2));
+    assert.deepEqual(h.opened, [guid(2)], "read once, and no other order");
+    assert.equal(focusEntry(h.host, guid(2)).getAttribute("aria-pressed"), "true");
+    assert.equal(focusEntry(h.host, guid(1)).getAttribute("aria-pressed"), "false");
+    assert.equal(h.host.querySelector(".wasla-live-detail").getAttribute("data-order-id"), guid(2));
+    assert.equal(h.doc.activeElement, elsewhere);
+
+    // Automatic approval: the order is Preparing when it is seen for the first time.
+    h.show(queued());
+    await h.time.advance(3000);
+    h.show(queued([4, "Preparing", 20]));
+    assert.equal(h.open(), guid(4));
+  } finally { h.restore(); }
+});
+
+test("an open order stays, chosen or opened by itself, whatever arrives", async () => {
+  const h = openingHarness();
+  try {
+    h.show(queued([1, "Preparing", 10]));
+    assert.equal(h.open(), guid(1), "opened by itself");
+    h.show(queued([1, "Preparing", 10], [2, "New", 20]));
+    assert.equal(h.open(), guid(1));
+    h.browser.selectOrder(guid(2), true);
+    // Finished, it stays until it leaves the screen.
+    h.show(queued([1, "Preparing", 10], [2, "Delivered", 20], [3, "New", 30]));
+    await h.time.advance(60000);
+    assert.equal(h.open(), guid(2));
+  } finally { h.restore(); }
+});
+
+test("Focus opens with the newest new order, then the next group's, and never with a finished one", () => {
+  const cases = [
+    [[[1, "Preparing", 30], [2, "New", 10], [3, "New", 20]], 3],
+    [[[1, "ReadyForPickup", 30], [2, "Preparing", 10], [3, "Delivered", 40]], 2],
+    [[[1, "Delivered", 30], [2, "Delivered", 40]], null]
+  ];
+  for (const [orders, expected] of cases) {
+    const h = openingHarness();
+    try {
+      h.show(queued(...orders));
+      assert.equal(h.open(), expected && guid(expected));
+      if (expected) continue;
+      assert.equal(h.empty(), true);
+      h.show(queued(...orders, [9, "New", 50]));
+      assert.equal(h.open(), guid(9), "the place was free for the next one");
+    } finally { h.restore(); }
+  }
+});
+
+test("the place of the order that left stays empty for three seconds, so a late press finds no other order's buttons", async () => {
+  const h = openingHarness();
+  try {
+    h.show(queued([1, "New", 30], [2, "New", 10], [3, "Preparing", 20]));
+    assert.equal(h.open(), guid(1));
+    // It is cancelled in the same snapshot that brings another one.
+    h.show(queued([2, "New", 10], [3, "Preparing", 20], [4, "New", 40]));
+    assert.equal(h.open(), null);
+    assert.equal(h.empty(), true);
+    await h.time.advance(2999);
+    h.show(queued([2, "New", 10], [3, "Preparing", 20], [4, "New", 40]));
+    assert.equal(h.empty(), true);
+    assert.equal(h.host.querySelectorAll("[data-focus-detail] [data-order-action]").length, 0);
+    await h.time.advance(1);
+    assert.equal(h.open(), guid(4));
+    assert.equal(h.empty(), false);
+
+    // The only order leaves and the next one comes a moment later: the same pause.
+    h.show(queued());
+    await h.time.advance(1000);
+    h.show(queued([5, "New", 50]));
+    assert.equal(h.open(), null);
+    await h.time.advance(2000);
+    assert.equal(h.open(), guid(5));
+  } finally { h.restore(); }
+});
+
+test("an order chosen in the pause stays, and Focus opened again after its order left does not wait", async () => {
+  const h = openingHarness();
+  try {
+    h.show(queued([1, "New", 30], [2, "New", 20], [3, "Preparing", 10]));
+    h.show(queued([2, "New", 20], [3, "Preparing", 10]));
+    h.browser.selectOrder(guid(3), true);
+    await h.time.advance(5000);
+    assert.equal(h.open(), guid(3));
+
+    h.view("board");
+    h.show(queued([2, "New", 20]));
+    h.view("focus");
+    h.show(queued([2, "New", 20]));
+    assert.equal(h.open(), guid(2));
+  } finally { h.restore(); }
+});
+
+test("nothing opens behind a dialog; after it the order opens with the same pause", async () => {
+  const h = openingHarness();
+  try {
+    h.show(queued());
+    h.dialog(true);
+    h.show(queued([1, "New", 10]));
+    await h.time.advance(10000);
+    assert.equal(h.open(), null);
+    h.dialog(false);
+    h.show(queued([1, "New", 10]));
+    assert.equal(h.open(), null);
+    await h.time.advance(3000);
+    assert.equal(h.open(), guid(1));
+  } finally { h.restore(); }
+});
+
+test("a press in the view starts the pause again: nothing opens under it, and the order it chose stays", async () => {
+  const h = openingHarness();
+  try {
+    h.show(queued([1, "Delivered", 10]));
+    h.press(focusEntry(h.host, guid(1)));
+    h.show(queued([1, "Delivered", 10], [2, "New", 20]));
+    assert.equal(h.open(), null, "the press is not over");
+    h.browser.selectOrder(guid(1), true);
+    await h.time.advance(10000);
+    assert.equal(h.open(), guid(1));
+
+    // Somebody goes on pressing where the button of the order that left stood.
+    h.show(queued([2, "New", 20]));
+    for (let i = 0; i < 10; i++) {
+      await h.time.advance(1000);
+      h.press(h.host.querySelector("[data-focus-detail]"));
+      assert.equal(h.open(), null);
+    }
+    await h.time.advance(2999);
+    assert.equal(h.open(), null);
+    // A press elsewhere on the page does not count.
+    h.press(h.doc.body);
+    await h.time.advance(1);
+    assert.equal(h.open(), guid(2));
+  } finally { h.restore(); }
+});
+
+test("nothing opens while an action is being sent; the refresh after it opens the order", async () => {
+  const previousFetch = globalThis.fetch;
+  const h = openingHarness();
+  const body = queued([1, "New", 10]);
+  const asked = [];
+  globalThis.fetch = async (url, options) => { asked.push((options.method || "GET") + " " + url); return jsonResponse(200, body); };
+  try {
+    h.show(queued());
+    const end = h.browser.beginMutation(null);
+    h.show(body);
+    assert.equal(h.open(), null);
+    end();
+    await settle();
+    assert.equal(h.open(), guid(1));
+    assert.deepEqual(asked, ["GET /orders/live-data"], "opening an order sends nothing");
+  } finally { h.restore(); globalThis.fetch = previousFetch; }
+});
+
+test("on a phone nothing opens by itself: when the open order leaves, the list comes back after the pause", async () => {
+  const h = openingHarness({ narrow: true });
+  try {
+    h.show(queued([1, "New", 10], [2, "New", 20]));
+    assert.equal(h.open(), null);
+    assert.equal(h.covers(), false);
+    h.page.scrollY = 240;
+    h.browser.selectOrder(guid(1), true);
+    assert.equal(h.covers(), true);
+    h.show(queued([2, "New", 20], [3, "New", 30]));
+    assert.equal(h.empty(), true);
+    await h.time.advance(2999);
+    assert.equal(h.covers(), true, "nothing moves under a press that comes late");
+    await h.time.advance(1);
+    assert.equal(h.covers(), false);
+    assert.equal(h.open(), null);
+    assert.equal(h.page.scrollY, 240);
+    assert.equal(h.doc.activeElement, focusEntry(h.host, guid(3)), "the focus leaves the way back, which is no longer there");
+
+    // Only the way back gives its focus away: it is not taken from anything else, here from a dialog.
+    h.browser.selectOrder(guid(3), true);
+    const dialog = h.doc.createElement("button");
+    h.doc.body.appendChild(dialog);
+    dialog.focus();
+    h.show(queued());
+    h.show(queued([4, "New", 40]));
+    await h.time.advance(3000);
+    assert.equal(h.covers(), false, "the next order is in sight in the list");
+    assert.equal(h.doc.activeElement, dialog);
+
+    // Turned to a wide screen, the panel stands beside the list and fills.
+    h.narrow(false);
+    assert.equal(h.open(), guid(4));
+    assert.deepEqual(h.opened, [guid(1), guid(3), guid(4)]);
+  } finally { h.restore(); }
+});
+
+// WAS-409 (owner, 2027-01-01): the open order says when it is collected or has to be there, and whose time that is.
+const FOCUS_TIME_TEXTS = {
+  focusTimeCourierPickup: "Courier picks up", focusTimeCustomerPickup: "Customer picks up", focusTimeDelivery: "To the customer", focusTimeCourierEstimate: "Courier arrives, estimated",
+  focusTimeLeft: "{0} left", focusTimePassed: "{0} past", elapsedMinutes: "{0} min", elapsedHoursMinutes: "{0} h {1} min", preOrder: "Pre-order", courierSoon: "Courier about to arrive"
+};
+
+function focusTimeHarness() {
+  const h = boardHarness(true, { liveDetailModal: focusDetailModal(), getMessage: key => FOCUS_TIME_TEXTS[key] || key, global: { setTimeout: () => 0 } });
+  h.view("focus");
+  /** What stands beside the waiting time: the shown parts in their order, and the tone; null when nothing does. */
+  h.when = () => {
+    const host = h.host.querySelector("[data-focus-when]");
+    if (host.hidden) return null;
+    const part = name => host.querySelector("[data-when-" + name + "]");
+    return ["label", "time", "left"].filter(name => !part(name).hidden).map(name => part(name).textContent).join(" | ")
+      + (part("travel").hidden ? "" : " + travel") + (host.getAttribute("data-tone") ? " (" + host.getAttribute("data-tone") + ")" : "");
+  };
+  return h;
+}
+
+test("the open order names the time that counts, whose it is and how long is left, only from what the platform stated", async () => {
+  const at = (hours, minutes, seconds) => new Date(Date.UTC(2026, 8, 23, hours, minutes, seconds || 0)).toISOString();
+  const asked = (kind, atUtc, more) => Object.assign({ requestedTime: { kind, atUtc } }, more);
+  const own = { fulfillmentMode: "RestaurantCourier" };
+  const estimate = (from, to) => ({ courierArrival: { state: "Estimated", earliestAtUtc: from, latestAtUtc: to } });
+  // The snapshot is of 08:00 UTC, 11:00 in Türkiye.
+  const cases = [
+    ["Preparing", {}, null],
+    ["Preparing", asked("Delivery", at(8, 48, 30), own), "To the customer | 11:48 | 49 min left + travel"],
+    ["Preparing", asked("Delivery", at(9, 5)), "To the customer | 12:05 | 1 h 5 min left"],
+    ["New", asked("CourierPickup", at(8, 10, 1)), "Courier picks up | 11:10 | 11 min left"],
+    ["New", asked("CourierPickup", at(8, 10)), "Courier picks up | 11:10 | 10 min left (near)"],
+    ["Preparing", asked("CourierPickup", at(8, 0)), "Courier picks up | 11:00 | 1 min past (late)"],
+    ["ReadyForPickup", asked("CustomerPickup", at(7, 55, 30)), "Customer picks up | 10:55 | 4 min past (late)"],
+    ["Preparing", asked("Delivery", at(7, 50), own), "To the customer | 10:50 | 10 min past (late)"],
+    // Once the order is on its way only the customer's time still counts, and the way is what is left of it.
+    ["OnTheWay", asked("CourierPickup", at(8, 10)), null],
+    ["OnTheWay", asked("Delivery", at(8, 30), own), "To the customer | 11:30 | 30 min left"],
+    ["Delivered", asked("Delivery", at(8, 30), own), null],
+    // Another day's pre-order says its date.
+    ["Preparing", asked("CourierPickup", at(12, 0), { isPreOrder: true }), "Pre-order \u00b7 Courier picks up | 15:00 | 4 h 0 min left"],
+    ["Preparing", asked("Delivery", "2026-09-25T09:00:00Z", Object.assign({ isPreOrder: true }, own)), "Pre-order \u00b7 To the customer | 25.09.2026 12:00"],
+    // An order placed before midnight is delivered after it: no date.
+    ["Preparing", asked("Delivery", "2026-09-23T21:30:00Z"), "To the customer | 00:30 | 13 h 30 min left"],
+    ["Preparing", estimate(at(8, 11, 30), at(8, 16)), "Courier arrives, estimated | 11:11-11:16 | 12 min left"],
+    ["Preparing", estimate(at(7, 58), at(8, 3)), "Courier about to arrive | 10:58-11:03 (near)"],
+    ["Preparing", estimate(at(7, 50), at(7, 59)), null],
+    // The courier's own news comes before the time it was planned for.
+    ["Preparing", asked("CourierPickup", at(8, 10), { courierArrival: { state: "Waiting" } }), "courierWaiting (near)"],
+    ["Preparing", { courierArrival: { state: "NotAssigned" } }, "courierNotAssigned (near)"],
+    ["Preparing", { courierArrival: { state: "Nearby" } }, "courierNearby"],
+    ["ReadyForPickup", { courierArrival: { state: "AtRestaurant" } }, "courierAtRestaurant"]
+  ];
+  for (const [status, facts, expected] of cases) {
+    const h = focusTimeHarness();
+    try {
+      const body = snapshot([guid(1)]);
+      Object.assign(body.orders[0], { status }, facts);
+      h.browser.renderSnapshot(body);
+      h.browser.selectOrder(guid(1), true);
+      await flush();
+      assert.equal(h.when(), expected, status + " " + JSON.stringify(facts));
+    } finally { h.restore(); }
+  }
+});
+
+test("the time that counts goes on with every snapshot in the same panel, and goes when the platform takes it back", async () => {
+  const h = focusTimeHarness();
+  try {
+    const body = snapshot([guid(1)]);
+    Object.assign(body.orders[0], { status: "Preparing", requestedTime: { kind: "CourierPickup", atUtc: "2026-09-23T08:11:00Z" } });
+    h.browser.renderSnapshot(body);
+    await flush();
+    const panel = h.host.querySelector(".wasla-live-detail");
+    assert.equal(h.when(), "Courier picks up | 11:11 | 11 min left");
+    for (const [time, expected] of [["08:01:00", "Courier picks up | 11:11 | 10 min left (near)"], ["08:15:10", "Courier picks up | 11:11 | 4 min past (late)"]]) {
+      body.serverTimeUtc = "2026-09-23T" + time + "Z";
+      h.browser.renderSnapshot(body);
+      assert.equal(h.when(), expected);
+    }
+    assert.equal(h.host.querySelector(".wasla-live-detail"), panel, "the panel was not read again");
+    body.orders[0].requestedTime = null;
+    h.browser.renderSnapshot(body);
+    await flush();
+    assert.equal(h.when(), null);
+  } finally { h.restore(); }
+});
+
 test("a Focus line names the platform's codes, a pre-order and a pickup only when they apply", () => {
   const h = boardHarness();
   try {
@@ -2034,11 +2371,17 @@ test("every Focus group opens and closes, and only New forgets on a new page tha
     h.browser.renderSnapshot(body);
     assert.deepEqual(states(h), [false, false, true, true, false]);
     assert.equal(h.host.querySelector('[data-board-column="preparing"] [data-board-count]').textContent, "1");
-    // An empty closed group says nothing under its heading.
+    // An empty group is its heading alone (WAS-409): a press on it changes nothing, and nothing is remembered.
+    const empty = key => hasClass(h.host.querySelector(`[data-board-column="${key}"]`), "is-empty");
+    assert.deepEqual(["new", "preparing", "ready", "on-the-way", "completed"].map(empty), [false, false, true, true, true]);
     h.browser.toggleSummary("ready");
-    assert.equal(h.host.querySelector('[data-board-column="ready"] [data-board-empty]').hidden, true);
+    assert.deepEqual(states(h), [false, false, true, true, false]);
+    body.orders[1].status = "ReadyForPickup";
+    h.browser.renderSnapshot(body);
+    assert.deepEqual(["preparing", "ready"].map(empty), [true, false]);
     h.browser.toggleSummary("ready");
-    assert.equal(h.host.querySelector('[data-board-column="ready"] [data-board-empty]').hidden, false);
+    assert.deepEqual(states(h), [false, false, false, true, false]);
+    h.browser.toggleSummary("ready");
   });
   page(h => assert.deepEqual(states(h), [true, false, true, true, false]));
 });
@@ -2851,6 +3194,14 @@ function paintFocusDetail(container, orderId) {
   info.className = "wasla-focus-order__info";
   info.setAttribute("data-focus-info", "");
   info.hidden = true;
+  const when = document.createElement("div");
+  when.setAttribute("data-focus-when", "");
+  when.hidden = true;
+  ["label", "time", "left", "travel"].forEach(function (part) {
+    const el = document.createElement("span");
+    el.setAttribute("data-when-" + part, "");
+    when.appendChild(el);
+  });
   const products = document.createElement("section");
   products.className = "wasla-focus-order__products";
   products.setAttribute("data-detail-scroll", "");
@@ -2858,6 +3209,7 @@ function paintFocusDetail(container, orderId) {
   itemNote.className = "wasla-focus-item__note";
   itemNote.textContent = "No onions";
   products.appendChild(itemNote);
+  wrap.appendChild(when);
   wrap.appendChild(actions);
   wrap.appendChild(info);
   wrap.appendChild(products);
@@ -3088,9 +3440,10 @@ test("Focus highlight finishes before the order-note pulse and selection does no
     departing.orders = departing.orders.filter(function (order) { return order.id !== gone; });
     h.browser.renderSnapshot(departing);
     assert.equal(h.browser.orderNoteAttentionState(gone).phase, "done");
-    assert.equal(clock.pending(), 0);
+    assert.equal(clock.pending(), 1, "only the pause before the next order opens");
     assert.equal(h.host.querySelector('[data-order-id="' + gone + '"]'), null);
     await clock.advance(20000);
+    assert.equal(clock.pending(), 0);
     assert.equal(h.browser.orderNoteAttentionState(gone).phase, "done");
   } finally { h.restore(); }
 });
@@ -3205,7 +3558,6 @@ test("order detail money uses the shared TRY formatter without touching notes", 
   function addMoney(amount, surcharge, className) {
     const el = doc.createElement(surcharge ? "span" : "dd");
     el.setAttribute("data-money", amount);
-    if (surcharge) el.setAttribute("data-money-wrap", "surcharge");
     if (className) el.className = className;
     el.textContent = "plain";
     container.appendChild(el);
@@ -3232,7 +3584,7 @@ test("order detail money uses the shared TRY formatter without touching notes", 
 
   ["tr-TR", "en-US", "ar-SA", "ru-RU"].forEach(function (culture) {
     store.applyDetailCurrency(container, culture);
-    [item, delivery, service, total].forEach(function (node) {
+    [item, cheese, sauce, delivery, service, total].forEach(function (node) {
       const formatted = store.formatAmount(node.getAttribute("data-money"), culture);
       assert.equal(node.textContent, formatted);
       assert.equal(formatted.indexOf("$"), -1);
@@ -3242,11 +3594,6 @@ test("order detail money uses the shared TRY formatter without touching notes", 
       assert.equal(formatted.indexOf("₺") >= 0, true);
       assert.equal(formatted.indexOf("TRY"), -1);
       assert.equal((formatted.match(/₺/g) || []).length, 1);
-    });
-    [cheese, sauce].forEach(function (node) {
-      const formatted = store.formatAmount(node.getAttribute("data-money"), culture);
-      assert.equal(node.textContent, "(+" + formatted + ")");
-      assert.equal(node.textContent.indexOf(formatted), 2);
     });
   });
   store.applyDetailCurrency(container, "tr-TR");

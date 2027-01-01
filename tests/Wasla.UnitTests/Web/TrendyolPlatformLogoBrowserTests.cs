@@ -74,6 +74,8 @@ public sealed class TrendyolPlatformLogoBrowserTests
             Assert.True(await browser.WaitForAsync(
                     "[...document.querySelectorAll('.platform-badge--trendyol img')].some(i => i.checkVisibility() && i.complete && i.naturalWidth > 0)", Wait, ct),
                 $"{label}: no Trendyol logo is shown. {host.ServerErrors}");
+            if (view == "focus" && width >= 992)
+                Assert.True(await browser.WaitForAsync("!!document.querySelector('.wasla-focus-order .platform-badge')", Wait, ct), $"{label}: no order opened. {host.ServerErrors}");
 
             var badges = await browser.EvaluateAsync<JsonElement>($$"""
                 (() => {
@@ -137,7 +139,7 @@ public sealed class TrendyolPlatformLogoBrowserTests
                         "orders" => width >= 1200 ? 32 : 26,
                         "share" => width < 768 ? 32 : 26,
                         "focus-line" => 21,
-                        "focus-panel" => width >= 768 ? 32 : 28,
+                        "focus-panel" => 34,
                         _ => 26
                     };
                     Assert.True(Math.Abs(badge.GetProperty("height").GetDouble() - height) <= 0.5 && badge.GetProperty("padding").GetString() == (small ? "2px 3px" : "3px 4px"), what);

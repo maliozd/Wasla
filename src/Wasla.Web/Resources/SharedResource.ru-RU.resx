@@ -1198,6 +1198,36 @@
   <data name="Orders.RejectFailed" xml:space="preserve">
     <value>Заказ не может быть отклонен.</value>
   </data>
+  <data name="Orders.Cancel" xml:space="preserve">
+    <value>Отменить заказ</value>
+  </data>
+  <data name="Orders.CancelConfirmTitle" xml:space="preserve">
+    <value>Отменить этот заказ?</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage" xml:space="preserve">
+    <value>Заказ клиента будет отменён в Trendyol Go by Uber Eats, вернуть его нельзя.</value>
+  </data>
+  <data name="Orders.CancelReasonLegend" xml:space="preserve">
+    <value>Причина отмены</value>
+  </data>
+  <data name="Orders.CancelReasonRequired" xml:space="preserve">
+    <value>Выберите причину, чтобы отменить заказ.</value>
+  </data>
+  <data name="Orders.CancelKeep" xml:space="preserve">
+    <value>Не отменять</value>
+  </data>
+  <data name="Orders.Cancelling" xml:space="preserve">
+    <value>Отменяем…</value>
+  </data>
+  <data name="Orders.CancelSuccess" xml:space="preserve">
+    <value>Заказ отменён.</value>
+  </data>
+  <data name="Orders.CancelFailed" xml:space="preserve">
+    <value>Не удалось отменить заказ. Повторите попытку или отмените его в панели Trendyol Go by Uber Eats.</value>
+  </data>
+  <data name="Orders.CancelUnconfirmed" xml:space="preserve">
+    <value>Нет ответа от Trendyol Go by Uber Eats. Если заказ отменён, это скоро появится здесь.</value>
+  </data>
   <data name="Orders.RejectReason.Legend" xml:space="preserve">
     <value>Причина отклонения</value>
   </data>
@@ -1239,7 +1269,7 @@
   <data name="Orders.ItemRemoval.NothingChosen" xml:space="preserve"><value>Сначала выберите, что закончилось.</value></data>
   <data name="Orders.ItemRemoval.CountMissing" xml:space="preserve"><value>Выберите, скольких штук нет.</value></data>
   <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция. Если закончилось всё, отклоните заказ.</value></data>
-  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция. Если закончилось всё, отмените заказ в панели {0}.</value></data>
+  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция. Если закончилось всё, отмените заказ.</value></data>
   <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция.</value></data>
   <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>Отклонить заказ</value></data>
   <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>Убрать эти позиции из заказа?</value></data>
@@ -2159,6 +2189,8 @@
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
     <value>Не напечатано (заказ отменён)</value>
   </data>
+  <data name="PrintBridge.PrintJobStatusNotPrintedDelivered" xml:space="preserve"><value>Не напечатано (заказ доставлен)</value></data>
+  <data name="PrintBridge.PrintJobStatusNotPrinted" xml:space="preserve"><value>Не напечатано</value></data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>Отправлено</value>
   </data>
@@ -4452,7 +4484,7 @@
   <data name="Orders.MarkReadyConfirmAction" xml:space="preserve"><value>Отметить готовность</value></data>
   <data name="Orders.RejectConfirmAction" xml:space="preserve"><value>Отклонить заказ</value></data>
   <data name="Orders.RejectPlainConfirmMessage" xml:space="preserve"><value>Заказ будет отменён на платформе и отмечен как «Отменён» в Wasla. Это действие нельзя отменить.</value></data>
-  <data name="Orders.ConfirmHint" xml:space="preserve"><value>Это подтверждение можно отключить в настройках живого экрана.</value></data>
+  <data name="Orders.ConfirmHint" xml:space="preserve"><value>Чтобы этот вопрос не появлялся, отключите в настройках живого экрана „{0}“.</value></data>
   <data name="Orders.Approving" xml:space="preserve"><value>Утверждение…</value></data>
   <data name="Orders.MarkingReady" xml:space="preserve"><value>Отмечается готовность…</value></data>
   <data name="Orders.Rejecting" xml:space="preserve"><value>Отклонение…</value></data>
@@ -4465,6 +4497,7 @@
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>Ненапечатанные чеки: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Stuck" xml:space="preserve"><value>Чеки, зависшие при печати: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>Чеки в ожидании печати: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.WaitingOrder" xml:space="preserve"><value>Чек заказа {0} ждёт печати</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Waiting" xml:space="preserve"><value>Чек ожидает печати</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Stuck" xml:space="preserve"><value>Чек завис</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Failed" xml:space="preserve"><value>Чек не напечатан</value></data>
@@ -6005,6 +6038,13 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Код выдачи</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Время выдачи</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>Предзаказ</value></data>
+  <data name="Orders.FocusTime.CourierPickup" xml:space="preserve"><value>Курьер заберёт</value></data>
+  <data name="Orders.FocusTime.CustomerPickup" xml:space="preserve"><value>Клиент заберёт</value></data>
+  <data name="Orders.FocusTime.Delivery" xml:space="preserve"><value>Доставка клиенту</value></data>
+  <data name="Orders.FocusTime.CourierEstimate" xml:space="preserve"><value>Курьер приедет, примерно</value></data>
+  <data name="Orders.FocusTime.Left" xml:space="preserve"><value>осталось {0}</value></data>
+  <data name="Orders.FocusTime.Passed" xml:space="preserve"><value>прошло {0}</value></data>
+  <data name="Orders.FocusTime.Travel" xml:space="preserve"><value>с дорогой</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>Ожидаемая доставка</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Курьер заберёт</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Клиент заберёт</value></data>
@@ -6023,11 +6063,10 @@
   <data name="Settings.ReceiptTextSize.ExtraLarge" xml:space="preserve"><value>Очень крупный</value></data>
   <data name="Settings.ReceiptTextSize.Invalid" xml:space="preserve"><value>Недопустимый размер текста.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>НДС</value></data>
-  <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Если товара нет</value></data>
-  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>уберите его из заказа</value></data>
-  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>отправьте сколько есть</value></data>
-  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>позвоните клиенту и согласуйте замену</value></data>
-  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>отмените заказ</value></data>
+  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>если товара нет, убрать его из заказа</value></data>
+  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>если товара не хватает, отправить сколько есть</value></data>
+  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>если товара нет, позвонить и согласовать замену</value></data>
+  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>если товара нет, отменить заказ</value></data>
   <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Ожидает подтверждения</value></data>
   <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Передача курьеру</value></data>
   <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Выдача клиенту</value></data>

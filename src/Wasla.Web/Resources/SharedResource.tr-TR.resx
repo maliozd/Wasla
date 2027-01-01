@@ -1198,6 +1198,36 @@
   <data name="Orders.RejectFailed" xml:space="preserve">
     <value>Sipariş reddedilemedi.</value>
   </data>
+  <data name="Orders.Cancel" xml:space="preserve">
+    <value>Siparişi iptal et</value>
+  </data>
+  <data name="Orders.CancelConfirmTitle" xml:space="preserve">
+    <value>Bu sipariş iptal edilsin mi?</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage" xml:space="preserve">
+    <value>Müşterinin siparişi Trendyol Go by Uber Eats üzerinde iptal edilir ve bu geri alınamaz.</value>
+  </data>
+  <data name="Orders.CancelReasonLegend" xml:space="preserve">
+    <value>İptal nedeni</value>
+  </data>
+  <data name="Orders.CancelReasonRequired" xml:space="preserve">
+    <value>Siparişi iptal etmek için bir neden seçin.</value>
+  </data>
+  <data name="Orders.CancelKeep" xml:space="preserve">
+    <value>Vazgeç</value>
+  </data>
+  <data name="Orders.Cancelling" xml:space="preserve">
+    <value>İptal ediliyor…</value>
+  </data>
+  <data name="Orders.CancelSuccess" xml:space="preserve">
+    <value>Sipariş iptal edildi.</value>
+  </data>
+  <data name="Orders.CancelFailed" xml:space="preserve">
+    <value>Sipariş iptal edilemedi. Yeniden deneyin, olmazsa Trendyol Go by Uber Eats panelinden iptal edin.</value>
+  </data>
+  <data name="Orders.CancelUnconfirmed" xml:space="preserve">
+    <value>Trendyol Go by Uber Eats cevap vermedi. Sipariş iptal edildiyse birazdan burada da görünür.</value>
+  </data>
   <data name="Orders.RejectReason.Legend" xml:space="preserve">
     <value>Reddetme nedeni</value>
   </data>
@@ -1239,7 +1269,7 @@
   <data name="Orders.ItemRemoval.NothingChosen" xml:space="preserve"><value>Önce biten ürünü seçin.</value></data>
   <data name="Orders.ItemRemoval.CountMissing" xml:space="preserve"><value>Kaç tanesinin olmadığını seçin.</value></data>
   <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı. Hepsi bittiyse siparişi reddedin.</value></data>
-  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı. Hepsi bittiyse siparişi {0} panelinden iptal edin.</value></data>
+  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı. Hepsi bittiyse siparişi iptal edin.</value></data>
   <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı.</value></data>
   <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>Siparişi reddet</value></data>
   <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>Bu ürünler siparişten çıkarılsın mı?</value></data>
@@ -2159,6 +2189,8 @@
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
     <value>Basılmadı (sipariş iptal)</value>
   </data>
+  <data name="PrintBridge.PrintJobStatusNotPrintedDelivered" xml:space="preserve"><value>Basılmadı (sipariş teslim edildi)</value></data>
+  <data name="PrintBridge.PrintJobStatusNotPrinted" xml:space="preserve"><value>Basılmadı</value></data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>Gönderilme</value>
   </data>
@@ -4076,7 +4108,7 @@
   <data name="Orders.MarkReadyConfirmAction" xml:space="preserve"><value>Hazır olarak işaretle</value></data>
   <data name="Orders.RejectConfirmAction" xml:space="preserve"><value>Siparişi reddet</value></data>
   <data name="Orders.RejectPlainConfirmMessage" xml:space="preserve"><value>Sipariş platformda iptal edilir ve Wasla’da “İptal” olarak işaretlenir. Bu işlem geri alınamaz.</value></data>
-  <data name="Orders.ConfirmHint" xml:space="preserve"><value>Bu onayı Canlı Ekran ayarlarından kapatabilirsiniz.</value></data>
+  <data name="Orders.ConfirmHint" xml:space="preserve"><value>Bu soruyu istemiyorsanız Canlı Ekran ayarlarında “{0}” seçeneğini kapatın.</value></data>
   <data name="Orders.Approving" xml:space="preserve"><value>Onaylanıyor…</value></data>
   <data name="Orders.MarkingReady" xml:space="preserve"><value>Hazır işaretleniyor…</value></data>
   <data name="Orders.Rejecting" xml:space="preserve"><value>Reddediliyor…</value></data>
@@ -4088,7 +4120,8 @@
   <data name="Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen" xml:space="preserve"><value>Print Bridge bağlı değil</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>Basılamayan fiş: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Stuck" xml:space="preserve"><value>Yazdırmada takılan fiş: {0}</value></data>
-  <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>Bekleyen fiş: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>{0} fiş bekliyor</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.WaitingOrder" xml:space="preserve"><value>{0} numaranın fişi bekliyor</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Waiting" xml:space="preserve"><value>Fiş bekliyor</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Stuck" xml:space="preserve"><value>Fiş takıldı</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Failed" xml:space="preserve"><value>Fiş basılamadı</value></data>
@@ -5629,6 +5662,13 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Teslim alma kodu</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Teslim alma zamanı</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>Ön sipariş</value></data>
+  <data name="Orders.FocusTime.CourierPickup" xml:space="preserve"><value>Kurye alacak</value></data>
+  <data name="Orders.FocusTime.CustomerPickup" xml:space="preserve"><value>Müşteri alacak</value></data>
+  <data name="Orders.FocusTime.Delivery" xml:space="preserve"><value>Müşteriye teslim</value></data>
+  <data name="Orders.FocusTime.CourierEstimate" xml:space="preserve"><value>Kurye gelecek, tahmini</value></data>
+  <data name="Orders.FocusTime.Left" xml:space="preserve"><value>{0} var</value></data>
+  <data name="Orders.FocusTime.Passed" xml:space="preserve"><value>{0} geçti</value></data>
+  <data name="Orders.FocusTime.Travel" xml:space="preserve"><value>yol dahil</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>Beklenen teslimat</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Kuryenin alacağı saat</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Müşterinin alacağı saat</value></data>
@@ -5647,11 +5687,10 @@
   <data name="Settings.ReceiptTextSize.ExtraLarge" xml:space="preserve"><value>Çok büyük</value></data>
   <data name="Settings.ReceiptTextSize.Invalid" xml:space="preserve"><value>Geçersiz yazı boyutu.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>KDV</value></data>
-  <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Ürün yoksa</value></data>
-  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>siparişten çıkarın</value></data>
-  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>olan kadarını gönderin</value></data>
-  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>müşteriyi arayıp yerine ne istediğini sorun</value></data>
-  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>siparişi iptal edin</value></data>
+  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>ürün yoksa çıkarılsın</value></data>
+  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>eksikse olan kadarı gönderilsin</value></data>
+  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>ürün yoksa aransın, yerine ne istediği sorulsun</value></data>
+  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>ürün yoksa sipariş iptal edilsin</value></data>
   <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Onay bekleniyor</value></data>
   <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Kuryeye teslim</value></data>
   <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Müşteriye teslim</value></data>

@@ -476,7 +476,7 @@ body.wasla-tenant.wasla-app .wasla-od-code.wasla-od-code--long {
 .wasla-od-receipt .wasla-order-print__outcome { font-size: inherit; }
 .wasla-od-receipt .wasla-order-print__outcome[data-print-outcome="printed"] { color: var(--od-done) !important; }
 .wasla-od-receipt .wasla-order-print__outcome[data-print-outcome="failed"] { color: var(--wasla-danger) !important; }
-.wasla-od-receipt .wasla-order-print__outcome[data-print-outcome="cancelled"] { color: var(--od-ink) !important; }
+.wasla-od-receipt .wasla-order-print__outcome:is([data-print-outcome="cancelled"], [data-print-outcome^="not-printed"]) { color: var(--od-ink) !important; }
 .wasla-od-receipt .wasla-order-print:has([data-print-outcome="none"]) { display: none !important; }
 .wasla-od-receipt__status:has([data-print-outcome]:not([data-print-outcome="none"])) .wasla-od-receipt__none { display: none; }
 .wasla-od-receipt__status:has([data-print-outcome="printed"]) .wasla-od-receipt__time { color: var(--od-done); }
