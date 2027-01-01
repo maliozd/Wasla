@@ -49,6 +49,11 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
           if (parseFloat(getComputedStyle(bar).borderBlockEndWidth) > 0) found.push('the bar ends in a line');
           const words = [...document.querySelectorAll('.wasla-live-summary__value, .wasla-live-summary__label')];
           if (words.length !== 6 || words.some(w => !w.checkVisibility() || box(w).top < box(bar).bottom || box(w).bottom > box(first).top - 8 || box(w).left < 0 || box(w).right > innerWidth)) found.push('a count is hidden or too near to the bar, the first section or the side');
+          // A section's name and its count end before its lines begin.
+          for (const count of document.querySelectorAll('.wasla-live-lines__count')) {
+            const c = box(count), list = box(count.closest('section').querySelector('ol'));
+            if (count.checkVisibility() && c.right > list.left + 1 && c.left < list.right - 1 && c.bottom > list.top + 1) found.push(count.parentElement.textContent + ' lies over its lines');
+          }
           if (Math.abs(box(first).top - counts.bottom - 10) > 2.5) found.push('the room under the counts is ' + (box(first).top - counts.bottom));
           return found;
         };
