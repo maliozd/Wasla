@@ -1,6 +1,7 @@
 /* The not-found and not-saved pages under a restaurant's address (WAS-118; Figma page "WAS-118 · Sayfa bulunamadı").
-   Loaded by Views/Error/StatusPage.cshtml only, which has no layout and no other stylesheet, so the page also works when
-   a CDN does not. Each drawing is a scene: body[data-scene] sets its background and, where it differs, its layout. */
+   Views/Error/StatusPage.cshtml has no layout and no other stylesheet, so the page also works when a CDN does not. Each
+   drawing is a scene: body[data-scene] sets its background and, where it differs, its layout. The public site's
+   not-found page (PublicStatusPage.cshtml) shows the same scenes between the site's header and footer: last section. */
 
 @font-face {
   font-family: "Bricolage Grotesque";
@@ -75,11 +76,16 @@ body.wasla-status-page[data-scene="cat"] { --sp-bg: #fbe3ab; --sp-accent-text: #
 body.wasla-status-page[data-scene="burger"] { --sp-bg: #e4ebc3; }
 body.wasla-status-page[data-scene="fridge"] { --sp-bg: #cfe7dc; --sp-accent-text: #a3421f; }
 body.wasla-status-page[data-scene="printer"] { --sp-bg: #e5dcf0; }
+body.wasla-status-page[data-scene="pepper"] { --sp-bg: #673a6b; }
+body.wasla-status-page[data-scene="tea"] { --sp-bg: #1f6b5e; }
+body.wasla-status-page[data-scene="cloche"] { --sp-bg: #8c2338; }
+body.wasla-status-page[data-scene="bag"] { --sp-bg: #c84b0f; }
 body.wasla-status-page[data-scene="bread"] { --sp-bg: #d8e7ef; --sp-accent-text: #a3421f; }
 body.wasla-status-page[data-scene="milk"] { --sp-bg: #f9d5d8; --sp-accent-text: #a3421f; }
 
-body.wasla-status-page[data-scene="bag"] {
-  --sp-bg: #c84b0f;
+/* The deep colours: texts and button turn white. So does the logo, by a filter: the only logo file is the orange one. The
+   last four values are for the public site's header and footer, which keep the site's own ones elsewhere. */
+html:not([data-bs-theme="dark"]) body.wasla-status-page:is([data-scene="bag"], [data-scene="pepper"], [data-scene="tea"], [data-scene="cloche"]) {
   --sp-text: #ffffff;
   --sp-accent-text: #ffffff;
   --sp-button: #ffffff;
@@ -89,6 +95,11 @@ body.wasla-status-page[data-scene="bag"] {
   --sp-secondary-text: #ffffff;
   --sp-secondary-border: #ffffff;
   --sp-focus: #ffffff;
+  --sp-logo-filter: brightness(0) invert(1);
+  --sp-site-line: rgba(255, 255, 255, 0.3);
+  --sp-site-focus: #ffffff;
+  --sp-site-button: #ffffff;
+  --sp-site-button-hover: #fbe9df;
 }
 
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="plate"] { --sp-text-body: #b1a89c; }
@@ -97,14 +108,20 @@ body.wasla-status-page[data-scene="bag"] {
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="burger"] { --sp-bg: #20241a; }
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="fridge"] { --sp-bg: #1c2521; --sp-accent-text: #f0895c; }
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="printer"] { --sp-bg: #231f2b; }
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="pepper"] { --sp-bg: #35213a; }
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="tea"] { --sp-bg: #14302a; }
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="cloche"] { --sp-bg: #3a1821; }
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="bread"] { --sp-bg: #1a2126; --sp-accent-text: #f0895c; }
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="milk"] { --sp-bg: #2b1f21; --sp-accent-text: #f0895c; }
 
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="bag"] {
   --sp-bg: #1b1916;
-  --sp-button: #c2532b;
-  --sp-button-hover: #ae4824;
-  --sp-button-text: #ffffff;
+  --sp-text: #ffffff;
+  --sp-accent-text: #ffffff;
+  --sp-secondary: transparent;
+  --sp-secondary-text: #ffffff;
+  --sp-secondary-border: #ffffff;
+  --sp-focus: #ffffff;
 }
 
 .wasla-status-page__header {
@@ -118,11 +135,7 @@ body.wasla-status-page[data-scene="bag"] {
   display: block;
   width: auto;
   height: 42px;
-}
-
-/* The only logo file is the orange one, which the orange background would hide. */
-html:not([data-bs-theme="dark"]) body[data-scene="bag"] .wasla-status-page__logo {
-  filter: brightness(0) invert(1);
+  filter: var(--sp-logo-filter, none);
 }
 
 .wasla-status-page__main {
@@ -167,7 +180,7 @@ html:not([data-bs-theme="dark"]) body[data-scene="bag"] .wasla-status-page__logo
   letter-spacing: 0;
 }
 
-.wasla-status-page p {
+.wasla-status-page__text p {
   max-width: 450px;
   margin: 0 0 26px;
   color: var(--sp-text-body);
@@ -299,7 +312,7 @@ body[data-scene="plate"] h1 {
   font-size: clamp(2.25rem, 3.9vw, 3.5rem);
 }
 
-body[data-scene="plate"] p {
+body[data-scene="plate"] .wasla-status-page__text p {
   max-width: 620px;
   text-wrap: balance;
 }
@@ -453,7 +466,7 @@ body[data-scene="pizza"] .wasla-status-page__text {
     line-height: 1.5;
   }
 
-  .wasla-status-page:lang(ar) p {
+  .wasla-status-page:lang(ar) .wasla-status-page__text p {
     line-height: 1.65;
   }
 
@@ -484,7 +497,7 @@ body[data-scene="pizza"] .wasla-status-page__text {
     font-size: 1.9375rem;
   }
 
-  .wasla-status-page p {
+  .wasla-status-page__text p {
     max-width: none;
     margin-bottom: 20px;
   }
@@ -598,5 +611,172 @@ body[data-scene="pizza"] .wasla-status-page__text {
 @media (forced-colors: active) {
   .wasla-status-page__button {
     border-color: ButtonText;
+  }
+}
+
+/* ---------- On the public site ----------
+   The page inside _PublicLayout, with wasla-marketing.css: always light, as the site is, and in the site's text font. The
+   header takes the scene's colour, and so does the short footer of the coming-soon state; the full footer keeps its own.
+   --sp-window is what the header and the short footer leave of the window. */
+
+body.wasla-status-page--site.wm-site {
+  --sp-window: calc(100vh - var(--wm-header-height) - 86px);
+
+  background: var(--sp-bg);
+  color: var(--sp-text);
+}
+
+.wasla-status-page--site > main {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+/* The text starts under the logo. */
+.wasla-status-page--site .wasla-status-page__main {
+  max-width: none;
+  padding-inline: max(var(--wm-gutter), 50% - 640px);
+}
+
+.wasla-status-page--site .wasla-status-page__text {
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+.wasla-status-page--site :is(.wasla-status-page__text h1, .wasla-status-page__text p) {
+  text-wrap: balance;
+}
+
+.wasla-status-page--site .wasla-status-page__button:focus-visible {
+  outline: 3px solid var(--sp-focus);
+  box-shadow: none;
+}
+
+.wasla-status-page--site .wm-header {
+  border-block-end-color: transparent;
+  background: var(--sp-bg);
+  color: var(--sp-text);
+}
+
+.wasla-status-page--site .wm-footer--soon {
+  position: relative;
+  border-block-start-color: var(--sp-site-line, rgba(40, 35, 31, 0.16));
+  background: none;
+}
+
+.wasla-status-page--site :is(.wm-footer__soon, .wm-footer__soon-links a) {
+  color: var(--sp-text);
+}
+
+.wasla-status-page--site .wm-footer__soon-links a:hover {
+  text-decoration: underline;
+}
+
+/* On a deep colour the logo turns white; the white language button keeps its dark text. */
+.wasla-status-page--site .wm-header .wasla-logo--marketing {
+  filter: var(--sp-logo-filter, none);
+}
+
+.wasla-status-page--site .wm-header .wm-lang__toggle {
+  color: var(--wm-text);
+}
+
+.wasla-status-page--site :is(.wm-header, .wm-footer--soon) :focus-visible {
+  outline-color: var(--sp-site-focus, var(--wm-action));
+}
+
+/* The opened menus are white panels: they keep the site's own colours. */
+.wasla-status-page--site .wm-header .wm-lang__menu :focus-visible {
+  outline-color: var(--wm-action);
+}
+
+@media (max-width: 1099.98px) {
+  .wasla-status-page--site .wm-header .wm-nav :focus-visible {
+    outline-color: var(--wm-action);
+  }
+}
+
+@media (min-width: 1100px) {
+  .wasla-status-page--site .wm-header .wm-btn--primary {
+    background: var(--sp-site-button, var(--wm-action));
+    color: var(--sp-button-text);
+  }
+
+  .wasla-status-page--site .wm-header .wm-btn--primary:hover {
+    background: var(--sp-site-button-hover, var(--wm-action-hover));
+  }
+}
+
+@media (min-width: 768px) {
+  .wasla-status-page--site > main {
+    min-height: var(--sp-window);
+  }
+
+  .wasla-status-page--site .wasla-status-page__main {
+    padding-block: 8px 24px;
+  }
+
+  .wasla-status-page--site .wasla-status-page__art {
+    width: min(100%, 820px, calc(var(--sp-window) - 32px));
+  }
+
+  .wasla-status-page--site .wasla-status-page__number {
+    font-size: min(29.8vw, max(144px, calc((var(--sp-window) - 400px) / 0.86)), 480px);
+  }
+
+  /* The whole pizza stands between header and footer; only its side leaves the window. */
+  .wasla-status-page--site .wasla-status-page__pizza {
+    width: min(62vw, calc(var(--sp-window) - 16px));
+  }
+
+  .wasla-status-page--site[data-scene="pizza"] .wasla-status-page__stage {
+    overflow: visible;
+  }
+
+  .wasla-status-page--site .wasla-status-page__backdrop {
+    top: 5%;
+    font-size: min(52.8vw, calc(var(--sp-window) * 0.94));
+  }
+
+  .wasla-status-page--site .wasla-status-page__bag {
+    width: min(41.5vw, calc(var(--sp-window) * 0.72));
+  }
+}
+
+@media (max-width: 767.98px) {
+  .wasla-status-page--site h1 {
+    font-size: 2.25rem;
+  }
+
+  .wasla-status-page--site .wasla-status-page__text {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+
+  /* The header stays at the top, so the pizza lies under the text instead of over the top edge. */
+  body.wasla-status-page--site[data-scene="pizza"] {
+    padding-top: 0;
+  }
+
+  .wasla-status-page--site[data-scene="pizza"] .wasla-status-page__main {
+    flex: none;
+    padding-block: 28px 0;
+  }
+
+  .wasla-status-page--site[data-scene="pizza"] .wasla-status-page__stage {
+    position: relative;
+    display: grid;
+    inset: auto;
+    flex: 1 0 auto;
+    place-items: center;
+    padding-block: 16px 32px;
+  }
+
+  .wasla-status-page--site .wasla-status-page__pizza {
+    position: relative;
+    top: auto;
+    inset-inline: auto;
+    width: min(100vw - 24px, 400px);
   }
 }

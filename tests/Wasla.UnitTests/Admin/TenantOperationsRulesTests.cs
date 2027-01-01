@@ -153,6 +153,13 @@ public sealed class TenantOperationsRulesTests
         Assert.False(string.IsNullOrWhiteSpace(badge.Icon));
     }
 
+    [Theory]
+    [InlineData(FoodPlatform.Yemeksepeti, "Orders.PlatformYemeksepeti")]
+    [InlineData(FoodPlatform.TrendyolYemek, "Orders.PlatformTrendyolYemek")]
+    [InlineData(FoodPlatform.OwnChannel, "Orders.PlatformOwnChannel")]
+    public void EveryPlatform_HasItsOwnName(FoodPlatform platform, string expectedKey) =>
+        Assert.Equal(expectedKey, AdminOperationsPresenter.PlatformKey(platform));
+
     [Fact]
     public void PrintBridgePresence_NeverConnectedAndDisabled_AreNotOffline()
     {
@@ -169,6 +176,19 @@ public sealed class TenantOperationsRulesTests
 
         var item = Assert.Single(guidance);
         Assert.Equal(TenantOperationsGuidanceCode.AllClear, item.Code);
+    }
+
+    /// <summary>A business with the own order channel (WAS-412) gets orders without a platform.</summary>
+    [Theory]
+    [InlineData(false, TenantOperationsGuidanceCode.NoPlatformConnections)]
+    [InlineData(true, TenantOperationsGuidanceCode.AllClear)]
+    public void Guidance_WithoutAPlatform_WarnsOnly_WithoutTheOwnChannel(bool hasOwnChannel, TenantOperationsGuidanceCode expected)
+    {
+        var detail = Detail(devices: [Device(PrintBridgeConnectionStatus.Connected)]) with { HasOwnChannel = hasOwnChannel };
+
+        var guidance = TenantOperationsGuidanceBuilder.Build(detail, Health() with { Connections = [] });
+
+        Assert.Equal(expected, Assert.Single(guidance).Code);
     }
 
     [Fact]
@@ -255,7 +275,7 @@ public sealed class TenantOperationsRulesTests
         new("Kitchen", true, Now, "1.0.0", status);
 
     private static TenantOperationsDetail Detail(IReadOnlyList<TenantPrintBridgeDeviceSummary> devices) =>
-        new(Guid.NewGuid(), "Kebap", "kebap", "kebap.app.wasla.local", "Wasla_Tenant_kebap", true, TenantProduct.Orders, CourierPackage.Closed, Now, Now, true,
+        new(Guid.NewGuid(), "Kebap", "kebap", "kebap.app.wasla.local", "Wasla_Tenant_kebap", true, TenantProduct.Orders, CourierPackage.Closed, false, Now, Now, true,
             TenantMigrationRecord.Succeeded, Now, null, null, new TenantPrintBridgeDevicePage(devices, 1, devices.Count),
             Counts(devices), Now);
 

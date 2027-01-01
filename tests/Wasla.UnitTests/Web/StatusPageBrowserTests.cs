@@ -9,7 +9,8 @@ namespace Wasla.UnitTests.Web;
 /// <summary>
 /// The panel's 404 and outdated-form pages (WAS-118) in a real headless Chromium browser: every drawing in every language,
 /// light and dark, on a computer and on a phone. The page loads nothing from a CDN. Skips only when no Chromium browser is
-/// installed (see <see cref="HeadlessChromium.BrowserVariable"/>).
+/// installed (see <see cref="HeadlessChromium.BrowserVariable"/>). The public site's 404 with the same drawings is in
+/// <see cref="PublicStatusPageBrowserTests"/>.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class StatusPageBrowserTests : IClassFixture<StatusPageHost>
@@ -73,48 +74,51 @@ public sealed class StatusPageBrowserTests : IClassFixture<StatusPageHost>
         foreach (var kind in new[] { StatusPageKind.PageNotFound, StatusPageKind.NotSaved })
         for (var i = 0; i < StatusPageScenePicker.ScenesOf(kind).Count; i++)
         {
-            // The browser saw a drawing of the other kind last, so none of this kind is left out.
             _fixture.Choice = i;
-            await browser.SetCookieAsync(Origin, StatusPageMiddleware.LastSceneCookie,
-                (kind == StatusPageKind.NotSaved ? StatusPageScene.Cat : StatusPageScene.Milk).ToString(), ct);
             if (kind == StatusPageKind.NotSaved)
                 await SubmitRefusedFormAsync(browser, ct);
             else
                 await browser.NavigateAsync(new Uri(Origin, "/no-such-page"), ct);
-            Assert.True(await browser.WaitForAsync(
-                "document.readyState === 'complete' && !!document.querySelector('.wasla-status-page') && document.fonts.status === 'loaded'",
-                TimeSpan.FromSeconds(15), ct));
-            var state = await browser.EvaluateAsync<JsonElement>(State, ct);
-            var scene = state.GetProperty("scene").GetString()!;
-            seen.Add(scene);
-
-            var context = $"{scene} {culture} {width}x{height} {(dark ? "dark" : "light")}: {state}";
-            Assert.True(state.GetProperty("lang").GetString() == culture, context);
-            Assert.True(state.GetProperty("dir").GetString() == (culture == "ar-SA" ? "rtl" : "ltr"), context);
-            Assert.True(state.GetProperty("theme").GetString() == (dark ? "dark" : "light"), context);
-            Assert.True(state.GetProperty("overflow").GetInt32() <= 0, context);
-            Assert.True(state.GetProperty("fonts").GetBoolean(), context);
-            Assert.All(state.GetProperty("images").EnumerateArray(), loaded => Assert.True(loaded.GetBoolean(), context));
-            Assert.All(state.GetProperty("texts").EnumerateArray(), text =>
-            {
-                Assert.True(text.GetProperty("contrast").GetDouble() >= 4.5, context);
-                Assert.True(text.GetProperty("inside").GetBoolean(), context);
-                Assert.True(text.GetProperty("clear").GetBoolean(), context);
-            });
-            Assert.NotEmpty(state.GetProperty("buttons").EnumerateArray());
-            Assert.All(state.GetProperty("buttons").EnumerateArray(), button =>
-            {
-                Assert.True(button.GetProperty("height").GetDouble() >= 44, context);
-                Assert.True(button.GetProperty("inside").GetBoolean(), context);
-                Assert.True(button.GetProperty("hit").GetBoolean(), context);
-                Assert.True(button.GetProperty("contrast").GetDouble() >= 4.5, context);
-            });
+            seen.Add(await AssertReadableAsync(browser, culture, dark ? "dark" : "light", $"{width}x{height}", ct));
         }
 
-        Assert.Equal(Enum.GetNames<StatusPageScene>().Select(name => name.ToLowerInvariant()), seen);
+        Assert.Equal(Enum.GetNames<StatusPageScene>().Select(name => name.ToLowerInvariant()).Order(), seen.Order());
     }
 
     private Uri Origin => new($"http://{TenantSessionWebHost.AlphaHost}:{_host.BaseAddress.Port}");
+
+    /// <summary>The page on screen shows its text and buttons readable and in reach. Returns its drawing.</summary>
+    internal static async Task<string> AssertReadableAsync(HeadlessChromium browser, string culture, string? theme, string size, CancellationToken ct)
+    {
+        Assert.True(await browser.WaitForAsync(
+            "document.readyState === 'complete' && !!document.querySelector('.wasla-status-page') && document.fonts.status === 'loaded'",
+            TimeSpan.FromSeconds(15), ct));
+        var state = await browser.EvaluateAsync<JsonElement>(State, ct);
+        var scene = state.GetProperty("scene").GetString()!;
+
+        var context = $"{scene} {culture} {size} {theme ?? "public site"}: {state}";
+        Assert.True(state.GetProperty("lang").GetString() == culture, context);
+        Assert.True(state.GetProperty("dir").GetString() == (culture == "ar-SA" ? "rtl" : "ltr"), context);
+        Assert.True(state.GetProperty("theme").GetString() == theme, context);
+        Assert.True(state.GetProperty("overflow").GetInt32() <= 0, context);
+        Assert.True(state.GetProperty("fonts").GetBoolean(), context);
+        Assert.All(state.GetProperty("images").EnumerateArray(), loaded => Assert.True(loaded.GetBoolean(), context));
+        Assert.All(state.GetProperty("texts").EnumerateArray(), text =>
+        {
+            Assert.True(text.GetProperty("contrast").GetDouble() >= 4.5, context);
+            Assert.True(text.GetProperty("inside").GetBoolean(), context);
+            Assert.True(text.GetProperty("clear").GetBoolean(), context);
+        });
+        Assert.NotEmpty(state.GetProperty("buttons").EnumerateArray());
+        Assert.All(state.GetProperty("buttons").EnumerateArray(), button =>
+        {
+            Assert.True(button.GetProperty("height").GetDouble() >= 44, context);
+            Assert.True(button.GetProperty("inside").GetBoolean(), context);
+            Assert.True(button.GetProperty("hit").GetBoolean(), context);
+            Assert.True(button.GetProperty("contrast").GetDouble() >= 4.5, context);
+        });
+        return scene;
+    }
 
     /// <summary>A form without a token, as the panel refuses the form of an outdated page.</summary>
     private static async Task SubmitRefusedFormAsync(HeadlessChromium browser, CancellationToken ct)

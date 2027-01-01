@@ -17,6 +17,12 @@
     var headerOverlay = ViewData[PublicLayoutViewData.HeaderOverlay] is true;
     var comingSoonPage = ViewData[PublicLayoutViewData.ComingSoonPage] is true;
     var standalonePage = ViewData[PublicLayoutViewData.StandalonePage] is true;
+    // The site's not-found page looks like a marketing page but hands over no metadata: it has no address of its own.
+    var statusScene = ViewData[PublicLayoutViewData.StatusPageScene] as string;
+    var marketingPage = metadata is not null || statusScene is not null;
+    // Razor writes a data- attribute even for null; this way the other pages get none. An attribute from C# needs the
+    // plain element, which <!body> is ("body" alone is a tag helper).
+    var sceneAttribute = statusScene is null ? null : new Microsoft.AspNetCore.Html.HtmlString($"data-scene=\"{statusScene}\"");
 }
 <!DOCTYPE html>
 <html lang="@culture" dir="@(isRtl ? "rtl" : "ltr")" class="wm-no-js">
@@ -42,10 +48,10 @@
     {
         <title>@ViewData["Title"] - Wasla</title>
     }
-    @* The marketing pages (the ones with metadata) take Bootstrap's stylesheet and Bootstrap Icons from the site's own
-       pinned copies in wwwroot/lib, the same files as on the CDN, so they open without a second origin (WAS-248). Signup
-       and the other public pages keep the CDN. *@
-    @if (metadata is not null)
+    @* The marketing pages (the ones with metadata, and the site's not-found page) take Bootstrap's stylesheet and Bootstrap
+       Icons from the site's own pinned copies in wwwroot/lib, the same files as on the CDN, so they open without a second
+       origin (WAS-248). Signup and the other public pages keep the CDN. *@
+    @if (marketingPage)
     {
         <link rel="stylesheet" href="~/lib/bootstrap-5.3.3/dist/css/bootstrap.min.css" asp-append-version="true" />
         <link rel="stylesheet" href="~/lib/bootstrap-icons-1.11.3/font/bootstrap-icons.min.css" asp-append-version="true" />
@@ -58,13 +64,17 @@
     }
     <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/wasla-marketing.css" asp-append-version="true" />
+    @if (statusScene is not null)
+    {
+        <link rel="stylesheet" href="~/css/wasla-status-page.css" asp-append-version="true" />
+    }
     @if (isRtl)
     {
         <link rel="stylesheet" href="~/css/rtl.css" asp-append-version="true" />
     }
     <script src="~/js/wasla-marketing.js" asp-append-version="true" defer></script>
 </head>
-<body class="wasla-landing@(metadata is null ? string.Empty : " wm-site")@(headerOverlay ? " wm-site--overlay-header" : string.Empty)@(comingSoonPage ? " wm-site--coming-soon wm-on-dark" : string.Empty)@(standalonePage ? " wm-site--standalone" : string.Empty)">
+<!body class="wasla-landing@(marketingPage ? " wm-site" : string.Empty)@(headerOverlay ? " wm-site--overlay-header" : string.Empty)@(comingSoonPage ? " wm-site--coming-soon wm-on-dark" : string.Empty)@(standalonePage ? " wm-site--standalone" : string.Empty)@(statusScene is null ? string.Empty : " wasla-status-page wasla-status-page--site")" @sceneAttribute>
     <a class="wm-skip-link" href="#main-content">@L["Marketing.SkipToContent"]</a>
     @if (!standalonePage)
     {
@@ -77,15 +87,15 @@
     {
         @await Html.PartialAsync("_PublicFooter", returnUrl)
     }
-    @* The marketing pages (the ones with metadata) use no Bootstrap component; wasla-marketing.js runs their menus, tabs
+    @* The marketing pages use no Bootstrap component; wasla-marketing.js runs their menus, tabs
        and forms. Without this blocking CDN script their deferred script no longer waits for it. The Bootstrap stylesheet
        stays on every page: the wm- styles build on its Reboot (box sizing, body margin, heading and form defaults). *@
-    @if (metadata is null)
+    @if (!marketingPage)
     {
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
                 integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
                 crossorigin="anonymous"></script>
     }
     @await RenderSectionAsync("Scripts", required: false)
-</body>
+</!body>
 </html>

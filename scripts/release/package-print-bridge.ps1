@@ -194,10 +194,14 @@ New-Item -ItemType Directory -Path $work -Force | Out-Null
 # ---- 1. Self-contained publish of the app and the service into one folder -------------------------------------------
 $appPublish = Join-Path $work 'publish\app'
 $servicePublish = Join-Path $work 'publish\service'
+# The compiler writes the source folder into every DLL and PDB, which would publish the build machine's folders and user name.
+# ContinuousIntegrationBuild replaces it with "/_/"; the separate artifacts folder makes sure that nothing compiled without it is
+# reused.
 foreach ($item in @(@($appProject, $appPublish), @($serviceProject, $servicePublish))) {
     Invoke-Checked "dotnet publish $([IO.Path]::GetFileName($item[0]))" 'dotnet' @(
         'publish', $item[0], '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
-        "-p:PrintBridgeVersion=$Version", '-o', $item[1], '--nologo')
+        "-p:PrintBridgeVersion=$Version", '-p:ContinuousIntegrationBuild=true', '--artifacts-path', (Join-Path $work 'dotnet'),
+        '-o', $item[1], '--nologo')
 }
 
 # Both publishes carry the same .NET runtime; a file with the same name must be the same file, or one executable would
@@ -221,12 +225,21 @@ if ($conflicts.Count -gt 0) {
 }
 # A developer's local overrides never ship.
 Get-ChildItem -LiteralPath $publishDir -Filter 'appsettings.Local.json' -Recurse | Remove-Item -Force
-foreach ($required in @('Wasla.PrintBridge.exe', 'Wasla.PrintBridge.Service.exe', 'shell-ui\index.html')) {
+$licences = 'THIRD-PARTY-NOTICES', 'dotnet-LICENSE', 'dotnet-THIRD-PARTY-NOTICES', 'aspnetcore-THIRD-PARTY-NOTICES', 'WebView2-LICENSE',
+    'WebView2-NOTICE', 'SixLabors.Fonts-Apache-2.0', 'IBMPlex-OFL' | ForEach-Object { "licenses\$_.txt" }
+foreach ($required in @('Wasla.PrintBridge.exe', 'Wasla.PrintBridge.Service.exe', 'shell-ui\index.html') + $licences) {
     if (-not (Test-Path -LiteralPath (Join-Path $publishDir $required))) { throw "The publish folder has no $required." }
+}
+foreach ($file in Get-ChildItem -LiteralPath $publishDir -File -Recurse | Where-Object { $_.Name -like 'Wasla.*' -and $_.Extension -in '.exe', '.dll', '.pdb' }) {
+    $text = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($file.FullName))
+    foreach ($path in @($repoRoot, $repoRoot.Replace('\', '\\'))) {
+        if ($text.IndexOf($path, [StringComparison]::OrdinalIgnoreCase) -ge 0) { throw "$($file.Name) contains the build folder's path." }
+    }
 }
 
 if ($signed) {
-    $own = @(Get-ChildItem -LiteralPath $publishDir -File | Where-Object { $_.Name -like 'Wasla.*' -and $_.Extension -in '.exe', '.dll' } |
+    # -Recurse: the language files (tr-TR\Wasla.PrintBridge.resources.dll and the others) are Wasla's own libraries too.
+    $own = @(Get-ChildItem -LiteralPath $publishDir -File -Recurse | Where-Object { $_.Name -like 'Wasla.*' -and $_.Extension -in '.exe', '.dll' } |
         Select-Object -ExpandProperty FullName)
     Invoke-Checked 'sign Wasla executables and libraries' $signTool (@('sign', '/sha1', $SigningCertificateThumbprint, '/fd', 'SHA256',
         '/tr', $TimestampUrl, '/td', 'SHA256', '/d', 'Wasla Print Bridge') + $own)
@@ -290,7 +303,7 @@ Write-Host "MSI $($msiIdentity.productVersion) (ProductCode $($msiIdentity.produ
 # A signed build is checked as Windows will check it: every file the script and WiX signed has a valid signature by the
 # given certificate (WAS-63; an update is accepted only from the publisher that signed the installation).
 if ($signed) {
-    $signedFiles = @($builtSetup, $builtMsi) + @(Get-ChildItem -LiteralPath $publishDir -File |
+    $signedFiles = @($builtSetup, $builtMsi) + @(Get-ChildItem -LiteralPath $publishDir -File -Recurse |
         Where-Object { $_.Name -like 'Wasla.*' -and $_.Extension -in '.exe', '.dll' } | Select-Object -ExpandProperty FullName)
     $publisher = $null
     foreach ($file in $signedFiles) {

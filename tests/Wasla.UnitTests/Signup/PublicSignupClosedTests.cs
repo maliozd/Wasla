@@ -200,7 +200,8 @@ public sealed class PublicSignupClosedTests : IAsyncLifetime
     public async Task Signup_WhenOpen_ServesThePage_TheLookups_AndTheDraftFlowCreatesTheRegistration(string environment, bool? publicSignupEnabled)
     {
         var host = await StartAsync(environment, publicSignupEnabled);
-        using var client = new SignupDraftClient(host);
+        // Without the facts of the terms of use only Development asks for them, as a draft (WAS-314).
+        using var client = new SignupDraftClient(host) { AcceptsTerms = environment == "Development" };
 
         var page = await client.Browser.GetAsync("/signup");
         var districts = await client.Browser.GetAsync("/signup/districts?cityId=1");

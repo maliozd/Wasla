@@ -1,0 +1,25 @@
+@model Wasla.Web.Legal.LegalLinksModel
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@using Microsoft.Extensions.Options
+@using Wasla.Infrastructure.Options
+@using Wasla.Web.Legal
+@using Wasla.Web.Routing
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@inject IOptions<LegalTextOptions> LegalOptions
+@inject IOptions<TenantOnboardingOptions> Onboarding
+@inject IWebHostEnvironment Environment
+@{
+    string Url(string path) => Model.OnMarketingHost
+        ? path
+        : PublicSiteUrls.BuildUrlInLanguage(Context.Request, Environment, Onboarding.Value.MarketingBaseDomain, path, CultureInfo.CurrentUICulture.Name);
+}
+@* The privacy notice and the terms (WAS-314); nothing while they are not published. They open in a new tab, so a form
+   on this page keeps what was typed. *@
+@if (new LegalTexts(LegalOptions, Environment).UserTextsAreOpen)
+{
+    <nav class="@Model.CssClass" aria-label="@L["Legal.Links.Label"]" data-legal-links>
+        @LegalTextHtml.Link(Url(PublicSiteUrls.UserPrivacyNoticePath), L["Legal.Notice.Title"].Value, L["Common.OpensInNewTab"].Value)
+        @LegalTextHtml.Link(Url(PublicSiteUrls.TermsPath), L["Legal.Terms.Title"].Value, L["Common.OpensInNewTab"].Value)
+    </nav>
+}

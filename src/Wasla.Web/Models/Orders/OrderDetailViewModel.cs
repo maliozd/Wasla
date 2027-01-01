@@ -117,6 +117,9 @@ public sealed class OrderDetailViewModel
     /// <summary>When the order was cancelled, as stored on the order; null otherwise.</summary>
     public DateTime? CancelledAtUtc { get; set; }
 
+    /// <summary>Who ended a cancelled order, as far as Wasla knows; null when unknown.</summary>
+    public OrderCancellationOrigin? CancellationOrigin { get; set; }
+
     /// <summary>
     /// The order's newest receipt jobs, newest first, for the details page's history (WAS-348). Empty on the Live Screen
     /// panel and for a user who may not print, who does not see receipt history.

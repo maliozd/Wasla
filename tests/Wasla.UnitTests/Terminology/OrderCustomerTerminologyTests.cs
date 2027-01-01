@@ -45,6 +45,18 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Application.Abstractions.Orders.OrderDetailResult.CustomerPhone",
         "Wasla.Application.Abstractions.Orders.OrderListResult+Row.CustomerName",
         "Wasla.Application.Abstractions.Orders.OrderListResult+Row.ctor(CustomerName)",
+        // The restaurant's own order page (WAS-416): who orders there, what they read and the notice shown to them.
+        "Wasla.Application.Abstractions.OwnChannel.StorefrontField.CustomerName",
+        "Wasla.Application.Abstractions.OwnChannel.StorefrontField.CustomerPhone",
+        "Wasla.Application.Abstractions.OwnChannel.StorefrontOrderRequest.CustomerName",
+        "Wasla.Application.Abstractions.OwnChannel.StorefrontOrderRequest.CustomerPhone",
+        "Wasla.Application.Abstractions.OwnChannel.StorefrontOrderRequest.ctor(CustomerName)",
+        "Wasla.Application.Abstractions.OwnChannel.StorefrontOrderRequest.ctor(CustomerPhone)",
+        "Wasla.Application.Orders.OrderRejectReasons.CustomerTextKey",
+        "Wasla.Application.OwnChannel.OwnChannelLimits.CustomerName",
+        "Wasla.Infrastructure.Options.OwnChannelOptions.CustomerPrivacyNoticeUrl",
+        "Wasla.Web.Models.OwnChannel.StorefrontOrderInput.CustomerName",
+        "Wasla.Web.Models.OwnChannel.StorefrontOrderInput.CustomerPhone",
         "Wasla.Application.Abstractions.Printing.PrintJobHistoryItemDto.OrderCustomerName",
         "Wasla.Application.Abstractions.Printing.PrintJobHistoryItemDto.ctor(OrderCustomerName)",
         "Wasla.Application.Abstractions.Printing.ReceiptFieldNames.CustomerName",
@@ -104,6 +116,8 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Infrastructure.DependencyInjection.OrderCustomerDataServiceCollectionExtensions.AddOrderCustomerDataRun",
         "Wasla.Infrastructure.DependencyInjection.OrderCustomerDataServiceCollectionExtensions.AddOrderCustomerDataWorker",
         "Wasla.Infrastructure.Persistence.Tenant.Migrations.AddOrderCustomerDataRemovedAt",
+        // WAS-314: the step behind the 30 days that the legal texts promise for the order customer's data.
+        "Wasla.Web.Legal.LegalTextConfirmations.OrderCustomerData30Days",
         "Wasla.Web.Models.Dashboard.DashboardViewModel+RecentOrderRow.CustomerDataRemoved",
         "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerDataRemoved",
         // WAS-200: a cancellation not from the restaurant may be the order's customer, the courier or the provider.

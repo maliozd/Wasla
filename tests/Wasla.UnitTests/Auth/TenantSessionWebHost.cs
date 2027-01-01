@@ -198,12 +198,14 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         // The account backoff key Web and Api derive from ENCRYPTION_MASTER_KEY, which CI does not have.
         Wasla.UnitTests.Auth.BackoffTestKey.Use(services);
         Wasla.UnitTests.Couriers.CourierTestKit.UseTestKey(services);
+        Wasla.UnitTests.OwnChannel.OwnChannelTestKit.UseTestKey(services);
         services.AddWaslaTrustedProxies(builder.Configuration);
         services.AddWaslaTenantHostMissCache(builder.Configuration);
         // Wasla:MarketingSite as Program.cs binds it: without the test's configuration only the coming-soon page is published.
         services.Configure<MarketingSiteOptions>(builder.Configuration.GetSection(MarketingSiteOptions.SectionName));
         // The pilot application (WAS-217) and the contact messages it is stored with, as Program.cs registers them.
         services.Configure<PilotApplicationOptions>(builder.Configuration.GetSection(PilotApplicationOptions.SectionName));
+        services.Configure<Wasla.Web.Legal.LegalTextOptions>(builder.Configuration.GetSection(Wasla.Web.Legal.LegalTextOptions.SectionName));
         services.AddSingleton<PilotApplicationGate>();
         services.AddWaslaContactMessages(builder.Configuration);
         // The device API answers with it (PrintBridgeApiController), as in Program.cs.
@@ -219,6 +221,13 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         services.AddWaslaScheduledReportMails();
         // The panel's 404 and outdated-form pages (WAS-118), as in Web Program.cs.
         services.AddWaslaStatusPages();
+        // The own order page's limits (WAS-421), as in Web Program.cs. Setup code exchanges are not limited here.
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(RateLimitPolicies.PrintBridgeSetupExchange, _ => System.Threading.RateLimiting.RateLimitPartition.GetNoLimiter("test"));
+            RateLimitPolicies.AddStorefrontPolicies(options);
+        });
         configureServices?.Invoke(services);
 
         var app = builder.Build();
@@ -231,6 +240,7 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         app.UseWaslaStatusPages();
         app.UseRouting();
         app.UseWaslaRealtimeOriginCheck();
+        app.UseRateLimiter();
         app.UseMiddleware<TenantResolutionMiddleware>();
         app.UseMiddleware<PrintBridgeAuthMiddleware>();
         app.UseMiddleware<TenantLogoutFailureMiddleware>();

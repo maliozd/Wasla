@@ -1180,6 +1180,9 @@
   <data name="Orders.ApproveConfirmMessage" xml:space="preserve">
     <value>Заказ будет принят на платформе и сразу перейдёт в приготовление.</value>
   </data>
+  <data name="Orders.ApproveConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Заказ будет принят и сразу перейдёт в приготовление.</value>
+  </data>
   <data name="Orders.RejectConfirmTitle" xml:space="preserve">
     <value>Отклонить этот заказ?</value>
   </data>
@@ -1206,6 +1209,9 @@
   </data>
   <data name="Orders.CancelConfirmMessage" xml:space="preserve">
     <value>Заказ клиента будет отменён в Trendyol Go by Uber Eats, вернуть его нельзя.</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Заказ клиента будет отменён, вернуть его нельзя.</value>
   </data>
   <data name="Orders.CancelReasonLegend" xml:space="preserve">
     <value>Причина отмены</value>
@@ -1234,6 +1240,9 @@
   <data name="Orders.RejectReason.SentToPlatform" xml:space="preserve">
     <value>Выбранная причина передаётся платформе вместе с отклонением.</value>
   </data>
+  <data name="Orders.RejectReason.ShownToCustomer" xml:space="preserve">
+    <value>Клиент увидит выбранную причину на странице статуса заказа.</value>
+  </data>
   <data name="Orders.RejectReason.TrendyolYemek.621" xml:space="preserve">
     <value>Проблема с поставкой</value>
   </data>
@@ -1260,6 +1269,33 @@
   </data>
   <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
     <value>Ошибка в меню или цене</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.1" xml:space="preserve">
+    <value>Ресторан перегружен</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.2" xml:space="preserve">
+    <value>Товар недоступен</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.3" xml:space="preserve">
+    <value>Ресторан закрыт</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.4" xml:space="preserve">
+    <value>Другое</value>
+  </data>
+  <data name="OwnChannel.Reason.1" xml:space="preserve">
+    <value>Ресторан сейчас очень загружен.</value>
+  </data>
+  <data name="OwnChannel.Reason.2" xml:space="preserve">
+    <value>Одного из товаров в вашем заказе сейчас нет.</value>
+  </data>
+  <data name="OwnChannel.Reason.3" xml:space="preserve">
+    <value>Ресторан сейчас закрыт.</value>
+  </data>
+  <data name="OwnChannel.Reason.4" xml:space="preserve">
+    <value>Ресторан не может приготовить ваш заказ.</value>
+  </data>
+  <data name="OwnChannel.Reason.NotAnswered" xml:space="preserve">
+    <value>Ресторан вовремя не ответил на ваш заказ.</value>
   </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Убрать закончившееся</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Что закончилось?</value></data>
@@ -1384,17 +1420,26 @@
   <data name="Orders.MarkReadyConfirmMessage" xml:space="preserve">
     <value>Заказ будет отмечен на платформе как готовый.</value>
   </data>
+  <data name="Orders.MarkReadyConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Заказ будет отмечен как готовый.</value>
+  </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
     <value>Курьер выехал с этим заказом?</value>
   </data>
   <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve">
     <value>Заказ будет отмечен как «В пути», а платформа получит уведомление, что он выехал.</value>
   </data>
+  <data name="Orders.HandToCourierConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Заказ будет отмечен как «В пути».</value>
+  </data>
   <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve">
     <value>Этот заказ доставлен клиенту?</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
     <value>Заказ будет завершён, а платформа получит уведомление о доставке.</value>
+  </data>
+  <data name="Orders.MarkDeliveredConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Заказ будет завершён как доставленный.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>Заказ отмечен как готовый.</value>
@@ -1894,6 +1939,9 @@
     <value>Trendyol Go by Uber Eats</value>
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
+  <data name="Orders.PlatformOwnChannel" xml:space="preserve">
+    <value>Свой канал</value>
+  </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>Restoran ID (идентификатор ресторана) в панели Trendyol Go by Uber Eats. Для операций с меню заполните оба поля. Если номер контрагента оставить пустым, Wasla также использует это значение как идентификатор поставщика.</value>
   </data>
@@ -3562,16 +3610,14 @@
   <data name="Marketing.Pos.TablesPoint4" xml:space="preserve"><value>Счёт и оплата</value></data>
   <data name="Marketing.Pos.TouchTitle" xml:space="preserve"><value>Быстрый заказ касанием.</value></data>
   <data name="Marketing.PrivacyNotice.ApplyHeading" xml:space="preserve"><value>Как подать запрос</value></data>
-  <data name="Marketing.PrivacyNotice.ApplyTextAfter" xml:space="preserve"><value>. В зависимости от характера запроса он рассматривается бесплатно не позднее чем через 30 дней.</value></data>
-  <data name="Marketing.PrivacyNotice.ApplyTextBefore" xml:space="preserve"><value>Запросы, связанные с этими правами, можно направить по адресу</value></data>
   <data name="Marketing.PrivacyNotice.ControllerHeading" xml:space="preserve"><value>1. Оператор данных</value></data>
-  <data name="Marketing.PrivacyNotice.ControllerText" xml:space="preserve"><value>Ваши персональные данные обрабатывает Wasla как оператор данных.</value></data>
+  <data name="Marketing.PrivacyNotice.ControllerText" xml:space="preserve"><value>Ответственный за данные — {0} («Wasla»), лицо, которое управляет сервисом Wasla. Связаться с Wasla можно по адресу {1}. Полный адрес и телефон указаны на странице «{2}».</value></data>
   <data name="Marketing.PrivacyNotice.DataHeading" xml:space="preserve"><value>2. Какие персональные данные мы обрабатываем</value></data>
   <data name="Marketing.PrivacyNotice.DataText" xml:space="preserve"><value>Имя и фамилия, название ресторана, адрес электронной почты, номер телефона (если вы его указали), выбранная тема и текст сообщения, которые вы указываете в форме связи.</value></data>
   <data name="Marketing.PrivacyNotice.Eyebrow" xml:space="preserve"><value>Правовая информация</value></data>
   <data name="Marketing.PrivacyNotice.Intro" xml:space="preserve"><value>Настоящее уведомление подготовлено в соответствии со статьёй 10 Закона № 6698 о защите персональных данных («KVKK») и объясняет, как обрабатываются персональные данные, которые вы передаёте нам через форму связи на wasla.tr.</value></data>
   <data name="Marketing.PrivacyNotice.LegalBasisHeading" xml:space="preserve"><value>4. Способ сбора и правовое основание</value></data>
-  <data name="Marketing.PrivacyNotice.LegalBasisText" xml:space="preserve"><value>Данные собираются в электронном виде через форму связи на wasla.tr и обрабатываются на основаниях, предусмотренных пунктом 2 статьи 5 KVKK: непосредственная связь с заключением или исполнением договора (подпункт c) и законный интерес оператора данных при условии, что это не нарушает ваши основные права и свободы (подпункт f).</value></data>
+  <data name="Marketing.PrivacyNotice.LegalBasisText" xml:space="preserve"><value>Данные собираются через эту форму, частично автоматически. Если вы пишете, чтобы пользоваться Wasla, правовое основание — прямая связь с заключением договора (ст. 5/2-c Закона). Для остальных сообщений основание — наш интерес ответить вам (ст. 5/2-f).</value></data>
   <data name="Marketing.PrivacyNotice.MetaDescription" xml:space="preserve"><value>Как Wasla обрабатывает персональные данные, которые вы передаёте через форму связи, согласно турецкому закону о защите персональных данных (KVKK).</value></data>
   <data name="Marketing.PrivacyNotice.MetaTitle" xml:space="preserve"><value>Уведомление о конфиденциальности — Wasla</value></data>
   <data name="Marketing.PrivacyNotice.Purpose1" xml:space="preserve"><value>Чтобы получить ваш запрос, ответить на него и связаться с вами</value></data>
@@ -3579,18 +3625,12 @@
   <data name="Marketing.PrivacyNotice.Purpose3" xml:space="preserve"><value>Чтобы хранить переписку по вашему запросу</value></data>
   <data name="Marketing.PrivacyNotice.PurposesHeading" xml:space="preserve"><value>3. Для чего мы обрабатываем ваши данные</value></data>
   <data name="Marketing.PrivacyNotice.RetentionHeading" xml:space="preserve"><value>6. Как долго мы храним данные</value></data>
-  <data name="Marketing.PrivacyNotice.RetentionText" xml:space="preserve"><value>Данные хранятся столько, сколько нужно для ответа на запрос, и в течение сроков, установленных применимым законодательством; по истечении этих сроков они удаляются, уничтожаются или обезличиваются.</value></data>
-  <data name="Marketing.PrivacyNotice.Right1" xml:space="preserve"><value>Узнать, обрабатываются ли ваши персональные данные, и если да — запросить сведения об этом</value></data>
-  <data name="Marketing.PrivacyNotice.Right2" xml:space="preserve"><value>Узнать цель обработки и используются ли данные в соответствии с ней</value></data>
-  <data name="Marketing.PrivacyNotice.Right3" xml:space="preserve"><value>Знать третьих лиц в Турции или за рубежом, которым переданы данные</value></data>
-  <data name="Marketing.PrivacyNotice.Right4" xml:space="preserve"><value>Требовать исправления неполных или неверных данных, их удаления или уничтожения на условиях статьи 7 KVKK, а также уведомления об этом третьих лиц, которым данные были переданы</value></data>
-  <data name="Marketing.PrivacyNotice.Right5" xml:space="preserve"><value>Возражать против неблагоприятного для вас результата, полученного исключительно автоматизированным анализом</value></data>
-  <data name="Marketing.PrivacyNotice.Right6" xml:space="preserve"><value>Требовать возмещения ущерба, причинённого незаконной обработкой</value></data>
+  <data name="Marketing.PrivacyNotice.RetentionText" xml:space="preserve"><value>Мы удаляем сообщение через 90 дней после нашей последней переписки. В резервных копиях оно может оставаться ещё не более 30 дней. Если вы начнёте пользоваться Wasla, действует Уведомление о персональных данных для пользователей.</value></data>
   <data name="Marketing.PrivacyNotice.RightsHeading" xml:space="preserve"><value>7. Ваши права по статье 11 KVKK</value></data>
   <data name="Marketing.PrivacyNotice.Subtitle" xml:space="preserve"><value>О персональных данных, которые вы передаёте через форму связи</value></data>
   <data name="Marketing.PrivacyNotice.Title" xml:space="preserve"><value>Уведомление о конфиденциальности</value></data>
   <data name="Marketing.PrivacyNotice.TransfersHeading" xml:space="preserve"><value>5. Кому мы передаём ваши данные</value></data>
-  <data name="Marketing.PrivacyNotice.TransfersText" xml:space="preserve"><value>Ваши данные могут передаваться в объёме, необходимом для ответа на запрос, поставщикам, чьими услугами мы пользуемся, например электронной почты и хостинга. Если серверы этих поставщиков находятся за пределами Турции, передача осуществляется в соответствии со статьёй 9 KVKK. Данные также могут быть переданы уполномоченным государственным органам по их законному запросу.</value></data>
+  <data name="Marketing.PrivacyNotice.TransfersText" xml:space="preserve"><value>Ваше сообщение хранится у нашей хостинг-компании ({0}, Турция) и в нашем почтовом ящике Google. Серверы Google находятся за границей; передача идёт по стандартному договору из статьи 9 Закона. Если этого требует закон, мы передаём данные государственным органам.</value></data>
   <data name="Marketing.PrivacyNotice.Updated" xml:space="preserve"><value>Последнее обновление · {0}</value></data>
   <data name="Marketing.Pos.TouchLead" xml:space="preserve"><value>Крупные зоны касания, понятные категории и опции на одном экране. Даже в час пик заказ — это несколько касаний.</value></data>
   <data name="Marketing.Pos.TouchPoint1" xml:space="preserve"><value>Категории меню</value></data>
@@ -3914,14 +3954,8 @@
     <value>+{0} ещё</value>
   </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>Контакты | Wasla</value></data>
-  <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>Напишите нам о Wasla Orders, Wasla POS или настройке. Заполните форму или свяжитесь с нами по почте, телефону или в Instagram.</value></data>
-  <data name="Marketing.Contact.Eyebrow" xml:space="preserve"><value>Контакты</value></data>
-  <data name="Marketing.Contact.Title" xml:space="preserve"><value>Давайте поговорим о вашем ресторане.</value></data>
+  <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>Как связаться с Wasla: контактные данные для вопросов, поддержки и официальных обращений.</value></data>
   <data name="Marketing.Contact.Lead" xml:space="preserve"><value>Есть вопрос о Wasla Orders, Wasla POS или настройке? Заполните форму: мы прочитаем сообщение и ответим вам по почте или телефону.</value></data>
-  <data name="Marketing.Contact.ChannelsTitle" xml:space="preserve"><value>Или свяжитесь с нами напрямую</value></data>
-  <data name="Marketing.Contact.ChannelEmail" xml:space="preserve"><value>Эл. почта</value></data>
-  <data name="Marketing.Contact.ChannelPhone" xml:space="preserve"><value>Телефон</value></data>
-  <data name="Marketing.Contact.ChannelInstagram" xml:space="preserve"><value>Instagram</value></data>
   <data name="Contact.Form.Title" xml:space="preserve"><value>Отправьте сообщение</value></data>
   <data name="Contact.Form.RequiredHint" xml:space="preserve"><value>Поля, отмеченные звёздочкой (*), обязательны.</value></data>
   <data name="Contact.Form.FullName" xml:space="preserve"><value>Имя и фамилия *</value></data>
@@ -4307,7 +4341,7 @@
   <data name="Reports.Ending.KnownRejected" xml:space="preserve"><value>Подтверждённые отказы</value></data>
   <data name="Reports.Ending.KnownRejectedHint" xml:space="preserve"><value>Отклонено через Wasla.</value></data>
   <data name="Reports.Ending.KnownCancelled" xml:space="preserve"><value>Подтверждённые отмены</value></data>
-  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Отменено через Wasla, либо платформа сообщила, что отмена не исходила от заведения.</value></data>
+  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Отменено через Wasla или потому что на заказ не ответили, либо платформа сообщила, что отмена не исходила от заведения.</value></data>
   <data name="Reports.Ending.Unknown" xml:space="preserve"><value>Отказ или отмена — неизвестно</value></data>
   <data name="Reports.Ending.UnknownHint" xml:space="preserve"><value>Wasla не может определить, что именно произошло с этими заказами.</value></data>
   <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>Заведение завершило на платформе</value></data>
@@ -4489,6 +4523,9 @@
   <data name="Orders.Rejecting" xml:space="preserve"><value>Отклонение…</value></data>
   <data name="Orders.ActionChecking" xml:space="preserve"><value>Не удалось подтвердить результат. Проверяем заказ…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>Не удалось подтвердить результат. Заказ всё ещё ожидает; перед повторной попыткой проверьте панель платформы.</value></data>
+  <data name="Orders.ActionStillWaiting.OwnChannel" xml:space="preserve">
+    <value>Не удалось подтвердить результат. Заказ всё ещё ожидает; можно попробовать ещё раз.</value>
+  </data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>Не удалось подтвердить результат. Проверьте статус заказа.</value></data>
   <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>У вас нет прав на это действие. Заказ не изменён.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>Не удалось подтвердить запрос на печать. Проверьте статус чека, прежде чем повторить попытку.</value></data>
@@ -4713,7 +4750,104 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>Обновить статус</value>
   </data>
+  <data name="OwnChannel.Store.Add" xml:space="preserve"><value>Добавить</value></data>
+  <data name="OwnChannel.Store.Address" xml:space="preserve"><value>Адрес</value></data>
+  <data name="OwnChannel.Store.Area" xml:space="preserve"><value>Район</value></data>
+  <data name="OwnChannel.Store.Area.Choose" xml:space="preserve"><value>Выберите район</value></data>
+  <data name="OwnChannel.Store.Cart.Added" xml:space="preserve"><value>{product}: добавлено в корзину.</value></data>
+  <data name="OwnChannel.Store.Cart.Count" xml:space="preserve"><value>Товаров: {count}</value></data>
+  <data name="OwnChannel.Store.Cart.Dropped" xml:space="preserve"><value>Некоторые товары из корзины больше не продаются и были удалены. Проверьте корзину перед отправкой.</value></data>
+  <data name="OwnChannel.Store.Cart.Empty" xml:space="preserve"><value>Корзина пуста.</value></data>
+  <data name="OwnChannel.Store.Cart.Full" xml:space="preserve"><value>В корзину столько не помещается. Для большого заказа позвоните в ресторан.</value></data>
+  <data name="OwnChannel.Store.Cart.Less" xml:space="preserve"><value>{product}: убавить на один</value></data>
+  <data name="OwnChannel.Store.Cart.Locked" xml:space="preserve"><value>Неизвестно, дошёл ли заказ до ресторана, поэтому корзину нельзя изменить. Отправьте ещё раз: один заказ не оформится дважды.</value></data>
+  <data name="OwnChannel.Store.Cart.Missing" xml:space="preserve"><value>Для доставки добавьте ещё на {amount}.</value></data>
+  <data name="OwnChannel.Store.Cart.More" xml:space="preserve"><value>{product}: прибавить один</value></data>
+  <data name="OwnChannel.Store.Cart.Open" xml:space="preserve"><value>Открыть корзину</value></data>
+  <data name="OwnChannel.Store.Cart.Remove" xml:space="preserve"><value>{product}: убрать из корзины</value></data>
+  <data name="OwnChannel.Store.Cart.Title" xml:space="preserve"><value>Ваша корзина</value></data>
+  <data name="OwnChannel.Store.Categories" xml:space="preserve"><value>Разделы меню</value></data>
+  <data name="OwnChannel.Store.Choose.Between" xml:space="preserve"><value>Выберите от {min} до {max}</value></data>
+  <data name="OwnChannel.Store.Choose.Exactly" xml:space="preserve"><value>Выберите: {count}</value></data>
+  <data name="OwnChannel.Store.Choose.UpTo" xml:space="preserve"><value>Не более {max}</value></data>
+  <data name="OwnChannel.Store.Closed.Text" xml:space="preserve"><value>Чтобы сделать заказ, свяжитесь с рестораном напрямую.</value></data>
+  <data name="OwnChannel.Store.Closed.Title" xml:space="preserve"><value>Сейчас на этой странице заказы не принимаются</value></data>
+  <data name="OwnChannel.Store.CustomerName" xml:space="preserve"><value>Имя и фамилия</value></data>
+  <data name="OwnChannel.Store.CustomerPhone" xml:space="preserve"><value>Мобильный телефон</value></data>
+  <data name="OwnChannel.Store.CustomerPhone.Hint" xml:space="preserve"><value>При необходимости ресторан позвонит по этому номеру.</value></data>
+  <data name="OwnChannel.Store.DeliveryFee" xml:space="preserve"><value>Стоимость доставки</value></data>
+  <data name="OwnChannel.Store.Directions" xml:space="preserve"><value>Как найти (необязательно)</value></data>
+  <data name="OwnChannel.Store.Error.BelowMinimum" xml:space="preserve"><value>Сумма корзины меньше минимальной для доставки.</value></data>
+  <data name="OwnChannel.Store.Error.Closed" xml:space="preserve"><value>Ресторан перестал принимать заказы на этой странице. Заказ не оформлен.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Address" xml:space="preserve"><value>Укажите адрес.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Area" xml:space="preserve"><value>Выберите район из списка.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerName" xml:space="preserve"><value>Укажите имя.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerPhone" xml:space="preserve"><value>Укажите действительный номер мобильного.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Directions" xml:space="preserve"><value>Сократите описание адреса.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Mode" xml:space="preserve"><value>Выберите способ получения.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Note" xml:space="preserve"><value>Сократите комментарий.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Payment" xml:space="preserve"><value>Выберите способ оплаты.</value></data>
+  <data name="OwnChannel.Store.Error.Invalid" xml:space="preserve"><value>Заказ не отправлен. Проверьте данные ниже.</value></data>
+  <data name="OwnChannel.Store.Error.MenuChanged" xml:space="preserve"><value>Меню или цены изменились, заказ не отправлен. Проверьте корзину и отправьте снова.</value></data>
+  <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>Ресторан сейчас закрыт. Заказ не оформлен.</value></data>
+  <data name="OwnChannel.Store.Error.TooManyWaiting" xml:space="preserve"><value>Есть заказы, которые ещё ждут ответа, поэтому новый не принят. Попробуйте чуть позже или позвоните в ресторан.</value></data>
+  <data name="OwnChannel.Store.Goods" xml:space="preserve"><value>Товары</value></data>
+  <data name="OwnChannel.Store.InCart" xml:space="preserve"><value>В корзине: {count}</value></data>
+  <data name="OwnChannel.Store.LastOrder" xml:space="preserve"><value>Посмотреть статус последнего заказа</value></data>
+  <data name="OwnChannel.Store.LineNote" xml:space="preserve"><value>Комментарий к товару (необязательно)</value></data>
+  <data name="OwnChannel.Store.Mode" xml:space="preserve"><value>Способ получения</value></data>
+  <data name="OwnChannel.Store.Mode.Delivery" xml:space="preserve"><value>Доставка по адресу</value></data>
+  <data name="OwnChannel.Store.Mode.Pickup" xml:space="preserve"><value>Заберу сам</value></data>
+  <data name="OwnChannel.Store.NoAnswer" xml:space="preserve"><value>Связь прервалась, и неизвестно, дошёл ли заказ. Отправьте ещё раз: один заказ не оформится дважды.</value></data>
+  <data name="OwnChannel.Store.NoScript" xml:space="preserve"><value>Эта страница не работает в вашем браузере. Чтобы заказать, позвоните в ресторан:</value></data>
+  <data name="OwnChannel.Store.Note" xml:space="preserve"><value>Комментарий к заказу (необязательно)</value></data>
+  <data name="OwnChannel.Store.OutsideHours" xml:space="preserve"><value>Ресторан сейчас закрыт. Меню можно посмотреть, но заказы не принимаются.</value></data>
+  <data name="OwnChannel.Store.PageOld" xml:space="preserve"><value>Страница была открыта слишком долго, заказ не отправлен. Проверьте его и отправьте снова.</value></data>
+  <data name="OwnChannel.Store.Payment" xml:space="preserve"><value>Оплата</value></data>
+  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>Карта</value></data>
+  <data name="OwnChannel.Store.Payment.Cash" xml:space="preserve"><value>Наличные</value></data>
+  <data name="OwnChannel.Store.Payment.Hint" xml:space="preserve"><value>Оплата при получении заказа.</value></data>
+  <data name="OwnChannel.Store.Phone" xml:space="preserve"><value>Телефон</value></data>
+  <data name="OwnChannel.Store.PickupAddress" xml:space="preserve"><value>Адрес самовывоза</value></data>
+  <data name="OwnChannel.Store.Privacy" xml:space="preserve"><value>Ваше имя, телефон и адрес, если он указан, передаются ресторану для заказа.</value></data>
+  <data name="OwnChannel.Store.Privacy.Link" xml:space="preserve"><value>Уведомление о конфиденциальности</value></data>
+  <data name="OwnChannel.Store.Quantity.Less" xml:space="preserve"><value>Уменьшить количество</value></data>
+  <data name="OwnChannel.Store.Quantity.More" xml:space="preserve"><value>Увеличить количество</value></data>
+  <data name="OwnChannel.Store.Send" xml:space="preserve"><value>Отправить заказ</value></data>
+  <data name="OwnChannel.Store.SendAgain" xml:space="preserve"><value>Отправить ещё раз</value></data>
+  <data name="OwnChannel.Store.Sending" xml:space="preserve"><value>Отправка…</value></data>
+  <data name="OwnChannel.Store.SoldOut" xml:space="preserve"><value>Закончилось</value></data>
+  <data name="OwnChannel.Store.Status.AnswerDue" xml:space="preserve"><value>Ждём ответа ресторана. Если его не будет до {0}, заказ отменится.</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled" xml:space="preserve"><value>Заказ отменён</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled.Text" xml:space="preserve"><value>Оплата не взималась. Если есть вопросы, позвоните в ресторан.</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Delivery" xml:space="preserve"><value>Заказ доставлен</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Pickup" xml:space="preserve"><value>Вы забрали заказ</value></data>
+  <data name="OwnChannel.Store.Status.Menu" xml:space="preserve"><value>Вернуться в меню</value></data>
+  <data name="OwnChannel.Store.Status.New" xml:space="preserve"><value>Заказ поступил в ресторан</value></data>
+  <data name="OwnChannel.Store.Status.NoAnswer" xml:space="preserve"><value>Сейчас не удаётся узнать статус. Он обновится сам, когда связь восстановится.</value></data>
+  <data name="OwnChannel.Store.Status.NoScript" xml:space="preserve"><value>Чтобы видеть статус заказа, включите JavaScript в браузере.</value></data>
+  <data name="OwnChannel.Store.Status.NotFound" xml:space="preserve"><value>По этой ссылке нет заказа. Страница статуса доступна три дня после заказа.</value></data>
+  <data name="OwnChannel.Store.Status.Number" xml:space="preserve"><value>Заказ {0}</value></data>
+  <data name="OwnChannel.Store.Status.OnTheWay" xml:space="preserve"><value>Заказ в пути</value></data>
+  <data name="OwnChannel.Store.Status.PlacedAt" xml:space="preserve"><value>Время заказа: {0}</value></data>
+  <data name="OwnChannel.Store.Status.Preparing" xml:space="preserve"><value>Заказ готовится</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Delivery" xml:space="preserve"><value>Заказ готов и ждёт курьера</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Pickup" xml:space="preserve"><value>Заказ готов, можно забирать</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Delivery" xml:space="preserve"><value>Доставлен</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Pickup" xml:space="preserve"><value>Получен</value></data>
+  <data name="OwnChannel.Store.Status.Step.New" xml:space="preserve"><value>Поступил в ресторан</value></data>
+  <data name="OwnChannel.Store.Status.Step.OnTheWay" xml:space="preserve"><value>В пути</value></data>
+  <data name="OwnChannel.Store.Status.Step.Preparing" xml:space="preserve"><value>Готовится</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Delivery" xml:space="preserve"><value>Готов</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Pickup" xml:space="preserve"><value>Готов</value></data>
+  <data name="OwnChannel.Store.Status.Title" xml:space="preserve"><value>Статус заказа</value></data>
+  <data name="OwnChannel.Store.Today" xml:space="preserve"><value>Сегодня {0}</value></data>
+  <data name="OwnChannel.Store.Today.AllDay" xml:space="preserve"><value>Сегодня круглосуточно</value></data>
+  <data name="OwnChannel.Store.Today.Closed" xml:space="preserve"><value>Сегодня закрыто</value></data>
+  <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Слишком много попыток. Отправьте снова через несколько минут.</value></data>
+  <data name="OwnChannel.Store.Total" xml:space="preserve"><value>Итого</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>Страница могла быть удалена или перемещена, либо её адрес устарел.</value></data>
+  <data name="StatusPage.Site.Body" xml:space="preserve"><value>По этому адресу страницы нет, продолжить можно с главной.</value></data>
   <data name="StatusPage.Plate.Title" xml:space="preserve"><value>Эта тарелка пуста</value></data>
   <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>В вашей панели всё на месте.</value></data>
   <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>Этот кусок кто‑то съел</value></data>
@@ -4728,6 +4862,12 @@
   <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>А в панели всё на месте.</value></data>
   <data name="StatusPage.Printer.Title" xml:space="preserve"><value>Принтер потерял дар речи</value></data>
   <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>Ваша панель продолжает работать.</value></data>
+  <data name="StatusPage.Pepper.Title" xml:space="preserve"><value>Остался только перец</value></data>
+  <data name="StatusPage.Pepper.Reassurance" xml:space="preserve"><value>А в вашей панели ничего не пропало.</value></data>
+  <data name="StatusPage.Tea.Title" xml:space="preserve"><value>Чай выпит, ложка&#160;осталась</value></data>
+  <data name="StatusPage.Tea.Reassurance" xml:space="preserve"><value>А с вашей панелью всё в порядке.</value></data>
+  <data name="StatusPage.Cloche.Title" xml:space="preserve"><value>Под крышкой пусто</value></data>
+  <data name="StatusPage.Cloche.Reassurance" xml:space="preserve"><value>А ваша панель никуда не делась.</value></data>
   <data name="StatusPage.Order.Title" xml:space="preserve"><value>Заказ не найден</value></data>
   <data name="StatusPage.Order.Body" xml:space="preserve"><value>Проверьте адрес или откройте заказ из списка.</value></data>
   <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>НЕ СОХРАНЕНО</value></data>
@@ -4803,6 +4943,7 @@
   <data name="PilotPrivacy.ControllerHeading" xml:space="preserve"><value>1. Оператор данных</value></data>
   <data name="PilotPrivacy.ControllerName" xml:space="preserve"><value>Наименование</value></data>
   <data name="PilotPrivacy.ControllerAddress" xml:space="preserve"><value>Адрес</value></data>
+  <data name="PilotPrivacy.AddressOnContactPage" xml:space="preserve"><value>На странице «{0}»</value></data>
   <data name="PilotPrivacy.ControllerContact" xml:space="preserve"><value>Контакты</value></data>
   <data name="PilotPrivacy.DataHeading" xml:space="preserve"><value>2. Какие персональные данные мы обрабатываем</value></data>
   <data name="PilotPrivacy.DataText" xml:space="preserve"><value>Название заведения и город, имя и фамилия контактного лица, номер телефона и адрес электронной почты, а также ваше необязательное примечание, указанные в форме пилотной заявки. Также сохраняются дата заявки и язык формы.</value></data>
@@ -4874,7 +5015,7 @@
   <data name="Admin.Pilot.FindLink" xml:space="preserve"><value>Найти заявку человека</value></data>
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Сохранить</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Отмена</value></data>
-  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Срок хранения вашей заявки истекает через {0} дней после нашего последнего содержательного контакта с вами или последнего изменения её статуса; затем заявка удаляется при ближайшей плановой очистке. Если ваше заведение участвует в пилоте, нужные с этого момента данные обрабатываются в отдельном клиентском процессе по его собственным правилам хранения.</value></data>
+  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Мы удаляем заявку при первой плановой очистке через {0} дней со дня её получения. Если за это время мы свяжемся или статус заявки изменится, срок начнётся заново с этого дня. Если вы присоединитесь к пилоту, действует Уведомление о персональных данных для пользователей.</value></data>
   <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>С этим филиалом уже выполняется другая операция. Повторите попытку чуть позже.</value></data>
   <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>Это подключение к платформе неактивно; изменение не отправлено.</value></data>
   <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla пока не поддерживает эту операцию для этой платформы.</value></data>
@@ -6091,6 +6232,9 @@
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>Отменён {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Выдан {0}</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>Действий нет · заказ отменён</value></data>
+  <data name="Orders.Details.NoAction.NotAnswered" xml:space="preserve">
+    <value>Действий нет · заказ отменён, потому что на него не ответили</value>
+  </data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>Действий нет · заказ выдан</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Заведению ничего делать не нужно · шаги курьера сообщает платформа</value></data>
   <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Заведению ничего делать не нужно · выдачу сообщает платформа</value></data>
@@ -6181,6 +6325,9 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>Товаров: {0}</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>Оплата</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>Отменён</value></data>
+  <data name="Orders.Details.Step.NotAnswered" xml:space="preserve">
+    <value>Отменён, потому что на него не ответили</value>
+  </data>
   <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>Отключить {0}?</value></data>
   <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>Пользователи не смогут открыть панель, новые заказы не будут поступать в Wasla, а чеки не будут печататься. Снова включить заведение можно на этой странице.</value></data>
   <data name="Admin.DeactivateConfirm.Submit" xml:space="preserve"><value>Да, отключить</value></data>
@@ -6245,6 +6392,159 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>Не удалось выполнить действие. Попробуйте снова.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>Сервер не ответил. Возможно, действие выполнено: проверьте список.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>Выполняется…</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Собственный канал заказов</value></data>
+  <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Открыт</value></data>
+  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>Бизнес может подготовить и опубликовать свою страницу заказов.</value></data>
+  <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Закрыт</value></data>
+  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>Бизнес ничего не видит об этом канале.</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Дополнительная услуга за 500 турецких лир в месяц, включая НДС. В пилоте её включают вручную, автоматически ничего не списывается. После отключения новые заказы не поступают, открытые можно завершить.</value></data>
+  <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Открыть канал</value></data>
+  <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Закрыть канал</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Собственный канал заказов открыт.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Собственный канал заказов закрыт.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Закрыть собственный канал заказов для {0}?</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Страница заказов закроется сразу, новые заказы не поступят. Открытые заказы можно завершить. Меню и настройки сохраняются; после повторного открытия страница продолжит работать как прежде.</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Собственный канал заказов открывается только бизнесу, который использует Wasla Orders.</value></data>
+  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Свой канал</value></data>
+  <data name="OwnChannel.PageDescription" xml:space="preserve"><value>На этой странице клиенты заказывают напрямую у вас.</value></data>
+  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Разделы своего канала</value></data>
+  <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>Страница заказов</value></data>
+  <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>Меню</value></data>
+  <data name="OwnChannel.State.Title" xml:space="preserve"><value>Состояние</value></data>
+  <data name="OwnChannel.State.Published" xml:space="preserve"><value>Опубликована</value></data>
+  <data name="OwnChannel.State.Published.Text" xml:space="preserve"><value>Клиенты могут заказывать в ваши часы работы.</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete" xml:space="preserve"><value>Опубликована, но заказы не принимаются</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete.Text" xml:space="preserve"><value>Клиенты не могут заказывать, пока это не сделано:</value></data>
+  <data name="OwnChannel.State.Incomplete" xml:space="preserve"><value>Не опубликована</value></data>
+  <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>Перед публикацией сделайте следующее:</value></data>
+  <data name="OwnChannel.State.Stopped" xml:space="preserve"><value>Остановлена</value></data>
+  <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>Всё готово. Новые заказы не поступят, пока вы не опубликуете страницу.</value></data>
+  <data name="OwnChannel.Publish" xml:space="preserve"><value>Опубликовать</value></data>
+  <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>Опубликовать без сохранения?</value></data>
+  <data name="OwnChannel.Publish.Done" xml:space="preserve"><value>Страница заказов опубликована.</value></data>
+  <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>Не опубликовано. Заполните недостающее.</value></data>
+  <data name="OwnChannel.Stop" xml:space="preserve"><value>Остановить приём заказов</value></data>
+  <data name="OwnChannel.Stop.ConfirmTitle" xml:space="preserve"><value>Остановить приём заказов?</value></data>
+  <data name="OwnChannel.Stop.ConfirmBody" xml:space="preserve"><value>Страница закроется сразу, новые заказы не поступят. Открытые заказы вы сможете завершить.</value></data>
+  <data name="OwnChannel.Stop.Done" xml:space="preserve"><value>Приём заказов остановлен.</value></data>
+  <data name="OwnChannel.Unsaved" xml:space="preserve"><value>Несохранённые изменения будут потеряны.</value></data>
+  <data name="OwnChannel.Problem.NotReleased" xml:space="preserve"><value>Эта функция ещё не запущена. Опубликовать можно будет после запуска.</value></data>
+  <data name="OwnChannel.Problem.NoProduct" xml:space="preserve"><value>Добавьте в меню хотя бы один товар.</value></data>
+  <data name="OwnChannel.Problem.NoFulfillment" xml:space="preserve"><value>Выберите хотя бы один способ получения.</value></data>
+  <data name="OwnChannel.Problem.NoPayment" xml:space="preserve"><value>Выберите хотя бы один способ оплаты.</value></data>
+  <data name="OwnChannel.Problem.NoContactPhone" xml:space="preserve"><value>Укажите телефон, по которому может позвонить клиент.</value></data>
+  <data name="OwnChannel.Problem.NoPickupAddress" xml:space="preserve"><value>Укажите адрес, где забирают заказ.</value></data>
+  <data name="OwnChannel.Problem.NoDeliveryArea" xml:space="preserve"><value>Укажите хотя бы один район доставки.</value></data>
+  <data name="OwnChannel.Problem.NoOpeningHours" xml:space="preserve"><value>Укажите часы работы хотя бы для одного дня.</value></data>
+  <data name="OwnChannel.Problem.ContactPhoneInvalid" xml:space="preserve"><value>Проверьте номер телефона. Пример: 0212 000 00 00</value></data>
+  <data name="OwnChannel.Problem.PickupAddressTooLong" xml:space="preserve"><value>Адрес может содержать не более {0} символов.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAreasTooMany" xml:space="preserve"><value>Можно указать не более {0} районов, каждое название — не длиннее {1} символов.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAmountInvalid" xml:space="preserve"><value>Введите сумму от 0 до {0}. Пример: {1}</value></data>
+  <data name="OwnChannel.Address.Title" xml:space="preserve"><value>Адрес вашей страницы</value></data>
+  <data name="OwnChannel.Address.Description" xml:space="preserve"><value>Поделитесь этим адресом и QR-кодом с клиентами.</value></data>
+  <data name="OwnChannel.Address.NotYet" xml:space="preserve"><value>Пока страница не опубликована, меню по этому адресу не видно.</value></data>
+  <data name="OwnChannel.Address.Copy" xml:space="preserve"><value>Скопировать адрес</value></data>
+  <data name="OwnChannel.Address.Copied" xml:space="preserve"><value>Адрес скопирован.</value></data>
+  <data name="OwnChannel.Address.CopyFailed" xml:space="preserve"><value>Не удалось скопировать. Выделите адрес и скопируйте вручную.</value></data>
+  <data name="OwnChannel.Address.DownloadQr" xml:space="preserve"><value>Скачать QR-код</value></data>
+  <data name="OwnChannel.Address.QrAlt" xml:space="preserve"><value>QR-код вашей страницы заказов</value></data>
+  <data name="OwnChannel.Settings.Saved" xml:space="preserve"><value>Настройки сохранены.</value></data>
+  <data name="OwnChannel.Settings.Refused" xml:space="preserve"><value>Не сохранено. Исправьте отмеченные поля.</value></data>
+  <data name="OwnChannel.Settings.RefusedPublished" xml:space="preserve"><value>Не сохранено. Пока страница опубликована, данные должны быть полными. Исправьте их или сначала остановите приём заказов.</value></data>
+  <data name="OwnChannel.Ways.Title" xml:space="preserve"><value>Как клиент получает заказ</value></data>
+  <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>Выберите один или оба варианта.</value></data>
+  <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>Клиент забирает сам</value></data>
+  <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>Доставляет мой курьер</value></data>
+  <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>Этот адрес видит клиент, который забирает заказ сам.</value></data>
+  <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>Доставка</value></data>
+  <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>Для заказов, которые доставляет ваш курьер.</value></data>
+  <data name="OwnChannel.Delivery.Fee" xml:space="preserve"><value>Стоимость доставки (₺)</value></data>
+  <data name="OwnChannel.Delivery.FeeHint" xml:space="preserve"><value>0 означает бесплатную доставку.</value></data>
+  <data name="OwnChannel.Delivery.Minimum" xml:space="preserve"><value>Минимальная сумма заказа (₺)</value></data>
+  <data name="OwnChannel.Delivery.MinimumHint" xml:space="preserve"><value>Без стоимости доставки. 0 означает без минимума.</value></data>
+  <data name="OwnChannel.Delivery.Areas" xml:space="preserve"><value>Районы доставки</value></data>
+  <data name="OwnChannel.Delivery.AreasHint" xml:space="preserve"><value>Пишите по одному району в строке. Клиент выбирает из этого списка.</value></data>
+  <data name="OwnChannel.Payment.Title" xml:space="preserve"><value>Оплата при получении</value></data>
+  <data name="OwnChannel.Payment.Description" xml:space="preserve"><value>Вы принимаете оплату при передаче заказа.</value></data>
+  <data name="OwnChannel.Payment.Cash" xml:space="preserve"><value>Наличные</value></data>
+  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>Карта</value></data>
+  <data name="OwnChannel.Contact.Title" xml:space="preserve"><value>Контакты</value></data>
+  <data name="OwnChannel.Contact.Phone" xml:space="preserve"><value>Телефон</value></data>
+  <data name="OwnChannel.Contact.PhoneHint" xml:space="preserve"><value>По этому номеру клиент звонит насчёт заказа.</value></data>
+  <data name="OwnChannel.Hours.Title" xml:space="preserve"><value>Часы работы</value></data>
+  <data name="OwnChannel.Hours.Description" xml:space="preserve"><value>Вне этих часов клиент видит меню, но заказать не может. Если закрытие раньше открытия, оно на следующий день; одинаковое время означает круглосуточно.</value></data>
+  <data name="OwnChannel.Hours.Closed" xml:space="preserve"><value>Закрыто</value></data>
+  <data name="OwnChannel.Hours.Opens" xml:space="preserve"><value>Открытие: {0}</value></data>
+  <data name="OwnChannel.Hours.Closes" xml:space="preserve"><value>Закрытие: {0}</value></data>
+  <data name="OwnChannel.Hours.Invalid" xml:space="preserve"><value>Укажите время открытия и закрытия или отметьте день как закрытый.</value></data>
+  <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>Закрытие на следующий день</value></data>
+  <data name="OwnChannel.Hours.AllDay" xml:space="preserve"><value>Круглосуточно</value></data>
+  <data name="OwnChannel.Menu.Title" xml:space="preserve"><value>Меню страницы заказов</value></data>
+  <data name="OwnChannel.Menu.Description" xml:space="preserve"><value>Клиенты видят товары в этом порядке. Ваши меню на платформах не меняются.</value></data>
+  <data name="OwnChannel.Menu.Empty" xml:space="preserve"><value>Меню пустое. Сначала добавьте категорию, затем товары.</value></data>
+  <data name="OwnChannel.Menu.CategoryFirst" xml:space="preserve"><value>Чтобы добавить товар, сначала добавьте категорию.</value></data>
+  <data name="OwnChannel.Menu.AddCategory" xml:space="preserve"><value>Новая категория</value></data>
+  <data name="OwnChannel.Menu.CategoryName" xml:space="preserve"><value>Название категории</value></data>
+  <data name="OwnChannel.Menu.CategoryExample" xml:space="preserve"><value>Например: Пиццы</value></data>
+  <data name="OwnChannel.Menu.Add" xml:space="preserve"><value>Добавить</value></data>
+  <data name="OwnChannel.Menu.CategoryAdded" xml:space="preserve"><value>Категория добавлена.</value></data>
+  <data name="OwnChannel.Menu.CategoryRenamed" xml:space="preserve"><value>Категория переименована.</value></data>
+  <data name="OwnChannel.Menu.CategoryRemoved" xml:space="preserve"><value>Категория удалена.</value></data>
+  <data name="OwnChannel.Menu.CategoryEmpty" xml:space="preserve"><value>В этой категории нет товаров. Пустую категорию клиенты не видят.</value></data>
+  <data name="OwnChannel.Menu.Rename" xml:space="preserve"><value>Переименовать</value></data>
+  <data name="OwnChannel.Menu.RemoveCategory" xml:space="preserve"><value>Удалить категорию {0}</value></data>
+  <data name="OwnChannel.Menu.MoveUp" xml:space="preserve"><value>Выше: {0}</value></data>
+  <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>Ниже: {0}</value></data>
+  <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>Добавить товар</value></data>
+  <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>Изменить: {0}</value></data>
+  <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>Товар сохранён.</value></data>
+  <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>Товар удалён.</value></data>
+  <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>Закончился</value></data>
+  <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>Вернуть в продажу</value></data>
+  <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>Сейчас нет в наличии</value></data>
+  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Скрыт</value></data>
+  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Групп вариантов: {0}</value></data>
+  <data name="OwnChannel.Catalog.Problem.NotFound" xml:space="preserve"><value>Этой записи больше нет. Проверьте меню.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameRequired" xml:space="preserve"><value>Введите название.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameTooLong" xml:space="preserve"><value>Слишком длинное название, сократите его.</value></data>
+  <data name="OwnChannel.Catalog.Problem.DescriptionTooLong" xml:space="preserve"><value>Описание может содержать не более {0} символов.</value></data>
+  <data name="OwnChannel.Catalog.Problem.PriceInvalid" xml:space="preserve"><value>Введите цену больше 0 и не выше {0}. Пример: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionGroupInvalid" xml:space="preserve"><value>Назовите группу и добавьте хотя бы один вариант или удалите группу.</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionInvalid" xml:space="preserve"><value>Назовите вариант; доплата должна быть от 0 до {0}. Пример: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChoiceRuleInvalid" xml:space="preserve"><value>Числа не сходятся: максимум должен быть не меньше 1, не меньше минимума и не больше числа вариантов.</value></data>
+  <data name="OwnChannel.Catalog.Problem.CategoryNotEmpty" xml:space="preserve"><value>В категории есть товары. Сначала удалите их или перенесите в другую категорию.</value></data>
+  <data name="OwnChannel.Catalog.Problem.TooMany" xml:space="preserve"><value>Достигнут предел: в меню не более {0} категорий и {1} товаров, у товара {2} групп вариантов, в группе {3} вариантов.</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChangedMeanwhile" xml:space="preserve"><value>Меню за это время изменилось. Попробуйте ещё раз.</value></data>
+  <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>Новый товар</value></data>
+  <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>Изменить товар</value></data>
+  <data name="OwnChannel.Product.About" xml:space="preserve"><value>Сведения о товаре</value></data>
+  <data name="OwnChannel.Product.Name" xml:space="preserve"><value>Название товара</value></data>
+  <data name="OwnChannel.Product.Description" xml:space="preserve"><value>Описание (необязательно)</value></data>
+  <data name="OwnChannel.Product.Category" xml:space="preserve"><value>Категория</value></data>
+  <data name="OwnChannel.Product.Price" xml:space="preserve"><value>Цена (₺)</value></data>
+  <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>Цена, которую платит клиент, с НДС.</value></data>
+  <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>Не показывать на странице заказов</value></data>
+  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>Если товар закончился ненадолго, нажмите «Закончился» в меню, а не скрывайте его.</value></data>
+  <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>Пока вы редактировали товар, его изменил кто-то другой. Ваши изменения не сохранены; введённое осталось ниже. Откройте текущую версию, внесите изменения там и сохраните.</value></data>
+  <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>Открыть текущую версию</value></data>
+  <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>Удалить товар</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmTitle" xml:space="preserve"><value>Удалить товар?</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmBody" xml:space="preserve"><value>Товар будет удалён из меню безвозвратно. Уже сделанные заказы не изменятся.</value></data>
+  <data name="OwnChannel.Options.Title" xml:space="preserve"><value>Варианты</value></data>
+  <data name="OwnChannel.Options.Description" xml:space="preserve"><value>То, что выбирает клиент: размер, добавки. Если не нужно, оставьте пустым.</value></data>
+  <data name="OwnChannel.Options.Group" xml:space="preserve"><value>Группа вариантов</value></data>
+  <data name="OwnChannel.Options.AddGroup" xml:space="preserve"><value>Добавить группу вариантов</value></data>
+  <data name="OwnChannel.Options.RemoveGroup" xml:space="preserve"><value>Удалить группу</value></data>
+  <data name="OwnChannel.Options.GroupName" xml:space="preserve"><value>Название группы</value></data>
+  <data name="OwnChannel.Options.GroupExample" xml:space="preserve"><value>Например: Размер</value></data>
+  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>Минимум</value></data>
+  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>Максимум</value></data>
+  <data name="OwnChannel.Options.RuleHint" xml:space="preserve"><value>При минимуме 0 клиент может ничего не выбирать. Если нужен ровно один вариант, укажите 1 в обоих полях.</value></data>
+  <data name="OwnChannel.Options.OptionName" xml:space="preserve"><value>Вариант</value></data>
+  <data name="OwnChannel.Options.OptionExample" xml:space="preserve"><value>Например: Большая</value></data>
+  <data name="OwnChannel.Options.ExtraPrice" xml:space="preserve"><value>Доплата (₺)</value></data>
+  <data name="OwnChannel.Options.AddOption" xml:space="preserve"><value>Добавить вариант</value></data>
+  <data name="OwnChannel.Options.RemoveOption" xml:space="preserve"><value>Удалить вариант</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>Выберите заказ и передайте его курьеру.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>Разделы доставок</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>Назначение</value></data>
@@ -6321,16 +6621,31 @@
   <data name="Deliveries.Order.Event.Closed" xml:space="preserve"><value>Заказ закрыт</value></data>
   <data name="Deliveries.Order.Event.Waiting" xml:space="preserve"><value>{0}: ожидается ответ</value></data>
   <data name="Deliveries.Order.CameBackNote" xml:space="preserve"><value>На платформе заказ в пути. Его можно снова передать курьеру или закрыть.</value></data>
+  <data name="Deliveries.Order.CameBackNote.OwnChannel" xml:space="preserve">
+    <value>Заказ отображается в пути. Его можно снова передать курьеру или закрыть.</value>
+  </data>
   <data name="Deliveries.Order.CameBackNoteClosed" xml:space="preserve"><value>На платформе заказ в пути. Он останется открытым, пока вы его не закроете.</value></data>
+  <data name="Deliveries.Order.CameBackNoteClosed.OwnChannel" xml:space="preserve">
+    <value>Заказ отображается в пути. Он останется открытым, пока вы его не закроете.</value>
+  </data>
   <data name="Deliveries.Order.GiveAgain" xml:space="preserve"><value>Снова передать курьеру</value></data>
   <data name="Deliveries.Order.Close" xml:space="preserve"><value>Закрыть заказ</value></data>
   <data name="Deliveries.Order.Close.Title" xml:space="preserve"><value>Закрыть этот заказ?</value></data>
   <data name="Deliveries.Order.Close.Body" xml:space="preserve"><value>В Wasla заказ закроется как неудачный и не войдёт в продажи. На платформу ничего не отправляется, завершите его там в панели {0}.</value></data>
+  <data name="Deliveries.Order.Close.Body.OwnChannel" xml:space="preserve">
+    <value>Заказ закроется как неудачный и не войдёт в продажи.</value>
+  </data>
   <data name="Deliveries.Order.Close.Done" xml:space="preserve"><value>Заказ закрыт.</value></data>
   <data name="Deliveries.Order.Leave.Body" xml:space="preserve"><value>Заказ снова будет записан как в пути. На платформу ничего не отправляется: там он уже в пути.</value></data>
+  <data name="Deliveries.Order.Leave.Body.OwnChannel" xml:space="preserve">
+    <value>Заказ снова будет записан как в пути.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered" xml:space="preserve"><value>Не доставлен</value></data>
   <data name="Deliveries.Order.Undelivered.Title" xml:space="preserve"><value>Заказ не доставлен?</value></data>
   <data name="Deliveries.Order.Undelivered.Body" xml:space="preserve"><value>Причина: {0}. Заказ останется в пути и открытым, пока вы снова не передадите его курьеру или не закроете. На платформу ничего не отправляется.</value></data>
+  <data name="Deliveries.Order.Undelivered.Body.OwnChannel" xml:space="preserve">
+    <value>Причина: {0}. Заказ останется в пути и открытым, пока вы снова не передадите его курьеру или не закроете.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered.Done" xml:space="preserve"><value>Записано как недоставленный.</value></data>
   <data name="Deliveries.Order.TakeBack.Done" xml:space="preserve"><value>Заказ возвращён от курьера.</value></data>
   <data name="Deliveries.Order.Leave.Done" xml:space="preserve"><value>Записано: в пути.</value></data>
@@ -6552,4 +6867,263 @@
   <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>Чек отправлен клиенту повторно</value></data>
   <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>Примечания к товару не было или его нельзя было выполнить</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Закрыть и больше не показывать</value></data>
+  <data name="Legal.Version" xml:space="preserve"><value>Версия {0}, {1}</value></data>
+  <data name="Legal.BindingNote" xml:space="preserve"><value>Это перевод. Обязательную силу имеет турецкий текст.</value></data>
+  <data name="Legal.OpenTurkish" xml:space="preserve"><value>Открыть турецкий текст</value></data>
+  <data name="Legal.DraftTitle" xml:space="preserve"><value>Черновик</value></data>
+  <data name="Legal.DraftBody" xml:space="preserve"><value>Эта страница видна только в локальной среде разработки. В остальных средах ответ 404, пока не заданы эти настройки:</value></data>
+  <data name="Legal.Fact.Email" xml:space="preserve"><value>Эл. почта</value></data>
+  <data name="Legal.Fact.Phone" xml:space="preserve"><value>Телефон</value></data>
+  <data name="Legal.Fact.PublishedOn" xml:space="preserve"><value>Дата публикации</value></data>
+  <data name="Legal.Links.Label" xml:space="preserve"><value>Юридические документы</value></data>
+  <data name="Legal.Print" xml:space="preserve"><value>Печать или сохранить PDF</value></data>
+  <data name="Legal.Frame.Menu" xml:space="preserve"><value>Контакты и юридические документы</value></data>
+  <data name="Legal.Frame.Sections" xml:space="preserve"><value>Разделы</value></data>
+  <data name="Legal.Contact.Subtitle" xml:space="preserve"><value>Для вопросов, поддержки и официальных обращений</value></data>
+  <data name="Legal.Contact.Provider" xml:space="preserve"><value>Поставщик услуги</value></data>
+  <data name="Legal.Contact.Address" xml:space="preserve"><value>Адрес</value></data>
+  <data name="Legal.Contact.Hosting" xml:space="preserve"><value>Хостинг-провайдер</value></data>
+  <data name="Legal.Contact.HostingValue" xml:space="preserve"><value>{0}, Турция</value></data>
+  <data name="Legal.Contact.RequestNote" xml:space="preserve"><value>Как подать обращение о ваших персональных данных, сказано в {0}.</value></data>
+  <data name="Legal.Contact.RequestNoteLink" xml:space="preserve"><value>разделе 6 Уведомления о персональных данных</value></data>
+  <data name="Legal.Notice.Title" xml:space="preserve"><value>Уведомление о персональных данных</value></data>
+  <data name="Legal.Notice.MetaDescription" xml:space="preserve"><value>Какие ваши данные мы используем в Wasla, зачем и как долго.</value></data>
+  <data name="Legal.Notice.Subtitle" xml:space="preserve"><value>Для владельцев и сотрудников заведений, которые пользуются Wasla</value></data>
+  <data name="Legal.Notice.Intro" xml:space="preserve"><value>Этот текст сообщает владельцам и сотрудникам заведений, которые пользуются Wasla, об обработке их персональных данных. Он составлен по статье 10 турецкого Закона № 6698 о защите персональных данных («Закон»). Это не договор, и согласия он не требует.</value></data>
+  <data name="Legal.Notice.S1.Heading" xml:space="preserve"><value>Ответственный за данные</value></data>
+  <data name="Legal.Notice.S1.Text" xml:space="preserve"><value>Ответственный за ваши персональные данные — {0} («Wasla»), лицо, которое управляет сервисом Wasla. Связаться с Wasla можно по адресу {1}. Полный адрес и телефон указаны на странице «{2}».</value></data>
+  <data name="Legal.Notice.S2.Heading" xml:space="preserve"><value>Обрабатываемые персональные данные, цели и правовые основания</value></data>
+  <data name="Legal.Notice.S2.Column1" xml:space="preserve"><value>Персональные данные</value></data>
+  <data name="Legal.Notice.S2.Column2" xml:space="preserve"><value>Цель обработки</value></data>
+  <data name="Legal.Notice.S2.Column3" xml:space="preserve"><value>Правовое основание</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell1" xml:space="preserve"><value>Имя владельца заведения, его эл. почта и мобильный телефон; название заведения, тип, адрес, ссылка на карту, телефон и эл. почта</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell2" xml:space="preserve"><value>Приём регистрации, настройка панели, связь по вопросам сервиса</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell3" xml:space="preserve"><value>Заключение и исполнение договора (ст. 5/2-c). Если сторона договора — компания, законный интерес в оказании услуги (ст. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell1" xml:space="preserve"><value>Имя пользователя, эл. почта, роль, настройки языка и писем; хеш пароля, из которого пароль нельзя восстановить</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell2" xml:space="preserve"><value>Вход в панель, показ экранов по роли, сброс пароля, отправка писем с отчётами, которые вы включили</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell3" xml:space="preserve"><value>Для владельца — договор (ст. 5/2-c); для сотрудника — законный интерес в обслуживании заведения (ст. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell1" xml:space="preserve"><value>Время входа и выхода, IP-адрес, некоторые действия в панели (например, изменение цены)</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell2" xml:space="preserve"><value>Защита аккаунта, поиск ошибок, подтверждение того, кто внёс изменение</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell3" xml:space="preserve"><value>Законный интерес в безопасности сервиса (ст. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell1" xml:space="preserve"><value>Имя компьютера, подключённого к принтеру, имя принтера, время последнего подключения и IP-адрес</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell2" xml:space="preserve"><value>Печать чеков, поиск неисправностей</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell3" xml:space="preserve"><value>Законный интерес в обслуживании заведения (ст. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell1" xml:space="preserve"><value>Письма, которые вы отправляете в Wasla</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell2" xml:space="preserve"><value>Ответ, решение проблемы</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell3" xml:space="preserve"><value>Для владельца — договор (ст. 5/2-c); для сотрудника — законный интерес в ответе на обращение (ст. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell1" xml:space="preserve"><value>Имя, эл. почта и заведение того, кто принял Условия использования; дата принятия и версия текста</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell2" xml:space="preserve"><value>Подтверждение принятия</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell3" xml:space="preserve"><value>Установление, осуществление или защита права (ст. 5/2-e)</value></data>
+  <data name="Legal.Notice.S2.Text" xml:space="preserve"><value>Ваши персональные данные не используются для рекламы и не продаются. Ваш пароль не видит и Wasla.</value></data>
+  <data name="Legal.Notice.S3.Heading" xml:space="preserve"><value>Передача персональных данных</value></data>
+  <data name="Legal.Notice.S3.Text" xml:space="preserve"><value>Ваши персональные данные передаются только следующим получателям:</value></data>
+  <data name="Legal.Notice.S3.Item1" xml:space="preserve"><value>Ваши данные хранятся на сервере хостинг-компании {0}, который находится в Турции.</value></data>
+  <data name="Legal.Notice.S3.Item2" xml:space="preserve"><value>Почтовую службу предоставляет Google. Письма, отправленные вам и полученные от вас, хранятся в ней. Серверы Google находятся за границей; передача идёт по стандартному договору из статьи 9 Закона.</value></data>
+  <data name="Legal.Notice.S3.Item3" xml:space="preserve"><value>Государственным органам сведения предоставляются, только если этого требует закон (ст. 5/2-ç).</value></data>
+  <data name="Legal.Notice.S4.Heading" xml:space="preserve"><value>Способ сбора и cookie</value></data>
+  <data name="Legal.Notice.S4.Text1" xml:space="preserve"><value>Ваши персональные данные собираются через форму регистрации или приглашения, панель, приложение для печати чеков и эл. почту. Время входа, IP-адрес, сведения о компьютере и принтере записываются автоматически; остальное вводите вы. Аккаунт сотрудника открывает уполномоченное лицо заведения: оно вводит ваше имя и эл. почту.</value></data>
+  <data name="Legal.Notice.S4.Text2" xml:space="preserve"><value>Используемые cookie и настройки, которые хранятся в вашем браузере, описаны в документе «{0}». Рекламные и отслеживающие cookie не используются.</value></data>
+  <data name="Legal.Notice.S5.Heading" xml:space="preserve"><value>Сроки хранения</value></data>
+  <data name="Legal.Notice.S5.Column1" xml:space="preserve"><value>Персональные данные</value></data>
+  <data name="Legal.Notice.S5.Column2" xml:space="preserve"><value>Срок хранения</value></data>
+  <data name="Legal.Notice.S5.Row1.Cell1" xml:space="preserve"><value>Данные аккаунта</value></data>
+  <data name="Legal.Notice.S5.Row1.Cell2" xml:space="preserve"><value>Хранятся, пока заведение пользуется Wasla.</value></data>
+  <data name="Legal.Notice.S5.Row2.Cell1" xml:space="preserve"><value>Удалённый аккаунт пользователя</value></data>
+  <data name="Legal.Notice.S5.Row2.Cell2" xml:space="preserve"><value>Аккаунт удаляется сразу. Запись о действиях пользователя хранится, пока заведение не уйдёт.</value></data>
+  <data name="Legal.Notice.S5.Row3.Cell1" xml:space="preserve"><value>Неотправленная форма</value></data>
+  <data name="Legal.Notice.S5.Row3.Cell2" xml:space="preserve"><value>Хранится не более 3 дней.</value></data>
+  <data name="Legal.Notice.S5.Row4.Cell1" xml:space="preserve"><value>Журналы сервера</value></data>
+  <data name="Legal.Notice.S5.Row4.Cell2" xml:space="preserve"><value>Хранятся не более 90 дней.</value></data>
+  <data name="Legal.Notice.S5.Row5.Cell1" xml:space="preserve"><value>Переписка по эл. почте</value></data>
+  <data name="Legal.Notice.S5.Row5.Cell2" xml:space="preserve"><value>Хранится не более 1 года после ухода заведения.</value></data>
+  <data name="Legal.Notice.S5.Row6.Cell1" xml:space="preserve"><value>Запись о принятии Условий использования</value></data>
+  <data name="Legal.Notice.S5.Row6.Cell2" xml:space="preserve"><value>Хранится 10 лет после ухода заведения: это законный срок для требований.</value></data>
+  <data name="Legal.Notice.S5.Row7.Cell1" xml:space="preserve"><value>Остальные данные</value></data>
+  <data name="Legal.Notice.S5.Row7.Cell2" xml:space="preserve"><value>Удаляются в течение 30 дней после ухода заведения.</value></data>
+  <data name="Legal.Notice.S5.Text" xml:space="preserve"><value>Удалённые данные могут оставаться в резервных копиях ещё не более 30 дней.</value></data>
+  <data name="Legal.Notice.S6.Heading" xml:space="preserve"><value>Ваши права и обращение</value></data>
+  <data name="Legal.Notice.S6.Text1" xml:space="preserve"><value>Чтобы воспользоваться правами из статьи 11 Закона, напишите с вашего зарегистрированного адреса эл. почты на {0}. Обращение можно отправить и письменно по адресу, указанному на странице «{1}». Ответ даётся не позже чем через 30 дней и бесплатно. Если ответа недостаточно, вы можете пожаловаться в Совет по защите персональных данных Турции.</value></data>
+  <data name="Legal.Notice.S6.Text2" xml:space="preserve"><value>Ответственный за персональные данные клиентов, которые делают заказ, — ресторан, получивший заказ. Эти данные обрабатываются по документу «{0}».</value></data>
+  <data name="Legal.Cookies.Title" xml:space="preserve"><value>Политика cookie</value></data>
+  <data name="Legal.Cookies.MetaDescription" xml:space="preserve"><value>Cookie, которые используют wasla.tr и панель Wasla, настройки в браузере и сроки их хранения.</value></data>
+  <data name="Legal.Cookies.Subtitle" xml:space="preserve"><value>Для всех, кто посещает wasla.tr или пользуется панелью Wasla</value></data>
+  <data name="Legal.Cookies.S1.Heading" xml:space="preserve"><value>Общие сведения</value></data>
+  <data name="Legal.Cookies.S1.Text1" xml:space="preserve"><value>Cookie — это небольшой текстовый файл, который сайт сохраняет в вашем браузере. Wasla использует cookie и похожие записи браузера, чтобы не закрывать ваш сеанс, защищать формы и помнить ваш выбор, например язык.</value></data>
+  <data name="Legal.Cookies.S1.Text2" xml:space="preserve"><value>Ни одна из этих записей не используется для рекламы, измерений или слежения за вами на других сайтах. Все их создают собственные сайты Wasla; cookie других компаний нет. Поэтому отдельного согласия на cookie у вас не спрашивают.</value></data>
+  <data name="Legal.Cookies.S1.Text3" xml:space="preserve"><value>Ответственный за данные — {0} («Wasla»), лицо, которое управляет сервисом Wasla. Контактные данные указаны на странице «{1}».</value></data>
+  <data name="Legal.Cookies.S2.Heading" xml:space="preserve"><value>Используемые cookie</value></data>
+  <data name="Legal.Cookies.S2.Column1" xml:space="preserve"><value>Cookie</value></data>
+  <data name="Legal.Cookies.S2.Column2" xml:space="preserve"><value>Назначение</value></data>
+  <data name="Legal.Cookies.S2.Column3" xml:space="preserve"><value>Срок</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell1" xml:space="preserve"><value>Сеанс</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell2" xml:space="preserve"><value>Распознаёт, что вы вошли в панель. Без этого cookie пришлось бы входить заново на каждой странице.</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell3" xml:space="preserve"><value>Удаляется при закрытии браузера. Если выбрано «Запомнить меня», хранится не более 14 дней после последнего использования.</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell1" xml:space="preserve"><value>Защита форм</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell2" xml:space="preserve"><value>Не даёт другому сайту отправить форму от вашего имени. Используется в панели и на страницах с формой.</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell3" xml:space="preserve"><value>Удаляется при закрытии браузера.</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell1" xml:space="preserve"><value>Язык</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell2" xml:space="preserve"><value>Помнит выбранный вами язык. Язык, на котором вы заполнили форму регистрации, переносится и в панель.</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell3" xml:space="preserve"><value>1 год</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell1" xml:space="preserve"><value>Черновик регистрации</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell2" xml:space="preserve"><value>Сохраняет то, что вы ввели в форму регистрации или приглашения.</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell3" xml:space="preserve"><value>Не более 3 дней</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell1" xml:space="preserve"><value>Владелец регистрации</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell2" xml:space="preserve"><value>Распознаёт браузер, из которого отправлена регистрация, и открывает шаг оплаты только ему.</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell3" xml:space="preserve"><value>7 дней</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell1" xml:space="preserve"><value>Разовое сообщение</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell2" xml:space="preserve"><value>Показывает сообщение вроде «Сохранено» один раз на следующей странице.</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell3" xml:space="preserve"><value>Удаляется, когда сообщение показано.</value></data>
+  <data name="Legal.Cookies.S3.Heading" xml:space="preserve"><value>Настройки, которые хранятся в браузере</value></data>
+  <data name="Legal.Cookies.S3.Text" xml:space="preserve"><value>Панель хранит следующий выбор не в cookie, а в собственном хранилище вашего браузера. В этих записях нет имён, телефонов и адресов клиентов.</value></data>
+  <data name="Legal.Cookies.S3.Column1" xml:space="preserve"><value>Запись</value></data>
+  <data name="Legal.Cookies.S3.Column2" xml:space="preserve"><value>Назначение</value></data>
+  <data name="Legal.Cookies.S3.Column3" xml:space="preserve"><value>Срок</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell1" xml:space="preserve"><value>Оформление</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell2" xml:space="preserve"><value>Помнит выбранную тему и то, открыто ли боковое меню.</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell3" xml:space="preserve"><value>Пока вы не удалите</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell1" xml:space="preserve"><value>Вид Живого экрана</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell2" xml:space="preserve"><value>Помнит выбранный вид и разделы, которые вы оставили открытыми.</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell3" xml:space="preserve"><value>Пока вы не удалите</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell1" xml:space="preserve"><value>Смена языка</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell2" xml:space="preserve"><value>Когда вы меняете язык, переключает на него и другие открытые вкладки.</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell3" xml:space="preserve"><value>Пока вы не удалите</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell1" xml:space="preserve"><value>Оповещения о заказах</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Не даёт прозвучавшему оповещению звучать снова, а закрытому вами уведомлению — открываться снова.</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Удаляется при закрытии вкладки.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Последнее состояние страницы</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>При обновлении страницы открывает тот же заказ, а в отчётах — тот же период.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Удаляется при закрытии вкладки.</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Настройка принтера</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Позволяет продолжить незаконченную настройку принтера с того же места.</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell3" xml:space="preserve"><value>Удаляется, когда настройка закончена или вкладка закрыта.</value></data>
+  <data name="Legal.Cookies.S4.Heading" xml:space="preserve"><value>Журналы посещений</value></data>
+  <data name="Legal.Cookies.S4.Text" xml:space="preserve"><value>Когда вы открываете страницу, сервер записывает ваш IP-адрес, тип браузера, открытую страницу, страницу, с которой вы пришли, и время. Эти журналы нужны для безопасности сайта и поиска ошибок. Они хранятся не более 90 дней на сервере {0} в Турции.</value></data>
+  <data name="Legal.Cookies.S5.Heading" xml:space="preserve"><value>Правовое основание и ваши права</value></data>
+  <data name="Legal.Cookies.S5.Text1" xml:space="preserve"><value>Правовое основание для персональных данных, которые обрабатываются через cookie и журналы посещений, — законный интерес в работе и безопасности сервиса (турецкий Закон № 6698, ст. 5/2-f).</value></data>
+  <data name="Legal.Cookies.S5.Text2" xml:space="preserve"><value>По правам из статьи 11 Закона вы можете обратиться письменно по адресу, указанному на странице «{0}». Если ваш адрес эл. почты зарегистрирован в Wasla, можно написать и на {1}. Ответ даётся не позже чем через 30 дней и бесплатно. Подробности для пользователей панели — в документе «{2}».</value></data>
+  <data name="Legal.Cookies.S6.Heading" xml:space="preserve"><value>Удаление и блокировка cookie</value></data>
+  <data name="Legal.Cookies.S6.Text" xml:space="preserve"><value>Cookie и сохранённые настройки можно удалить или заблокировать в настройках браузера. Если заблокировать cookie сеанса и защиты форм, войти в панель и отправить формы будет нельзя.</value></data>
+  <data name="Legal.Terms.Title" xml:space="preserve"><value>Условия использования</value></data>
+  <data name="Legal.Terms.MetaDescription" xml:space="preserve"><value>Условия между Wasla и вашим заведением и правила обработки данных клиентов.</value></data>
+  <data name="Legal.Terms.AnnexNote" xml:space="preserve"><value>Приложение к этим условиям: {0}. При печати они выходят вместе.</value></data>
+  <data name="Legal.Terms.Subtitle" xml:space="preserve"><value>Для бесплатного пилота и платного использования</value></data>
+  <data name="Legal.Terms.S1.Heading" xml:space="preserve"><value>Стороны и принятие</value></data>
+  <data name="Legal.Terms.S1.Text1" xml:space="preserve"><value>Эти Условия использования («Договор») заключаются между {0} («Wasla»), лицом, которое управляет сервисом Wasla, и заведением, которое пользуется Wasla («Заведение»). Договор вступает в силу, когда Заведение принимает его в электронном виде или подписью. Связаться с Wasla можно по адресу {1}; полный адрес и телефон указаны на странице «{2}».</value></data>
+  <data name="Legal.Terms.S1.Text2" xml:space="preserve"><value>Тот, кто принимает Договор, заявляет, что ему исполнилось 18 лет и что он вправе действовать от имени Заведения. Wasla предназначена только для коммерческого и профессионального использования.</value></data>
+  <data name="Legal.Terms.S1.Text3" xml:space="preserve"><value>Документ «{0}» — часть Договора. Заведение может сохранить и распечатать Договор. По запросу ему присылают принятую им версию.</value></data>
+  <data name="Legal.Terms.S2.Heading" xml:space="preserve"><value>Определения</value></data>
+  <data name="Legal.Terms.S2.Text" xml:space="preserve"><value>Термины в Договоре означают следующее:</value></data>
+  <data name="Legal.Terms.S2.Item1.Lead" xml:space="preserve"><value>Сервис:</value></data>
+  <data name="Legal.Terms.S2.Item1" xml:space="preserve"><value>панель, которую Wasla предоставляет через интернет, и связанное с ней приложение для печати чеков.</value></data>
+  <data name="Legal.Terms.S2.Item2.Lead" xml:space="preserve"><value>Платформа:</value></data>
+  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>платформа заказа еды, которую Заведение подключает к Сервису, например Trendyol Go by Uber Eats или Yemeksepeti.</value></data>
+  <data name="Legal.Terms.S2.Item3.Lead" xml:space="preserve"><value>Клиент:</value></data>
+  <data name="Legal.Terms.S2.Item3" xml:space="preserve"><value>человек, который делает заказ в Заведении через Платформу.</value></data>
+  <data name="Legal.Terms.S3.Heading" xml:space="preserve"><value>Состав Сервиса</value></data>
+  <data name="Legal.Terms.S3.Text" xml:space="preserve"><value>Сервис собирает заказы с Платформ в одной панели, передаёт ответ Заведения Платформе, отправляет чек заказа на принтер Заведения и показывает отчёты о продажах. Доступные функции показаны в панели.</value></data>
+  <data name="Legal.Terms.S4.Heading" xml:space="preserve"><value>Бесплатный пилот</value></data>
+  <data name="Legal.Terms.S4.Item1" xml:space="preserve"><value>Пилот бесплатный. Данные карты не запрашиваются, и пилот не становится платным сам по себе.</value></data>
+  <data name="Legal.Terms.S4.Item2" xml:space="preserve"><value>Во время пилота Сервис продолжают развивать. В этот период экраны и функции могут меняться, возможны ошибки.</value></data>
+  <data name="Legal.Terms.S4.Item3" xml:space="preserve"><value>Заведение может выйти из пилота в любой день. Wasla может завершить пилот, предупредив не менее чем за 14 дней.</value></data>
+  <data name="Legal.Terms.S5.Heading" xml:space="preserve"><value>Цена и оплата</value></data>
+  <data name="Legal.Terms.S5.Item1" xml:space="preserve"><value>При платном использовании цену, НДС и период оплаты показывают Заведению заранее. Без согласия Заведения плата не взимается.</value></data>
+  <data name="Legal.Terms.S5.Item2" xml:space="preserve"><value>Об изменении цены сообщают не менее чем за 30 дней. Если Заведение согласно, новая цена действует со следующего периода. Если не согласно, Сервис заканчивается в конце оплаченного периода.</value></data>
+  <data name="Legal.Terms.S6.Heading" xml:space="preserve"><value>Обязанности Заведения</value></data>
+  <data name="Legal.Terms.S6.Item1" xml:space="preserve"><value>Заведение отвечает за свои договоры с Платформами, меню, цены и своевременный ответ на заказы.</value></data>
+  <data name="Legal.Terms.S6.Item2" xml:space="preserve"><value>Заведение подключает к Сервису только свой магазин. Оно бережёт данные Платформ и пароли.</value></data>
+  <data name="Legal.Terms.S6.Item3" xml:space="preserve"><value>Заведение открывает отдельный аккаунт каждому сотруднику и удаляет аккаунт того, кто уволился.</value></data>
+  <data name="Legal.Terms.S6.Item4" xml:space="preserve"><value>Заведение использует Сервис законно. Оно не делает ничего, что нарушит безопасность или работу Сервиса.</value></data>
+  <data name="Legal.Terms.S6.Item5" xml:space="preserve"><value>Когда Сервис недоступен, Заведение следит за заказами на экране самой Платформы.</value></data>
+  <data name="Legal.Terms.S6.Text" xml:space="preserve"><value>Если включено автоматическое одобрение, заказы принимаются от имени Заведения. Чек Wasla нужен для кухни и доставки; он не заменяет счёт, фискальный чек или обязательный по закону документ.</value></data>
+  <data name="Legal.Terms.S7.Heading" xml:space="preserve"><value>Ограничения Сервиса</value></data>
+  <data name="Legal.Terms.S7.Item1" xml:space="preserve"><value>В работе Сервиса возможны перерывы и задержки. Wasla старается устранить проблему как можно быстрее, но определённого срока не обещает.</value></data>
+  <data name="Legal.Terms.S7.Item2" xml:space="preserve"><value>Платформы не зависят от Wasla. Платформа может изменить свои правила, прервать связь, передать заказ с опозданием или отменить его.</value></data>
+  <data name="Legal.Terms.S7.Item3" xml:space="preserve"><value>Надпись «Отправлено на принтер» в панели означает, что чек попал в очередь печати Windows. Она не доказывает, что чек напечатан на бумаге: принтер мог быть выключен, могла закончиться бумага или краска.</value></data>
+  <data name="Legal.Terms.S7.Item4" xml:space="preserve"><value>Отчёты носят справочный характер. Для расчётов с Платформой и для налогов главными считаются записи Платформы.</value></data>
+  <data name="Legal.Terms.S8.Heading" xml:space="preserve"><value>Ограничение ответственности</value></data>
+  <data name="Legal.Terms.S8.Item1" xml:space="preserve"><value>За вред, причинённый умышленно или по грубой неосторожности, Wasla отвечает без ограничений. Это относится и к пропущенным заказам.</value></data>
+  <data name="Legal.Terms.S8.Item2" xml:space="preserve"><value>При лёгкой неосторожности Wasla не отвечает за такие потери, как пропущенный заказ, штраф Платформы или упущенная прибыль. По другим видам вреда её общая ответственность ограничена суммой, которую Заведение заплатило за последние 12 месяцев.</value></data>
+  <data name="Legal.Terms.S8.Item3" xml:space="preserve"><value>Этот раздел применяется и к сбоям, возникшим у хостинг-компании, услугами которой пользуется Wasla.</value></data>
+  <data name="Legal.Terms.S8.Item4" xml:space="preserve"><value>В бесплатном пилоте Wasla не отвечает за вред, вызванный её лёгкой неосторожностью.</value></data>
+  <data name="Legal.Terms.S8.Item5" xml:space="preserve"><value>Права, которые закон не разрешает ограничивать, сохраняются.</value></data>
+  <data name="Legal.Terms.S9.Heading" xml:space="preserve"><value>Непреодолимая сила</value></data>
+  <data name="Legal.Terms.S9.Text1" xml:space="preserve"><value>При событиях вне контроля сторон, таких как землетрясение, пожар, эпидемия, война, общее отключение электричества или интернета, решение органа власти, затронутая сторона не отвечает за обязательство, которое не может исполнить, пока событие длится. Она без промедления сообщает об этом другой стороне.</value></data>
+  <data name="Legal.Terms.S9.Text2" xml:space="preserve"><value>Если событие длится больше 30 дней, любая сторона может расторгнуть Договор. В этом случае плата за оставшийся срок возвращается.</value></data>
+  <data name="Legal.Terms.S10.Heading" xml:space="preserve"><value>Конфиденциальность и персональные данные</value></data>
+  <data name="Legal.Terms.S10.Text1" xml:space="preserve"><value>Wasla хранит в тайне сведения об обороте, продажах и отчётах Заведения и не передаёт их другим заведениям. Исключение — сервер и почтовая служба, которые нужны для работы Сервиса, и запросы органов, уполномоченных законом.</value></data>
+  <data name="Legal.Terms.S10.Text2" xml:space="preserve"><value>О персональных данных владельца и сотрудников Заведения говорит документ «{0}». К персональным данным Клиентов применяется документ «{1}».</value></data>
+  <data name="Legal.Terms.S11.Heading" xml:space="preserve"><value>Интеллектуальная собственность</value></data>
+  <data name="Legal.Terms.S11.Text" xml:space="preserve"><value>Программное обеспечение Сервиса и бренд Wasla принадлежат Wasla. Заведение вправе пользоваться Сервисом, пока действует Договор. Оно не может копировать программу и передавать Сервис в пользование другим. Сведения о меню, заказах и отчётах принадлежат Заведению.</value></data>
+  <data name="Legal.Terms.S12.Heading" xml:space="preserve"><value>Приостановка и расторжение</value></data>
+  <data name="Legal.Terms.S12.Item1" xml:space="preserve"><value>Wasla может приостановить аккаунт при серьёзном нарушении обязательств, угрозе безопасности или неоплате. Кроме срочных случаев, сначала направляется уведомление и даётся 7 дней на исправление. Если нарушение не устранено, Wasla может расторгнуть Договор.</value></data>
+  <data name="Legal.Terms.S12.Item2" xml:space="preserve"><value>Заведение может прекратить Договор в любое время. При платном использовании Сервис работает до конца оплаченного периода.</value></data>
+  <data name="Legal.Terms.S12.Item3" xml:space="preserve"><value>При платном использовании Wasla может прекратить Договор в конце оплаченного периода, предупредив не менее чем за 30 дней. К пилоту применяется раздел 4.</value></data>
+  <data name="Legal.Terms.S12.Item4" xml:space="preserve"><value>Когда Договор заканчивается, данные Заведения удаляются в течение 30 дней. Сроки, отдельно указанные в Уведомлении о персональных данных, сохраняются. Пока данные не удалены, Заведение может запросить свои отчёты в PDF или Excel.</value></data>
+  <data name="Legal.Terms.S12.Item5" xml:space="preserve"><value>Документы, которые нужно хранить по закону, Заведение хранит само. Сервис не заменяет архив.</value></data>
+  <data name="Legal.Terms.S13.Heading" xml:space="preserve"><value>Изменение и передача</value></data>
+  <data name="Legal.Terms.S13.Item1" xml:space="preserve"><value>Wasla сообщает Заведению о новой версии Договора и об изменённых разделах. Изменение не в пользу Заведения не действует для него, пока оно его не примет.</value></data>
+  <data name="Legal.Terms.S13.Item2" xml:space="preserve"><value>Заведение не может передать Договор без согласия Wasla.</value></data>
+  <data name="Legal.Terms.S13.Item3" xml:space="preserve"><value>Если Wasla преобразует свою деятельность в компанию или передаст её, она может передать Договор новому владельцу сервиса на тех же условиях. Заведение заранее разрешает такую передачу. О передаче сообщают не менее чем за 30 дней.</value></data>
+  <data name="Legal.Terms.S13.Item4" xml:space="preserve"><value>Заведение, которое не принимает изменение или передачу, может расторгнуть Договор. В этом случае плата за оставшийся срок возвращается.</value></data>
+  <data name="Legal.Terms.S14.Heading" xml:space="preserve"><value>Уведомления</value></data>
+  <data name="Legal.Terms.S14.Text" xml:space="preserve"><value>Уведомления направляются по эл. почте. Wasla пишет на адрес эл. почты, указанный в аккаунте Заведения; Заведение пишет на {0}. Заведение следит, чтобы его адрес эл. почты был актуальным. Уведомления, для которых закон требует особой формы, направляются в этой форме.</value></data>
+  <data name="Legal.Terms.S15.Heading" xml:space="preserve"><value>Применимое право и подсудность</value></data>
+  <data name="Legal.Terms.S15.Text" xml:space="preserve"><value>Применяется право Турции. Подсудность определяется законом. Если перевод расходится с турецким текстом, действует турецкий текст.</value></data>
+  <data name="Legal.Annex.Title" xml:space="preserve"><value>Условия обработки данных</value></data>
+  <data name="Legal.Annex.Tag" xml:space="preserve"><value>Приложение 1</value></data>
+  <data name="Legal.Annex.Reference" xml:space="preserve"><value>Условия обработки данных (Приложение 1)</value></data>
+  <data name="Legal.Annex.MetaDescription" xml:space="preserve"><value>Как Wasla обрабатывает персональные данные клиентов и курьеров ресторана.</value></data>
+  <data name="Legal.Annex.Subtitle" xml:space="preserve"><value>Приложение к Условиям использования (Приложение 1). Для персональных данных клиентов и курьеров</value></data>
+  <data name="Legal.Annex.S1.Heading" xml:space="preserve"><value>Роли сторон и указания</value></data>
+  <data name="Legal.Annex.S1.Text1" xml:space="preserve"><value>Эти условия применяются к персональным данным, которые Wasla обрабатывает от имени Заведения, пока действует Договор и пока эти данные не удалены.</value></data>
+  <data name="Legal.Annex.S1.Text2" xml:space="preserve"><value>Для персональных данных Клиентов и курьеров ответственный за данные — Заведение, а Wasla — обработчик. Wasla обрабатывает эти данные только от имени Заведения и по его указаниям. Эти условия и выбор Заведения в панели считаются указаниями. Об указании, которое Wasla считает незаконным, она сообщает Заведению.</value></data>
+  <data name="Legal.Annex.S2.Heading" xml:space="preserve"><value>Обрабатываемые персональные данные</value></data>
+  <data name="Legal.Annex.S2.Column1" xml:space="preserve"><value>Субъект данных</value></data>
+  <data name="Legal.Annex.S2.Column2" xml:space="preserve"><value>Персональные данные</value></data>
+  <data name="Legal.Annex.S2.Row1.Cell1" xml:space="preserve"><value>Клиент</value></data>
+  <data name="Legal.Annex.S2.Row1.Cell2" xml:space="preserve"><value>Имя, телефон и код для звонка, адрес, местоположение, описание пути, примечание к заказу, код самовывоза, состав и сумма заказа, примечание к возврату и ссылка на фото, если есть, сообщение от Платформы</value></data>
+  <data name="Legal.Annex.S2.Row2.Cell1" xml:space="preserve"><value>Курьер (если эта функция включена)</value></data>
+  <data name="Legal.Annex.S2.Row2.Cell2" xml:space="preserve"><value>Имя, телефон, доставки и их время</value></data>
+  <data name="Legal.Annex.S2.Text" xml:space="preserve"><value>В примечании к заказу могут быть сведения о здоровье, например об аллергии. Примечание показывается только для приготовления заказа.</value></data>
+  <data name="Legal.Annex.S3.Heading" xml:space="preserve"><value>Цель обработки</value></data>
+  <data name="Legal.Annex.S3.Text" xml:space="preserve"><value>Персональные данные обрабатываются, чтобы показать заказ, следить за его приготовлением и доставкой, напечатать чек, ответить Платформе, подготовить отчёты и найти ошибки в связи с Платформой. Для других целей и для рекламы они не используются и не продаются. Wasla не отправляет Клиентам сообщений от своего имени.</value></data>
+  <data name="Legal.Annex.S4.Heading" xml:space="preserve"><value>Передача и субподрядчик</value></data>
+  <data name="Legal.Annex.S4.Item1" xml:space="preserve"><value>Данные поступают с Платформы, с которой пришёл заказ. Статус заказа и ответ Заведения передаются на ту же Платформу. В своей работе Платформы сами отвечают за данные.</value></data>
+  <data name="Legal.Annex.S4.Item2" xml:space="preserve"><value>В Wasla доступ к этим данным есть только у того, кому он нужен по работе, чтобы оказать поддержку или устранить ошибку.</value></data>
+  <data name="Legal.Annex.S4.Item3" xml:space="preserve"><value>Единственный субподрядчик — {0}, его сервер находится в Турции. Обязанности по защите из этих условий возлагаются и на него. О новом субподрядчике сообщают не менее чем за 14 дней; Заведение, которое с ним не согласно, может расторгнуть Договор.</value></data>
+  <data name="Legal.Annex.S4.Item4" xml:space="preserve"><value>Данные Клиентов по эл. почте не отправляются. Кроме ответа, который передаётся Платформе, без указания Заведения за границу они не передаются.</value></data>
+  <data name="Legal.Annex.S5.Heading" xml:space="preserve"><value>Хранение и удаление</value></data>
+  <data name="Legal.Annex.S5.Column1" xml:space="preserve"><value>Персональные данные</value></data>
+  <data name="Legal.Annex.S5.Column2" xml:space="preserve"><value>Срок хранения</value></data>
+  <data name="Legal.Annex.S5.Row1.Cell1" xml:space="preserve"><value>Имя, телефон, адрес, местоположение и примечания Клиента</value></data>
+  <data name="Legal.Annex.S5.Row1.Cell2" xml:space="preserve"><value>Удаляются через 30 дней после завершения заказа. Товары, суммы и время остаются для отчётов.</value></data>
+  <data name="Legal.Annex.S5.Row2.Cell1" xml:space="preserve"><value>Данные незакрытого заказа</value></data>
+  <data name="Legal.Annex.S5.Row2.Cell2" xml:space="preserve"><value>Хранятся, пока заказ не закрыт.</value></data>
+  <data name="Legal.Annex.S5.Row3.Cell1" xml:space="preserve"><value>Записи обмена сообщениями с Платформой</value></data>
+  <data name="Legal.Annex.S5.Row3.Cell2" xml:space="preserve"><value>Хранятся не более 30 дней для поиска ошибок.</value></data>
+  <data name="Legal.Annex.S5.Row4.Cell1" xml:space="preserve"><value>Данные удалённого курьера</value></data>
+  <data name="Legal.Annex.S5.Row4.Cell2" xml:space="preserve"><value>Телефон удаляется сразу. Имя остаётся в прошлых доставках.</value></data>
+  <data name="Legal.Annex.S5.Row5.Cell1" xml:space="preserve"><value>Все данные, когда Договор заканчивается</value></data>
+  <data name="Legal.Annex.S5.Row5.Cell2" xml:space="preserve"><value>Удаляются в течение 30 дней.</value></data>
+  <data name="Legal.Annex.S5.Text" xml:space="preserve"><value>Удалённые данные могут оставаться в резервных копиях ещё не более 30 дней. Если восстановлена резервная копия, удаление выполняется снова.</value></data>
+  <data name="Legal.Annex.S6.Heading" xml:space="preserve"><value>Безопасность данных и конфиденциальность</value></data>
+  <data name="Legal.Annex.S6.Text" xml:space="preserve"><value>Данные каждого заведения хранятся в отдельной базе данных, соединение зашифровано (HTTPS). Ключи Платформ хранятся в зашифрованном виде; пароли пользователей прочитать нельзя. Каждый пользователь может открыть только те экраны, на которые у него есть права. Резервная копия данных делается каждый день. Wasla хранит данные Клиентов в тайне; эта обязанность действует и после окончания Договора.</value></data>
+  <data name="Legal.Annex.S7.Heading" xml:space="preserve"><value>Уведомление об утечке данных</value></data>
+  <data name="Legal.Annex.S7.Text1" xml:space="preserve"><value>Если данные Клиентов попали к постороннему, Wasla сообщает об этом Заведению без промедления, не позже чем через 48 часов после того, как узнала. В уведомлении указывается, что произошло, кого это затронуло и какие меры приняты.</value></data>
+  <data name="Legal.Annex.S7.Text2" xml:space="preserve"><value>Уведомить Совет по защите персональных данных Турции и Клиентов — обязанность Заведения; Wasla предоставляет нужные сведения. Срок уведомления Совета — 72 часа после того, как об утечке узнало Заведение.</value></data>
+  <data name="Legal.Annex.S8.Heading" xml:space="preserve"><value>Обращения и проверка</value></data>
+  <data name="Legal.Annex.S8.Text" xml:space="preserve"><value>Обращение Клиента, поступившее в Wasla, она передаёт Заведению и не отвечает вместо него. Wasla помогает найти, исправить или удалить данные. Чтобы показать, что она соблюдает эти условия, Wasla письменно отвечает на вопросы Заведения; при необходимости разрешает проверку в заранее согласованный день.</value></data>
+  <data name="Legal.Annex.S9.Heading" xml:space="preserve"><value>Обязанности Заведения</value></data>
+  <data name="Legal.Annex.S9.Item1" xml:space="preserve"><value>Заведение сообщает своим клиентам и курьерам об обработке их персональных данных.</value></data>
+  <data name="Legal.Annex.S9.Item2" xml:space="preserve"><value>Заведение использует данные Клиентов только для заказа. Оно не отправляет Клиентам рекламу без разрешения.</value></data>
+  <data name="Legal.Annex.S9.Item3" xml:space="preserve"><value>Заведение бережёт напечатанные чеки и уничтожает те, которые больше не нужны.</value></data>
+  <data name="Signup.Terms.Accept" xml:space="preserve"><value>Я прочитал(а) документ «{0}» и приложение «{1}» и принимаю их от имени моего заведения.</value></data>
+  <data name="Signup.Terms.NoticeLine" xml:space="preserve"><value>Как мы используем ваши данные: {0}</value></data>
+  <data name="Signup.Terms.Required" xml:space="preserve"><value>Чтобы продолжить, примите Условия использования.</value></data>
+  <data name="Signup.Terms.NotAccepted" xml:space="preserve"><value>Условия использования не приняты или за это время изменились. Обновите страницу и попробуйте снова.</value></data>
+  <data name="Settings.LegalTexts.Description" xml:space="preserve"><value>Условия между нами и вашим заведением и то, как мы используем ваши данные.</value></data>
+  <data name="Settings.LegalTexts.TermsHint" xml:space="preserve"><value>Здесь же Приложение 1 о данных клиентов.</value></data>
+  <data name="Settings.LegalTexts.Open" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Marketing.PrivacyNotice.RightsText" xml:space="preserve"><value>По правам из статьи 11 Закона вы можете обратиться к нам.</value></data>
+  <data name="Marketing.PrivacyNotice.ApplyText" xml:space="preserve"><value>Обращение можно отправить с адреса эл. почты, с которого вы нам писали, на {0} или письменно по адресу, указанному на странице «{1}». Ответим не позже чем через 30 дней и бесплатно.</value></data>
 </root>

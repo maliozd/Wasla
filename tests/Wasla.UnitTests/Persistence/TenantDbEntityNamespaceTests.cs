@@ -21,6 +21,10 @@ public sealed class TenantDbEntityNamespaceTests
     {
         [typeof(AppUser)] = "AppUsers",
         [typeof(Branch)] = "Branches",
+        [typeof(CatalogCategory)] = "CatalogCategories",
+        [typeof(CatalogOption)] = "CatalogOptions",
+        [typeof(CatalogOptionGroup)] = "CatalogOptionGroups",
+        [typeof(CatalogProduct)] = "CatalogProducts",
         [typeof(Courier)] = "Couriers",
         [typeof(Delivery)] = "Deliveries",
         [typeof(DeliveryEvent)] = "DeliveryEvents",
@@ -34,6 +38,7 @@ public sealed class TenantDbEntityNamespaceTests
         [typeof(OrderPreviousPackage)] = "OrderPreviousPackages",
         [typeof(OrderRefundItem)] = "OrderRefundItems",
         [typeof(OrderRefundRequest)] = "OrderRefundRequests",
+        [typeof(OwnChannelSettings)] = "OwnChannelSettings",
         [typeof(PasswordResetToken)] = "PasswordResetTokens",
         [typeof(PlatformCommand)] = "PlatformCommands",
         [typeof(PlatformConnection)] = "PlatformConnections",

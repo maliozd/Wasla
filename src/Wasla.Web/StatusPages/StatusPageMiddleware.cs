@@ -6,19 +6,24 @@ using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Onboarding;
 using Wasla.Infrastructure.Options;
+using Wasla.Web.Middleware;
 using Wasla.Web.Security;
 
 namespace Wasla.Web.StatusPages;
 
 /// <summary>
 /// Gives an empty 404, and an empty 400 for a form from an outdated page, a Wasla page under a restaurant's address
-/// (WAS-118). Without it the browser shows its own error page: no logo, no way back, and no word on whether the change
-/// was saved. The status code stays as it was.
+/// (WAS-118), and an empty 404 on the public site the same page in the site's own frame. Without it the browser shows its
+/// own error page: no logo, no way back, and no word on whether the change was saved. The status code stays as it was.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Only for a page a person opens: a request from a script (JSON, fragments), a sub-resource and the Print Bridge API
-/// keep their answers, and so does a response that already has a body. The marketing site and Central Admin are left alone.
+/// keep their answers, and so does a response that already has a body. The application host and Central Admin are left alone.
+/// </para>
+/// <para>
+/// On the public site an unknown address and a page that is still closed get the same page: it does not say which one it
+/// was.
 /// </para>
 /// <para>
 /// It wraps tenant resolution, so it also covers the 404 answered there. The page is rendered here, without running the
@@ -29,9 +34,7 @@ namespace Wasla.Web.StatusPages;
 public sealed class StatusPageMiddleware
 {
     public const string ViewPath = "~/Views/Error/StatusPage.cshtml";
-
-    /// <summary>The drawing this browser saw last, so the next one differs. A session cookie; it says nothing else.</summary>
-    public const string LastSceneCookie = ".Wasla.StatusPage";
+    public const string PublicViewPath = "~/Views/Error/PublicStatusPage.cshtml";
 
     private const string OrderDetailsPath = "/orders/details";
     private const string SignInPath = "/auth/login";
@@ -53,8 +56,16 @@ public sealed class StatusPageMiddleware
 
         if (KindOf(context) is not { } kind
             || !IsPageRequest(context.Request)
-            || !IsRestaurantPanel(context, onboardingOptions.Value, environment))
+            || SiteOf(context, onboardingOptions.Value, environment) is not { } site)
         {
+            return;
+        }
+
+        if (site == StatusPageSite.Marketing)
+        {
+            // The public site has no orders and no panel forms: only its 404 gets a page, and always the same kind.
+            if (context.Response.StatusCode == StatusCodes.Status404NotFound)
+                await RenderAsync(context, site, StatusPageKind.PageNotFound, scenes);
             return;
         }
 
@@ -66,7 +77,7 @@ public sealed class StatusPageMiddleware
             return;
         }
 
-        await RenderAsync(context, kind, scenes);
+        await RenderAsync(context, site, kind, scenes);
     }
 
     private static StatusPageKind? KindOf(HttpContext context)
@@ -102,24 +113,30 @@ public sealed class StatusPageMiddleware
             && request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool IsRestaurantPanel(HttpContext context, TenantOnboardingOptions options, IWebHostEnvironment environment)
+    /// <summary>The site whose page the answer gets, or null where the empty answer stays.</summary>
+    private static StatusPageSite? SiteOf(HttpContext context, TenantOnboardingOptions options, IWebHostEnvironment environment)
     {
         var path = context.Request.Path;
         if (path.StartsWithSegments("/admin", StringComparison.OrdinalIgnoreCase)
             || path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
         {
-            return false;
+            return null;
         }
 
         if (context.RequestServices.GetRequiredService<ICurrentTenantService>().CurrentTenant is not null)
-            return true;
+            return StatusPageSite.Panel;
 
         // A 404 answered before the tenant was looked up, such as a page that exists on the marketing site only.
         return WaslaHostClassifier.Classify(
             context.Request.Host.Host,
             options.MarketingBaseDomain,
             options.ApplicationBaseDomain,
-            allowLocalHosts: environment.IsDevelopment()).Kind == WaslaHostKind.Tenant;
+            allowLocalHosts: environment.IsDevelopment()).Kind switch
+        {
+            WaslaHostKind.Tenant => StatusPageSite.Panel,
+            WaslaHostKind.Public => StatusPageSite.Marketing,
+            _ => null
+        };
     }
 
     /// <summary>The page the refused sign-in form would have led to. The sign-in page checks it, as it does for a link.</summary>
@@ -133,13 +150,8 @@ public sealed class StatusPageMiddleware
         return returnUrl.Length > 0 ? QueryString.Create("returnUrl", returnUrl) : QueryString.Empty;
     }
 
-    private static async Task RenderAsync(HttpContext context, StatusPageKind kind, StatusPageScenePicker scenes)
+    private static async Task RenderAsync(HttpContext context, StatusPageSite site, StatusPageKind kind, StatusPageScenePicker scenes)
     {
-        var last = Enum.TryParse<StatusPageScene>(context.Request.Cookies[LastSceneCookie], ignoreCase: false, out var seen)
-            ? seen
-            : (StatusPageScene?)null;
-        var scene = scenes.Pick(kind, last);
-
         var showLiveScreen = false;
         if (kind == StatusPageKind.OrderNotFound)
         {
@@ -149,23 +161,25 @@ public sealed class StatusPageMiddleware
 
         context.Response.ContentLength = null;
         context.Response.Headers.CacheControl = "no-store";
-        context.Response.Cookies.Append(LastSceneCookie, scene.ToString(), new CookieOptions
+        if (site == StatusPageSite.Marketing)
         {
-            HttpOnly = true,
-            IsEssential = true,
-            SameSite = SameSiteMode.Lax,
-            Secure = context.Request.IsHttps
-        });
+            // The public site is the only one in search results; its not-found page never is (SearchIndexingMiddleware).
+            context.Response.Headers[SearchIndexingMiddleware.HeaderName] = SearchIndexingMiddleware.NoIndex;
+            // The site's header and footer link to actions, and MVC builds such links only for a request with an
+            // endpoint. An unknown address matched none.
+            if (context.GetEndpoint() is null)
+                context.SetEndpoint(new Endpoint(requestDelegate: null, EndpointMetadataCollection.Empty, "Public site not found"));
+        }
 
         var page = new ViewResult
         {
-            ViewName = ViewPath,
+            ViewName = site == StatusPageSite.Marketing ? PublicViewPath : ViewPath,
             StatusCode = context.Response.StatusCode,
             ViewData = new ViewDataDictionary<StatusPageViewModel>(
                 context.RequestServices.GetRequiredService<IModelMetadataProvider>(),
                 new ModelStateDictionary())
             {
-                Model = new StatusPageViewModel(kind, scene, showLiveScreen)
+                Model = new StatusPageViewModel(site, kind, scenes.Pick(kind), showLiveScreen)
             }
         };
         await page.ExecuteResultAsync(new ActionContext(context, context.GetRouteData(), new ActionDescriptor()));

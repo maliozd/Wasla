@@ -149,6 +149,10 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
             return new OrderActionResult(false, refusal);
         }
 
+        // WAS-411: nobody outside Wasla is told about an order of the restaurant's own channel, so its decision is the write.
+        if (!FoodPlatforms.HasProvider(order.Platform))
+            return await DecideInWaslaAsync(tenantId, db, order, target, rejectReasonId);
+
         var (providerRefusal, connection, client) = await ResolveProviderAsync(db, order, target, ct);
         if (providerRefusal is not null)
             return providerRefusal;
@@ -196,6 +200,24 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         }
 
         await PublishChangedAsync(tenantId, orderId, version);
+        return new OrderActionResult(true, target == OrderStatus.Preparing ? "Orders.ApproveSuccess" : "Orders.RejectSuccess");
+    }
+
+    /// <summary>
+    /// Accepts or rejects a New order that has no provider (WAS-411), under the caller's claim: the local write alone, with
+    /// the same milestones, version and notification as an order whose provider was called first. The caller checked that
+    /// <paramref name="rejectReasonId"/> is one of the order's reasons (<see cref="OrderRejectReasons"/>).
+    /// </summary>
+    private async Task<OrderActionResult> DecideInWaslaAsync(
+        Guid tenantId, TenantDbContext db, Order order, OrderStatus target, int? rejectReasonId)
+    {
+        RecordedCancellation? rejection = target == OrderStatus.Cancelled
+            ? new RecordedCancellation(OrderCancellationOrigin.OperatorRejected, order.Platform, rejectReasonId)
+            : null;
+        if (await CommitTransitionAsync(db, order.Id, OrderStatus.New, target, CancellationToken.None, rejection) is not { } version)
+            return new OrderActionResult(false, "Orders.InvalidStatusForAction");
+
+        await PublishChangedAsync(tenantId, order.Id, version);
         return new OrderActionResult(true, target == OrderStatus.Preparing ? "Orders.ApproveSuccess" : "Orders.RejectSuccess");
     }
 
@@ -540,10 +562,10 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         var actor = departure?.Actor ?? DeliveryActor.UnnamedRestaurant;
 
         // WAS-319: a step no platform knows calls no provider, so it needs no connection either: an order whose connection
-        // was removed or changed its store can still be completed.
-        if (toldLater || endsInWaslaAlone?.Invoke(order) == true)
+        // was removed or changed its store can still be completed. An order without a provider (WAS-411) has only such steps.
+        if (toldLater || !FoodPlatforms.HasProvider(order.Platform) || endsInWaslaAlone?.Invoke(order) == true)
         {
-            if (await CommitTransitionAsync(db, orderId, requiredCurrent, nextStatus, CancellationToken.None) is not { } localVersion)
+            if (await CommitTransitionAsync(db, orderId, requiredCurrent, nextStatus, CancellationToken.None, actor: actor) is not { } localVersion)
                 return new OrderActionResult(false, "Orders.InvalidStatusForAction");
 
             await PublishChangedAsync(tenantId, orderId, localVersion);

@@ -50,7 +50,7 @@ public sealed class DashboardViewModel
     public IReadOnlyList<RecentOrderRow>? RecentOrders { get; init; }
 
     /// <summary>Set when there is no order at all and no platform is connected (WAS-291).</summary>
-    public NoPlatformNotice? NoPlatform { get; init; }
+    public NoPlatformNotice? NoPlatform { get; set; }
 
     public IReadOnlyList<DashboardPlatformRow>? Platforms { get; init; }
 

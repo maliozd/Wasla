@@ -48,6 +48,9 @@ public interface IRegistrationDraftService
     /// draft's personal data. A draft yields at most one registration: a repeated submit returns the same one.
     /// <paramref name="emailLanguage"/> is the email language of the submitting page's UI language (WAS-300); it is
     /// stored on the registration as the owner's starting choice. Null stores none, and the owner's emails are Turkish.
+    /// <paramref name="accepted"/> is recorded with the submit, in the same transaction (WAS-314); null, while no terms
+    /// are published, records nothing. The caller refuses a submit that lacks a required acceptance.
     /// </summary>
-    Task<RegistrationDraftSubmitResult> SubmitAsync(Guid draftId, EmailLanguage? emailLanguage, CancellationToken ct);
+    Task<RegistrationDraftSubmitResult> SubmitAsync(
+        Guid draftId, EmailLanguage? emailLanguage, CancellationToken ct, AcceptedLegalTexts? accepted = null);
 }

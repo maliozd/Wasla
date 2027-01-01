@@ -60,6 +60,10 @@ public sealed record OrderReportDayRow(DateOnly Date, DateTime UtcStartInclusive
 /// still not a known outcome.
 /// </param>
 /// <param name="CancellationReasonMissingOrderCount">Cancelled or rejected orders with no stored reason code.</param>
+/// <param name="UnansweredOrderCount">
+/// The part of <see cref="KnownCancelledOrderCount"/> that Wasla cancelled because nobody answered the order in time
+/// (WAS-417). Such an order has no reason code.
+/// </param>
 public sealed record OrderReportFigures(
     int OrderCount,
     decimal OrderValue,
@@ -73,7 +77,8 @@ public sealed record OrderReportFigures(
     int KnownCancelledOrderCount,
     int UnknownOutcomeOrderCount,
     int RestaurantOriginUnknownOutcomeOrderCount,
-    int CancellationReasonMissingOrderCount)
+    int CancellationReasonMissingOrderCount,
+    int UnansweredOrderCount = 0)
 {
     public static OrderReportFigures Empty { get; } = new(0, 0m, 0, 0m, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
@@ -127,7 +132,8 @@ public sealed record OrderReportFigures(
             outcome == OrderReportCancellationOutcome.KnownCancelled ? count : 0,
             outcome == OrderReportCancellationOutcome.Unknown ? count : 0,
             origin == OrderCancellationOrigin.RestaurantOnPlatform ? count : 0,
-            hasReason ? 0 : count);
+            hasReason ? 0 : count,
+            origin == OrderCancellationOrigin.NotAnswered ? count : 0);
     }
 
     public static OrderReportFigures operator +(OrderReportFigures a, OrderReportFigures b) => new(
@@ -143,7 +149,8 @@ public sealed record OrderReportFigures(
         a.KnownCancelledOrderCount + b.KnownCancelledOrderCount,
         a.UnknownOutcomeOrderCount + b.UnknownOutcomeOrderCount,
         a.RestaurantOriginUnknownOutcomeOrderCount + b.RestaurantOriginUnknownOutcomeOrderCount,
-        a.CancellationReasonMissingOrderCount + b.CancellationReasonMissingOrderCount);
+        a.CancellationReasonMissingOrderCount + b.CancellationReasonMissingOrderCount,
+        a.UnansweredOrderCount + b.UnansweredOrderCount);
 }
 
 /// <summary>What a report can say about whether a cancelled or rejected order was rejected or cancelled.</summary>
@@ -181,14 +188,14 @@ public static class OrderReportStatuses
     };
 
     /// <summary>
-    /// <c>OperatorRejected</c> is a known rejection; <c>OperatorCancelled</c> and <c>ProviderOrCustomer</c> are known
-    /// cancellations. A missing origin and <c>RestaurantOnPlatform</c> are unknown: the latter proves the restaurant ended
+    /// <c>OperatorRejected</c> is a known rejection; <c>OperatorCancelled</c>, <c>ProviderOrCustomer</c> and
+    /// <c>NotAnswered</c> are known cancellations. A missing origin and <c>RestaurantOnPlatform</c> are unknown: the latter proves the restaurant ended
     /// the order but not whether that was a rejection or a cancellation. A stored number no name exists for is unknown.
     /// </summary>
     public static OrderReportCancellationOutcome ClassifyCancellation(OrderCancellationOrigin? origin) => origin switch
     {
         OrderCancellationOrigin.OperatorRejected => OrderReportCancellationOutcome.KnownRejected,
-        OrderCancellationOrigin.OperatorCancelled or OrderCancellationOrigin.ProviderOrCustomer => OrderReportCancellationOutcome.KnownCancelled,
+        OrderCancellationOrigin.OperatorCancelled or OrderCancellationOrigin.ProviderOrCustomer or OrderCancellationOrigin.NotAnswered => OrderReportCancellationOutcome.KnownCancelled,
         _ => OrderReportCancellationOutcome.Unknown
     };
 }
