@@ -175,19 +175,24 @@ public sealed class ProviderExchangeCaptureTests : IDisposable
         return services.BuildServiceProvider();
     }
 
-    private static IConfiguration Configuration(string mode, Uri baseAddress, string? folder, int? retentionDays) =>
-        new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Platforms:ProviderMode"] = mode,
-                ["ConnectionStrings:CentralDb"] = "Server=unused;Database=unused",
-                ["Platform:TrendyolGo:BaseUrl"] = baseAddress.AbsoluteUri,
-                ["Platform:Yemeksepeti:BaseUrl"] = baseAddress.AbsoluteUri,
-                ["Platform:Yemeksepeti:TokenPath"] = YemeksepetiTestOrders.LoginPath,
-                ["ProviderCapture:Directory"] = folder,
-                ["ProviderCapture:RetentionDays"] = retentionDays?.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            })
-            .Build();
+    // A null argument leaves the setting out. A null value is not the same: since .NET 10 it replaces the default.
+    private static IConfiguration Configuration(string mode, Uri baseAddress, string? folder, int? retentionDays)
+    {
+        var settings = new Dictionary<string, string?>
+        {
+            ["Platforms:ProviderMode"] = mode,
+            ["ConnectionStrings:CentralDb"] = "Server=unused;Database=unused",
+            ["Platform:TrendyolGo:BaseUrl"] = baseAddress.AbsoluteUri,
+            ["Platform:Yemeksepeti:BaseUrl"] = baseAddress.AbsoluteUri,
+            ["Platform:Yemeksepeti:TokenPath"] = YemeksepetiTestOrders.LoginPath
+        };
+        if (folder is not null)
+            settings["ProviderCapture:Directory"] = folder;
+        if (retentionDays is { } days)
+            settings["ProviderCapture:RetentionDays"] = days.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        return new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+    }
 
     // PassthroughSecrets returns the stored value as the decrypted one, so these fields hold the canaries.
     private static PlatformConnection Trendyol() => new()
