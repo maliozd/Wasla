@@ -30,16 +30,28 @@ public interface IOwnChannelStorefront
     /// the right nor a published page, so a customer can follow an order that was placed before the page closed.
     /// </summary>
     Task<StorefrontOrderStatus?> ReadOrderAsync(Guid tenantId, string? statusKey, CancellationToken ct);
+
+    /// <summary>
+    /// A product's photo (WAS-427), or null when the restaurant has no published page, or the product is hidden, gone or has
+    /// no photo.
+    /// </summary>
+    /// <param name="large">For the product window; otherwise for a row of the menu.</param>
+    Task<ProductPhotoContent?> ReadPhotoAsync(Guid tenantId, Guid productId, bool large, CancellationToken ct);
 }
 
 /// <param name="IsOpen">Within the opening hours; otherwise the menu is shown and no order is taken.</param>
 /// <param name="Today">The opening hours of today, or null for a closed day.</param>
+/// <param name="Photos">The photos of the menu's products.</param>
 public sealed record StorefrontView(
     bool IsOpen,
     OwnChannelDayHours? Today,
     OwnChannelSettingsInput Settings,
     IReadOnlyList<CatalogCategoryView> Menu,
-    string PrivacyNoticeUrl);
+    string PrivacyNoticeUrl,
+    IReadOnlyList<StorefrontPhoto> Photos);
+
+/// <param name="Version">Changes with the photo, so a browser may keep an address that holds it for good.</param>
+public sealed record StorefrontPhoto(Guid ProductId, string Version);
 
 /// <param name="ShownTotal">What the customer saw as the total, fee included. Another total stores nothing.</param>
 public sealed record StorefrontOrderRequest(
@@ -93,6 +105,10 @@ public enum StorefrontField
 
 /// <summary>An order as its customer sees it. It carries no name, phone number or address of the customer.</summary>
 /// <param name="AnswerDueAtUtc">While the order waits: until when the restaurant may answer.</param>
+/// <param name="Photos">
+/// The ordered products' photos as they are now, each once, in the order of the lines. A product without a photo, or one that
+/// was hidden or removed since, has none, and so has every product once the page is closed: its photos are not served then.
+/// </param>
 public sealed record StorefrontOrderStatus(
     int? Number,
     DateTime PlacedAtUtc,
@@ -106,6 +122,7 @@ public sealed record StorefrontOrderStatus(
     decimal Total,
     string? RestaurantPhone,
     string? PickupAddress,
-    IReadOnlyList<StorefrontOrderStatusLine> Lines);
+    IReadOnlyList<StorefrontOrderStatusLine> Lines,
+    IReadOnlyList<StorefrontPhoto> Photos);
 
 public sealed record StorefrontOrderStatusLine(string Name, int Quantity, decimal Total, IReadOnlyList<string> Options);

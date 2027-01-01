@@ -203,9 +203,19 @@
     return set;
   }
 
+  /** The row's small photo stands behind the large one, so the window does not open with an empty place. */
+  function drawPhoto() {
+    const photo = productDialog.querySelector("[data-photo]");
+    show(photo, !!product.photo);
+    photo.removeAttribute("src");
+    photo.style.backgroundImage = product.photo ? "url(\"" + product.photo.small + "\")" : "";
+    if (product.photo) photo.src = product.photo.large;
+  }
+
   function openProduct(id) {
     product = Cart.findProduct(menu, id);
     if (!product) return;
+    drawPhoto();
     productDialog.querySelector("[data-name]").textContent = product.name;
     const description = productDialog.querySelector("[data-description]");
     description.firstElementChild.textContent = product.description || "";

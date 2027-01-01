@@ -70,7 +70,6 @@ body.sf {
 
   min-height: 100dvh;
   margin: 0;
-  overflow-x: clip;
   background: var(--sf-canvas);
   color: var(--sf-text);
   font: 1rem/1.5 var(--sf-body);
@@ -281,11 +280,13 @@ body.sf:has(dialog[open]) {
 /* Shared pieces */
 
 /* Not a grid: the sticky row of categories would stay inside its own cell. */
+/* The photos that reach over the edge are cut off here: cut off on the body, a phone's browser still lets the page move sideways. */
 .sf-main {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
   padding-block: 0.25rem 2.5rem;
+  overflow-x: clip;
 }
 
 .sf-main.sf-has-bar { padding-block-end: 7rem; }
@@ -477,6 +478,7 @@ body.sf:has(dialog[open]) {
 }
 
 .sf-product--sold-out .sf-product__photo {
+  box-shadow: none;
   filter: grayscale(1);
   opacity: 0.6;
 }
@@ -581,8 +583,22 @@ body.sf:has(dialog[open]) {
   overscroll-behavior: contain;
 }
 
+/* The product's photo over the full width: nearly the whole square the restaurant chose, not only the circle. */
+.sf-dialog__photo {
+  display: block;
+  width: calc(100% + 2 * var(--sf-gutter));
+  max-width: none;
+  height: auto;
+  max-height: 50dvh;
+  aspect-ratio: 390 / 348;
+  margin: -1.5rem calc(-1 * var(--sf-gutter)) 0;
+  object-fit: cover;
+  background: var(--sf-soft) center / cover no-repeat;
+}
+
 .sf-dialog__head { display: grid; gap: 0.375rem; }
 .sf-dialog__head h2 { padding-inline-end: 3.5rem; overflow-wrap: anywhere; }
+.sf-dialog__photo:not([hidden]) + .sf-dialog__head h2 { padding-inline-end: 0; }
 .sf-dialog__head p { color: var(--sf-dim); overflow-wrap: anywhere; }
 
 /* Above the scrolling part, so that the close button never covers a field of the form. */
@@ -750,6 +766,36 @@ body.sf:has(dialog[open]) {
 .sf .sf-order h2 { font-size: 1.25rem; }
 .sf-order .sf-line { align-items: baseline; padding-block: 0.375rem; }
 .sf-order .sf-sums { padding-block: 0.375rem; }
+
+/* The ordered products' photos, the first one largest, two of them reaching over the screen's edges. --sf-unit is a pixel of
+   the drawing, which is 390 wide; a narrower phone shrinks it all together. */
+.sf-plates {
+  --sf-unit: min(0.0625rem, 100vw / 390);
+
+  position: relative;
+  height: calc(236 * var(--sf-unit));
+  margin-inline: calc(-1 * var(--sf-gutter));
+}
+
+.sf-plates img {
+  position: absolute;
+  inset-block-start: calc(var(--sf-from-top) * var(--sf-unit));
+  width: calc(var(--sf-across) * var(--sf-unit));
+  height: calc(var(--sf-across) * var(--sf-unit));
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: var(--sf-shadow);
+}
+
+.sf-plates img:nth-child(1) { --sf-across: 222; --sf-from-top: 4; inset-inline-start: calc(-26 * var(--sf-unit)); }
+.sf-plates img:nth-child(2) { --sf-across: 156; --sf-from-top: 4; inset-inline-end: calc(-20 * var(--sf-unit)); }
+.sf-plates img:nth-child(3) { --sf-across: 76; --sf-from-top: 152; inset-inline-end: calc(108 * var(--sf-unit)); }
+.sf-plates img:nth-child(4) { --sf-across: 76; --sf-from-top: 156; inset-inline-end: calc(18 * var(--sf-unit)); }
+
+@media (min-width: 48rem) {
+  .sf-plates { width: calc(390 * var(--sf-unit)); margin-inline: 0; }
+  .sf-plates img:nth-child(1) { inset-inline-start: 0; }
+}
 
 /* The steps side by side. --sf-dot is the size of a step's mark; the line to it starts at the mark before. */
 .sf-progress {

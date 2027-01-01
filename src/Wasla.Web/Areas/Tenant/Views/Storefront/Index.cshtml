@@ -68,6 +68,10 @@
                                 <p class="sf-product__foot"><span>@OrderUiHelper.FormatMoney(product.Price)</span> <span class="sf-tag" data-in-cart="@product.Id" hidden></span></p>
                             }
                         </div>
+                        @if (Model.PhotoOf(product.Id) is { } photo)
+                        {
+                            <img class="sf-product__photo" src="@Url.StorefrontPhoto(photo, large: false)" alt="" width="@ProductPhotoRules.SmallSide" height="@ProductPhotoRules.SmallSide" loading="lazy" decoding="async" />
+                        }
                         @if (!product.IsSoldOut)
                         {
                             <button type="button" class="sf-add" id="add-@product.Id" data-product="@product.Id" aria-label="@T("Add")" aria-labelledby="add-@product.Id product-@product.Id" disabled="@(!Model.Page.IsOpen)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
@@ -97,6 +101,7 @@
         <button type="button" class="sf-close" data-close aria-label="@L["Common.Close"]"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
         <form class="sf-dialog__form" method="dialog">
             <div class="sf-dialog__body">
+                <img class="sf-dialog__photo" alt="" width="@ProductPhotoRules.LargeSide" height="@ProductPhotoRules.LargeSide" decoding="async" data-photo hidden />
                 <div class="sf-dialog__head">
                     <h2 id="productDialogName"><bdi data-name></bdi></h2>
                     <p data-description><bdi></bdi></p>
@@ -227,7 +232,7 @@
     </dialog>
 </main>
 @section Scripts {
-    <script type="application/json" id="storefrontMenu">@Html.Raw(JsonSerializer.Serialize(Model.ScriptData))</script>
+    <script type="application/json" id="storefrontMenu">@Html.Raw(JsonSerializer.Serialize(Model.ScriptData((photo, large) => Url.StorefrontPhoto(photo, large))))</script>
     <script type="application/json" id="storefrontTexts">@Html.Raw(JsonSerializer.Serialize(texts))</script>
     <script src="~/js/signup/signup-phone-format.js" asp-append-version="true"></script>
     <script src="~/js/storefront/storefront-cart.js" asp-append-version="true"></script>
