@@ -6204,10 +6204,10 @@
   <data name="OwnChannel.Options.GroupExample" xml:space="preserve"><value>مثلًا: الحجم</value></data>
   <data name="OwnChannel.Options.Min" xml:space="preserve"><value>الحد الأدنى</value></data>
   <data name="OwnChannel.Options.Max" xml:space="preserve"><value>الحد الأقصى</value></data>
-  <data name="OwnChannel.Options.MustChoose" xml:space="preserve"><value>هل يجب على العميل أن يختار؟</value></data>
+  <data name="OwnChannel.Options.MustChoose" xml:space="preserve"><value>هل يجب على العميل الاختيار؟</value></data>
   <data name="OwnChannel.Options.MustChoose.One" xml:space="preserve"><value>نعم، خيارًا واحدًا</value></data>
   <data name="OwnChannel.Options.MustChoose.Some" xml:space="preserve"><value>نعم، {0} على الأقل</value></data>
-  <data name="OwnChannel.Options.MustChoose.No" xml:space="preserve"><value>لا، الاختيار غير إلزامي</value></data>
+  <data name="OwnChannel.Options.MustChoose.No" xml:space="preserve"><value>لا، الاختيار حر</value></data>
   <data name="OwnChannel.Options.Count" xml:space="preserve"><value>عدد الخيارات</value></data>
   <data name="OwnChannel.Options.Count.UpTo" xml:space="preserve"><value>عدد الخيارات: {0} على الأكثر</value></data>
   <data name="OwnChannel.Options.Count.Exactly" xml:space="preserve"><value>عدد الخيارات: {0}</value></data>
