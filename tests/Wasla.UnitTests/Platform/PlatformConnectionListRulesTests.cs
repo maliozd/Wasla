@@ -76,8 +76,8 @@ public sealed class PlatformConnectionListRulesTests
 
         Assert.Empty(overview.Connected);
         Assert.Equal([FoodPlatform.TrendyolYemek, FoodPlatform.Yemeksepeti], overview.Connectable);
-        // Every platform Wasla has code for is in the display order, and nothing else.
-        Assert.Equal(Enum.GetValues<FoodPlatform>().OrderBy(p => p), PlatformConnectionListRules.DisplayOrder.OrderBy(p => p));
+        // Every platform Wasla has provider code for is in the display order, and nothing else.
+        Assert.Equal(FoodPlatforms.WithProvider.OrderBy(p => p), PlatformConnectionListRules.DisplayOrder.OrderBy(p => p));
     }
 
     [Fact]

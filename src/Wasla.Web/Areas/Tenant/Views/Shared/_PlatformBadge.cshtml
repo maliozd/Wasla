@@ -17,6 +17,7 @@
         "trendyolyemek" => "trendyolyemek",
         "trendyolgo" => "trendyolgo",
         "trendyol" => "trendyolyemek",
+        "ownchannel" => "ownchannel",
         _ => ""
     };
 
@@ -24,6 +25,7 @@
     {
         "yemeksepeti" => "platform-badge--yemeksepeti",
         "trendyolyemek" or "trendyolgo" => "platform-badge--trendyol",
+        "ownchannel" => "platform-badge--own",
         _ => ""
     };
 
@@ -56,6 +58,7 @@
         "yemeksepeti" => L["Orders.PlatformYemeksepeti"].Value,
         "trendyolyemek" => L["Orders.PlatformTrendyolYemek"].Value,
         "trendyolgo" => L["Orders.PlatformTrendyolGo"].Value,
+        "ownchannel" => L["Orders.PlatformOwnChannel"].Value,
         _ => raw
     };
 
@@ -73,6 +76,11 @@
              alt=""
              aria-hidden="true"
              onerror="this.style.display='none'; this.closest('.platform-badge')?.classList.add('platform-badge--icon-missing');" />
+    }
+    @* The restaurant's own channel has no logo: a plain shop sign stands beside its name. *@
+    @if (mapped == "ownchannel")
+    {
+        <i class="bi bi-shop platform-badge__glyph" aria-hidden="true"></i>
     }
     <span class="platform-badge__text">@label</span>
 </span>

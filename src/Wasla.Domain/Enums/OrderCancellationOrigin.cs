@@ -29,5 +29,11 @@ public enum OrderCancellationOrigin
     /// customer, the courier or the provider itself; this value never claims the customer. A reason code can name a more
     /// specific cause, but a cause does not say who pressed cancel either.
     /// </summary>
-    ProviderOrCustomer = 4
+    ProviderOrCustomer = 4,
+
+    /// <summary>
+    /// Nobody answered an order of the restaurant's own channel in time, so Wasla cancelled it (WAS-417). No person took the
+    /// step; it is not a rejection.
+    /// </summary>
+    NotAnswered = 5
 }

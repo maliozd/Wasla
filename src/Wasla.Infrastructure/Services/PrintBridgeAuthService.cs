@@ -31,8 +31,8 @@ public sealed class PrintBridgeAuthService : IPrintBridgeAuthService
     public async Task<PrintBridgeAuthResult> CheckAsync(string rawToken, Guid? installationId, CancellationToken ct)
     {
         var (device, failure) = await FindAcceptedDeviceAsync(rawToken, installationId, track: false, ct).ConfigureAwait(false);
-        return device is null
-            ? PrintBridgeAuthResult.Failure(failure)
+        return device is null || failure is not null
+            ? Refused(device, failure)
             : PrintBridgeAuthResult.Success(ContextOf(device));
     }
 
@@ -43,8 +43,8 @@ public sealed class PrintBridgeAuthService : IPrintBridgeAuthService
     {
         var (device, failure) = await FindAcceptedDeviceAsync(rawToken, clientInfo.InstallationId, track: true, ct)
             .ConfigureAwait(false);
-        if (device is null)
-            return PrintBridgeAuthResult.Failure(failure);
+        if (device is null || failure is not null)
+            return Refused(device, failure);
 
         var now = DateTime.UtcNow;
 
@@ -83,6 +83,13 @@ public sealed class PrintBridgeAuthService : IPrintBridgeAuthService
         return PrintBridgeAuthResult.Success(ContextOf(device));
     }
 
+    private static PrintBridgeAuthResult Refused(PrintBridgeDevice? device, PrintBridgeAuthFailureCode? failure) =>
+        PrintBridgeAuthResult.Failure(failure ?? PrintBridgeAuthFailureCode.InvalidToken) with
+        {
+            RefusedDeviceId = device?.Id,
+            RefusedTenantId = device?.TenantId
+        };
+
     private static PrintBridgeAuthContext ContextOf(PrintBridgeDevice device) => new()
     {
         DeviceId = device.Id,
@@ -95,9 +102,10 @@ public sealed class PrintBridgeAuthService : IPrintBridgeAuthService
 
     /// <summary>
     /// Every rule that refuses a device, in one place for a request and for the check of an open connection. It writes
-    /// nothing. The device comes back with its tenant; without a device the failure says why.
+    /// nothing. An accepted device comes back with its tenant and without a failure; a refused one comes back with its failure.
+    /// Refusals are logged at Debug only: the callers log them, the device API at most once per window (WAS-299).
     /// </summary>
-    private async Task<(PrintBridgeDevice? Device, PrintBridgeAuthFailureCode Failure)> FindAcceptedDeviceAsync(
+    private async Task<(PrintBridgeDevice? Device, PrintBridgeAuthFailureCode? Failure)> FindAcceptedDeviceAsync(
         string rawToken,
         Guid? presentedInstallationId,
         bool track,
@@ -131,66 +139,66 @@ public sealed class PrintBridgeAuthService : IPrintBridgeAuthService
 
         if (device is null)
         {
-            _logger.LogWarning("Print Bridge authentication failed: device not found or inactive.");
+            _logger.LogDebug("Print Bridge authentication failed: device not found or inactive.");
             return (null, PrintBridgeAuthFailureCode.InvalidToken);
         }
 
         if (device.RemovedAtUtc is not null)
         {
-            _logger.LogWarning(
+            _logger.LogDebug(
                 "Print Bridge authentication failed: device removed. DeviceId={DeviceId}, TenantId={TenantId}",
                 device.Id,
                 device.TenantId);
-            return (null, PrintBridgeAuthFailureCode.DeviceRemoved);
+            return (device, PrintBridgeAuthFailureCode.DeviceRemoved);
         }
 
         if (!device.IsActive)
         {
-            _logger.LogWarning(
+            _logger.LogDebug(
                 "Print Bridge authentication failed: device disabled. DeviceId={DeviceId}, TenantId={TenantId}",
                 device.Id,
                 device.TenantId);
-            return (null, PrintBridgeAuthFailureCode.DeviceDisabled);
+            return (device, PrintBridgeAuthFailureCode.DeviceDisabled);
         }
 
         if (device.Tenant is null || !device.Tenant.IsActive)
         {
-            _logger.LogWarning(
+            _logger.LogDebug(
                 "Print Bridge authentication failed: tenant inactive. DeviceId={DeviceId}, TenantId={TenantId}",
                 device.Id,
                 device.TenantId);
-            return (null, PrintBridgeAuthFailureCode.TenantInactive);
+            return (device, PrintBridgeAuthFailureCode.TenantInactive);
         }
 
         // WAS-235: Print Bridge is part of Wasla Orders. A tenant that is not assigned to Orders is refused like an
         // inactive one, with the same failure code, so the device shows nothing new.
         if (device.Tenant.Product != TenantProduct.Orders)
         {
-            _logger.LogWarning(
+            _logger.LogDebug(
                 "Print Bridge authentication failed: tenant not assigned to Wasla Orders. DeviceId={DeviceId}, TenantId={TenantId}",
                 device.Id,
                 device.TenantId);
-            return (null, PrintBridgeAuthFailureCode.TenantInactive);
+            return (device, PrintBridgeAuthFailureCode.TenantInactive);
         }
 
         if (presentedInstallationId is { } installationId)
         {
             if (installationId == Guid.Empty)
             {
-                _logger.LogWarning(
+                _logger.LogDebug(
                     "Print Bridge authentication failed: installation identity is empty. DeviceId={DeviceId}, TenantId={TenantId}",
                     device.Id,
                     device.TenantId);
-                return (null, PrintBridgeAuthFailureCode.InstallationIdInvalid);
+                return (device, PrintBridgeAuthFailureCode.InstallationIdInvalid);
             }
 
             if (device.InstallationId.HasValue && device.InstallationId.Value != installationId)
             {
-                _logger.LogWarning(
+                _logger.LogDebug(
                     "Print Bridge authentication failed: installation identity mismatch. DeviceId={DeviceId}, TenantId={TenantId}",
                     device.Id,
                     device.TenantId);
-                return (null, PrintBridgeAuthFailureCode.InstallationIdMismatch);
+                return (device, PrintBridgeAuthFailureCode.InstallationIdMismatch);
             }
 
             if (!device.InstallationId.HasValue)
@@ -205,14 +213,14 @@ public sealed class PrintBridgeAuthService : IPrintBridgeAuthService
 
                 if (activeDuplicate)
                 {
-                    _logger.LogWarning(
+                    _logger.LogDebug(
                         "Print Bridge authentication failed: installation identity is already bound to another active device. TenantId={TenantId}",
                         device.TenantId);
-                    return (null, PrintBridgeAuthFailureCode.InstallationIdAlreadyBound);
+                    return (device, PrintBridgeAuthFailureCode.InstallationIdAlreadyBound);
                 }
             }
         }
 
-        return (device, default);
+        return (device, null);
     }
 }

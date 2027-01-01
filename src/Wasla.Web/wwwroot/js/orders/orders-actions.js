@@ -131,9 +131,24 @@
     }
   };
 
+  // The restaurant's own channel has no platform behind it: the same steps, in words that tell and blame none.
+  const OWN_CHANNEL = "OwnChannel";
+  const ownChannelQuestions = {
+    approve: "ordersOwnChannelApproveConfirmMessage",
+    "mark-ready": "ordersOwnChannelMarkReadyConfirmMessage",
+    "hand-to-courier": "ordersOwnChannelHandToCourierConfirmMessage",
+    "mark-delivered": "ordersOwnChannelMarkDeliveredConfirmMessage"
+  };
+
   function specFor(btn, action) {
     const variant = btn.getAttribute("data-order-variant");
-    return (variant ? actionSpecs[action + ":" + variant] : null) || actionSpecs[action];
+    const spec = (variant ? actionSpecs[action + ":" + variant] : null) || actionSpecs[action];
+    if (!spec || btn.getAttribute("data-order-platform") !== OWN_CHANNEL) return spec;
+    return Object.assign({}, spec, {
+      confirmMessage: ownChannelQuestions[action] || spec.confirmMessage,
+      failed: "ordersActionFailed",
+      stillWaiting: "ordersOwnChannelActionStillWaiting"
+    });
   }
 
   /** The order can still take the action in this status. */
@@ -260,9 +275,12 @@
     }
     // Rejecting a new order and cancelling an accepted one ask the same in different words. The page is drawn with the
     // rejection's; only one of the two is ever in the dialog.
+    // The own channel's words, where they differ, stand beside them (data-own-cancel-text, data-own-reject-text).
+    const own = btn.getAttribute("data-order-platform") === OWN_CHANNEL;
+    const words = action === "cancel" ? "cancel-text" : "reject-text";
     dialog.querySelectorAll("[data-cancel-text]").forEach(function (el) {
       if (!el.hasAttribute("data-reject-text")) el.setAttribute("data-reject-text", el.textContent);
-      el.textContent = el.getAttribute(action === "cancel" ? "data-cancel-text" : "data-reject-text");
+      el.textContent = el.getAttribute((own && el.hasAttribute("data-own-" + words) ? "data-own-" : "data-") + words);
     });
     const inputs = group.querySelectorAll("input[name=\"reasonId\"]");
     for (let i = 0; i < inputs.length; i++) {
@@ -520,7 +538,7 @@
       toastSuccess(null, spec);
       announceCompleted(orderId, action, false);
     } else if (isWaiting(spec, status)) {
-      toastWarning("ordersActionStillWaiting", "order-action-error");
+      toastWarning(spec.stillWaiting || "ordersActionStillWaiting", "order-action-error");
     } else if (status) {
       if (global.WaslaToast && typeof global.WaslaToast.warning === "function") {
         global.WaslaToast.warning(localize("ordersConfirmStale").replace("{0}", localize("status" + status)), { key: "order-action-error" });
@@ -555,7 +573,7 @@
           const denied = result.resp.status === 401 ? "ordersActionSessionExpired"
             : result.resp.status === 403 ? "ordersActionNotAllowed" : null;
           const defaultErr = denied
-            || (action === "approve" || action === "reject" ? "ordersActionFailed" : "ordersOrderActionFailed");
+            || spec.failed || (action === "approve" || action === "reject" ? "ordersActionFailed" : "ordersOrderActionFailed");
           const msgKey = (result.payload && result.payload.message) ? String(result.payload.message) : defaultErr;
           // Without the platform's answer nothing is known to have failed.
           if (msgKey === "ordersCancelUnconfirmed") toastWarning(msgKey, "order-action-error");

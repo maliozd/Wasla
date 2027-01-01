@@ -1,5 +1,6 @@
 @using System.Globalization
 @using Microsoft.Extensions.Localization
+@using Wasla.Web.Legal
 @using Wasla.Web.Models.Marketing
 @using Wasla.Web.Routing
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
@@ -50,7 +51,14 @@
                 <dt>@L["PilotPrivacy.ControllerName"]</dt>
                 <dd class="@(IsMissing(notice.ControllerName) ? "wm-pilot-facts__missing" : null)" data-notice-fact="ControllerName">@Fact(notice.ControllerName)</dd>
                 <dt>@L["PilotPrivacy.ControllerAddress"]</dt>
-                <dd class="@(IsMissing(notice.ControllerAddress) ? "wm-pilot-facts__missing" : null)" data-notice-fact="ControllerAddress">@Fact(notice.ControllerAddress)</dd>
+                @if (Gate.AddressIsOnContactPage)
+                {
+                    <dd data-notice-fact="ControllerAddress">@LegalTextHtml.Write(L, new LegalText("PilotPrivacy.AddressOnContactPage", new LegalArgument.Link(PublicSiteUrls.ContactPath, LegalFramePages.ContactTitleKey)))</dd>
+                }
+                else
+                {
+                    <dd class="@(IsMissing(notice.ControllerAddress) ? "wm-pilot-facts__missing" : null)" data-notice-fact="ControllerAddress">@Fact(notice.ControllerAddress)</dd>
+                }
                 <dt>@L["PilotPrivacy.ControllerContact"]</dt>
                 <dd class="@(IsMissing(notice.ControllerContact) ? "wm-pilot-facts__missing" : null)" data-notice-fact="ControllerContact" dir="auto">@Fact(notice.ControllerContact)</dd>
             </dl>
@@ -92,12 +100,7 @@
 
         <section class="wm-legal__section" aria-labelledby="pilot-privacy-7">
             <h2 class="wm-heading-m" id="pilot-privacy-7">@L["Marketing.PrivacyNotice.RightsHeading"]</h2>
-            <ul class="wm-legal__list">
-                @for (var i = 1; i <= 6; i++)
-                {
-                    <li>@L[$"Marketing.PrivacyNotice.Right{i}"]</li>
-                }
-            </ul>
+            <p class="wm-body-m">@L["Marketing.PrivacyNotice.RightsText"]</p>
         </section>
 
         <section class="wm-legal__apply" aria-labelledby="pilot-privacy-8">

@@ -7,7 +7,6 @@
     return;
   }
 
-  const SOUND_UNLOCK_KEY = "Wasla.soundUnlocked";
   const AUDIO_UNKNOWN = "unknown";
   const AUDIO_ALLOWED = "allowed";
   const AUDIO_BLOCKED = "blocked";
@@ -22,14 +21,6 @@
   let unlockHandler = null;
   let alertPlaybackToken = 0;
   let testPreviewActive = false;
-
-  function persistUnlockFlag() {
-    try {
-      localStorage.setItem(SOUND_UNLOCK_KEY, "true");
-    } catch (error) {
-      /* ignore quota / private mode */
-    }
-  }
 
   function isSoundUnlocked() {
     return sessionUnlocked === true;
@@ -47,7 +38,6 @@
   function markSoundUnlocked() {
     sessionUnlocked = true;
     audioState = AUDIO_ALLOWED;
-    persistUnlockFlag();
     detachUnlockGestures();
   }
 

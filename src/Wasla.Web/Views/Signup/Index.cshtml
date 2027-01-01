@@ -229,6 +229,7 @@
             ownerSendCodeShort = L["Signup.Phone.Send"].Value,
             phoneVerified = L["Signup.Receipt.PhoneVerified"].Value,
             planRequired = L["Validation.PlanRequired"].Value,
+            termsRequired = L["Signup.Terms.Required"].Value,
             payPlanRow = L["Signup.Pay.PlanRow"].Value,
             payVatIncluded = L["Signup.Pay.VatIncluded"].Value,
             payVatExcluded = L["Signup.Pay.VatExcluded"].Value,
@@ -1006,6 +1007,7 @@
                         <div class="su-pay__row"><dt>@L["Signup.Flow.SectionPanelAddress"]</dt><dd><bdi class="su-domain">@pilot.Domain</bdi></dd></div>
                     </dl>
                     <div class="su-pay__body">
+                        <partial name="_SignupTerms" />
                         <div class="su-actions su-actions--strip">
                             <button type="submit" id="signupSubmitButton" class="su-btn su-btn--primary su-btn--block" data-su-submit>@submitLabel</button>
                         </div>
@@ -1042,6 +1044,7 @@
                         {
                             <p class="su-help">@Html.Raw(string.Format(L["Signup.Pay.SupportLine"].Value, $"<a class=\"su-link\" href=\"mailto:{System.Net.WebUtility.HtmlEncode(supportEmail)}\"><bdi>{System.Net.WebUtility.HtmlEncode(supportEmail)}</bdi></a>"))</p>
                         }
+                        <partial name="_SignupTerms" />
                         <div class="su-actions su-actions--strip">
                             <button type="submit" id="signupSubmitButton" class="su-btn su-btn--primary su-btn--block" data-su-submit>@submitLabel</button>
                         </div>

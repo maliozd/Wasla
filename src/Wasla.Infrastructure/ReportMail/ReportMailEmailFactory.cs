@@ -97,7 +97,12 @@ public sealed partial class ReportMailEmailFactory(EmailTemplateRenderer rendere
         var (namePadding, startCorners, endCorners) = rtl
             ? ("14px 0 6px 8px", "0 5px 5px 0", "5px 0 0 5px")
             : ("14px 8px 6px 0", "5px 0 0 5px", "0 5px 5px 0");
-        var color = platform.Platform == FoodPlatform.Yemeksepeti ? "#E0115F" : "#06A85A";
+        var color = platform.Platform switch
+        {
+            FoodPlatform.Yemeksepeti => "#E0115F",
+            FoodPlatform.OwnChannel => "#2F6FB0",
+            _ => "#06A85A"
+        };
         var (filled, rest) = platform.SharePercent switch
         {
             <= 0 => (string.Empty, Bar(" class=\"w-track\"", string.Empty, "#EFE9DF", "5px")),

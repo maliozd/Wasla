@@ -396,6 +396,55 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/signup/draft", MarketingHost)).Status);
     }
 
+    // --- The terms of use (WAS-314) -----------------------------------------------------------------------
+
+    /// <summary>
+    /// The invited owner accepts the terms in the same form as any signup: a submit without them activates nothing and
+    /// leaves the invitation unused; the record is kept when the restaurant and its registration are deleted.
+    /// </summary>
+    [Fact]
+    public async Task WithPublishedTerms_TheInvitedOwnerAcceptsThem_AndTheRecordOutlivesTheRestaurant()
+    {
+        await _host.DisposeAsync();
+        _host = await TenantSessionWebHost.StartAsync(
+            configuration: new Dictionary<string, string?>(Legal.LegalTextTestSettings.UserTexts) { ["Wasla:TenantOnboarding:PublicSignupEnabled"] = "false" },
+            storage: _storage);
+        var (token, tenantId) = await CreatePreparedInvitationAsync();
+        using var browser = new TestBrowser(_host.BaseAddress);
+        var antiforgery = await OpenAndFillAsync(browser, token, "owner@hardal.test");
+
+        var welcome = await browser.GetAsync("/signup/welcome", MarketingHost);
+        Assert.Contains("data-legal-links", welcome.Body);
+        Assert.Contains("href=\"/terms\"", welcome.Body);
+        Assert.Contains("href=\"/user-privacy-notice\"", welcome.Body);
+        Assert.Contains("data-su-terms", (await browser.GetAsync("/signup", MarketingHost)).Body);
+
+        var refused = await SendAsync(browser, antiforgery, HttpMethod.Post, "/signup/draft/submit", new { });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Equal("Signup.Terms.NotAccepted", refused.Json.GetProperty("code").GetString());
+        Assert.Null(await CompletedAtAsync());
+        await using var central = _storage.Central.CreateContext();
+        Assert.Empty(await central.TermsAcceptances.ToListAsync(TestContext.Current.CancellationToken));
+
+        var submitted = await SendAsync(
+            browser, antiforgery, HttpMethod.Post, "/signup/draft/submit", new { acceptedTermsVersion = Wasla.Web.Legal.LegalTexts.TermsVersion });
+        Assert.Equal(HttpStatusCode.OK, submitted.Status);
+
+        var record = await central.TermsAcceptances.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+        var registration = await central.PendingRegistrations.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(registration.Id, submitted.Json.GetProperty("registrationId").GetGuid());
+        Assert.Equal(
+            (registration.Id, registration.BusinessName, PilotHost, registration.OwnerFullName, "owner@hardal.test"),
+            (record.PendingRegistrationId, record.BusinessName, record.PrimaryDomain, record.AcceptedByName, record.AcceptedByEmail));
+        Assert.Equal(await CompletedAtAsync(), record.AcceptedAtUtc);
+
+        await central.RegistrationDrafts.ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+        await central.PilotInvitations.ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+        await central.PendingRegistrations.ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+        await central.Tenants.Where(t => t.Id == tenantId).ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(1, await central.TermsAcceptances.CountAsync(TestContext.Current.CancellationToken));
+    }
+
     // --- Helpers ------------------------------------------------------------------------------------------
 
     private async Task<string> CreateInvitationAsync()
