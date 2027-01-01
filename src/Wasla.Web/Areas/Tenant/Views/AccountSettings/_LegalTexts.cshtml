@@ -1,0 +1,39 @@
+@using System.Globalization
+@using Microsoft.Extensions.Options
+@using Wasla.Infrastructure.Options
+@using Wasla.Web.Routing
+@inject IOptions<TenantOnboardingOptions> Onboarding
+@inject IWebHostEnvironment Environment
+@{
+    (string Path, string TitleKey, string DescriptionKey)[] texts =
+    [
+        (PublicSiteUrls.TermsPath, "Legal.Terms.Title", "Settings.LegalTexts.TermsHint"),
+        (PublicSiteUrls.UserPrivacyNoticePath, "Legal.Notice.Title", "Legal.Notice.Subtitle")
+    ];
+    string UrlOf(string path) => PublicSiteUrls.BuildUrlInLanguage(
+        Context.Request, Environment, Onboarding.Value.MarketingBaseDomain, path, CultureInfo.CurrentUICulture.Name);
+}
+@* The terms of use and the privacy notice, on the marketing host (WAS-314); every user of the business may read them. *@
+<section class="wasla-settings-group" id="legal" aria-labelledby="legalGroupTitle" data-settings-section>
+    <div class="wasla-settings-group__header">
+        <h2 class="wasla-settings-group__title" id="legalGroupTitle">@L["Legal.Links.Label"]</h2>
+        <p class="wasla-settings-group__description">@L["Settings.LegalTexts.Description"]</p>
+    </div>
+
+    <div class="wasla-settings-panel">
+        @foreach (var text in texts)
+        {
+            <div class="wasla-settings-row">
+                <div class="wasla-settings-row__text">
+                    <h3 class="wasla-settings-row__title">@L[text.TitleKey]</h3>
+                    <p class="wasla-settings-row__description">@L[text.DescriptionKey]</p>
+                </div>
+                <div class="wasla-settings-row__control">
+                    <a class="wasla-btn wasla-settings-link" href="@UrlOf(text.Path)" target="_blank" rel="noopener">
+                        <span>@L["Settings.LegalTexts.Open"]<span class="visually-hidden">: @L[text.TitleKey] (@L["Common.OpensInNewTab"])</span></span><i class="bi bi-arrow-up-right wasla-settings-link__arrow" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+</section>

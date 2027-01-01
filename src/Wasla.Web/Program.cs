@@ -10,6 +10,7 @@ using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Security;
 using Wasla.Web;
 using Wasla.Web.DevelopmentTools;
+using Wasla.Web.Legal;
 using Wasla.Web.Localization;
 using Wasla.Web.Middleware;
 using Wasla.Web.Realtime;
@@ -124,6 +125,10 @@ builder.Services.Configure<PilotApplicationOptions>(builder.Configuration.GetSec
 builder.Services.AddSingleton<PilotApplicationGate>();
 builder.Services.AddHostedService<PilotApplicationReadinessCheck>();
 
+// The terms of use and the privacy notices (WAS-314): their facts come from configuration only, and a text is published
+// once every fact it names is there and everything it promises is confirmed (Wasla:LegalTexts, docs/operations/legal-texts.md).
+builder.Services.Configure<LegalTextOptions>(builder.Configuration.GetSection(LegalTextOptions.SectionName));
+
 // Temporary Development tools: off unless Development and explicitly enabled (appsettings.Development.json).
 var developmentToolsSection = builder.Configuration.GetSection(DevelopmentToolsOptions.SectionName);
 builder.Services.Configure<DevelopmentToolsOptions>(developmentToolsSection);
@@ -183,6 +188,20 @@ else if (pilotGate.Enabled && pilotGate.NoticeIsDraft)
         "The pilot application form is open with a draft privacy notice (Environment={Environment}); every other environment keeps it closed until {MissingNoticeFields} are set.",
         app.Environment.EnvironmentName,
         string.Join(", ", pilotGate.MissingNoticeFields));
+}
+
+var legalTexts = new LegalTexts(app.Services.GetRequiredService<IOptions<LegalTextOptions>>(), app.Environment);
+if (!legalTexts.UserTextsAreOpen)
+{
+    app.Logger.LogWarning(
+        "The terms of use, the users' privacy notice and the cookie policy are not published: {MissingLegalTextSettings} are not set. Their pages answer 404, and signup and the pilot invitation ask for no acceptance.",
+        string.Join(", ", legalTexts.MissingForUserTexts));
+}
+if (!legalTexts.ContactNoticeIsOpen && app.Services.GetRequiredService<IOptions<MarketingSiteOptions>>().Value.FullSiteEnabled)
+{
+    app.Logger.LogWarning(
+        "The contact form and its privacy notice are closed: {MissingLegalTextSettings} are not set.",
+        string.Join(", ", legalTexts.MissingForContactNotice));
 }
 
 // First, so that everything after it (rate-limit partitions, HTTPS redirection, logs) sees the forwarded client.

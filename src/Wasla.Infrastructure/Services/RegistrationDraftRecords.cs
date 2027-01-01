@@ -211,6 +211,34 @@ internal static class RegistrationDraftRecords
     }
 
     /// <summary>
+    /// The record that the submit accepted the terms of use (WAS-314), inside the submit's transaction, so there is no
+    /// registration without it and no acceptance of a submit that failed. Null, while no terms are published, writes nothing.
+    /// </summary>
+    public static async Task StoreAcceptanceAsync(
+        CentralDbContext central,
+        AcceptedLegalTexts? accepted,
+        Guid registrationId,
+        string primaryDomain,
+        PendingRegistrationRequest request,
+        DateTime now,
+        CancellationToken ct)
+    {
+        if (accepted is null)
+            return;
+
+        central.TermsAcceptances.Add(TermsAcceptance.Create(
+            registrationId,
+            request.BusinessName,
+            primaryDomain,
+            request.OwnerFullName,
+            PendingRegistrationService.StoredOwnerEmail(request.OwnerEmail),
+            accepted.TermsVersion,
+            accepted.PrivacyNoticeVersion,
+            now));
+        await central.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
     /// The end of a submit, inside its transaction: the draft keeps only its link to the registration, its personal data
     /// is cleared and its phone verification rows are deleted.
     /// </summary>

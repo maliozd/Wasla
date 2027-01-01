@@ -25,7 +25,7 @@ public sealed class PilotPrivacyNoticeOptions
     /// <summary>The data controller's full legal (trade) name.</summary>
     public string? ControllerName { get; set; }
 
-    /// <summary>The data controller's registered address.</summary>
+    /// <summary>The data controller's registered address; not used once the contact page shows it (<c>Wasla:LegalTexts</c>).</summary>
     public string? ControllerAddress { get; set; }
 
     /// <summary>The data controller's contact address for notice questions, such as an email or KEP address.</summary>

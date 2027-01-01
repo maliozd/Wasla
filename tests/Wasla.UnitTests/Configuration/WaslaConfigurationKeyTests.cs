@@ -9,6 +9,7 @@ using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Web.PrintBridge;
+using Wasla.Web.Legal;
 using Wasla.Web.Routing;
 
 namespace Wasla.UnitTests.Configuration;
@@ -355,6 +356,12 @@ public sealed partial class WaslaConfigurationKeyTests
         approved.UnionWith(typeof(PilotPrivacyNoticeOptions).GetProperties()
             .Select(p => $"{PilotApplicationOptions.SectionName}:{nameof(PilotApplicationOptions.PrivacyNotice)}:{p.Name}"));
         approved.Add("Wasla:Contact:PilotRecipientEmail");
+        // The facts and confirmations of the terms of use and the privacy notices (WAS-314).
+        approved.UnionWith(typeof(LegalTextOptions).GetProperties()
+            .Where(p => p.PropertyType != typeof(LegalTextConfirmations))
+            .Select(p => $"{LegalTextOptions.SectionName}:{p.Name}"));
+        approved.UnionWith(typeof(LegalTextConfirmations).GetProperties()
+            .Select(p => $"{LegalTextOptions.SectionName}:{nameof(LegalTextOptions.Confirmed)}:{p.Name}"));
         // Registration drafts and owner phone verification (WAS-192).
         approved.Add($"{SmsOptions.SectionName}:{nameof(SmsOptions.Mode)}");
         approved.Add($"{SignupOptions.SectionName}:{nameof(SignupOptions.SupportEmail)}");

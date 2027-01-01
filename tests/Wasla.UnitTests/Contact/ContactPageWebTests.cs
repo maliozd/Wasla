@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Wasla.Application.Abstractions.Contact;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Central;
+using Wasla.UnitTests.Legal;
 using Wasla.UnitTests.Signup;
 using Wasla.Web.Routing;
 
@@ -43,7 +44,7 @@ public sealed partial class ContactPageWebTests : IAsyncLifetime
 
     [Theory]
     [MemberData(nameof(Cultures))]
-    public async Task Page_RendersTheFormAndChannels_InEveryCulture(string culture)
+    public async Task Page_RendersTheContactDetailsAndTheForm_InEveryCulture(string culture)
     {
         var host = await StartAsync();
         using var browser = Browser(host, culture);
@@ -56,12 +57,16 @@ public sealed partial class ContactPageWebTests : IAsyncLifetime
         Assert.Contains($"<title>{Encoded(Text(culture, "Marketing.Contact.MetaTitle"))}</title>", page.Body);
         Assert.Contains("<link rel=\"canonical\" href=\"http://wasla.local/contact\" />", page.Body);
         Assert.Single(Regex.Matches(page.Body, "<h1[ >]"));
-        Assert.Contains(Encoded(Text(culture, "Marketing.Contact.Title")), page.Body);
+        Assert.Matches($"<h1[^>]*>{Regex.Escape(Encoded(Text(culture, "Marketing.Footer.Contact")))}</h1>", page.Body);
         Assert.Contains("name=\"__RequestVerificationToken\"", page.Body);
         var decoded = WebUtility.HtmlDecode(page.Body);
-        Assert.Contains($"href=\"mailto:{PublicSiteUrls.ContactEmail}\"", decoded);
-        Assert.Contains($"href=\"{PublicSiteUrls.ContactPhoneHref}\"", decoded);
-        Assert.Contains(PublicSiteUrls.ContactPhoneDisplay, decoded);
+        // The facts come from configuration. The other legal texts are not published here, so there is no menu of them.
+        Assert.Contains("data-contact-details=\"full\"", page.Body);
+        Assert.Contains(LegalTextTestSettings.ControllerName, decoded);
+        Assert.Contains(LegalTextTestSettings.Address, decoded);
+        Assert.Contains($"href=\"mailto:{LegalTextTestSettings.Email}\"", decoded);
+        Assert.Contains("href=\"tel:+905000000000\"", decoded);
+        Assert.DoesNotContain("data-legal-nav", page.Body);
         Assert.Contains($"href=\"{PublicSiteUrls.InstagramUrl}\"", decoded);
         Assert.Contains($"href=\"{PublicSiteUrls.PrivacyNoticePath}\"", decoded);
 
@@ -229,6 +234,32 @@ public sealed partial class ContactPageWebTests : IAsyncLifetime
         Assert.Contains($"href=\"mailto:{PublicSiteUrls.ContactEmail}\"", page.Body);
         Assert.Contains("value=\"Ayşe Yılmaz\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-contact-state=\"sent\"", page.Body);
+    }
+
+    /// <summary>
+    /// WAS-314: no message is taken without the notice that says what happens to it. While one of its facts is missing the
+    /// page shows the site's e-mail address only, and the notice, its footer link and the form are gone.
+    /// </summary>
+    [Fact]
+    public async Task WithoutTheFactsOfItsPrivacyNotice_ThePageKeepsTheEmailAddress_AndTakesNoMessage()
+    {
+        var host = await StartAsync(new Dictionary<string, string?> { ["Wasla:LegalTexts:ControllerAddress"] = "" });
+        using var browser = Browser(host, "tr-TR");
+
+        var page = await browser.GetAsync(PublicSiteUrls.ContactPath);
+        Assert.Equal(HttpStatusCode.OK, page.Status);
+        Assert.Contains("data-contact-details=\"email\"", page.Body);
+        Assert.DoesNotContain("wm-legal__blank", page.Body);
+        Assert.DoesNotContain(LegalTextTestSettings.Phone, WebUtility.HtmlDecode(page.Body));
+        Assert.Contains($"href=\"mailto:{PublicSiteUrls.ContactEmail}\"", page.Body);
+        Assert.DoesNotContain("id=\"contact-form\"", page.Body);
+        Assert.DoesNotContain(Text("tr-TR", "Marketing.Contact.Lead"), WebUtility.HtmlDecode(page.Body));
+        Assert.DoesNotContain($"href=\"{PublicSiteUrls.PrivacyNoticePath}\"", page.Body);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync(PublicSiteUrls.PrivacyNoticePath)).Status);
+
+        var posted = await browser.PostFormAsync(PublicSiteUrls.ContactPath, Form(host.IssueAntiforgeryToken(browser)));
+        Assert.Equal(HttpStatusCode.NotFound, posted.Status);
+        Assert.False(await AnyStoredAsync());
     }
 
     private async Task<SignupWebHost> StartAsync(

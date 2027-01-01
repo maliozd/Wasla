@@ -1,0 +1,89 @@
+@using Microsoft.Extensions.Localization
+@using Microsoft.Extensions.Options
+@using Wasla.Web.Legal
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@inject IOptions<LegalTextOptions> LegalOptions
+@inject IWebHostEnvironment Environment
+@{
+    Layout = "_PublicLayout";
+    var frame = (LegalFrame)ViewData[LegalFrame.ViewDataKey]!;
+    var pages = LegalFramePages.Published(new LegalTexts(LegalOptions, Environment));
+    var menuLabel = L["Legal.Frame.Menu"].Value;
+    var sectionsLabel = L["Legal.Frame.Sections"].Value;
+    var sectionsDirection = frame.SectionsLanguage is null ? null : "ltr";
+}
+@* The frame of the contact page and the legal texts (WAS-314): the list of pages with the shown text's sections beside
+   the text, two drop-down lists above it on a narrow screen, and only the text on paper. *@
+<div class="wm-legal-frame@(pages.Count > 1 ? null : " wm-legal-frame--single")">
+    <div class="wm-container wm-container--wide">
+        @if (pages.Count > 1)
+        {
+            <div class="wm-legal-bar" data-wm-legal-bar>
+                <details name="legal-bar">
+                    <summary>@menuLabel <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                    <nav class="wm-legal-bar__panel" aria-label="@menuLabel">
+                        <ul>
+                            @foreach (var entry in pages)
+                            {
+                                var current = entry.Page == frame.Current;
+                                <li>
+                                    <a href="@entry.Path" aria-current="@(current ? "page" : null)">
+                                        <span>@L[entry.TitleKey]@if (entry.TagKey is not null)
+                                        {<text> (@L[entry.TagKey])</text>}</span>
+                                        @if (current)
+                                        {
+                                            <i class="bi bi-check-lg" aria-hidden="true"></i>
+                                        }
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                </details>
+                @if (frame.Sections.Count > 0)
+                {
+                    <details name="legal-bar">
+                        <summary>@sectionsLabel <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                        <nav class="wm-legal-bar__panel" aria-label="@sectionsLabel">
+                            <ol lang="@frame.SectionsLanguage" dir="@sectionsDirection">
+                                @foreach (var heading in frame.Sections)
+                                {
+                                    <li><a href="#@heading.Id">@heading.Title</a></li>
+                                }
+                            </ol>
+                        </nav>
+                    </details>
+                }
+            </div>
+        }
+        <div class="wm-legal-frame__grid">
+            @if (pages.Count > 1)
+            {
+                <nav class="wm-legal-nav" aria-label="@menuLabel" data-legal-nav>
+                    <ul class="wm-legal-nav__pages">
+                        @foreach (var entry in pages)
+                        {
+                            var current = entry.Page == frame.Current;
+                            <li>
+                                <a href="@entry.Path" aria-current="@(current ? "page" : null)">@L[entry.TitleKey]@if (entry.TagKey is not null)
+                                {
+                                    <span class="wm-legal-nav__tag">@L[entry.TagKey]</span>
+                                }</a>
+                                @if (current && frame.Sections.Count > 0)
+                                {
+                                    <ol class="wm-legal-nav__sections" aria-label="@sectionsLabel" lang="@frame.SectionsLanguage" dir="@sectionsDirection">
+                                        @foreach (var heading in frame.Sections)
+                                        {
+                                            <li><a href="#@heading.Id">@heading.Title</a></li>
+                                        }
+                                    </ol>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            }
+            @RenderBody()
+        </div>
+    </div>
+</div>

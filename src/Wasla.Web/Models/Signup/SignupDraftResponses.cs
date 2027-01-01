@@ -151,7 +151,7 @@ public static class SignupDraftResponses
     /// <summary>The HTTP status of an error code (docs/architecture/signup-registration.md).</summary>
     public static int StatusCodeFor(string code) => code switch
     {
-        SignupErrorCodes.DraftInvalidRequest or SignupErrorCodes.DraftValidationFailed or SignupErrorCodes.PhoneCodeIncorrect
+        SignupErrorCodes.DraftInvalidRequest or SignupErrorCodes.DraftValidationFailed or SignupErrorCodes.TermsNotAccepted or SignupErrorCodes.PhoneCodeIncorrect
             or SignupErrorCodes.PhoneCodeExpired or SignupErrorCodes.PhoneCodeFormatInvalid => StatusCodes.Status400BadRequest,
         SignupErrorCodes.DraftMissing or SignupErrorCodes.DraftSubmitted or SignupErrorCodes.DraftIncomplete
             or SignupErrorCodes.PhoneOwnerIncomplete or SignupErrorCodes.PhoneAlreadyVerified or SignupErrorCodes.PhoneNoActiveCode

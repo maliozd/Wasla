@@ -569,6 +569,9 @@
         if (error.code === "Signup.Draft.Missing") {
             return showPageAlert(error.message, { text: messages.startAgain, href: window.location.pathname });
         }
+        if (error.code === "Signup.Terms.NotAccepted") {
+            return showPageAlert(error.message, reloadAction());
+        }
         if (error.code === "Signup.Draft.Submitted") {
             if (error.registrationUrl) {
                 window.location.assign(error.registrationUrl);
@@ -976,10 +979,17 @@
         if (submitting || busy) {
             return;
         }
+        // The terms of use; the page has the box only while they are published, and the server checks it again.
+        var terms = form.querySelector("[data-su-terms]");
+        if (terms && !terms.checked) {
+            setFieldError(terms.getAttribute("data-su-field"), messages.termsRequired);
+            focusElement(terms);
+            return;
+        }
         submitting = true;
         setSubmitBusy(true);
 
-        api.submit().then(function (result) {
+        api.submit(terms ? { acceptedTermsVersion: terms.value } : {}).then(function (result) {
             if (result.ok && result.data && result.data.redirectUrl) {
                 if (Draft.isPilot(draft) && showPilotOpening(result.data.redirectUrl)) {
                     return;

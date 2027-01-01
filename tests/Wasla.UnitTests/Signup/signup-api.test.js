@@ -153,12 +153,13 @@ test("the phone change and the submit use their own routes", async () => {
     const client = signupApi.create({ endpoints, fetch, token: "t" });
 
     await client.changePhone("0532 123 45 67");
-    const submitted = await client.submit();
+    const submitted = await client.submit({ acceptedTermsVersion: "1" });
 
     assert.equal(fetch.calls[0].url, "/signup/draft/phone");
     assert.equal(fetch.calls[0].init.method, "PUT");
     assert.deepEqual(JSON.parse(fetch.calls[0].init.body), { mobilePhone: "0532 123 45 67" });
     assert.equal(fetch.calls[1].url, "/signup/draft/submit");
     assert.equal(fetch.calls[1].init.method, "POST");
+    assert.deepEqual(JSON.parse(fetch.calls[1].init.body), { acceptedTermsVersion: "1" });
     assert.equal(submitted.data.redirectUrl, "/signup/pending/x");
 });
