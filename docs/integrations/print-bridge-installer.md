@@ -51,12 +51,16 @@ its upgrade code.
 - **Self-contained Release `win-x64`** publish of both executables into one folder: no .NET runtime is needed on the
   computer. The service references the app's shared framework (`Microsoft.WindowsDesktop.App.WindowsForms`) so both run
   on the same runtime files; the script stops if the two publishes ever carry different files under one name.
+- **Nothing of the build machine in the files.** The script publishes with `ContinuousIntegrationBuild`, so DLLs and PDBs
+  carry `/_/` instead of the source folder (and the user name in it), and stops if one of Wasla's files still names it. It
+  also stops when a licence text is missing. A new third-party package needs its entry in
+  `src/Wasla.PrintBridge/THIRD-PARTY-NOTICES.txt`; the script does not know about it by itself.
 
 ## What the setup installs
 
 | Item | Value |
 |------|-------|
-| Program folder | `C:\Program Files\Wasla\Print Bridge` (per machine; writable by administrators only): both executables, `shell-ui\`, the runtime |
+| Program folder | `C:\Program Files\Wasla\Print Bridge` (per machine; writable by administrators only): both executables, `shell-ui\`, the runtime, and `licenses\` with the licence texts of the third-party software (`THIRD-PARTY-NOTICES.txt` lists it) |
 | Service | `WaslaPrintBridge`, "Wasla Print Bridge", `NT SERVICE\WaslaPrintBridge`, automatic start, depends on `Spooler`, `SeChangeNotifyPrivilege` only, restart after 5 s, 10 s and 60 s (failure count reset after one day), also after an error exit. The privileges and recovery settings are the WAS-61 `sc.exe` commands, run by the setup as LocalSystem (WiX advises against MSI's own service configuration tables) |
 | Data folder | `Wasla.PrintBridge.Service.exe secure-data`, as LocalSystem, after the service exists and before it starts, at every install, repair and upgrade. Permissions only; content is never changed |
 | App at sign-in | `HKLM\Software\Microsoft\Windows\CurrentVersion\Run`, "Wasla Print Bridge" = `"…\Wasla.PrintBridge.exe" --startup`, for every user (feature `StartAtSignIn`) |
