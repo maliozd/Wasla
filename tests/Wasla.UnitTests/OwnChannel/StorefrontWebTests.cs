@@ -148,6 +148,10 @@ public sealed class StorefrontWebTests : IAsyncLifetime
         var logo = await client.GetAsync("/order/logo?v=v1");
         Assert.Equal((HttpStatusCode.OK, "image/png"), (logo.StatusCode, logo.Content.Headers.ContentType!.MediaType));
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync("/order/logo?v=v1")).StatusCode);
+        // No page points at a logo that is not served.
+        Assert.Contains("/order/logo?v=v1", await (await client.GetAsync("/order/status")).Content.ReadAsStringAsync(Ct));
+        foreach (var page in new[] { "/order", "/order/status" })
+            Assert.DoesNotContain("/order/logo", await (await other.GetAsync(page)).Content.ReadAsStringAsync(Ct));
         Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/restaurant-logo?v=v1")).StatusCode);
     }
 
@@ -167,6 +171,25 @@ public sealed class StorefrontWebTests : IAsyncLifetime
         Assert.Contains($"<html lang=\"{culture}\" dir=\"{direction}\">", html);
         Assert.Contains(soldOut, html);
         Assert.DoesNotContain("Siparişi gönder", html);
+    }
+
+    /// <summary>The same hours every day, so the day of the run does not matter.</summary>
+    [Theory]
+    [InlineData("11:00-02:00", "Bugün 11:00 – 02:00")]
+    [InlineData("00:00-00:00", "Bugün 24 saat açık")]
+    [InlineData(null, "Bugün kapalı")]
+    public async Task TodaysHours_StandUnderTheName(string? hours, string shown)
+    {
+        await using (var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct))
+        {
+            (await db.OwnChannelSettings.SingleAsync(Ct)).OpeningHours = hours is null ? "" : string.Join(';', Enumerable.Range(0, 7).Select(d => $"{d}={hours}"));
+            await db.SaveChangesAsync(Ct);
+        }
+        using var client = _host.Client(TenantSessionWebHost.AlphaHost);
+        await client.GetAsync("/culture/set?culture=tr-TR&returnUrl=/order");
+
+        Assert.Contains($">{shown}</p>", WebUtility.HtmlDecode(await (await client.GetAsync("/order")).Content.ReadAsStringAsync(Ct)));
+        Assert.DoesNotContain("Bugün", WebUtility.HtmlDecode(await (await client.GetAsync("/order/status")).Content.ReadAsStringAsync(Ct)));
     }
 
     /// <summary>A flood from one network is stopped; the other restaurant's page is not touched by it.</summary>

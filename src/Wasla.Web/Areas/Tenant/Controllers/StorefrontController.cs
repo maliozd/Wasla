@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.Abstractions.Tenant;
+using Wasla.Application.OwnChannel;
 using Wasla.Web.Models.OwnChannel;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
@@ -43,10 +44,10 @@ public sealed class StorefrontController(
         if (await storefront.ReadAsync(tenant.Id, ct) is not { } page)
         {
             Response.StatusCode = StatusCodes.Status404NotFound;
-            return View("Closed", new StorefrontHeaderModel(tenant.Name, null));
+            return View("Closed", await HeaderAsync(tenant, ct));
         }
 
-        return View(new StorefrontPageModel(new StorefrontHeaderModel(tenant.Name, await LogoUrlAsync(tenant.Id, ct)), page));
+        return View(new StorefrontPageModel(await HeaderAsync(tenant, ct) with { Hours = HoursText(page.Today) }, page));
     }
 
     [HttpGet("logo")]
@@ -82,8 +83,8 @@ public sealed class StorefrontController(
 
     /// <summary>The page is the same for every order; its script reads the order with the key.</summary>
     [HttpGet("status")]
-    public IActionResult Status() =>
-        currentTenant.CurrentTenant is { } tenant ? View(new StorefrontHeaderModel(tenant.Name, null)) : NotFound();
+    public async Task<IActionResult> Status(CancellationToken ct) =>
+        currentTenant.CurrentTenant is { } tenant ? View(await HeaderAsync(tenant, ct)) : NotFound();
 
     [HttpGet("status/data")]
     public async Task<IActionResult> StatusData([FromHeader(Name = StatusKeyHeader)] string? key, CancellationToken ct) =>
@@ -91,8 +92,18 @@ public sealed class StorefrontController(
             ? PartialView("_OrderStatus", order)
             : NotFound();
 
-    private async Task<string?> LogoUrlAsync(Guid tenantId, CancellationToken ct) =>
-        await logos.GetCurrentAsync(tenantId, ct) is { } logo ? Url.Action(nameof(Logo), new { v = logo.Version }) : null;
+    /// <summary>The name, with the logo while the restaurant has the right: without it <see cref="Logo"/> answers 404.</summary>
+    private async Task<StorefrontHeaderModel> HeaderAsync(ResolvedTenantDto tenant, CancellationToken ct) =>
+        new(tenant.Name, await gate.IsOpenAsync(tenant.Id, ct) && await logos.GetCurrentAsync(tenant.Id, ct) is { } logo
+            ? Url.Action(nameof(Logo), new { v = logo.Version })
+            : null);
+
+    private string HoursText(OwnChannelDayHours? today) => today switch
+    {
+        null => Text("OwnChannel.Store.Today.Closed"),
+        _ when today.Opens == today.Closes => Text("OwnChannel.Store.Today.AllDay"),
+        _ => localizer["OwnChannel.Store.Today", $"{today.Opens:t} – {today.Closes:t}"].Value
+    };
 
     private string Text(string key) => localizer[key].Value;
 }

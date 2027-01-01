@@ -35,7 +35,9 @@
   }
 
   function price(kurus) {
-    return money.format(kurus / 100);
+    return money.formatToParts(kurus / 100).map(function (part) {
+      return part.type === "decimal" ? menu.decimalSeparator : part.type === "group" ? menu.groupSeparator : part.value;
+    }).join("");
   }
 
   /** Storage may be off (private browsing); the page then works without remembering. */
@@ -137,6 +139,11 @@
     submitButton.disabled = sending || (!cart.unsure && (!menu.isOpen || sums.missing > 0));
     submitButton.textContent = text(sending ? "sending" : cart.unsure ? "sendAgain" : "send");
     page.querySelectorAll("[data-product]").forEach(function (button) { button.disabled = locked || !menu.isOpen; });
+    page.querySelectorAll("[data-in-cart]").forEach(function (tag) {
+      const count = Cart.countOf(cart, tag.getAttribute("data-in-cart"));
+      tag.textContent = count ? text("inCart", { count: count }) : "";
+      show(tag, count > 0);
+    });
 
     show(bar, !empty);
     page.classList.toggle("sf-has-bar", !empty);
@@ -175,6 +182,8 @@
     set.append(legend);
     const single = group.min === 1 && group.max === 1;
     if (!single) set.dataset.max = group.max;
+    const choices = el("div", "sf-card sf-choices");
+    set.append(choices);
     group.options.forEach(function (option) {
       const label = el("label", "sf-choice");
       const input = el("input");
@@ -184,7 +193,7 @@
       input.setAttribute("data-option", "");
       label.append(input, el("span", "sf-choice__name", option.name));
       if (option.price > 0) label.append(el("span", "sf-choice__price", "+" + price(Math.round(option.price * 100))));
-      set.append(label);
+      choices.append(label);
     });
     const error = el("p", "sf-error");
     error.setAttribute("role", "alert");
@@ -209,6 +218,7 @@
     show(productDialog.querySelector("[data-full]"), false);
     drawProductPrice();
     productDialog.showModal();
+    productDialog.querySelector(".sf-dialog__body").scrollTop = 0;
   }
 
   function addProduct() {
@@ -396,6 +406,43 @@
     drawCart();
   }
 
+  // --- Categories ---
+
+  /** Marks the category that is being read, and keeps its link in view in the row of links. */
+  function followCategories() {
+    const links = Array.prototype.slice.call(page.querySelectorAll("[data-category]"));
+    if (!links.length || !window.IntersectionObserver) return;
+    const row = links[0].parentElement;
+    const inView = new Set();
+    let current = null;
+    // The last categories may be too short to reach the top: a pressed link stays marked until the customer scrolls on.
+    let pressed = null;
+
+    function mark() {
+      const next = pressed || links.find(function (link) { return inView.has(link.hash.slice(1)); });
+      if (!next || next === current) return;
+      if (current) current.removeAttribute("aria-current");
+      next.setAttribute("aria-current", "true");
+      current = next;
+      row.scrollBy({ left: next.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - next.offsetWidth) / 2 });
+    }
+
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) inView.add(entry.target.id);
+        else inView.delete(entry.target.id);
+      });
+      mark();
+    }, { rootMargin: "-" + (row.offsetHeight + 8) + "px 0px -60% 0px" });
+    links.forEach(function (link) {
+      observer.observe(document.getElementById(link.hash.slice(1)));
+      link.addEventListener("click", function () { pressed = link; mark(); });
+    });
+    ["wheel", "touchmove", "keydown"].forEach(function (name) {
+      window.addEventListener(name, function () { pressed = null; }, { passive: true });
+    });
+  }
+
   // --- Start ---
 
   page.addEventListener("click", function (event) {
@@ -434,6 +481,7 @@
   const message = restoreDraft() || (restored.dropped ? text("dropped") : "");
   if (restored.dropped) saveCart();
   drawMode();
+  followCategories();
   if (cart.unsure || (cart.lines.length && message)) {
     cartDialog.showModal();
     say(message || text("noAnswer"));

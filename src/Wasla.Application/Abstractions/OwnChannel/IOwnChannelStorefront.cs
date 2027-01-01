@@ -33,8 +33,10 @@ public interface IOwnChannelStorefront
 }
 
 /// <param name="IsOpen">Within the opening hours; otherwise the menu is shown and no order is taken.</param>
+/// <param name="Today">The opening hours of today, or null for a closed day.</param>
 public sealed record StorefrontView(
     bool IsOpen,
+    OwnChannelDayHours? Today,
     OwnChannelSettingsInput Settings,
     IReadOnlyList<CatalogCategoryView> Menu,
     string PrivacyNoticeUrl);

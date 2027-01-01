@@ -51,7 +51,8 @@ Own channel → Menu (`/own-channel/menu`, `OwnChannelMenuController`), for the 
 
 `/order` and `/order/status` on the restaurant's own address are anonymous. They have their own layout
 (`Views/Storefront/_StorefrontLayout.cshtml`), stylesheet and scripts, load nothing from a CDN and work in the four
-languages. Everything is decided by `IOwnChannelStorefront`; the page's scripts only show it.
+languages. Everything is decided by `IOwnChannelStorefront`; the page's scripts only show it. Their look is in
+[../frontend/design-system.md](../frontend/design-system.md#order-page-of-the-own-channel-was-416).
 
 **When an order is taken.** All of these must hold at that moment, read again for every order: the release settings, the
 right, the published page and the opening hours (Turkey time). An order that was placed needs none of them any more: the

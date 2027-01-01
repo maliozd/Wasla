@@ -4430,6 +4430,7 @@
   <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>The restaurant is closed right now. Your order was not placed.</value></data>
   <data name="OwnChannel.Store.Error.TooManyWaiting" xml:space="preserve"><value>Orders are still waiting for an answer, so no new one was taken. Try again shortly or call the restaurant.</value></data>
   <data name="OwnChannel.Store.Goods" xml:space="preserve"><value>Products</value></data>
+  <data name="OwnChannel.Store.InCart" xml:space="preserve"><value>{count} in cart</value></data>
   <data name="OwnChannel.Store.LastOrder" xml:space="preserve"><value>See the status of your last order</value></data>
   <data name="OwnChannel.Store.LineNote" xml:space="preserve"><value>Note for this product (optional)</value></data>
   <data name="OwnChannel.Store.Mode" xml:space="preserve"><value>How you get it</value></data>
@@ -4478,6 +4479,9 @@
   <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Delivery" xml:space="preserve"><value>Ready</value></data>
   <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Pickup" xml:space="preserve"><value>Ready</value></data>
   <data name="OwnChannel.Store.Status.Title" xml:space="preserve"><value>Order status</value></data>
+  <data name="OwnChannel.Store.Today" xml:space="preserve"><value>Today {0}</value></data>
+  <data name="OwnChannel.Store.Today.AllDay" xml:space="preserve"><value>Open 24 hours today</value></data>
+  <data name="OwnChannel.Store.Today.Closed" xml:space="preserve"><value>Closed today</value></data>
   <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Too many attempts in a short time. Send it again in a few minutes.</value></data>
   <data name="OwnChannel.Store.Total" xml:space="preserve"><value>Total</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>The page may have been removed or moved, or its address may be out of date.</value></data>

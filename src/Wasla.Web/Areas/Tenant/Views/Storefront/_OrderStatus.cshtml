@@ -26,16 +26,18 @@
 }
 else
 {
-    <ol class="sf-progress">
+    <ol class="sf-progress@(delivery ? " sf-progress--long" : null)">
         @foreach (var step in StorefrontStatusText.Steps(Model))
         {
             <li class="@(step <= Model.Status ? "sf-progress__done" : null)" aria-current="@(step == Model.Status ? "step" : null)">@L[StorefrontStatusText.StepKey(step, Model)]</li>
         }
     </ol>
 }
-<section class="sf-category">
-    <h2>@(Model.Number is { } number ? L["OwnChannel.Store.Status.Number", number] : L["OwnChannel.Store.Status.Title"])</h2>
-    <p class="sf-hint">@L["OwnChannel.Store.Status.PlacedAt", Time(Model.PlacedAtUtc)]</p>
+<section class="sf-card sf-order">
+    <div class="sf-order__head">
+        <h2>@(Model.Number is { } number ? L["OwnChannel.Store.Status.Number", number] : L["OwnChannel.Store.Status.Title"])</h2>
+        <p class="sf-hint">@L["OwnChannel.Store.Status.PlacedAt", Time(Model.PlacedAtUtc)]</p>
+    </div>
     <ul class="sf-lines">
         @foreach (var line in Model.Lines)
         {
@@ -44,7 +46,7 @@ else
                     <strong><bdi>@line.Quantity × @line.Name</bdi></strong>
                     @if (line.Options.Count > 0)
                     {
-                        <span class="sf-line__options" dir="auto">@string.Join(", ", line.Options)</span>
+                        <span class="sf-line__options"><bdi>@string.Join(", ", line.Options)</bdi></span>
                     }
                 </div>
                 <span class="sf-line__price">@OrderUiHelper.FormatMoney(line.Total)</span>
@@ -63,13 +65,11 @@ else
         <p class="sf-hint">@T(Model.Payment == PaymentMethod.Cash ? "Payment.Cash" : "Payment.Card") · @T("Payment.Hint")</p>
     }
 </section>
-<div class="sf-footer">
-    @if (!string.IsNullOrEmpty(Model.PickupAddress) && !cancelled)
-    {
-        <p>@T("PickupAddress"): <span dir="auto">@Model.PickupAddress</span></p>
-    }
-    @if (!string.IsNullOrEmpty(Model.RestaurantPhone))
-    {
-        <p>@T("Phone"): <a class="sf-link" href="tel:@(new string(Model.RestaurantPhone.Where(c => char.IsAsciiDigit(c) || c == '+').ToArray()))"><bdi dir="ltr">@Model.RestaurantPhone</bdi></a></p>
-    }
-</div>
+@if (!string.IsNullOrEmpty(Model.PickupAddress) && !cancelled)
+{
+    <p>@T("PickupAddress"): <span dir="auto">@Model.PickupAddress</span></p>
+}
+@if (!string.IsNullOrEmpty(Model.RestaurantPhone))
+{
+    <a class="sf-button sf-button--quiet sf-button--wide" href="tel:@(new string(Model.RestaurantPhone.Where(c => char.IsAsciiDigit(c) || c == '+').ToArray()))"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.7l1.5 4.2-2 1.5a12 12 0 0 0 6 6l1.5-2 4.2 1.5v2.7a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" /></svg><span class="sf-hidden">@T("Phone"):</span> <bdi dir="ltr">@Model.RestaurantPhone</bdi></a>
+}

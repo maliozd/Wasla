@@ -48,7 +48,9 @@ internal sealed class OwnChannelStorefront(
             .Select(c => c with { Products = c.Products.Where(p => !p.IsHidden).ToList() })
             .Where(c => c.Products.Count > 0)
             .ToList();
-        return new StorefrontView(settings.OpeningHours.IsOpenAt(LocalNow()), settings, menu, options.CurrentValue.CustomerPrivacyNoticeUrl!);
+        var now = LocalNow();
+        return new StorefrontView(
+            settings.OpeningHours.IsOpenAt(now), settings.OpeningHours.On(now.DayOfWeek), settings, menu, options.CurrentValue.CustomerPrivacyNoticeUrl!);
     }
 
     public async Task<StorefrontOrderResult> PlaceOrderAsync(Guid tenantId, StorefrontOrderRequest request, CancellationToken ct)

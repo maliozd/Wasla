@@ -4806,6 +4806,7 @@
   <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>Ресторан сейчас закрыт. Заказ не оформлен.</value></data>
   <data name="OwnChannel.Store.Error.TooManyWaiting" xml:space="preserve"><value>Есть заказы, которые ещё ждут ответа, поэтому новый не принят. Попробуйте чуть позже или позвоните в ресторан.</value></data>
   <data name="OwnChannel.Store.Goods" xml:space="preserve"><value>Товары</value></data>
+  <data name="OwnChannel.Store.InCart" xml:space="preserve"><value>В корзине: {count}</value></data>
   <data name="OwnChannel.Store.LastOrder" xml:space="preserve"><value>Посмотреть статус последнего заказа</value></data>
   <data name="OwnChannel.Store.LineNote" xml:space="preserve"><value>Комментарий к товару (необязательно)</value></data>
   <data name="OwnChannel.Store.Mode" xml:space="preserve"><value>Способ получения</value></data>
@@ -4854,6 +4855,9 @@
   <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Delivery" xml:space="preserve"><value>Готов</value></data>
   <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Pickup" xml:space="preserve"><value>Готов</value></data>
   <data name="OwnChannel.Store.Status.Title" xml:space="preserve"><value>Статус заказа</value></data>
+  <data name="OwnChannel.Store.Today" xml:space="preserve"><value>Сегодня {0}</value></data>
+  <data name="OwnChannel.Store.Today.AllDay" xml:space="preserve"><value>Сегодня круглосуточно</value></data>
+  <data name="OwnChannel.Store.Today.Closed" xml:space="preserve"><value>Сегодня закрыто</value></data>
   <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Слишком много попыток. Отправьте снова через несколько минут.</value></data>
   <data name="OwnChannel.Store.Total" xml:space="preserve"><value>Итого</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>Страница могла быть удалена или перемещена, либо её адрес устарел.</value></data>

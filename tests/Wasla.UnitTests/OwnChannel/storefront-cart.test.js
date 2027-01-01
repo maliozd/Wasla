@@ -54,6 +54,11 @@ test("the same choices share a line, other choices do not, and the limits hold",
   assert.equal(cart.lines.length, 2);
 });
 
+test("a product's amount counts all its lines, whatever was chosen", () => {
+  const cart = cartOf(line("pizza", 2, ["s"]), line("ayran"), line("pizza", 1, ["l"]));
+  assert.deepEqual(["pizza", "ayran", "gone"].map((id) => Cart.countOf(cart, id)), [3, 1, 0]);
+});
+
 test("a stored cart keeps what is still sold and says when something went", () => {
   const stored = cartOf(line("pizza", 1, ["s"]), line("gone"), line("pizza", 1, ["old"]), line("ayran", 99), line("ayran", 2));
   const { cart, dropped } = Cart.restore(menu(), stored, webcrypto);

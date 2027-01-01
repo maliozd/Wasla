@@ -4430,6 +4430,7 @@
   <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>المطعم مغلق الآن. لم يُسجَّل طلبك.</value></data>
   <data name="OwnChannel.Store.Error.TooManyWaiting" xml:space="preserve"><value>هناك طلبات تنتظر الرد، لذلك لم يُقبل طلب جديد. حاول بعد قليل أو اتصل بالمطعم.</value></data>
   <data name="OwnChannel.Store.Goods" xml:space="preserve"><value>المنتجات</value></data>
+  <data name="OwnChannel.Store.InCart" xml:space="preserve"><value>في السلة: {count}</value></data>
   <data name="OwnChannel.Store.LastOrder" xml:space="preserve"><value>اطّلع على حالة طلبك الأخير</value></data>
   <data name="OwnChannel.Store.LineNote" xml:space="preserve"><value>ملاحظة لهذا المنتج (اختياري)</value></data>
   <data name="OwnChannel.Store.Mode" xml:space="preserve"><value>طريقة الاستلام</value></data>
@@ -4478,6 +4479,9 @@
   <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Delivery" xml:space="preserve"><value>جاهز</value></data>
   <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Pickup" xml:space="preserve"><value>جاهز</value></data>
   <data name="OwnChannel.Store.Status.Title" xml:space="preserve"><value>حالة الطلب</value></data>
+  <data name="OwnChannel.Store.Today" xml:space="preserve"><value>اليوم {0}</value></data>
+  <data name="OwnChannel.Store.Today.AllDay" xml:space="preserve"><value>مفتوح اليوم على مدار 24 ساعة</value></data>
+  <data name="OwnChannel.Store.Today.Closed" xml:space="preserve"><value>مغلق اليوم</value></data>
   <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>محاولات كثيرة في وقت قصير. أعد الإرسال بعد بضع دقائق.</value></data>
   <data name="OwnChannel.Store.Total" xml:space="preserve"><value>المجموع</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>ربما أُزيلت الصفحة أو نُقلت أو أصبح عنوانها قديمًا.</value></data>

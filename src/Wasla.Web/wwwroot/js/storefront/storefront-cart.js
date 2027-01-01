@@ -99,6 +99,11 @@
     else if (quantity <= menu.maxQuantity) cart.lines[index].quantity = quantity;
   }
 
+  /** How many of a product are in the cart, whatever was chosen with it. */
+  function countOf(cart, productId) {
+    return cart.lines.reduce(function (sum, line) { return line.productId === productId ? sum + line.quantity : sum; }, 0);
+  }
+
   /** What the cart costs, in kuruş. missing is how much a delivery still needs to reach the least amount. */
   function totals(menu, cart, mode) {
     const goods = cart.lines.reduce(function (sum, line) {
@@ -140,6 +145,7 @@
     unitCents: unitCents,
     add: add,
     setQuantity: setQuantity,
+    countOf: countOf,
     totals: totals,
     readAnswer: readAnswer
   };
