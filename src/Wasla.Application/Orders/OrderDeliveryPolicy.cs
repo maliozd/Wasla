@@ -17,6 +17,8 @@ namespace Wasla.Application.Orders;
 /// <item>Customer pickup ("Gel Al"): no courier is involved, and the order is complete when the customer collects it.
 /// The restaurant completes it, ReadyForPickup → Delivered without OnTheWay, on a platform whose completion call Wasla
 /// sends (<see cref="RestaurantCompletesPickup"/>). Elsewhere it is reported by the platform, as before.</item>
+/// <item>The restaurant's own channel (WAS-411): no provider reports anything, so the restaurant completes a customer
+/// pickup. Delivery is not offered there yet (WAS-410), so no other order has a step after ReadyForPickup.</item>
 /// </list>
 /// The ReadyForPickup → OnTheWay → Delivered transitions stay valid for provider updates; the restaurant's user commands
 /// and the end of an order whose delivery no platform reports are decided here.
@@ -51,8 +53,12 @@ public static class OrderDeliveryPolicy
         FoodPlatform.Yemeksepeti
         or FoodPlatform.TrendyolYemek;
 
-    /// <summary>Whether Wasla sends the restaurant's completion of a customer-pickup order on <paramref name="platform"/>.</summary>
-    public static bool RestaurantCompletesPickup(FoodPlatform platform) => PickupCompletionPlatforms.Contains(platform);
+    /// <summary>
+    /// Whether the restaurant completes a customer-pickup order of <paramref name="platform"/>: Wasla sends the completion
+    /// to the platform, or there is no provider to send it to.
+    /// </summary>
+    public static bool RestaurantCompletesPickup(FoodPlatform platform) =>
+        !FoodPlatforms.HasProvider(platform) || PickupCompletionPlatforms.Contains(platform);
 
     /// <summary>
     /// Whether the restaurant's own courier takes this order and Wasla reports that the courier left: the restaurant then
@@ -75,7 +81,7 @@ public static class OrderDeliveryPolicy
     /// with: the platform's courier reports it, and a pickup has no courier.
     /// </summary>
     public static string? RefuseCourierPickup(FoodPlatform platform, OrderFulfillmentMode? mode) =>
-        IsReportedByPlatform(platform) && !RestaurantReportsCourierSteps(platform, mode) ? UserPickupNotAllowedKey : null;
+        RestaurantHasNoCourierStep(platform) && !RestaurantReportsCourierSteps(platform, mode) ? UserPickupNotAllowedKey : null;
 
     /// <summary>
     /// The status from which the restaurant may complete this order (→ Delivered), or null when the restaurant does not
@@ -91,6 +97,13 @@ public static class OrderDeliveryPolicy
         if (RestaurantReportsCourierSteps(platform, mode) || DeliveryIsKnownOnlyToWasla(platform, mode))
             return OrderStatus.OnTheWay;
 
-        return IsReportedByPlatform(platform) ? null : OrderStatus.OnTheWay;
+        return RestaurantHasNoCourierStep(platform) ? null : OrderStatus.OnTheWay;
     }
+
+    /// <summary>
+    /// Whether the restaurant has no courier step beyond those the rules above give it: the platform reports them, or it is
+    /// the own channel, which has no delivery yet.
+    /// </summary>
+    private static bool RestaurantHasNoCourierStep(FoodPlatform platform) =>
+        IsReportedByPlatform(platform) || !FoodPlatforms.HasProvider(platform);
 }

@@ -396,6 +396,19 @@ The Delivered command reads the order inside the order action claim and takes it
 
 **The restaurant's own courier (WAS-319).** The Orders list, the order's side window and page, and the Live Screen show "Courier left" (`Orders.HandToCourier`, Turkish "Yola çıktı") on a ready order and "Mark delivered" (`Orders.MarkDelivered`, "Teslim edildi") on an order on the way, where the policy allows them. A server-rendered screen opts in with `OrderLifecycleActionsModel.OffersCourierSteps` (the Orders list, the side window and the order page, the Live Screen's detail modal and its Focus panel), and the Live Screen's own cards read the answer from the snapshot ([live-screen.md](live-screen.md#lifecycle-actions-on-live-screen)). Both follow the employee's confirmation preference. The Mark delivered button carries `data-order-variant`, which picks the text of the question: `delivery` says that the platform is told, `delivery-in-wasla` that the order ends in Wasla only. When nobody presses "Courier left", the order stays Ready; a late press works.
 
+#### Orders without a provider (WAS-411)
+
+An order of the restaurant's own channel (`FoodPlatform.OwnChannel`) has no provider, so nobody outside Wasla is told about its steps. `FoodPlatforms.HasProvider` is the one rule for it:
+
+- **Approve, Reject, Mark ready and Picked up by customer are Wasla's own writes.** They need no `PlatformConnection` and no store check, and they call no provider. Everything else is the same as for a platform order: the action claim, the conditional write, the milestones, one `ChangeVersion` and one notification per step.
+- **A customer pickup** ends from `ReadyForPickup`. Delivery is not offered on this channel yet (WAS-420), so an order with another mode, or none, has no courier step and no end.
+- **Reject takes no reason:** the channel has no reason list yet (WAS-419), and a reason that is sent is refused.
+- **Automatic approval leaves the order `New`** for the operator, like any order without a connection. Its rule is WAS-413.
+- **Cancelling after approval** (WAS-417) and taking a product out are refused.
+- **It cannot be connected as a platform,** and the platform filters do not offer it until its name is on the screens (WAS-414).
+
+Nothing creates such an order yet (WAS-413).
+
 #### A delivery no platform reports (WAS-319)
 
 Yemeksepeti has no delivered report in either direction (its answer of 2026-12-26: `order_picked_up` is the last one, and it closes the order itself after a time it does not state). `OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla` names these orders: every Yemeksepeti order that is not a customer pickup, whoever carries it. For them Delivered is Wasla's own record (owner's decisions of 2026-12-26):
@@ -705,7 +718,7 @@ Compared fields include merged internal status, platform status, order code, the
 
 ### Platform connections
 
-Sync iterates each tenant's platform connections. Each tenant may have at most one PlatformConnection per platform, so an order action cannot choose among several connections for the same platform. The action loads the active connection for `order.Platform`. If that connection is missing or inactive, the action fails (`Orders.ActionFailed`) and does not call the provider. If it no longer has the store the order was imported under, the action fails with `Orders.StoreNotConfirmed` (next section). `StoreId` identifies the location in the provider and is not part of connection uniqueness. Several restaurant locations are separate tenants. See [../architecture/tenancy.md](../architecture/tenancy.md).
+Sync iterates each tenant's platform connections. Each tenant may have at most one PlatformConnection per platform, so an order action cannot choose among several connections for the same platform. The action loads the active connection for `order.Platform` (an order [without a provider](#orders-without-a-provider-was-411) needs none). If that connection is missing or inactive, the action fails (`Orders.ActionFailed`) and does not call the provider. If it no longer has the store the order was imported under, the action fails with `Orders.StoreNotConfirmed` (next section). `StoreId` identifies the location in the provider and is not part of connection uniqueness. Several restaurant locations are separate tenants. See [../architecture/tenancy.md](../architecture/tenancy.md).
 
 ### The store an order was imported under (WAS-241)
 

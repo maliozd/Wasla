@@ -104,6 +104,44 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         }
     }
 
+    /// <summary>
+    /// WAS-411: an own-channel order has no provider call to hold the claim, and two operators still get one outcome for
+    /// each step, one version and one notification.
+    /// </summary>
+    [Fact]
+    public async Task RacingOperators_OnAnOwnChannelOrder_LeaveOneOutcomePerStep_WithoutAProviderCall()
+    {
+        for (var round = 0; round < 5; round++)
+        {
+            var orderId = await SeedOrderAsync(OrderStatus.New, FoodPlatform.OwnChannel, OrderFulfillmentMode.CustomerPickup);
+            var before = await ReadAsync(orderId);
+            _provider.Reset();
+            _notifier.Reset();
+
+            var decisions = await RaceAsync(6, i => i % 2 == 0
+                ? Instance($"approve-{i}").TryApproveAsync(_tenantId, orderId, Ct)
+                : Instance($"reject-{i}").TryRejectAsync(_tenantId, orderId, null, Ct));
+
+            var winner = Assert.Single(decisions, r => r.Succeeded);
+            Assert.All(decisions.Where(r => !r.Succeeded), r => Assert.Contains(r.MessageKey, LoserKeys));
+            var decided = await ReadAsync(orderId);
+            var approved = winner.MessageKey == "Orders.ApproveSuccess";
+            Assert.Equal(approved ? OrderStatus.Preparing : OrderStatus.Cancelled, decided.InternalStatus);
+            Assert.Equal(approved, decided.AcceptedAt is not null);
+            Assert.Equal(!approved, decided.CancelledAt is not null);
+            Assert.Equal(before.ChangeVersion + 1, decided.ChangeVersion);
+            Assert.Equal([decided.ChangeVersion], _notifier.VersionsFor(orderId));
+            Assert.Empty(_provider.CallsFor(orderId));
+        }
+
+        var readyId = await SeedOrderAsync(OrderStatus.ReadyForPickup, FoodPlatform.OwnChannel, OrderFulfillmentMode.CustomerPickup);
+        var ready = await ReadAsync(readyId);
+        AssertSingleWinner(await RaceAsync(6, i => Instance($"delivered-{i}").MarkDeliveredAsync(_tenantId, readyId, Ct)), "Orders.MarkDeliveredSuccess");
+        var delivered = await ReadAsync(readyId);
+        Assert.Equal((OrderStatus.Delivered, ready.ChangeVersion + 1), (delivered.InternalStatus, delivered.ChangeVersion));
+        Assert.Empty(_provider.CallsFor(readyId));
+    }
+
     [Fact]
     public async Task WhileTheWinnerIsAtTheProvider_IdenticalAndConflictingCallersAreRefusedWithoutAProviderCall()
     {

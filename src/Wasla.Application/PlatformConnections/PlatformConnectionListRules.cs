@@ -63,8 +63,9 @@ public sealed record PlatformConnectionOverview(
 public static class PlatformConnectionListRules
 {
     /// <summary>
-    /// The order the list shows platforms in. Only platforms Wasla has code for: a platform without a
-    /// <see cref="FoodPlatform"/> value (Tıkla Gelsin, Migros Yemek) is never offered.
+    /// The order the list shows platforms in. Only platforms Wasla has provider code for
+    /// (<see cref="FoodPlatforms.WithProvider"/>): a platform without a <see cref="FoodPlatform"/> value (Tıkla Gelsin,
+    /// Migros Yemek) is never offered, and neither is the restaurant's own channel.
     /// </summary>
     public static readonly IReadOnlyList<FoodPlatform> DisplayOrder = [FoodPlatform.TrendyolYemek, FoodPlatform.Yemeksepeti];
 

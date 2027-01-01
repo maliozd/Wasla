@@ -15,7 +15,7 @@ public sealed class OrderDeliveryPolicyTests
     public static TheoryData<FoodPlatform, OrderFulfillmentMode?> EveryPlatformAndMode()
     {
         var data = new TheoryData<FoodPlatform, OrderFulfillmentMode?>();
-        foreach (var platform in Enum.GetValues<FoodPlatform>())
+        foreach (var platform in FoodPlatforms.WithProvider)
         {
             data.Add(platform, null);
             foreach (var mode in Enum.GetValues<OrderFulfillmentMode>())
@@ -58,4 +58,22 @@ public sealed class OrderDeliveryPolicyTests
         Assert.Equal(
             platform == FoodPlatform.Yemeksepeti && mode != OrderFulfillmentMode.CustomerPickup,
             OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla(platform, mode));
+
+    /// <summary>
+    /// WAS-411: nobody reports an own-channel order's steps, so the restaurant completes a pickup itself. Delivery is not
+    /// offered there yet, so no other mode has a courier step or an end, and nothing closes on its own.
+    /// </summary>
+    [Theory]
+    [InlineData(OrderFulfillmentMode.CustomerPickup, OrderStatus.ReadyForPickup)]
+    [InlineData(OrderFulfillmentMode.RestaurantCourier, null)]
+    [InlineData(OrderFulfillmentMode.PlatformCourier, null)]
+    [InlineData(null, null)]
+    public void AnOwnChannelOrder_IsCompletedByTheRestaurant_OnlyAsAPickup(OrderFulfillmentMode? mode, OrderStatus? from)
+    {
+        Assert.False(OrderDeliveryPolicy.IsReportedByPlatform(FoodPlatform.OwnChannel));
+        Assert.Equal(from, OrderDeliveryPolicy.RestaurantCompletesFrom(FoodPlatform.OwnChannel, mode));
+        Assert.Equal(OrderDeliveryPolicy.UserPickupNotAllowedKey, OrderDeliveryPolicy.RefuseCourierPickup(FoodPlatform.OwnChannel, mode));
+        Assert.False(OrderDeliveryPolicy.RestaurantReportsCourierSteps(FoodPlatform.OwnChannel, mode));
+        Assert.False(OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla(FoodPlatform.OwnChannel, mode));
+    }
 }

@@ -46,7 +46,10 @@ public sealed class ReceiptPayloadPlatformNameTests
         Assert.Equal(ReceiptPlatformNames.TrendyolGo, payload.RootElement.GetProperty("platformDisplayName").GetString());
     }
 
-    /// <summary>A platform added to the enum needs its receipt name decided here, or this fails.</summary>
+    /// <summary>
+    /// A platform added to the enum needs its receipt name decided here, or this fails. The own channel's receipt name is
+    /// WAS-414.
+    /// </summary>
     [Fact]
     public void EveryPlatform_HasItsReceiptName()
     {
@@ -56,7 +59,7 @@ public sealed class ReceiptPayloadPlatformNameTests
             [FoodPlatform.TrendyolYemek] = "Trendyol Go by Uber Eats"
         };
 
-        Assert.Equal(expected.Keys.Order(), Enum.GetValues<FoodPlatform>().Order());
+        Assert.Equal(expected.Keys.Order(), FoodPlatforms.WithProvider.Order());
         Assert.All(expected, e => Assert.Equal(e.Value, ReceiptPlatformNames.Get(e.Key)));
     }
 
