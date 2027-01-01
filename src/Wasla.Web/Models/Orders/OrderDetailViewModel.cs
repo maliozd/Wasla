@@ -189,8 +189,15 @@ public sealed class OrderDetailViewModel
     {
         public string ProductName { get; set; } = string.Empty;
         public int Quantity { get; set; }
+
+        /// <summary>One unit of the line, its paid extras included when they count for each.</summary>
         public decimal UnitPrice { get; set; }
+
+        /// <summary>What the line adds to the order's total, its paid extras included (<see cref="OrderTotalRows.LineAmounts"/>).</summary>
         public decimal TotalPrice { get; set; }
+
+        /// <summary>"2 × 340" may stand beside the amount. It does not when an extra counts once for the line.</summary>
+        public bool IsUnitPriceTimesQuantity => UnitPrice * Quantity == TotalPrice;
         public string? Notes { get; set; }
         public OrderItemUnavailabilityHandling? UnavailabilityHandling { get; set; }
         public List<OptionRow> Options { get; set; } = new();

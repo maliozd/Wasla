@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Wasla.Application.Orders;
@@ -267,6 +268,48 @@ public sealed partial class OrderItemRemovalBrowserTests
         Assert.Equal(
             """{"modifications":{"products":[{"id":"e2","remoteCode":"pos-e2","modification":{"type":"REMOVAL"}}]}}""",
             Assert.Single(_middleware.Modifications));
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The lines come to the total, and the customer's wish stands beside the button and not alone at the other end; where a
+    /// phone has no room for both, right above it.
+    /// </summary>
+    [Theory]
+    [InlineData("focus", "tr-TR", 1440, "light")]
+    [InlineData("focus", "ru-RU", 390, "dark")]
+    [InlineData("window", "tr-TR", 1440, "light")]
+    [InlineData("window", "tr-TR", 390, "light")]
+    [InlineData("dialog", "ar-SA", 1440, "dark")]
+    [InlineData("page", "en-US", 1440, "light")]
+    [InlineData("page", "ar-SA", 390, "light")]
+    public async Task OnYemeksepeti_TheLinesComeToTheTotal_AndTheWishStandsBesideTheButton(string place, string culture, int width, string theme)
+    {
+        var id = await YemeksepetiOrderAsync("tok-lines", OrderStatus.Preparing, FakeYemeksepetiMiddleware.OrderWithVatInItsPrices("tok-lines",
+            new YsProduct("m1", "Deneme Menü", 1, 370m, Extra: 80m), new YsProduct("m2", "Örnek Menü", 1, 470m)));
+        await using var browser = await BrowserAsync(culture, width, 900, theme, place == "focus" ? "focus" : "board");
+        await OpenAsync(browser, place, id);
+
+        // 450 and 470 are 920, read as the numbers they show, whatever the language's digits.
+        Assert.Equal("450,470", await browser.EvaluateAsync<string>($$"""
+            [...document.querySelectorAll('{{Scope(place)}} :is(.wasla-od-item__amount, .wasla-focus-item__amount)')].filter(e => e.getClientRects().length)
+              .map(e => e.textContent.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).match(/\d+/)[0]).join()
+            """, Ct));
+        var row = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const row = [...document.querySelectorAll('{{Scope(place)}} .wasla-item-removal')].find(e => e.getClientRects().length);
+              const wish = row.querySelector('.wasla-order-unavailable').getBoundingClientRect(), button = row.querySelector('button').getBoundingClientRect();
+              const rtl = getComputedStyle(row).direction === 'rtl';
+              return { oneRow: wish.top < button.bottom && button.top < wish.bottom, gap: rtl ? wish.left - button.right : button.left - wish.right,
+                above: button.top - wish.bottom, ends: rtl ? wish.left - button.left : button.right - wish.right };
+            })()
+            """, Ct);
+        if (row.GetProperty("oneRow").GetBoolean())
+            Assert.InRange(row.GetProperty("gap").GetDouble(), 8, 24);
+        else
+            Assert.True(width < 768 && row.GetProperty("above").GetDouble() is >= 0 and <= 16 && Math.Abs(row.GetProperty("ends").GetDouble()) <= 12, $"The wish stands apart from the button: {row}");
+        await ShootAsync(browser, $"ys-satirlar-{place}-{culture[..2]}-{width}-{theme}");
+        Assert.Equal("", await OverflowAsync(browser));
         Assert.Null(_host.ServerErrors);
     }
 
