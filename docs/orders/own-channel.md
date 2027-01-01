@@ -76,15 +76,17 @@ address, and the script sends it in the header `X-Order-Key`, so it is in no log
 shows the steps, the lines, the total and the restaurant's phone number, never the customer's name, phone number or
 address, and works for three days. It reads every 5 seconds while the order waits, then every 15, and stops at the end.
 
-**Limits (WAS-421).** Per restaurant address and client network: 30 orders and 600 reads a minute (`RateLimitPolicies`).
-Waiting for an answer at the same time: 2 orders of one phone number and 60 of one restaurant (`OwnChannelLimits`). These
+**Limits (WAS-421).** Per restaurant address and client network: 10 submissions in ten minutes, refused ones
+included, and 600 reads a minute (`RateLimitPolicies`). Waiting for an answer at the same time: 2 orders of one phone number and 60 of one restaurant (`OwnChannelLimits`). These
 counts are read before the insert, so simultaneous orders can pass them by a few. Phone numbers are not verified and
-cannot be blocked yet.
+cannot be blocked yet, so the limit per network is what keeps one sender with invented numbers from taking all 60 places.
+Someone with many networks still can; the restaurant then stops the page.
 
 **Customer data.** The order's customer fields are the same columns as for a platform order, so the
 [30-day removal](lifecycle.md) covers them when it is switched on. The browser keeps the cart and the key of the last
 order, never the name, phone number or address; only while the page loads the menu again are the typed fields in the tab's
-session storage.
+session storage. The customer privacy notice must name these entries: `Wasla.order.cart` and `Wasla.order.last` in local
+storage, and `Wasla.order.draft` in session storage with the name, phone number and address.
 
 ## Settings of the deployment
 

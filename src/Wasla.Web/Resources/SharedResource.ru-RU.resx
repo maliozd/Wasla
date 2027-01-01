@@ -4854,7 +4854,7 @@
   <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Delivery" xml:space="preserve"><value>Готов</value></data>
   <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Pickup" xml:space="preserve"><value>Готов</value></data>
   <data name="OwnChannel.Store.Status.Title" xml:space="preserve"><value>Статус заказа</value></data>
-  <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Слишком много попыток. Отправьте снова через минуту.</value></data>
+  <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Слишком много попыток. Отправьте снова через несколько минут.</value></data>
   <data name="OwnChannel.Store.Total" xml:space="preserve"><value>Итого</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>Страница могла быть удалена или перемещена, либо её адрес устарел.</value></data>
   <data name="StatusPage.Site.Body" xml:space="preserve"><value>По этому адресу страницы нет, продолжить можно с главной.</value></data>

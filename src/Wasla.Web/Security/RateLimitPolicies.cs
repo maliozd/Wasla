@@ -21,17 +21,20 @@ public static class RateLimitPolicies
 
     /// <summary>
     /// The limits of the own order page, per restaurant address and client network. Many phones share one address on a
-    /// mobile network, and a page that waits for an answer reads every five seconds, so these only stop a flood; how many
-    /// orders may wait at a restaurant is limited with the order itself (<c>OwnChannelLimits</c>).
+    /// mobile network, and a page that waits for an answer reads every five seconds, so reading only stops a flood.
+    /// Orders are limited over the ten minutes one may wait for its answer: phone numbers are not verified, so without it
+    /// one network could take every waiting place of a restaurant (<c>OwnChannelLimits.WaitingOrders</c>) with invented ones.
     /// </summary>
     public static void AddStorefrontPolicies(RateLimiterOptions options)
     {
-        options.AddPolicy(StorefrontRead, context => PerMinute(context, 600));
-        options.AddPolicy(StorefrontOrder, context => PerMinute(context, 30));
+        options.AddPolicy(StorefrontRead, context => RateLimitPartition.GetFixedWindowLimiter(
+            RestaurantAndNetwork(context),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 600, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        options.AddPolicy(StorefrontOrder, context => RateLimitPartition.GetSlidingWindowLimiter(
+            RestaurantAndNetwork(context),
+            _ => new SlidingWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 10, QueueLimit = 0 }));
     }
 
-    private static RateLimitPartition<string> PerMinute(HttpContext context, int permits) =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            $"{context.Request.Host.Host.ToLowerInvariant()}|{ClientNetworkPartition.For(context.Connection.RemoteIpAddress)}",
-            _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
+    private static string RestaurantAndNetwork(HttpContext context) =>
+        $"{context.Request.Host.Host.ToLowerInvariant()}|{ClientNetworkPartition.For(context.Connection.RemoteIpAddress)}";
 }

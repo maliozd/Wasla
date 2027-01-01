@@ -176,11 +176,11 @@ public sealed class StorefrontWebTests : IAsyncLifetime
         using var client = _host.Client(TenantSessionWebHost.AlphaHost);
         var token = await TokenAsync(client);
         var answers = new List<HttpStatusCode>();
-        for (var i = 0; i < 40; i++)
+        for (var i = 0; i < 15; i++)
             answers.Add((await SubmitAsync(client, Order(total: 1m), token)).StatusCode);
 
-        Assert.Contains(HttpStatusCode.TooManyRequests, answers);
-        Assert.True(answers.Count(a => a == HttpStatusCode.Conflict) >= 20);
+        Assert.Equal(10, answers.Count(a => a == HttpStatusCode.Conflict));
+        Assert.Equal(5, answers.Count(a => a == HttpStatusCode.TooManyRequests));
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/order")).StatusCode);
     }
 

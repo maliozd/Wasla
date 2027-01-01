@@ -4478,7 +4478,7 @@
   <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Delivery" xml:space="preserve"><value>Ready</value></data>
   <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Pickup" xml:space="preserve"><value>Ready</value></data>
   <data name="OwnChannel.Store.Status.Title" xml:space="preserve"><value>Order status</value></data>
-  <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Too many attempts in a short time. Send it again in a minute.</value></data>
+  <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Too many attempts in a short time. Send it again in a few minutes.</value></data>
   <data name="OwnChannel.Store.Total" xml:space="preserve"><value>Total</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>The page may have been removed or moved, or its address may be out of date.</value></data>
   <data name="StatusPage.Site.Body" xml:space="preserve"><value>There is no page at this address; you can continue from the homepage.</value></data>

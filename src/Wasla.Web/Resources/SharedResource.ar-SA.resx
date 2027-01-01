@@ -4478,7 +4478,7 @@
   <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Delivery" xml:space="preserve"><value>جاهز</value></data>
   <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Pickup" xml:space="preserve"><value>جاهز</value></data>
   <data name="OwnChannel.Store.Status.Title" xml:space="preserve"><value>حالة الطلب</value></data>
-  <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>محاولات كثيرة في وقت قصير. أعد الإرسال بعد دقيقة.</value></data>
+  <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>محاولات كثيرة في وقت قصير. أعد الإرسال بعد بضع دقائق.</value></data>
   <data name="OwnChannel.Store.Total" xml:space="preserve"><value>المجموع</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>ربما أُزيلت الصفحة أو نُقلت أو أصبح عنوانها قديمًا.</value></data>
   <data name="StatusPage.Site.Body" xml:space="preserve"><value>لا توجد صفحة على هذا العنوان، ويمكنك المتابعة من الصفحة الرئيسية.</value></data>
