@@ -91,6 +91,8 @@ public sealed class PublicStatusPageWebTests : IClassFixture<PublicStatusPageHos
         Assert.DoesNotContain("href=\"/auth/login\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-wasla-theme-scope", html, StringComparison.Ordinal);
         MarketingVendorFilesTests.AssertStylesAndScriptsComeFromTheSite(html, "/no-such-page");
+        // In every footer, and never turned round by an Arabic line.
+        Assert.Contains("<span dir=\"ltr\">@app.wasla.tr</span>", html, StringComparison.Ordinal);
         // The drawing is not remembered: the public site sets no cookie for it.
         Assert.Empty(client.LastSetCookies);
     }
@@ -240,7 +242,7 @@ public sealed class PublicStatusPageWebTests : IClassFixture<PublicStatusPageHos
                     Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(image.Groups[1].Value)).StatusCode);
             }
 
-            Assert.Equal(7, titles.Values.Distinct().Count());
+            Assert.Equal(titles.Count, titles.Values.Distinct().Count());
         }
 
         // One sentence for every drawing, in each language.

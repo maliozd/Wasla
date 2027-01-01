@@ -82,7 +82,10 @@ public sealed class StatusPageWebTests : IClassFixture<StatusPageHost>
         }
 
         Assert.Equal([StatusPageScene.Bread, StatusPageScene.Milk], StatusPageScenePicker.ScenesOf(StatusPageKind.NotSaved));
-        Assert.Equal(7, StatusPageScenePicker.ScenesOf(StatusPageKind.PageNotFound).Count);
+        // Every other drawing is for a page that was not found.
+        Assert.Equal(
+            Enum.GetValues<StatusPageScene>().Except(StatusPageScenePicker.ScenesOf(StatusPageKind.NotSaved)).Order(),
+            StatusPageScenePicker.ScenesOf(StatusPageKind.PageNotFound).Order());
     }
 
     // --- 404 ------------------------------------------------------------------------------------------

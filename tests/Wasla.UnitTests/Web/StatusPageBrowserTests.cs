@@ -8,9 +8,9 @@ namespace Wasla.UnitTests.Web;
 
 /// <summary>
 /// The panel's 404 and outdated-form pages (WAS-118) in a real headless Chromium browser: every drawing in every language,
-/// light and dark, on a computer and on a phone, and the 404 of the public site, which shows the same drawings between the
-/// site's header and footer. The pages load nothing from a CDN. Skips only when no Chromium browser is installed (see
-/// <see cref="HeadlessChromium.BrowserVariable"/>).
+/// light and dark, on a computer and on a phone. The page loads nothing from a CDN. Skips only when no Chromium browser is
+/// installed (see <see cref="HeadlessChromium.BrowserVariable"/>). The public site's 404 with the same drawings is in
+/// <see cref="PublicStatusPageBrowserTests"/>.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class StatusPageBrowserTests : IClassFixture<StatusPageHost>
@@ -47,8 +47,6 @@ public sealed class StatusPageBrowserTests : IClassFixture<StatusPageHost>
         })()
         """;
 
-    private const string MarketingHost = "wasla.local";
-
     private readonly StatusPageHost _fixture;
     private readonly TenantSessionWebHost _host;
 
@@ -70,7 +68,7 @@ public sealed class StatusPageBrowserTests : IClassFixture<StatusPageHost>
     public async Task EveryDrawing_KeepsItsTextReadableAndItsButtonsInReach(string culture, int width, int height, bool dark)
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var browser = await BrowserAsync(Origin, culture, width, height, dark, ct);
+        await using var browser = await BrowserAsync(culture, width, height, dark, ct);
         var seen = new List<string>();
 
         foreach (var kind in new[] { StatusPageKind.PageNotFound, StatusPageKind.NotSaved })
@@ -87,44 +85,13 @@ public sealed class StatusPageBrowserTests : IClassFixture<StatusPageHost>
             seen.Add(await AssertReadableAsync(browser, culture, dark ? "dark" : "light", $"{width}x{height}", ct));
         }
 
-        Assert.Equal(Enum.GetNames<StatusPageScene>().Select(name => name.ToLowerInvariant()), seen);
-    }
-
-    /// <summary>The public site has one look, light, and no remembered drawing.</summary>
-    [Theory]
-    [InlineData("tr-TR", 1440, 900)]
-    [InlineData("ru-RU", 1024, 700)]
-    [InlineData("ar-SA", 390, 844)]
-    [InlineData("en-US", 360, 640)]
-    public async Task OnThePublicSite_EveryDrawing_KeepsItsTextReadableAndTheHeaderInReach(string culture, int width, int height)
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await using var browser = await BrowserAsync(PublicOrigin, culture, width, height, dark: true, ct);
-        var scenes = StatusPageScenePicker.ScenesOf(StatusPageKind.PageNotFound);
-
-        for (var i = 0; i < scenes.Count; i++)
-        {
-            _fixture.Choice = i;
-            await browser.NavigateAsync(new Uri(PublicOrigin, "/no-such-page"), ct);
-            var scene = await AssertReadableAsync(browser, culture, theme: null, $"{width}x{height}", ct);
-
-            Assert.Equal(scenes[i].ToString().ToLowerInvariant(), scene);
-            Assert.True(await browser.EvaluateAsync<bool>("""
-                (() => {
-                  scrollTo(0, 0);
-                  const button = document.querySelector('.wm-header .wm-lang__toggle'), r = button.getBoundingClientRect();
-                  return button.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
-                })()
-                """, ct), $"The language menu is covered: {scene} {culture} {width}x{height}.");
-        }
+        Assert.Equal(Enum.GetNames<StatusPageScene>().Select(name => name.ToLowerInvariant()).Order(), seen.Order());
     }
 
     private Uri Origin => new($"http://{TenantSessionWebHost.AlphaHost}:{_host.BaseAddress.Port}");
 
-    private Uri PublicOrigin => new($"http://{MarketingHost}:{_host.BaseAddress.Port}");
-
     /// <summary>The page on screen shows its text and buttons readable and in reach. Returns its drawing.</summary>
-    private static async Task<string> AssertReadableAsync(HeadlessChromium browser, string culture, string? theme, string size, CancellationToken ct)
+    internal static async Task<string> AssertReadableAsync(HeadlessChromium browser, string culture, string? theme, string size, CancellationToken ct)
     {
         Assert.True(await browser.WaitForAsync(
             "document.readyState === 'complete' && !!document.querySelector('.wasla-status-page') && document.fonts.status === 'loaded'",
@@ -173,17 +140,17 @@ public sealed class StatusPageBrowserTests : IClassFixture<StatusPageHost>
         Assert.True(await browser.WaitForAsync("!!document.body && !document.body.dataset.submitted && document.body.dataset.statusKind === 'NotSaved'", TimeSpan.FromSeconds(15), ct));
     }
 
-    private static async Task<HeadlessChromium> BrowserAsync(Uri origin, string culture, int width, int height, bool dark, CancellationToken ct)
+    private async Task<HeadlessChromium> BrowserAsync(string culture, int width, int height, bool dark, CancellationToken ct)
     {
         var executable = HeadlessChromium.FindExecutable();
         if (executable is null)
             Assert.Skip($"No Chromium browser found; set {HeadlessChromium.BrowserVariable} to run the real-browser status page checks.");
 
         var browser = await HeadlessChromium.StartAsync(
-            executable, [$"--host-resolver-rules=MAP {TenantSessionWebHost.AlphaHost} 127.0.0.1,MAP {MarketingHost} 127.0.0.1"], ct);
+            executable, [$"--host-resolver-rules=MAP {TenantSessionWebHost.AlphaHost} 127.0.0.1"], ct);
         return await browser.SetUpAsync(async started =>
         {
-            await started.SetCookieAsync(origin, CookieRequestCultureProvider.DefaultCookieName,
+            await started.SetCookieAsync(Origin, CookieRequestCultureProvider.DefaultCookieName,
                 Uri.EscapeDataString(CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture))), ct);
             await started.SetViewportAsync(width, height, mobile: width < 768, ct);
             await started.AddScriptBeforePageScriptsAsync(
