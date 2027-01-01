@@ -693,7 +693,13 @@ body.sf:has(dialog[open]) {
 .sf-phone { display: flex; align-items: center; gap: 0.625rem; }
 
 .sf .sf-error { color: var(--sf-danger); font-size: 0.9375rem; }
-.sf .sf-error--box { padding: 0.75rem 1rem; border: 1px solid var(--sf-danger); border-radius: 0.875rem; }
+.sf .sf-error--box {
+  /* Scrolled to together with the button below it. */
+  scroll-margin-block-end: 6rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--sf-danger);
+  border-radius: 0.875rem;
+}
 
 /* Cart lines and sums */
 
