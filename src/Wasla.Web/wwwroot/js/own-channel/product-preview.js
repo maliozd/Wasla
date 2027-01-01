@@ -43,24 +43,30 @@
       } else {
         row.photo.remove();
       }
-      frame.style.height = Math.ceil(row.list.getBoundingClientRect().height) + 2 * settings.edge + "px";
+      const border = frame.offsetHeight - frame.clientHeight;
+      frame.style.height = Math.ceil(row.list.getBoundingClientRect().height) + 2 * settings.edge + border + "px";
     }
 
+    // Called at once and again when the frame has loaded, often for the same page: it can be read before its styles are here.
+    // Its parts are looked up only once, because draw() may already have taken the picture out.
     function start() {
       const page = frame.contentDocument;
-      const item = page && page.querySelector(".sf-product");
-      if (!item) return;
-      const main = page.querySelector(".sf-main");
-      main.style.paddingBlock = settings.edge + "px";
-      row = {
-        list: item.parentElement,
-        words: item.querySelector(".sf-product__words"),
-        name: item.querySelector("h3 bdi"),
-        description: item.querySelector(".sf-product__description bdi"),
-        price: item.querySelector(".sf-product__foot span"),
-        photo: item.querySelector(".sf-product__photo")
-      };
-      row.photo.loading = "eager";
+      if (!page || page.readyState === "loading") return;
+      if (!row || row.page !== page) {
+        const item = page.querySelector(".sf-product");
+        if (!item) return;
+        row = {
+          page: page,
+          list: item.parentElement,
+          words: item.querySelector(".sf-product__words"),
+          name: item.querySelector("h3 bdi"),
+          description: item.querySelector(".sf-product__description bdi"),
+          price: item.querySelector(".sf-product__foot span"),
+          photo: item.querySelector(".sf-product__photo")
+        };
+        page.querySelector(".sf-main").style.paddingBlock = settings.edge + "px";
+        row.photo.loading = "eager";
+      }
       draw();
       // The typeface arrives after the page and can change where the lines break.
       page.fonts.ready.then(draw);

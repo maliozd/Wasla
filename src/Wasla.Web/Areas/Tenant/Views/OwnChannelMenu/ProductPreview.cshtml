@@ -16,8 +16,8 @@
     <meta name="color-scheme" content="light dark" />
     <title>@L["OwnChannel.Product.Preview"]</title>
     <link rel="stylesheet" href="~/css/wasla-storefront.css" asp-append-version="true" />
-    @* The line between two rows has nothing to part here. *@
-    <style>.sf .sf-product { border: 0; }</style>
+    @* The line between two rows has nothing to part here. The frame is as high as the row, so it never needs a scroll bar. *@
+    <style>html { overflow: hidden; } .sf .sf-product { border: 0; }</style>
 </head>
 <body class="sf">
     <main class="sf-main">
