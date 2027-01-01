@@ -9,7 +9,7 @@
     and its token is created only by its own button.
 *@
 <link rel="stylesheet" href="~/css/wasla-print-bridge-first-install.css" asp-append-version="true" />
-<div class="wasla-print-bridge-page wasla-pb-first" id="pbFirstInstall">
+<div class="wasla-print-bridge-page wasla-pb-first" id="pbFirstInstall" data-language-stays>
     @Html.AntiForgeryToken()
     <header class="wasla-pb-first__head">
         <h1>@L["PrintBridge.FirstInstall.Page.Title"]</h1>

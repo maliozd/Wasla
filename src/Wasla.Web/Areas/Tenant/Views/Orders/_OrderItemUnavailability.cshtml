@@ -1,12 +1,13 @@
 @model Wasla.Domain.Enums.OrderItemUnavailabilityHandling?
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
-@* What the customer wants when an item is not available: one line under the items when they all share the wish
-   (OrderDetailViewModel.SharedUnavailabilityHandling), otherwise under each item that has one. Information only. *@
+@* What the customer chose for an item that is not available, worded as the customer's wish and not as an instruction: once
+   beside the button under the items when they all share it (OrderDetailViewModel.SharedUnavailabilityHandling), otherwise
+   under each item that has one. Information only. *@
 @if (Model is { } handling && Enum.IsDefined(handling))
 {
     <p class="wasla-order-unavailable" data-order-unavailable="@handling">
-        <span class="wasla-order-unavailable__label">@L["Orders.Details.IfUnavailable"]:</span>
+        <span class="wasla-order-unavailable__label">@L["Orders.Details.Customer"]:</span>
         <span>@L[$"Orders.Details.IfUnavailable.{handling}"]</span>
     </p>
 }

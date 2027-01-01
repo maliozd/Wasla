@@ -635,6 +635,43 @@ public sealed class OrderActionConfirmBrowserTests : IAsyncLifetime
         Assert.True(layout.GetProperty("sideways").GetDouble() <= 0, $"Horizontal overflow: {layout}");
     }
 
+    /// <summary>
+    /// WAS-406: the panel lays its body out left to right and turns only the sidebar and the main area, and the shared
+    /// dialog stands beside them. The Live Screen has another layout, so the check above did not see it.
+    /// </summary>
+    [Theory]
+    [InlineData("/orders", "#ordersTableHost")]
+    [InlineData("/orders/details/83000000-0000-4000-8000-0000000000c2", "#tenant-main")]
+    public async Task Arabic_Panel_TheDialogAndEverythingBesideTheShellAreMirrored(string path, string host)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("ar-SA", 1440, 900, ct);
+        await LoadAsync(browser, path, host, "mark-ready", PreparingOrderId, ct);
+
+        Assert.True(await browser.EvaluateAsync<bool>(
+            $"(() => {{ const b = [...document.querySelectorAll('{host} [data-order-action=\"mark-ready\"][data-order-id=\"{PreparingOrderId}\"]')].find(x => x.getClientRects().length > 0); if (!b) return false; b.click(); window.WaslaToast.info('x'); return true; }})()", ct),
+            $"No visible Mark ready on {path}.");
+        await DialogAsync(browser, ct);
+
+        var layout = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const at = selector => document.querySelector(selector).getBoundingClientRect();
+              const d = at('#waslaConfirmDialog .modal-content'), title = at('[data-wasla-confirm-title]'), close = at('[data-wasla-confirm-close]');
+              return {
+                leftToRight: [...document.querySelectorAll('body > *')]
+                  .filter(e => e.tagName !== 'SCRIPT' && !e.classList.contains('app-wrapper') && getComputedStyle(e).direction !== 'rtl')
+                  .map(e => e.id || e.className),
+                titleAtStart: d.right - title.right <= 24,
+                closeAtFarEdge: close.left - d.left <= 24,
+                confirmBeforeCancel: at('[data-wasla-confirm-accept]').right <= at('[data-wasla-confirm-cancel]').left + 1
+              };
+            })()
+            """, ct);
+        Assert.True(layout.GetProperty("leftToRight").GetArrayLength() == 0, $"Left to right beside the shell: {layout}");
+        Assert.True(layout.GetProperty("titleAtStart").GetBoolean() && layout.GetProperty("closeAtFarEdge").GetBoolean() && layout.GetProperty("confirmBeforeCancel").GetBoolean(),
+            $"The dialog is not mirrored: {layout}");
+    }
+
     [Fact]
     public async Task UnderReducedMotion_TheDialogDoesNotAnimate_AndStillSendsNothingOnEscape()
     {

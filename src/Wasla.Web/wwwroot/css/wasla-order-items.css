@@ -44,8 +44,9 @@ dt > .wasla-item-change__before { margin-inline: 12px 0; }
 }
 .is-out :is(.wasla-od-item__qty, .wasla-focus-item__qty) { background: none; }
 
-/* The customer's wish and the action, under the products. */
-.wasla-item-removal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-block-start: 8px; }
+/* The customer's wish and the action, under the products: together at the end, the wish alone at the start. */
+.wasla-item-removal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block-start: 8px; }
+.wasla-item-removal:has(.wasla-item-removal__open) { justify-content: flex-end; }
 .wasla-item-removal .wasla-order-unavailable { padding: 0; margin: 0; }
 body.wasla-tenant.wasla-app :is(.wasla-item-removal__open, .wasla-item-change__step) {
   display: inline-flex;
@@ -63,7 +64,6 @@ body.wasla-tenant.wasla-app :is(.wasla-item-removal__open, .wasla-item-change__s
   font-weight: 600;
   line-height: 20px;
 }
-body.wasla-tenant.wasla-app .wasla-item-removal__open { margin-inline-start: auto; }
 body.wasla-tenant.wasla-app .wasla-item-change__step { margin-block-start: 10px; font-size: 15px; }
 body.wasla-tenant.wasla-app :is(.wasla-item-removal__open, .wasla-item-change__step):hover { border-color: var(--oi-ink); }
 :is(.wasla-item-removal__open, .wasla-item-change__step) .bi { color: var(--oi-muted); font-size: 16px; line-height: 1; }
@@ -143,7 +143,6 @@ body.wasla-tenant.wasla-app .wasla-order-print-btn.is-due { border: 2px solid va
 
 @media (max-width: 767.98px) {
   body.wasla-tenant.wasla-app :is(.wasla-item-removal__open, .wasla-item-change__step) { min-height: 44px; }
-  .wasla-item-removal .wasla-order-unavailable { flex: 0 0 100%; }
   .wasla-removal__actions { flex: 1 1 100%; flex-wrap: nowrap; }
   .wasla-removal__actions .btn { flex: 1 1 0; min-width: 0; }
   .wasla-removal__count { padding-inline-start: 0; }

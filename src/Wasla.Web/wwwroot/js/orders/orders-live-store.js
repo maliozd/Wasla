@@ -353,13 +353,15 @@
     const timeoutMs = options.timeoutMs || 15000;
     const maxBackoffMs = options.maxBackoffMs || 30000;
     const now = options.now || function () { return Date.now(); };
-    const known = new Set();
+    // The orders the page before this one had shown, when it loaded itself again (orders-live-language.js): the first
+    // snapshot then goes on from them, and an order that came in between is new.
+    const known = new Set(options.knownOrders || []);
     let generation = 0;
     let current = null;
     let timer = null;
     let retryAttempt = 0;
     let stopped = false;
-    let baselineReady = false;
+    let baselineReady = !!options.knownOrders;
     let lastSnapshot = null;
     let pendingMutations = 0;
 
@@ -3856,6 +3858,8 @@ function attachBrowser(O, global, api) {
     if (meta.isBaseline || !meta.newIds || !meta.newIds.length) return;
 
     try {
+      // The first read can be faster than the notification settings, and can have a new order (orders-live-language.js).
+      if (O.notificationSettingsReady) await O.notificationSettingsReady;
       openGroupsOf(meta.newIds);
       if (O.table && typeof O.table.markOrdersAsRecentlyNew === "function") {
         O.table.markOrdersAsRecentlyNew(meta.newIds);
@@ -3886,7 +3890,8 @@ function attachBrowser(O, global, api) {
       fetchSnapshot: fetchSnapshot,
       onStatus: onStatus,
       onAccepted: onAccepted,
-      onNotify: onNotify
+      onNotify: onNotify,
+      knownOrders: O.liveHandover ? O.liveHandover.knownOrders() : null
     });
     return coordinator;
   }

@@ -78,7 +78,11 @@ public sealed record OrderDetailHistoryEntry(
     OrderDetailHistoryKind Kind,
     DateTime AtUtc,
     OrderDetailStepKind? Step,
-    PrintJobStatus? ReceiptStatus);
+    PrintJobStatus? ReceiptStatus)
+{
+    /// <inheritdoc cref="OrderReceiptJobDto.OrderEndedAs"/>
+    public OrderStatus? OrderEndedAs { get; init; }
+}
 
 /// <summary>
 /// The steps and the history of an order's details (WAS-348). Built only from what the order and its receipt jobs
@@ -230,7 +234,7 @@ public static class OrderDetailTimeline
         }
 
         foreach (var job in receiptJobs)
-            entries.Add((new OrderDetailHistoryEntry(OrderDetailHistoryKind.Receipt, ReceiptTime(job), null, job.Status), steps.Count));
+            entries.Add((new OrderDetailHistoryEntry(OrderDetailHistoryKind.Receipt, ReceiptTime(job), null, job.Status) { OrderEndedAs = job.OrderEndedAs }, steps.Count));
 
         // Newest first; at the same minute a later step stays above an earlier one, and a receipt above both.
         return entries

@@ -1148,9 +1148,13 @@ internal sealed class OrderIngestion
             // More units of a product that had already lost some are one entry.
             var known = removed.FindIndex(r => r.Line == item.Line && r.IsWholeLine == item.IsWholeLine && r.ProductName == item.ProductName && r.UnitPrice == item.UnitPrice);
             if (known >= 0)
-                removed[known] = removed[known] with { Quantity = removed[known].Quantity + item.Quantity };
+                removed[known] = removed[known] with
+                {
+                    Quantity = removed[known].Quantity + item.Quantity,
+                    Amount = removed[known].Amount is null && item.Amount is null ? null : removed[known].Total + (item.Amount ?? item.UnitPrice * item.Quantity)
+                };
             else
-                removed.Add(new OrderRemovedItem(item.ProductName, item.Quantity, item.UnitPrice, item.Line, item.IsWholeLine));
+                removed.Add(new OrderRemovedItem(item.ProductName, item.Quantity, item.UnitPrice, item.Line, item.IsWholeLine, item.Amount));
         }
 
         return removed;
