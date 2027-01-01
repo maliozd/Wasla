@@ -197,7 +197,8 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
         });
     }
 
-    public async Task<RegistrationDraftSubmitResult> SubmitAsync(Guid draftId, EmailLanguage? emailLanguage, CancellationToken ct)
+    public async Task<RegistrationDraftSubmitResult> SubmitAsync(
+        Guid draftId, EmailLanguage? emailLanguage, CancellationToken ct, AcceptedLegalTexts? accepted = null)
     {
         for (var attempt = 0; attempt < MaxAttempts; attempt++)
         {
@@ -207,7 +208,7 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
             if (draft is null)
                 return RegistrationDraftSubmitResult.Failed(SignupErrorCodes.DraftMissing);
             if (draft.PilotInvitationId is not null)
-                return await _pilot.CompleteAsync(draftId, emailLanguage, ct);
+                return await _pilot.CompleteAsync(draftId, emailLanguage, accepted, ct);
             if (draft.PendingRegistrationId is { } existing)
                 return RegistrationDraftSubmitResult.Submitted(existing, alreadySubmitted: true);
 
@@ -262,6 +263,8 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
             }
 
             var registrationId = created.RegistrationId!.Value;
+            await RegistrationDraftRecords.StoreAcceptanceAsync(
+                _central, accepted, registrationId, created.PrimaryDomain!, request, now, ct);
             // The registration now holds what it needs; the draft keeps no personal data, only its link.
             await RegistrationDraftRecords.CompleteSubmitAsync(_central, draftId, registrationId, ct);
 

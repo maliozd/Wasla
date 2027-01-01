@@ -1,11 +1,19 @@
 @model Wasla.Web.Models.Marketing.ContactFormViewModel
+@using Microsoft.AspNetCore.Html
 @using Microsoft.Extensions.Localization
 @using Wasla.Domain.Entities.Central
 @using Wasla.Domain.Enums
+@using Microsoft.Extensions.Options
+@using Wasla.Application.Contact
+@using Wasla.Web.Legal
 @using Wasla.Web.Models.Marketing
 @using Wasla.Web.Routing
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
+@inject IOptions<LegalTextOptions> LegalOptions
+@inject IWebHostEnvironment Environment
 @{
+    Layout = "_LegalFrame";
+    ViewData[LegalFrame.ViewDataKey] = new LegalFrame(LegalPage.Contact, []);
     ViewData[PublicPageMetadata.ViewDataKey] = new PublicPageMetadata(
         L["Marketing.Contact.MetaTitle"].Value,
         L["Marketing.Contact.MetaDescription"].Value,
@@ -31,18 +39,49 @@
     var formErrors = modelState.TryGetValue(string.Empty, out var formEntry) ? formEntry.Errors.Select(e => e.ErrorMessage).ToList() : [];
     var consent = L["Contact.Form.Consent"].Value.Split("{0}", 2);
     var failedBody = L["Contact.Failed.Body"].Value.Split("{0}", 2);
+
+    var texts = new LegalTexts(LegalOptions, Environment);
+    var facts = texts.Facts;
+    IHtmlContent Fact(string? value, string labelKey, bool isEmail = false) => LegalTextHtml.Write(L, new LegalArgument.Fact(value, labelKey, isEmail));
+    // A number the site can dial is a link; anything else is shown as written.
+    var phone = Fact(facts.ContactPhone, "Legal.Fact.Phone");
+    if (ContactPhoneNumber.TryNormalize(facts.ContactPhone, out var digits) && digits is not null)
+        phone = new HtmlContentBuilder().AppendHtml($"<a href=\"tel:+90{digits}\">").AppendHtml(phone).AppendHtml("</a>");
+    // Without the configured facts, on a full site whose texts are not published, only the site's e-mail address is known.
+    (string LabelKey, IHtmlContent Value)[] details = texts.ContactDetailsAreOpen
+        ?
+        [
+            ("Legal.Contact.Provider", Fact(facts.ControllerName, "Legal.Contact.Provider")),
+            ("Legal.Contact.Address", Fact(facts.ControllerAddress, "Legal.Contact.Address")),
+            ("Legal.Fact.Phone", phone),
+            ("Legal.Fact.Email", Fact(facts.ContactEmail, "Legal.Fact.Email", isEmail: true)),
+            ("Legal.Contact.Hosting", LegalTextHtml.Format(L["Legal.Contact.HostingValue"].Value, Fact(facts.HostingProvider, "Legal.Contact.Hosting")))
+        ]
+        : [("Legal.Fact.Email", Fact(PublicSiteUrls.ContactEmail, "Legal.Fact.Email", isEmail: true))];
 }
-@* Public contact page (Figma "İletişim sayfası"). The form stores a message in CentralDb and emails the Wasla team;
-   the direct channels are the published email address, phone number and Instagram account. *@
-
-<section class="wm-contact" aria-labelledby="contact-title">
-    <div class="wm-container wm-container--wide wm-contact__grid">
-        <div class="wm-contact__intro">
-            <p class="wm-eyebrow wm-eyebrow--chip">@L["Marketing.Contact.Eyebrow"]</p>
-            <h1 class="wm-display-l" id="contact-title">@L["Marketing.Contact.Title"]</h1>
-            <p class="wm-body-l">@L["Marketing.Contact.Lead"]</p>
-        </div>
-
+@* Public contact page (WAS-314): who runs Wasla and how to reach them, from Wasla:LegalTexts. Every commercial site has to
+   show the name, address, e-mail, phone number and hosting provider (Law 5651 art. 3 and its regulation art. 5). The full
+   marketing site adds the form, which stores a message in CentralDb and emails the Wasla team. *@
+<article class="wm-legal-doc" aria-labelledby="contact-title">
+    <header class="wm-legal-doc__head">
+        <h1 class="wm-legal-doc__title" id="contact-title">@L[LegalFramePages.ContactTitleKey]</h1>
+        <p class="wm-legal-doc__subtitle">@L["Legal.Contact.Subtitle"]</p>
+    </header>
+    <dl class="wm-legal-contact" data-contact-details="@(texts.ContactDetailsAreOpen ? "full" : "email")">
+        @foreach (var (labelKey, value) in details)
+        {
+            <div>
+                <dt>@L[labelKey]</dt>
+                <dd>@value</dd>
+            </div>
+        }
+    </dl>
+    @if (texts.UserTextsAreOpen)
+    {
+        <p class="wm-body-m">@LegalTextHtml.Write(L, new LegalText("Legal.Contact.RequestNote", new LegalArgument.Link($"{PublicSiteUrls.UserPrivacyNoticePath}#legal-6", "Legal.Contact.RequestNoteLink")))</p>
+    }
+    @if (!Model.Closed)
+    {
         <div class="wm-form-card">
             @if (Model.Sent)
             {
@@ -59,6 +98,7 @@
                     @Html.AntiForgeryToken()
                     <div class="wm-form-card__head">
                         <h2 class="wm-form-card__title" id="contact-form-title">@L["Contact.Form.Title"]</h2>
+                        <p class="wm-body-m">@L["Marketing.Contact.Lead"]</p>
                         <p class="wm-body-s wm-text-muted" id="contact-required-hint">@L["Contact.Form.RequiredHint"]</p>
                     </div>
 
@@ -166,41 +206,5 @@
                 </form>
             }
         </div>
-
-        <div class="wm-contact__direct">
-            <h2 class="wm-heading-m wm-contact-channels__title" id="contact-direct-title">@L["Marketing.Contact.ChannelsTitle"]</h2>
-            <ul class="wm-contact-channels" aria-labelledby="contact-direct-title">
-                <li>
-                    <a class="wm-contact-channel wm-contact__channel" href="mailto:@PublicSiteUrls.ContactEmail" data-contact-channel="email">
-                        <span class="wm-contact-channel__icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
-                        <span class="wm-contact-channel__text">
-                            <span class="wm-contact-channel__label">@L["Marketing.Contact.ChannelEmail"]</span>
-                            <span class="wm-contact-channel__value wm-ltr">@PublicSiteUrls.ContactEmail</span>
-                        </span>
-                        <i class="bi bi-arrow-up-right wm-contact-channel__arrow wm-flip-rtl" aria-hidden="true"></i>
-                    </a>
-                </li>
-                <li>
-                    <a class="wm-contact-channel wm-contact__channel" href="@PublicSiteUrls.ContactPhoneHref" data-contact-channel="phone">
-                        <span class="wm-contact-channel__icon" aria-hidden="true"><i class="bi bi-telephone"></i></span>
-                        <span class="wm-contact-channel__text">
-                            <span class="wm-contact-channel__label">@L["Marketing.Contact.ChannelPhone"]</span>
-                            <span class="wm-contact-channel__value wm-ltr" dir="ltr">@PublicSiteUrls.ContactPhoneDisplay</span>
-                        </span>
-                        <i class="bi bi-arrow-up-right wm-contact-channel__arrow wm-flip-rtl" aria-hidden="true"></i>
-                    </a>
-                </li>
-                <li>
-                    <a class="wm-contact-channel wm-contact__channel" href="@PublicSiteUrls.InstagramUrl" target="_blank" rel="noopener noreferrer" data-contact-channel="instagram">
-                        <span class="wm-contact-channel__icon" aria-hidden="true"><i class="bi bi-instagram"></i></span>
-                        <span class="wm-contact-channel__text">
-                            <span class="wm-contact-channel__label">@L["Marketing.Contact.ChannelInstagram"]</span>
-                            <span class="wm-contact-channel__value wm-ltr" dir="ltr">@@@PublicSiteUrls.InstagramHandle</span><span class="wm-visually-hidden"> (@L["Common.OpensInNewTab"])</span>
-                        </span>
-                        <i class="bi bi-arrow-up-right wm-contact-channel__arrow wm-flip-rtl" aria-hidden="true"></i>
-                    </a>
-                </li>
-            </ul>
-        </div>
-    </div>
-</section>
+    }
+</article>

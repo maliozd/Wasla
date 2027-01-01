@@ -24,6 +24,9 @@ public static class SignupErrorCodes
     /// <summary>The request body is missing or is not the expected JSON.</summary>
     public const string DraftInvalidRequest = "Signup.Draft.InvalidRequest";
 
+    /// <summary>The submit did not accept the published version of the terms of use; nothing was created.</summary>
+    public const string TermsNotAccepted = "Signup.Terms.NotAccepted";
+
     // --- Phone verification -------------------------------------------------------------------------
 
     /// <summary>The owner section (with the mobile phone) must be saved before a code is sent or the number changed.</summary>

@@ -8,6 +8,7 @@ using Wasla.Application.Contact;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Options;
+using Wasla.Web.Legal;
 using Wasla.Web.Routing;
 
 namespace Wasla.UnitTests.Contact;
@@ -107,7 +108,9 @@ public sealed class PilotApplicationModelTests
         Assert.Equal(!completeNotice, gate.NoticeIsDraft);
         Assert.Equal(enabled && !completeNotice && environment != "Development", gate.ClosedForMissingNotice);
         if (!completeNotice)
-            Assert.Contains("Wasla:PilotApplication:PrivacyNotice:ControllerAddress", gate.MissingNoticeFields);
+            Assert.Contains("Wasla:PilotApplication:PrivacyNotice:LegalBasis", gate.MissingNoticeFields);
+        // The notice needs its own address until the contact page shows one (WAS-314); Development always shows that page.
+        Assert.Equal(!completeNotice && environment != "Development", gate.MissingNoticeFields.Contains("Wasla:PilotApplication:PrivacyNotice:ControllerAddress"));
     }
 
     [Theory]
@@ -179,6 +182,7 @@ public sealed class PilotApplicationModelTests
                 Enabled = enabled,
                 PrivacyNotice = completeNotice ? CompleteNotice() : new PilotPrivacyNoticeOptions { ControllerName = "Örnek Test Ltd." }
             }),
+            Options.Create(new LegalTextOptions()),
             new Environment(environment),
             services.GetRequiredService<IServiceScopeFactory>(),
             clock ?? new ManualClock(new DateTimeOffset(Now)),

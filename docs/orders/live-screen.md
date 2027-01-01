@@ -376,8 +376,6 @@ Added in WAS-127. The box before the restaurant name shows the tenant's own logo
 
   Only these four form values are accepted; anything else (another case, a number, an unknown word, a missing value) is `400` and changes nothing. Changing the style changes neither the image nor its version, so nothing is uploaded or fetched again. Replacing the image keeps the style; removing the logo removes it, and the next logo starts at Theme-aware. The style is a CSS class on the header box (`wasla-logo-bg--*`, wasla-theme.css) whose surfaces come from custom properties of the nearest `[data-bs-theme]`, so a theme switch restyles the logo without a request. A surface has a hairline padding and an inset 1px ring at very low opacity, never a raised edge. Account Settings shows the light-theme and dark-theme headers side by side and restyles both as soon as another option is picked. A logo that fails to load drops the logo classes, so the plain storefront tile is shown whatever the style.
 
-**Implementation quirk:** `localStorage` key `Wasla.soundUnlocked` is written when unlock succeeds and is not read on load. It is a cleanup candidate, not part of the audio contract.
-
 ### Receipt printing warning (header and cards)
 
 Added in WAS-340. A kitchen that works from paper does not see an order whose receipt never printed, and before this nothing on the restaurant's screens said so: receipt status was shown only in an open order detail and only to roles with `CanManualPrint`. Now every Live Screen user (`CanViewLiveScreen`: Owner, Manager, Kitchen, Cashier, Viewer) sees, on each `/orders/live-data` snapshot, whether receipts are printing. It is visual only: no sound, no browser notification, and no part in new-order detection.

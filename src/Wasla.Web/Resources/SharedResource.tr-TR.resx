@@ -3234,16 +3234,14 @@
   <data name="Marketing.Pos.TablesPoint4" xml:space="preserve"><value>Hesap ve ödeme akışı</value></data>
   <data name="Marketing.Pos.TouchTitle" xml:space="preserve"><value>Dokunmatik ve hızlı sipariş.</value></data>
   <data name="Marketing.PrivacyNotice.ApplyHeading" xml:space="preserve"><value>Başvuru</value></data>
-  <data name="Marketing.PrivacyNotice.ApplyTextAfter" xml:space="preserve"><value> adresine e-posta göndererek iletebilirsiniz. Başvurunuz, niteliğine göre en geç 30 gün içinde ücretsiz olarak sonuçlandırılır.</value></data>
-  <data name="Marketing.PrivacyNotice.ApplyTextBefore" xml:space="preserve"><value>Bu haklarınızla ilgili taleplerinizi</value></data>
   <data name="Marketing.PrivacyNotice.ControllerHeading" xml:space="preserve"><value>1. Veri sorumlusu</value></data>
-  <data name="Marketing.PrivacyNotice.ControllerText" xml:space="preserve"><value>Kişisel verileriniz, veri sorumlusu sıfatıyla Wasla tarafından işlenir.</value></data>
+  <data name="Marketing.PrivacyNotice.ControllerText" xml:space="preserve"><value>Veri sorumlusu, Wasla’yı işleten {0}’dir (“Wasla”). Wasla’ya {1} adresinden ulaşabilirsiniz. Açık adres ve telefon {2} sayfasındadır.</value></data>
   <data name="Marketing.PrivacyNotice.DataHeading" xml:space="preserve"><value>2. Hangi kişisel verileri işliyoruz?</value></data>
   <data name="Marketing.PrivacyNotice.DataText" xml:space="preserve"><value>İletişim formunda paylaştığınız ad soyad, restoran adı, e-posta adresi, telefon numarası (yazdıysanız), seçtiğiniz konu ve mesajınızın içeriği.</value></data>
   <data name="Marketing.PrivacyNotice.Eyebrow" xml:space="preserve"><value>Yasal</value></data>
   <data name="Marketing.PrivacyNotice.Intro" xml:space="preserve"><value>Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu’nun (“KVKK”) 10. maddesi uyarınca, wasla.tr iletişim formu aracılığıyla bizimle paylaştığınız kişisel verilerin nasıl işlendiğini açıklamak için hazırlanmıştır.</value></data>
   <data name="Marketing.PrivacyNotice.LegalBasisHeading" xml:space="preserve"><value>4. Toplama yöntemi ve hukuki sebep</value></data>
-  <data name="Marketing.PrivacyNotice.LegalBasisText" xml:space="preserve"><value>Verileriniz, wasla.tr üzerindeki iletişim formu aracılığıyla elektronik ortamda toplanır. KVKK’nın 5. maddesinin 2. fıkrasındaki “bir sözleşmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması” (c bendi) ve “ilgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla veri sorumlusunun meşru menfaati” (f bendi) hukuki sebeplerine dayanılarak işlenir.</value></data>
+  <data name="Marketing.PrivacyNotice.LegalBasisText" xml:space="preserve"><value>Verileriniz bu formla, kısmen otomatik yolla toplanır. Wasla’yı kullanmak için yazdıysanız hukuki sebep, sözleşmenin kurulmasıyla doğrudan ilgili olmasıdır (Kanun m. 5/2-c). Diğer mesajlarda hukuki sebep, size yanıt verme menfaatimizdir (m. 5/2-f).</value></data>
   <data name="Marketing.PrivacyNotice.MetaDescription" xml:space="preserve"><value>Wasla iletişim formu ile paylaştığınız kişisel verilerin nasıl işlendiğine ilişkin KVKK aydınlatma metni.</value></data>
   <data name="Marketing.PrivacyNotice.MetaTitle" xml:space="preserve"><value>Aydınlatma Metni — Wasla</value></data>
   <data name="Marketing.PrivacyNotice.Purpose1" xml:space="preserve"><value>İletişim talebinizi almak, yanıtlamak ve size dönüş yapmak</value></data>
@@ -3251,18 +3249,12 @@
   <data name="Marketing.PrivacyNotice.Purpose3" xml:space="preserve"><value>Talebinize ilişkin yazışma kayıtlarını tutmak</value></data>
   <data name="Marketing.PrivacyNotice.PurposesHeading" xml:space="preserve"><value>3. Verilerinizi hangi amaçlarla işliyoruz?</value></data>
   <data name="Marketing.PrivacyNotice.RetentionHeading" xml:space="preserve"><value>6. Ne kadar süre saklıyoruz?</value></data>
-  <data name="Marketing.PrivacyNotice.RetentionText" xml:space="preserve"><value>Verileriniz, talebinizin yanıtlanması için gereken süre ve ilgili mevzuatta öngörülen süreler boyunca saklanır; bu sürelerin sonunda silinir, yok edilir veya anonim hâle getirilir.</value></data>
-  <data name="Marketing.PrivacyNotice.Right1" xml:space="preserve"><value>Kişisel verilerinizin işlenip işlenmediğini öğrenme ve işlenmişse buna ilişkin bilgi talep etme</value></data>
-  <data name="Marketing.PrivacyNotice.Right2" xml:space="preserve"><value>İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme</value></data>
-  <data name="Marketing.PrivacyNotice.Right3" xml:space="preserve"><value>Yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme</value></data>
-  <data name="Marketing.PrivacyNotice.Right4" xml:space="preserve"><value>Eksik veya yanlış işlenmişse düzeltilmesini, KVKK’nın 7. maddesindeki şartlar çerçevesinde silinmesini veya yok edilmesini ve bu işlemlerin aktarıldığı üçüncü kişilere bildirilmesini isteme</value></data>
-  <data name="Marketing.PrivacyNotice.Right5" xml:space="preserve"><value>Münhasıran otomatik sistemlerle analiz edilmesi sonucu aleyhinize bir sonuç çıkmasına itiraz etme</value></data>
-  <data name="Marketing.PrivacyNotice.Right6" xml:space="preserve"><value>Kanuna aykırı işleme nedeniyle zarara uğramanız hâlinde zararın giderilmesini talep etme</value></data>
+  <data name="Marketing.PrivacyNotice.RetentionText" xml:space="preserve"><value>Mesajınızı son yazışmamızdan 90 gün sonra sileriz. Yedeklerde en çok 30 gün daha kalabilir. Wasla’yı kullanmaya başlarsanız kullanıcılar için olan Aydınlatma Metni geçerli olur.</value></data>
   <data name="Marketing.PrivacyNotice.RightsHeading" xml:space="preserve"><value>7. KVKK’nın 11. maddesindeki haklarınız</value></data>
   <data name="Marketing.PrivacyNotice.Subtitle" xml:space="preserve"><value>İletişim formu ile paylaştığınız kişisel veriler hakkında</value></data>
   <data name="Marketing.PrivacyNotice.Title" xml:space="preserve"><value>Aydınlatma Metni</value></data>
   <data name="Marketing.PrivacyNotice.TransfersHeading" xml:space="preserve"><value>5. Verilerinizi kimlere aktarıyoruz?</value></data>
-  <data name="Marketing.PrivacyNotice.TransfersText" xml:space="preserve"><value>Verileriniz, talebinizi yanıtlamak için gerekli olduğu ölçüde e-posta ve barındırma gibi hizmetleri aldığımız tedarikçilerle paylaşılabilir. Bu tedarikçilerin sunucuları yurt dışında bulunuyorsa aktarım KVKK’nın 9. maddesine uygun olarak yapılır. Ayrıca kanunen yetkili kamu kurum ve kuruluşlarına, talepleri hâlinde aktarılabilir.</value></data>
+  <data name="Marketing.PrivacyNotice.TransfersText" xml:space="preserve"><value>Mesajınız sunucu firmamızda ({0}, Türkiye) ve Google’daki e-posta kutumuzda durur. Google’ın sunucuları yurt dışındadır; aktarım Kanun’un 9. maddesindeki standart sözleşmeyle yapılır. Kanun zorunlu kılarsa yetkili kurumlarla paylaşırız.</value></data>
   <data name="Marketing.PrivacyNotice.Updated" xml:space="preserve"><value>Son güncelleme · {0}</value></data>
   <data name="Marketing.Pos.TouchLead" xml:space="preserve"><value>Büyük dokunma alanları, net kategoriler ve tek ekranda seçenekler. Yoğun saatte bile sipariş birkaç dokunuşta alınır.</value></data>
   <data name="Marketing.Pos.TouchPoint1" xml:space="preserve"><value>Menü kategorileri</value></data>
@@ -3586,14 +3578,8 @@
     <value>+{0} ürün daha</value>
   </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>İletişim | Wasla</value></data>
-  <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>Wasla Orders, Wasla POS ya da kurulum hakkında bize yazın. Formu doldurun ya da e-posta, telefon veya Instagram ile ulaşın.</value></data>
-  <data name="Marketing.Contact.Eyebrow" xml:space="preserve"><value>İletişim</value></data>
-  <data name="Marketing.Contact.Title" xml:space="preserve"><value>Restoranınız için konuşalım.</value></data>
+  <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>Wasla’ya nasıl ulaşacağınız: soru, destek ve resmî başvurularınız için iletişim bilgileri.</value></data>
   <data name="Marketing.Contact.Lead" xml:space="preserve"><value>Wasla Orders, Wasla POS ya da kurulum hakkında sorunuz mu var? Formu doldurun; mesajınızı okuyup size e-posta ya da telefonla dönüş yapalım.</value></data>
-  <data name="Marketing.Contact.ChannelsTitle" xml:space="preserve"><value>Ya da doğrudan ulaşın</value></data>
-  <data name="Marketing.Contact.ChannelEmail" xml:space="preserve"><value>E-posta</value></data>
-  <data name="Marketing.Contact.ChannelPhone" xml:space="preserve"><value>Telefon</value></data>
-  <data name="Marketing.Contact.ChannelInstagram" xml:space="preserve"><value>Instagram</value></data>
   <data name="Contact.Form.Title" xml:space="preserve"><value>Mesaj gönderin</value></data>
   <data name="Contact.Form.RequiredHint" xml:space="preserve"><value>Yıldızlı (*) alanlar zorunludur.</value></data>
   <data name="Contact.Form.FullName" xml:space="preserve"><value>Ad soyad *</value></data>
@@ -4581,6 +4567,7 @@
   <data name="PilotPrivacy.ControllerHeading" xml:space="preserve"><value>1. Veri sorumlusu</value></data>
   <data name="PilotPrivacy.ControllerName" xml:space="preserve"><value>Unvan</value></data>
   <data name="PilotPrivacy.ControllerAddress" xml:space="preserve"><value>Adres</value></data>
+  <data name="PilotPrivacy.AddressOnContactPage" xml:space="preserve"><value>{0} sayfasında</value></data>
   <data name="PilotPrivacy.ControllerContact" xml:space="preserve"><value>İletişim</value></data>
   <data name="PilotPrivacy.DataHeading" xml:space="preserve"><value>2. Hangi kişisel verileri işliyoruz?</value></data>
   <data name="PilotPrivacy.DataText" xml:space="preserve"><value>Pilot başvuru formunda paylaştığınız işletme adı ve şehir; yetkili kişinin adı soyadı, telefon numarası ve e-posta adresi; isteğe bağlı notunuz. Başvurunun tarihi ve formu kullandığınız dil de kaydedilir.</value></data>
@@ -4652,7 +4639,7 @@
   <data name="Admin.Pilot.FindLink" xml:space="preserve"><value>Kişinin başvurusunu bul</value></data>
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Kaydet</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Vazgeç</value></data>
-  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Başvurunuzun saklama süresi, sizinle son anlamlı iletişimimizden veya başvuru durumundaki son değişiklikten {0} gün sonra dolar; başvurunuz bu tarihten sonraki ilk planlı temizlikte silinir. İşletmeniz pilota katılırsa, bundan sonra gereken veriler ayrı müşteri süreci ve onun saklama kuralları kapsamında işlenir.</value></data>
+  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Başvurunuzu aldığımız günden {0} gün sonra, sonraki ilk planlı temizlikte sileriz. Bu sürede görüşürsek veya başvurunun durumu değişirse süre o günden yeniden başlar. Pilota katılırsanız kullanıcılar için olan Aydınlatma Metni geçerli olur.</value></data>
   <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>Bu şubede başka bir işlem sürüyor. Biraz sonra yeniden deneyin.</value></data>
   <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>Bu platform bağlantısı pasif; hiçbir değişiklik gönderilmedi.</value></data>
   <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla bu işlemi bu platform için henüz sunmuyor.</value></data>
@@ -6675,4 +6662,263 @@
   <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>Fiş müşteriye yeniden gönderildi</value></data>
   <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>Ürün notu yoktu ya da uygulanamazdı</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Kapat, bir daha gösterme</value></data>
+  <data name="Legal.Version" xml:space="preserve"><value>Sürüm {0}, {1}</value></data>
+  <data name="Legal.BindingNote" xml:space="preserve"><value>Bağlayıcı olan bu Türkçe metindir.</value></data>
+  <data name="Legal.OpenTurkish" xml:space="preserve"><value>Türkçe metni aç</value></data>
+  <data name="Legal.DraftTitle" xml:space="preserve"><value>Taslak metin</value></data>
+  <data name="Legal.DraftBody" xml:space="preserve"><value>Bu sayfa yalnız yerel geliştirme ortamında görünür. Diğer ortamlarda şu ayarlar tamamlanana kadar 404 verir:</value></data>
+  <data name="Legal.Fact.Email" xml:space="preserve"><value>E-posta</value></data>
+  <data name="Legal.Fact.Phone" xml:space="preserve"><value>Telefon</value></data>
+  <data name="Legal.Fact.PublishedOn" xml:space="preserve"><value>Yayın tarihi</value></data>
+  <data name="Legal.Links.Label" xml:space="preserve"><value>Yasal metinler</value></data>
+  <data name="Legal.Print" xml:space="preserve"><value>Yazdır veya PDF kaydet</value></data>
+  <data name="Legal.Frame.Menu" xml:space="preserve"><value>İletişim ve yasal metinler</value></data>
+  <data name="Legal.Frame.Sections" xml:space="preserve"><value>Bölümler</value></data>
+  <data name="Legal.Contact.Subtitle" xml:space="preserve"><value>Soru, destek ve resmî başvurularınız için</value></data>
+  <data name="Legal.Contact.Provider" xml:space="preserve"><value>Hizmet sağlayıcı</value></data>
+  <data name="Legal.Contact.Address" xml:space="preserve"><value>Adres</value></data>
+  <data name="Legal.Contact.Hosting" xml:space="preserve"><value>Yer sağlayıcı</value></data>
+  <data name="Legal.Contact.HostingValue" xml:space="preserve"><value>{0}, Türkiye</value></data>
+  <data name="Legal.Contact.RequestNote" xml:space="preserve"><value>Kişisel verilerinizle ilgili başvuru yolu {0} açıklanır.</value></data>
+  <data name="Legal.Contact.RequestNoteLink" xml:space="preserve"><value>Aydınlatma Metni’nin 6. maddesinde</value></data>
+  <data name="Legal.Notice.Title" xml:space="preserve"><value>Aydınlatma Metni</value></data>
+  <data name="Legal.Notice.MetaDescription" xml:space="preserve"><value>Wasla’yı kullanırken hangi bilgilerinizi, neden ve ne kadar süre kullandığımız.</value></data>
+  <data name="Legal.Notice.Subtitle" xml:space="preserve"><value>Wasla’yı kullanan işletmelerin sahipleri ve çalışanları için</value></data>
+  <data name="Legal.Notice.Intro" xml:space="preserve"><value>Bu metin, Wasla’yı kullanan işletme sahiplerini ve çalışanlarını kişisel verilerinin işlenmesi hakkında bilgilendirmek için, 6698 sayılı Kişisel Verilerin Korunması Kanunu’nun (“Kanun”) 10. maddesi uyarınca hazırlanmıştır. Sözleşme değildir ve onay gerektirmez.</value></data>
+  <data name="Legal.Notice.S1.Heading" xml:space="preserve"><value>Veri Sorumlusu</value></data>
+  <data name="Legal.Notice.S1.Text" xml:space="preserve"><value>Kişisel verilerinizin veri sorumlusu, Wasla’yı işleten {0}’dir (“Wasla”). Wasla’ya {1} adresinden ulaşabilirsiniz. Açık adres ve telefon {2} sayfasındadır.</value></data>
+  <data name="Legal.Notice.S2.Heading" xml:space="preserve"><value>İşlenen Kişisel Veriler, Amaçlar ve Hukuki Sebepler</value></data>
+  <data name="Legal.Notice.S2.Column1" xml:space="preserve"><value>Kişisel veri</value></data>
+  <data name="Legal.Notice.S2.Column2" xml:space="preserve"><value>İşleme amacı</value></data>
+  <data name="Legal.Notice.S2.Column3" xml:space="preserve"><value>Hukuki sebep</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell1" xml:space="preserve"><value>İşletme sahibinin adı, e-posta adresi ve cep telefonu; işletmenin adı, türü, adresi, harita bağlantısı, telefonu ve e-posta adresi</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell2" xml:space="preserve"><value>Kaydın alınması, panelin kurulması, hizmetle ilgili iletişim</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell3" xml:space="preserve"><value>Sözleşmenin kurulması ve ifası (m. 5/2-c). Sözleşmenin tarafı bir şirketse hizmetin yürütülmesindeki meşru menfaat (m. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell1" xml:space="preserve"><value>Kullanıcının adı, e-posta adresi, yetkisi, dil ve e-posta tercihleri; şifrenin geri okunamayan özeti</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell2" xml:space="preserve"><value>Panele giriş, yetkiye uygun ekranların gösterilmesi, şifre yenileme, açtığınız rapor e-postalarının gönderilmesi</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell3" xml:space="preserve"><value>İşletme sahibi için sözleşme (m. 5/2-c); çalışan için işletmeye hizmet vermedeki meşru menfaat (m. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell1" xml:space="preserve"><value>Giriş ve çıkış saatleri, IP adresi, panelde yapılan bazı işlemler (örneğin fiyat değişikliği)</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell2" xml:space="preserve"><value>Hesabın korunması, hataların bulunması, değişikliği kimin yaptığının gösterilmesi</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell3" xml:space="preserve"><value>Hizmetin güvenliğindeki meşru menfaat (m. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell1" xml:space="preserve"><value>Yazıcıya bağlı bilgisayarın adı, yazıcının adı, son bağlantı saati ve IP adresi</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell2" xml:space="preserve"><value>Fiş yazdırma, arızanın bulunması</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell3" xml:space="preserve"><value>İşletmeye hizmet vermedeki meşru menfaat (m. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell1" xml:space="preserve"><value>Wasla’ya gönderdiğiniz e-postalar</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell2" xml:space="preserve"><value>Yanıt verilmesi, sorunun çözülmesi</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell3" xml:space="preserve"><value>İşletme sahibi için sözleşme (m. 5/2-c); çalışan için talebi yanıtlamadaki meşru menfaat (m. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell1" xml:space="preserve"><value>Kullanım Koşulları’nı kabul edenin adı, e-posta adresi ve işletmesi; kabul tarihi ve metnin sürümü</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell2" xml:space="preserve"><value>Kabulün ispatı</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell3" xml:space="preserve"><value>Bir hakkın tesisi, kullanılması veya korunması (m. 5/2-e)</value></data>
+  <data name="Legal.Notice.S2.Text" xml:space="preserve"><value>Kişisel verileriniz reklam için kullanılmaz ve satılmaz. Şifrenizi Wasla da göremez.</value></data>
+  <data name="Legal.Notice.S3.Heading" xml:space="preserve"><value>Kişisel Verilerin Aktarımı</value></data>
+  <data name="Legal.Notice.S3.Text" xml:space="preserve"><value>Kişisel verileriniz yalnız aşağıdaki alıcılara aktarılır:</value></data>
+  <data name="Legal.Notice.S3.Item1" xml:space="preserve"><value>Verileriniz, sunucu hizmeti alınan {0}’in Türkiye’deki sunucusunda saklanır.</value></data>
+  <data name="Legal.Notice.S3.Item2" xml:space="preserve"><value>E-posta hizmeti Google’dan alınır. Size gönderilen ve sizden gelen e-postalar bu hizmette tutulur. Google’ın sunucuları yurt dışındadır; aktarım, Kanun’un 9. maddesindeki standart sözleşmeyle yapılır.</value></data>
+  <data name="Legal.Notice.S3.Item3" xml:space="preserve"><value>Yetkili kurumlara yalnız kanunen zorunlu olduğunda bilgi verilir (m. 5/2-ç).</value></data>
+  <data name="Legal.Notice.S4.Heading" xml:space="preserve"><value>Toplama Yöntemi ve Çerezler</value></data>
+  <data name="Legal.Notice.S4.Text1" xml:space="preserve"><value>Kişisel verileriniz kayıt veya davet formu, panel, fiş yazdırma uygulaması ve e-posta yoluyla toplanır. Giriş saati, IP adresi, bilgisayar ve yazıcı bilgileri otomatik kaydedilir; diğer bilgileri siz girersiniz. Çalışan hesabını işletmenin yetkilisi açar; adınızı ve e-posta adresinizi o girer.</value></data>
+  <data name="Legal.Notice.S4.Text2" xml:space="preserve"><value>Kullanılan çerezler ve tarayıcınızda saklanan tercihler {0}’nda açıklanır. Reklam veya izleme çerezi kullanılmaz.</value></data>
+  <data name="Legal.Notice.S5.Heading" xml:space="preserve"><value>Saklama Süreleri</value></data>
+  <data name="Legal.Notice.S5.Column1" xml:space="preserve"><value>Kişisel veri</value></data>
+  <data name="Legal.Notice.S5.Column2" xml:space="preserve"><value>Saklama süresi</value></data>
+  <data name="Legal.Notice.S5.Row1.Cell1" xml:space="preserve"><value>Hesap bilgileri</value></data>
+  <data name="Legal.Notice.S5.Row1.Cell2" xml:space="preserve"><value>İşletme Wasla’yı kullandığı sürece saklanır.</value></data>
+  <data name="Legal.Notice.S5.Row2.Cell1" xml:space="preserve"><value>Silinen kullanıcı hesabı</value></data>
+  <data name="Legal.Notice.S5.Row2.Cell2" xml:space="preserve"><value>Hesap hemen silinir. Kullanıcının yaptığı işlemlerin kaydı, işletme ayrılana kadar saklanır.</value></data>
+  <data name="Legal.Notice.S5.Row3.Cell1" xml:space="preserve"><value>Gönderilmeyen form</value></data>
+  <data name="Legal.Notice.S5.Row3.Cell2" xml:space="preserve"><value>En çok 3 gün saklanır.</value></data>
+  <data name="Legal.Notice.S5.Row4.Cell1" xml:space="preserve"><value>Sunucu kayıtları</value></data>
+  <data name="Legal.Notice.S5.Row4.Cell2" xml:space="preserve"><value>En çok 90 gün saklanır.</value></data>
+  <data name="Legal.Notice.S5.Row5.Cell1" xml:space="preserve"><value>E-posta yazışmaları</value></data>
+  <data name="Legal.Notice.S5.Row5.Cell2" xml:space="preserve"><value>İşletme ayrıldıktan sonra en çok 1 yıl saklanır.</value></data>
+  <data name="Legal.Notice.S5.Row6.Cell1" xml:space="preserve"><value>Kullanım Koşulları’nın kabul kaydı</value></data>
+  <data name="Legal.Notice.S5.Row6.Cell2" xml:space="preserve"><value>İşletme ayrıldıktan sonra, yasal başvuru süresi olan 10 yıl boyunca saklanır.</value></data>
+  <data name="Legal.Notice.S5.Row7.Cell1" xml:space="preserve"><value>Diğer veriler</value></data>
+  <data name="Legal.Notice.S5.Row7.Cell2" xml:space="preserve"><value>İşletme ayrıldıktan sonra 30 gün içinde silinir.</value></data>
+  <data name="Legal.Notice.S5.Text" xml:space="preserve"><value>Silinen veriler yedeklerde en çok 30 gün daha kalabilir.</value></data>
+  <data name="Legal.Notice.S6.Heading" xml:space="preserve"><value>Haklarınız ve Başvuru</value></data>
+  <data name="Legal.Notice.S6.Text1" xml:space="preserve"><value>Kanun’un 11. maddesindeki haklarınızı kullanmak için kayıtlı e-posta adresinizden {0} adresine yazabilirsiniz. Başvurunuzu yazılı olarak {1} sayfasındaki adrese de gönderebilirsiniz. Başvurunuz en geç 30 gün içinde ücretsiz yanıtlanır. Yanıtı yeterli bulmazsanız Kişisel Verileri Koruma Kurulu’na şikâyette bulunabilirsiniz.</value></data>
+  <data name="Legal.Notice.S6.Text2" xml:space="preserve"><value>Sipariş veren müşterilerin kişisel verilerinde veri sorumlusu, siparişi alan restorandır. Bu veriler {0}’na göre işlenir.</value></data>
+  <data name="Legal.Cookies.Title" xml:space="preserve"><value>Çerez Politikası</value></data>
+  <data name="Legal.Cookies.MetaDescription" xml:space="preserve"><value>wasla.tr ve Wasla panelinin kullandığı çerezler, tarayıcıda saklanan tercihler ve süreleri.</value></data>
+  <data name="Legal.Cookies.Subtitle" xml:space="preserve"><value>wasla.tr’yi ziyaret eden ve Wasla panelini kullanan herkes için</value></data>
+  <data name="Legal.Cookies.S1.Heading" xml:space="preserve"><value>Genel Bilgi</value></data>
+  <data name="Legal.Cookies.S1.Text1" xml:space="preserve"><value>Çerez, bir internet sitesinin tarayıcınıza kaydettiği küçük bir metin dosyasıdır. Wasla; oturumunuzu açık tutmak, formları korumak ve dil gibi seçimlerinizi hatırlamak için çerez ve benzeri tarayıcı kayıtları kullanır.</value></data>
+  <data name="Legal.Cookies.S1.Text2" xml:space="preserve"><value>Bu kayıtların hiçbiri reklam, ölçüm veya sizi başka sitelerde izlemek için kullanılmaz. Hepsini Wasla’nın kendi siteleri koyar; başka bir firmanın çerezi yoktur. Bu nedenle sizden ayrıca çerez izni istenmez.</value></data>
+  <data name="Legal.Cookies.S1.Text3" xml:space="preserve"><value>Veri sorumlusu, Wasla’yı işleten {0}’dir (“Wasla”). İletişim bilgileri {1} sayfasındadır.</value></data>
+  <data name="Legal.Cookies.S2.Heading" xml:space="preserve"><value>Kullanılan Çerezler</value></data>
+  <data name="Legal.Cookies.S2.Column1" xml:space="preserve"><value>Çerez</value></data>
+  <data name="Legal.Cookies.S2.Column2" xml:space="preserve"><value>Kullanım amacı</value></data>
+  <data name="Legal.Cookies.S2.Column3" xml:space="preserve"><value>Süre</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell1" xml:space="preserve"><value>Oturum</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell2" xml:space="preserve"><value>Panele giriş yaptığınızı tanır. Bu çerez olmadan her sayfada yeniden giriş yapmanız gerekir.</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell3" xml:space="preserve"><value>Tarayıcı kapanınca silinir. “Beni hatırla” seçilirse son kullanımdan sonra en çok 14 gün kalır.</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell1" xml:space="preserve"><value>Form güvenliği</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell2" xml:space="preserve"><value>Başka bir sitenin sizin adınıza form göndermesini engeller. Panelde ve form bulunan sayfalarda kullanılır.</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell3" xml:space="preserve"><value>Tarayıcı kapanınca silinir.</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell1" xml:space="preserve"><value>Dil</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell2" xml:space="preserve"><value>Seçtiğiniz dili hatırlar. Kayıt formunu doldurduğunuz dil panele de taşınır.</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell3" xml:space="preserve"><value>1 yıl</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell1" xml:space="preserve"><value>Kayıt taslağı</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell2" xml:space="preserve"><value>Kayıt veya davet formunda yazdıklarınızın kaybolmamasını sağlar.</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell3" xml:space="preserve"><value>En çok 3 gün</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell1" xml:space="preserve"><value>Kayıt sahibi</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell2" xml:space="preserve"><value>Kaydı gönderen tarayıcıyı tanır ve ödeme adımını yalnız ona açar.</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell3" xml:space="preserve"><value>7 gün</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell1" xml:space="preserve"><value>Tek seferlik mesaj</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell2" xml:space="preserve"><value>“Kaydedildi” gibi bir mesajı sonraki sayfada bir kez gösterir.</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell3" xml:space="preserve"><value>Mesaj gösterilince silinir.</value></data>
+  <data name="Legal.Cookies.S3.Heading" xml:space="preserve"><value>Tarayıcıda Saklanan Tercihler</value></data>
+  <data name="Legal.Cookies.S3.Text" xml:space="preserve"><value>Panel, aşağıdaki seçimleri çerez yerine tarayıcınızın kendi deposunda saklar. Bu kayıtlarda müşteri adı, telefonu veya adresi bulunmaz.</value></data>
+  <data name="Legal.Cookies.S3.Column1" xml:space="preserve"><value>Kayıt</value></data>
+  <data name="Legal.Cookies.S3.Column2" xml:space="preserve"><value>Kullanım amacı</value></data>
+  <data name="Legal.Cookies.S3.Column3" xml:space="preserve"><value>Süre</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell1" xml:space="preserve"><value>Görünüm</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell2" xml:space="preserve"><value>Seçtiğiniz temayı ve yan menünün açık veya kapalı olduğunu hatırlar.</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell3" xml:space="preserve"><value>Siz silene kadar</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell1" xml:space="preserve"><value>Canlı Ekran düzeni</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell2" xml:space="preserve"><value>Seçtiğiniz görünümü ve açık bıraktığınız bölümleri hatırlar.</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell3" xml:space="preserve"><value>Siz silene kadar</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell1" xml:space="preserve"><value>Dil değişikliği</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell2" xml:space="preserve"><value>Dili değiştirdiğinizde açık olan diğer sekmelerin de aynı dile geçmesini sağlar.</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell3" xml:space="preserve"><value>Siz silene kadar</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell1" xml:space="preserve"><value>Sipariş uyarıları</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Çalan bir uyarının yeniden çalmasını, kapattığınız bir bildirimin yeniden açılmasını önler.</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Sekme kapanınca silinir.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Sayfanın son durumu</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Sayfa yenilendiğinde aynı siparişi, raporlarda aynı tarih aralığını açar.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Sekme kapanınca silinir.</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Yazıcı kurulumu</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Yarım kalan yazıcı kurulumunun kaldığı yerden sürmesini sağlar.</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell3" xml:space="preserve"><value>Kurulum bitince veya sekme kapanınca silinir.</value></data>
+  <data name="Legal.Cookies.S4.Heading" xml:space="preserve"><value>Ziyaret Kayıtları</value></data>
+  <data name="Legal.Cookies.S4.Text" xml:space="preserve"><value>Bir sayfayı açtığınızda sunucu; IP adresinizi, tarayıcınızın türünü, açtığınız ve geldiğiniz sayfayı ve saati kaydeder. Bu kayıtlar sitenin güvenliği ve hataların bulunması için kullanılır. {0}’in Türkiye’deki sunucusunda en çok 90 gün saklanır.</value></data>
+  <data name="Legal.Cookies.S5.Heading" xml:space="preserve"><value>Hukuki Sebep ve Haklarınız</value></data>
+  <data name="Legal.Cookies.S5.Text1" xml:space="preserve"><value>Çerezlerle ve ziyaret kayıtlarıyla işlenen kişisel verilerde hukuki sebep, hizmetin çalışmasındaki ve güvenliğindeki meşru menfaattir (6698 sayılı Kanun m. 5/2-f).</value></data>
+  <data name="Legal.Cookies.S5.Text2" xml:space="preserve"><value>Kanun’un 11. maddesindeki haklarınız için {0} sayfasındaki adrese yazılı olarak başvurabilirsiniz. E-posta adresiniz Wasla’da kayıtlıysa {1} adresine de yazabilirsiniz. Başvurunuz en geç 30 gün içinde ücretsiz yanıtlanır. Panel kullanıcıları için ayrıntılar {2}’ndedir.</value></data>
+  <data name="Legal.Cookies.S6.Heading" xml:space="preserve"><value>Çerezleri Silme ve Engelleme</value></data>
+  <data name="Legal.Cookies.S6.Text" xml:space="preserve"><value>Çerezleri ve saklanan tercihleri tarayıcınızın ayarlarından silebilir veya engelleyebilirsiniz. Oturum ve form güvenliği çerezleri engellenirse panele giriş yapılamaz ve formlar gönderilemez.</value></data>
+  <data name="Legal.Terms.Title" xml:space="preserve"><value>Kullanım Koşulları</value></data>
+  <data name="Legal.Terms.MetaDescription" xml:space="preserve"><value>Wasla ile işletmeniz arasındaki koşullar ve müşteri bilgileri için veri işleme kuralları.</value></data>
+  <data name="Legal.Terms.AnnexNote" xml:space="preserve"><value>Bu koşulların eki: {0}. Yazdırdığınızda ikisi birlikte çıkar.</value></data>
+  <data name="Legal.Terms.Subtitle" xml:space="preserve"><value>Ücretsiz pilot ve ücretli kullanım için</value></data>
+  <data name="Legal.Terms.S1.Heading" xml:space="preserve"><value>Taraflar ve Kabul</value></data>
+  <data name="Legal.Terms.S1.Text1" xml:space="preserve"><value>Bu Kullanım Koşulları (“Sözleşme”), Wasla’yı işleten {0} (“Wasla”) ile Wasla’yı kullanan işletme (“İşletme”) arasında yapılır. Sözleşme, İşletme’nin elektronik ortamda veya imzayla kabul etmesiyle yürürlüğe girer. Wasla’ya {1} adresinden ulaşılır; açık adresi ve telefonu {2} sayfasındadır.</value></data>
+  <data name="Legal.Terms.S1.Text2" xml:space="preserve"><value>Kabul eden kişi, 18 yaşını doldurduğunu ve İşletme adına işlem yapmaya yetkili olduğunu beyan eder. Wasla yalnız ticari ve mesleki kullanım içindir.</value></data>
+  <data name="Legal.Terms.S1.Text3" xml:space="preserve"><value>{0} Sözleşme’nin parçasıdır. İşletme, Sözleşme’yi kaydedebilir ve yazdırabilir. İsterse kabul ettiği sürüm kendisine gönderilir.</value></data>
+  <data name="Legal.Terms.S2.Heading" xml:space="preserve"><value>Tanımlar</value></data>
+  <data name="Legal.Terms.S2.Text" xml:space="preserve"><value>Sözleşme’de geçen terimlerin anlamı şöyledir:</value></data>
+  <data name="Legal.Terms.S2.Item1.Lead" xml:space="preserve"><value>Hizmet:</value></data>
+  <data name="Legal.Terms.S2.Item1" xml:space="preserve"><value>Wasla’nın internet üzerinden sunduğu panel ve bu panele bağlı fiş yazdırma uygulamasıdır.</value></data>
+  <data name="Legal.Terms.S2.Item2.Lead" xml:space="preserve"><value>Platform:</value></data>
+  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>İşletme’nin Hizmet’e bağladığı yemek siparişi platformudur; örneğin Trendyol Go by Uber Eats veya Yemeksepeti.</value></data>
+  <data name="Legal.Terms.S2.Item3.Lead" xml:space="preserve"><value>Müşteri:</value></data>
+  <data name="Legal.Terms.S2.Item3" xml:space="preserve"><value>Platform üzerinden İşletme’ye sipariş veren kişidir.</value></data>
+  <data name="Legal.Terms.S3.Heading" xml:space="preserve"><value>Hizmetin Kapsamı</value></data>
+  <data name="Legal.Terms.S3.Text" xml:space="preserve"><value>Hizmet; Platformlardan gelen siparişleri tek panelde toplar, İşletme’nin yanıtını Platform’a iletir, sipariş fişini İşletme’nin yazıcısına gönderir ve satış raporu sunar. Kullanıma açık özellikler panelde gösterilir.</value></data>
+  <data name="Legal.Terms.S4.Heading" xml:space="preserve"><value>Ücretsiz Pilot Kullanım</value></data>
+  <data name="Legal.Terms.S4.Item1" xml:space="preserve"><value>Pilot kullanım ücretsizdir. Kart bilgisi istenmez ve pilot kendiliğinden ücretliye dönüşmez.</value></data>
+  <data name="Legal.Terms.S4.Item2" xml:space="preserve"><value>Hizmet, pilot süresince geliştirilmeye devam eder. Bu sürede ekranlar ve özellikler değişebilir, hatalar görülebilir.</value></data>
+  <data name="Legal.Terms.S4.Item3" xml:space="preserve"><value>İşletme pilotu istediği gün bırakabilir. Wasla, en az 14 gün önce bildirerek pilotu sona erdirebilir.</value></data>
+  <data name="Legal.Terms.S5.Heading" xml:space="preserve"><value>Ücret ve Ödeme</value></data>
+  <data name="Legal.Terms.S5.Item1" xml:space="preserve"><value>Ücretli kullanımda ücret, KDV ve ödeme dönemi İşletme’ye önceden gösterilir. İşletme onaylamadan ücret alınmaz.</value></data>
+  <data name="Legal.Terms.S5.Item2" xml:space="preserve"><value>Ücret değişikliği en az 30 gün önce bildirilir. Yeni ücret, İşletme onaylarsa sonraki dönemde uygulanır. İşletme onaylamazsa Hizmet, ödenmiş dönemin sonunda sona erer.</value></data>
+  <data name="Legal.Terms.S6.Heading" xml:space="preserve"><value>İşletme’nin Yükümlülükleri</value></data>
+  <data name="Legal.Terms.S6.Item1" xml:space="preserve"><value>İşletme; Platformlarla yaptığı sözleşmelerden, menüsünden, fiyatlarından ve siparişleri süresinde yanıtlamaktan sorumludur.</value></data>
+  <data name="Legal.Terms.S6.Item2" xml:space="preserve"><value>İşletme, Hizmet’e yalnız kendi mağazasını bağlar. Platform bilgilerini ve şifrelerini korur.</value></data>
+  <data name="Legal.Terms.S6.Item3" xml:space="preserve"><value>İşletme, her çalışanı için ayrı hesap açar ve işten ayrılan çalışanın hesabını siler.</value></data>
+  <data name="Legal.Terms.S6.Item4" xml:space="preserve"><value>İşletme, Hizmet’i hukuka uygun kullanır. Hizmet’in güvenliğini veya işleyişini bozacak işlem yapmaz.</value></data>
+  <data name="Legal.Terms.S6.Item5" xml:space="preserve"><value>İşletme, Hizmet’e ulaşamadığında siparişleri Platform’un kendi ekranından izler.</value></data>
+  <data name="Legal.Terms.S6.Text" xml:space="preserve"><value>Otomatik onay açıksa siparişler İşletme adına kabul edilir. Wasla fişi mutfak ve teslimat içindir; fatura, mali fiş veya yasal kayıt yerine geçmez.</value></data>
+  <data name="Legal.Terms.S7.Heading" xml:space="preserve"><value>Hizmetin Sınırları</value></data>
+  <data name="Legal.Terms.S7.Item1" xml:space="preserve"><value>Hizmet’te kesinti veya gecikme olabilir. Wasla sorunu en kısa sürede gidermek için çalışır, ancak belirli bir süre taahhüt etmez.</value></data>
+  <data name="Legal.Terms.S7.Item2" xml:space="preserve"><value>Platformlar Wasla’dan bağımsızdır. Bir Platform kurallarını değiştirebilir, bağlantıyı kesebilir, siparişi geç iletebilir veya iptal edebilir.</value></data>
+  <data name="Legal.Terms.S7.Item3" xml:space="preserve"><value>Paneldeki “Yazıcıya gönderildi” bilgisi, fişin Windows’un yazdırma sırasına alındığını gösterir. Fişin kâğıda basıldığını kanıtlamaz; yazıcı kapalı olabilir, kâğıt veya mürekkep bitmiş olabilir.</value></data>
+  <data name="Legal.Terms.S7.Item4" xml:space="preserve"><value>Raporlar bilgi amaçlıdır. Platform’la hesaplaşmada ve vergi işlemlerinde Platform’un kayıtları esas alınır.</value></data>
+  <data name="Legal.Terms.S8.Heading" xml:space="preserve"><value>Sorumluluğun Sınırlandırılması</value></data>
+  <data name="Legal.Terms.S8.Item1" xml:space="preserve"><value>Wasla, kasıtla veya ağır kusurla verdiği zarardan sınırsız sorumludur. Kaçırılan siparişler de buna dâhildir.</value></data>
+  <data name="Legal.Terms.S8.Item2" xml:space="preserve"><value>Hafif kusurda Wasla; kaçırılan sipariş, Platform cezası ve kazanç kaybı gibi zararlardan sorumlu değildir. Diğer zararlarda toplam sorumluluğu, İşletme’nin son 12 ayda ödediği ücretle sınırlıdır.</value></data>
+  <data name="Legal.Terms.S8.Item3" xml:space="preserve"><value>Wasla’nın sunucu hizmeti aldığı firmadan kaynaklanan arızalarda da bu madde uygulanır.</value></data>
+  <data name="Legal.Terms.S8.Item4" xml:space="preserve"><value>Ücretsiz pilot kullanımda Wasla, hafif kusurundan doğan zararlardan sorumlu değildir.</value></data>
+  <data name="Legal.Terms.S8.Item5" xml:space="preserve"><value>Kanunun sınırlandırılmasına izin vermediği haklar saklıdır.</value></data>
+  <data name="Legal.Terms.S9.Heading" xml:space="preserve"><value>Mücbir Sebep</value></data>
+  <data name="Legal.Terms.S9.Text1" xml:space="preserve"><value>Deprem, yangın, salgın, savaş, genel elektrik veya internet kesintisi ve resmî makam kararı gibi tarafların denetimi dışındaki olaylarda, etkilenen taraf olay sürdükçe yerine getiremediği yükümlülükten sorumlu olmaz. Durumu diğer tarafa gecikmeden bildirir.</value></data>
+  <data name="Legal.Terms.S9.Text2" xml:space="preserve"><value>Olay 30 günden uzun sürerse iki taraf da Sözleşme’yi feshedebilir. Bu durumda kalan süreye ait ücret iade edilir.</value></data>
+  <data name="Legal.Terms.S10.Heading" xml:space="preserve"><value>Gizlilik ve Kişisel Veriler</value></data>
+  <data name="Legal.Terms.S10.Text1" xml:space="preserve"><value>Wasla, İşletme’nin ciro, satış ve rapor bilgilerini gizli tutar; başka işletmelerle paylaşmaz. Hizmet’in yürütülmesinde kullanılan sunucu ve e-posta hizmetleri ile kanunen yetkili kurumların talepleri bunun dışındadır.</value></data>
+  <data name="Legal.Terms.S10.Text2" xml:space="preserve"><value>İşletme sahibinin ve çalışanlarının kişisel verileri hakkında {0} bilgi verir. Müşterilerin kişisel verilerinde {1} uygulanır.</value></data>
+  <data name="Legal.Terms.S11.Heading" xml:space="preserve"><value>Fikri Mülkiyet</value></data>
+  <data name="Legal.Terms.S11.Text" xml:space="preserve"><value>Hizmet’in yazılımı ve Wasla markası Wasla’ya aittir. İşletme, Sözleşme süresince Hizmet’i kullanma hakkına sahiptir. Yazılımı kopyalayamaz ve Hizmet’i başkasına kullandıramaz. Menü, sipariş ve rapor bilgileri İşletme’ye aittir.</value></data>
+  <data name="Legal.Terms.S12.Heading" xml:space="preserve"><value>Askıya Alma ve Fesih</value></data>
+  <data name="Legal.Terms.S12.Item1" xml:space="preserve"><value>Wasla; ağır bir yükümlülük ihlalinde, güvenlik tehlikesinde veya ödeme yapılmadığında hesabı askıya alabilir. Acil durumlar dışında önce bildirim yapar ve düzeltme için 7 gün süre verir. İhlal giderilmezse Wasla, Sözleşme’yi feshedebilir.</value></data>
+  <data name="Legal.Terms.S12.Item2" xml:space="preserve"><value>İşletme, Sözleşme’yi istediği zaman sona erdirebilir. Ücretli kullanımda Hizmet, ödenmiş dönemin sonuna kadar sürer.</value></data>
+  <data name="Legal.Terms.S12.Item3" xml:space="preserve"><value>Ücretli kullanımda Wasla, en az 30 gün önce bildirerek Sözleşme’yi ödenmiş dönemin sonunda sona erdirebilir. Pilot kullanımda 4. madde uygulanır.</value></data>
+  <data name="Legal.Terms.S12.Item4" xml:space="preserve"><value>Sözleşme sona erince İşletme’nin verileri 30 gün içinde silinir. Aydınlatma Metni’nde ayrıca belirtilen süreler saklıdır. İşletme, veriler silinene kadar raporlarını PDF veya Excel olarak isteyebilir.</value></data>
+  <data name="Legal.Terms.S12.Item5" xml:space="preserve"><value>Kanunen saklanması gereken kayıtları İşletme kendisi saklar. Hizmet arşiv yerine geçmez.</value></data>
+  <data name="Legal.Terms.S13.Heading" xml:space="preserve"><value>Değişiklik ve Devir</value></data>
+  <data name="Legal.Terms.S13.Item1" xml:space="preserve"><value>Wasla, Sözleşme’nin yeni sürümünü ve değişen maddeleri İşletme’ye bildirir. Aleyhe olan değişiklik, İşletme kabul etmedikçe ona uygulanmaz.</value></data>
+  <data name="Legal.Terms.S13.Item2" xml:space="preserve"><value>İşletme, Sözleşme’yi Wasla’nın onayı olmadan devredemez.</value></data>
+  <data name="Legal.Terms.S13.Item3" xml:space="preserve"><value>Wasla, faaliyetini bir şirkete dönüştürür veya devrederse Sözleşme’yi aynı koşullarla yeni işletene devredebilir. İşletme bu devre şimdiden izin verir. Devir en az 30 gün önce bildirilir.</value></data>
+  <data name="Legal.Terms.S13.Item4" xml:space="preserve"><value>Değişikliği veya devri kabul etmeyen İşletme, Sözleşme’yi feshedebilir. Bu durumda kalan süreye ait ücret iade edilir.</value></data>
+  <data name="Legal.Terms.S14.Heading" xml:space="preserve"><value>Bildirimler</value></data>
+  <data name="Legal.Terms.S14.Text" xml:space="preserve"><value>Bildirimler e-postayla yapılır. Wasla, İşletme’nin hesabında kayıtlı e-posta adresine yazar; İşletme, {0} adresine yazar. İşletme, kayıtlı e-posta adresini güncel tutar. Kanunun özel bir yol öngördüğü bildirimler o yolla yapılır.</value></data>
+  <data name="Legal.Terms.S15.Heading" xml:space="preserve"><value>Uygulanacak Hukuk ve Yetki</value></data>
+  <data name="Legal.Terms.S15.Text" xml:space="preserve"><value>Türk hukuku uygulanır. Yetkili mahkeme kanuna göre belirlenir. Çevirilerle Türkçe metin arasında fark olursa Türkçe metin geçerlidir.</value></data>
+  <data name="Legal.Annex.Title" xml:space="preserve"><value>Veri İşleme Koşulları</value></data>
+  <data name="Legal.Annex.Tag" xml:space="preserve"><value>Ek-1</value></data>
+  <data name="Legal.Annex.Reference" xml:space="preserve"><value>Veri İşleme Koşulları (Ek-1)</value></data>
+  <data name="Legal.Annex.MetaDescription" xml:space="preserve"><value>Wasla’nın, restoranın müşterilerinin ve kuryelerinin kişisel verilerini nasıl işlediği.</value></data>
+  <data name="Legal.Annex.Subtitle" xml:space="preserve"><value>Kullanım Koşulları’nın eki (Ek-1). Müşterilerin ve kuryelerin kişisel verileri için</value></data>
+  <data name="Legal.Annex.S1.Heading" xml:space="preserve"><value>Tarafların Rolü ve Talimat</value></data>
+  <data name="Legal.Annex.S1.Text1" xml:space="preserve"><value>Bu koşullar, Wasla’nın İşletme adına işlediği kişisel verilere, Sözleşme süresince ve bu veriler silinene kadar uygulanır.</value></data>
+  <data name="Legal.Annex.S1.Text2" xml:space="preserve"><value>Müşterilerin ve kuryelerin kişisel verilerinde veri sorumlusu İşletme, veri işleyen Wasla’dır. Wasla bu verileri yalnız İşletme adına ve onun talimatıyla işler. Bu koşullar ve İşletme’nin panelde yaptığı seçimler talimat sayılır. Wasla, kanuna aykırı bulduğu talimatı İşletme’ye bildirir.</value></data>
+  <data name="Legal.Annex.S2.Heading" xml:space="preserve"><value>İşlenen Kişisel Veriler</value></data>
+  <data name="Legal.Annex.S2.Column1" xml:space="preserve"><value>İlgili kişi</value></data>
+  <data name="Legal.Annex.S2.Column2" xml:space="preserve"><value>Kişisel veri</value></data>
+  <data name="Legal.Annex.S2.Row1.Cell1" xml:space="preserve"><value>Müşteri</value></data>
+  <data name="Legal.Annex.S2.Row1.Cell2" xml:space="preserve"><value>Ad, telefon ve arama kodu, adres, konum, adres tarifi, sipariş notu, gel-al kodu, siparişin içeriği ve tutarı, varsa iade notu ve fotoğraf bağlantısı, Platform’dan gelen mesaj</value></data>
+  <data name="Legal.Annex.S2.Row2.Cell1" xml:space="preserve"><value>Kurye (bu özellik açıksa)</value></data>
+  <data name="Legal.Annex.S2.Row2.Cell2" xml:space="preserve"><value>Ad, telefon, teslimatlar ve saatleri</value></data>
+  <data name="Legal.Annex.S2.Text" xml:space="preserve"><value>Sipariş notunda alerji gibi sağlık bilgisi bulunabilir. Not yalnız siparişin hazırlanması için gösterilir.</value></data>
+  <data name="Legal.Annex.S3.Heading" xml:space="preserve"><value>İşleme Amacı</value></data>
+  <data name="Legal.Annex.S3.Text" xml:space="preserve"><value>Kişisel veriler; siparişi göstermek, hazırlanmasını ve teslimini izlemek, fiş yazdırmak, Platform’a yanıt vermek, rapor hazırlamak ve Platform bağlantısındaki hataları bulmak için işlenir. Başka bir amaçla veya reklam için kullanılmaz ve satılmaz. Wasla, Müşterilere kendi adına ileti göndermez.</value></data>
+  <data name="Legal.Annex.S4.Heading" xml:space="preserve"><value>Aktarım ve Alt Hizmet Sağlayıcı</value></data>
+  <data name="Legal.Annex.S4.Item1" xml:space="preserve"><value>Veriler, siparişin geldiği Platform’dan alınır. Siparişin durumu ve İşletme’nin yanıtı aynı Platform’a iletilir. Platformlar kendi işlerinde ayrı veri sorumlusudur.</value></data>
+  <data name="Legal.Annex.S4.Item2" xml:space="preserve"><value>Wasla’da bu verilere yalnız görevi bunu gerektiren kişi, destek vermek veya arıza gidermek için erişir.</value></data>
+  <data name="Legal.Annex.S4.Item3" xml:space="preserve"><value>Tek alt hizmet sağlayıcı, sunucusu Türkiye’de bulunan {0}’dir. Bu koşullardaki koruma yükümlülükleri ona da yüklenir. Yeni bir alt hizmet sağlayıcı en az 14 gün önce bildirilir; kabul etmeyen İşletme Sözleşme’yi feshedebilir.</value></data>
+  <data name="Legal.Annex.S4.Item4" xml:space="preserve"><value>Müşteri verileri e-postayla gönderilmez. Platform’a iletilen yanıt dışında, İşletme’nin talimatı olmadan yurt dışına aktarılmaz.</value></data>
+  <data name="Legal.Annex.S5.Heading" xml:space="preserve"><value>Saklama ve Silme</value></data>
+  <data name="Legal.Annex.S5.Column1" xml:space="preserve"><value>Kişisel veri</value></data>
+  <data name="Legal.Annex.S5.Column2" xml:space="preserve"><value>Saklama süresi</value></data>
+  <data name="Legal.Annex.S5.Row1.Cell1" xml:space="preserve"><value>Müşterinin adı, telefonu, adresi, konumu ve notları</value></data>
+  <data name="Legal.Annex.S5.Row1.Cell2" xml:space="preserve"><value>Sipariş bittikten 30 gün sonra silinir. Ürün, tutar ve saat bilgileri raporlar için kalır.</value></data>
+  <data name="Legal.Annex.S5.Row2.Cell1" xml:space="preserve"><value>Kapanmamış siparişin bilgileri</value></data>
+  <data name="Legal.Annex.S5.Row2.Cell2" xml:space="preserve"><value>Sipariş kapanana kadar saklanır.</value></data>
+  <data name="Legal.Annex.S5.Row3.Cell1" xml:space="preserve"><value>Platform’la yazışma kayıtları</value></data>
+  <data name="Legal.Annex.S5.Row3.Cell2" xml:space="preserve"><value>Hataların bulunması için en çok 30 gün saklanır.</value></data>
+  <data name="Legal.Annex.S5.Row4.Cell1" xml:space="preserve"><value>Silinen kuryenin bilgileri</value></data>
+  <data name="Legal.Annex.S5.Row4.Cell2" xml:space="preserve"><value>Telefonu hemen silinir. Adı eski teslimatlarda kalır.</value></data>
+  <data name="Legal.Annex.S5.Row5.Cell1" xml:space="preserve"><value>Sözleşme sona erince tüm veriler</value></data>
+  <data name="Legal.Annex.S5.Row5.Cell2" xml:space="preserve"><value>30 gün içinde silinir.</value></data>
+  <data name="Legal.Annex.S5.Text" xml:space="preserve"><value>Silinen veriler yedeklerde en çok 30 gün daha kalabilir. Yedekten dönülürse silme işlemi yeniden yapılır.</value></data>
+  <data name="Legal.Annex.S6.Heading" xml:space="preserve"><value>Veri Güvenliği ve Gizlilik</value></data>
+  <data name="Legal.Annex.S6.Text" xml:space="preserve"><value>Her işletmenin verisi ayrı bir veritabanında tutulur ve bağlantı şifrelidir (HTTPS). Platform anahtarları şifreli saklanır; kullanıcı şifreleri geri okunamaz. Her kullanıcı yalnız yetkili olduğu ekranları açabilir. Veriler her gün yedeklenir. Wasla, Müşteri verilerini gizli tutar; bu yükümlülük Sözleşme sona erdikten sonra da sürer.</value></data>
+  <data name="Legal.Annex.S7.Heading" xml:space="preserve"><value>Veri İhlali Bildirimi</value></data>
+  <data name="Legal.Annex.S7.Text1" xml:space="preserve"><value>Müşteri verileri yetkisiz birinin eline geçerse Wasla, İşletme’ye gecikmeden ve en geç öğrendiği andan sonraki 48 saat içinde bildirir. Bildirim; ne olduğunu, kimlerin etkilendiğini ve alınan önlemleri içerir.</value></data>
+  <data name="Legal.Annex.S7.Text2" xml:space="preserve"><value>Kişisel Verileri Koruma Kurulu’na ve Müşterilere bildirim İşletme’nin yükümlülüğüdür; Wasla gereken bilgiyi verir. Kurul’a bildirim süresi, İşletme’nin ihlali öğrenmesinden sonra 72 saattir.</value></data>
+  <data name="Legal.Annex.S8.Heading" xml:space="preserve"><value>Başvurular ve Denetim</value></data>
+  <data name="Legal.Annex.S8.Text" xml:space="preserve"><value>Wasla, kendisine gelen Müşteri başvurusunu İşletme’ye iletir; İşletme’nin yerine yanıt vermez. Verinin bulunmasına, düzeltilmesine veya silinmesine yardım eder. Bu koşullara uyduğunu göstermek için İşletme’nin sorularını yazılı yanıtlar; gerekirse önceden kararlaştırılan bir günde denetime izin verir.</value></data>
+  <data name="Legal.Annex.S9.Heading" xml:space="preserve"><value>İşletme’nin Yükümlülükleri</value></data>
+  <data name="Legal.Annex.S9.Item1" xml:space="preserve"><value>İşletme, müşterilerini ve kuryelerini kişisel verilerinin işlenmesi hakkında bilgilendirir.</value></data>
+  <data name="Legal.Annex.S9.Item2" xml:space="preserve"><value>İşletme, Müşteri verilerini yalnız sipariş için kullanır. Müşterilere izinsiz reklam iletisi göndermez.</value></data>
+  <data name="Legal.Annex.S9.Item3" xml:space="preserve"><value>İşletme, basılı fişleri korur ve işi biten fişleri yok eder.</value></data>
+  <data name="Signup.Terms.Accept" xml:space="preserve"><value>{0}’nı ve ekindeki {1}’nı okudum, işletmem adına kabul ediyorum.</value></data>
+  <data name="Signup.Terms.NoticeLine" xml:space="preserve"><value>Bilgilerinizi nasıl kullandığımız: {0}</value></data>
+  <data name="Signup.Terms.Required" xml:space="preserve"><value>Devam etmek için Kullanım Koşulları’nı kabul edin.</value></data>
+  <data name="Signup.Terms.NotAccepted" xml:space="preserve"><value>Kullanım Koşulları kabul edilmedi veya bu arada değişti. Sayfayı yenileyip yeniden deneyin.</value></data>
+  <data name="Settings.LegalTexts.Description" xml:space="preserve"><value>İşletmenizle aramızdaki koşullar ve bilgilerinizi nasıl kullandığımız.</value></data>
+  <data name="Settings.LegalTexts.TermsHint" xml:space="preserve"><value>Müşteri bilgileri için Ek-1 de burada.</value></data>
+  <data name="Settings.LegalTexts.Open" xml:space="preserve"><value>Aç</value></data>
+  <data name="Marketing.PrivacyNotice.RightsText" xml:space="preserve"><value>Kanun’un 11. maddesi kapsamındaki haklarınız için bize başvurabilirsiniz.</value></data>
+  <data name="Marketing.PrivacyNotice.ApplyText" xml:space="preserve"><value>Başvurunuzu bize yazdığınız e-posta adresinden {0} adresine veya yazılı olarak {1} sayfasındaki adrese gönderebilirsiniz. En geç 30 gün içinde ücretsiz yanıtlarız.</value></data>
 </root>
