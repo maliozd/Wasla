@@ -6,13 +6,21 @@ import '../app.dart';
 import '../l10n/texts.dart';
 import '../ui/colors.dart';
 import '../ui/parts.dart';
+import '../ui/outside.dart';
 import '../ui/settings.dart';
+import '../ui/sheets.dart';
 import '../ui/type.dart';
-import 'blocked_screens.dart';
 
 /// Whose phone this is, and what can be set (drawing 50, as far as it exists).
-class AccountScreen extends StatelessWidget {
+class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
+
+  @override
+  State<AccountScreen> createState() => _AccountScreenState();
+}
+
+class _AccountScreenState extends State<AccountScreen> {
+  final _apps = MapApp.onThisPhone();
 
   @override
   Widget build(BuildContext context) {
@@ -70,14 +78,31 @@ class AccountScreen extends StatelessWidget {
             settings.setLanguage,
           ),
         ),
+        FutureBuilder(
+          future: _apps,
+          builder: (context, apps) => (apps.data?.length ?? 0) < 2
+              ? const SizedBox()
+              : CourierRow(
+                  icon: CourierIcon.navigate,
+                  title: texts.directionsApp,
+                  value: settings.mapApp?.nameIn(texts) ?? texts.askEveryTime,
+                  onTap: () => _choose(
+                    context,
+                    texts.directionsApp,
+                    {null: texts.askEveryTime, for (final app in apps.data!) app: app.nameIn(texts)},
+                    settings.mapApp,
+                    settings.setMapApp,
+                  ),
+                ),
+        ),
         if (connection?.restaurantPhone case final phone?)
-          CourierRow(icon: CourierIcon.phone, title: texts.callRestaurant, onTap: () => callRestaurant(phone)),
+          CourierRow(icon: CourierIcon.phone, title: texts.callRestaurant, onTap: () => callNumber(phone)),
         const SizedBox(height: 12),
         CourierButton(
           texts.signOut,
           kind: ButtonKind.text,
           icon: CourierIcon.signOut,
-          onPressed: () => showCourierSheet(context, (_) => const SignOutSheet()),
+          onPressed: () => showCourierSheet(context, (_) => const [SignOutSheet()]),
         ),
       ],
     );
@@ -99,61 +124,46 @@ class AccountScreen extends StatelessWidget {
     Future<void> Function(T) choose,
   ) => showCourierSheet(
     context,
-    (sheet) => Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    (sheet) => [
+      Semantics(
+        header: true,
+        child: Text(title, style: Type.titleSmall.copyWith(color: sheet.colors.text)),
+      ),
+      const SizedBox(height: 12),
+      for (final MapEntry(key: choice, value: name) in choices.entries)
         Semantics(
-          header: true,
-          child: Text(title, style: Type.titleSmall.copyWith(color: sheet.colors.text)),
-        ),
-        const SizedBox(height: 12),
-        for (final MapEntry(key: choice, value: name) in choices.entries)
-          Semantics(
-            button: true,
-            selected: choice == now,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                Navigator.of(sheet).pop();
-                unawaited(choose(choice));
-              },
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 56),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: choice == now ? sheet.colors.selected : null,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        name,
-                        style: (choice == now ? Type.subtitle : Type.text).copyWith(color: sheet.colors.text),
-                      ),
+          button: true,
+          selected: choice == now,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              Navigator.of(sheet).pop();
+              unawaited(choose(choice));
+            },
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: choice == now ? sheet.colors.selected : null,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      name,
+                      style: (choice == now ? Type.subtitle : Type.text).copyWith(color: sheet.colors.text),
                     ),
-                    if (choice == now) const Sign(CourierIcon.done),
-                  ],
-                ),
+                  ),
+                  if (choice == now) const Sign(CourierIcon.done),
+                ],
               ),
             ),
           ),
-      ],
-    ),
+        ),
+    ],
   );
 }
-
-Future<void> showCourierSheet(BuildContext context, WidgetBuilder content) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: context.colors.screen,
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-  builder: (sheet) => SafeArea(
-    child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 24, 20, 16), child: content(sheet)),
-  ),
-);
 
 /// Everything of this phone goes at once, so it asks first, and says what has not been sent yet.
 class SignOutSheet extends StatelessWidget {

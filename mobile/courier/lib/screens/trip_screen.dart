@@ -1,17 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../l10n/texts.dart';
-import '../round/courier_package.dart';
 import '../sync/session.dart';
+import '../trip/trip.dart';
 import '../ui/colors.dart';
 import '../ui/parts.dart';
 import '../ui/plates.dart';
+import '../ui/trip_parts.dart';
 import '../ui/type.dart';
+import 'notice_screens.dart';
+import 'pick_up_screens.dart';
+import 'road_screens.dart';
 
-/// What the courier has now: nothing yet (drawing 11), the packages, or why they cannot be shown (60 and 61).
+/// What the courier has to do now, or why it cannot be shown (drawings 60 and 61).
 class TripScreen extends StatefulWidget {
-  const TripScreen({super.key});
+  const TripScreen({required this.pickingUp, required this.onPickUp, super.key});
+
+  /// The courier is comparing the packages with the receipts.
+  final bool pickingUp;
+  final ValueChanged<bool> onPickUp;
 
   @override
   State<TripScreen> createState() => _TripScreenState();
@@ -24,32 +34,63 @@ class _TripScreenState extends State<TripScreen> {
   Widget build(BuildContext context) {
     final session = AppScope.of(context).session;
     final texts = Texts.of(context);
-    if (!session.readNow && !_lastListOpened) {
-      // On the way nobody has to ask for the address first.
-      final onTheWay = session.round.packages.any((package) => package.state == 'on_the_way');
-      if (!onTheWay) return session.failed ? _failed(session, texts) : const _Loading();
+    final trip = session.trip;
+    // On the way nobody has to ask for the address first.
+    if (!session.readNow && !_lastListOpened && trip.stops.isEmpty) {
+      return session.failed ? _failed(session, texts) : const _Loading();
     }
-    final held = [
-      for (final package in session.round.packages)
-        if (package.held) package,
-    ];
-    return CourierPage(
-      safeBottom: false,
-      banner: session.failed ? const _Offline() : null,
-      children: [
-        _Restaurant(session),
-        const SizedBox(height: 16),
-        if (held.isEmpty) ...[
+    // One at a time: without internet the courier hears nothing new anyway.
+    final banner = session.failed
+        ? const _Offline()
+        : trip.newOnes > 0 && trip.stops.isNotEmpty
+        ? Strip(
+            tone: Tone.news,
+            icon: CourierIcon.package,
+            title: texts.newAtRestaurant(trip.newOnes),
+            text: texts.newAtRestaurantText,
+          )
+        : trip.notes.gone.isNotEmpty && trip.stops.isEmpty && trip.notices.isEmpty
+        ? GoneStrip(
+            [...trip.notes.gone.values],
+            key: ValueKey(trip.notes.gone.keys.join()),
+            onRead: () => unawaited(session.acknowledgeGone()),
+          )
+        : null;
+    final page = _page(trip, session, texts, banner);
+    return switch (trip.notices.firstOrNull) {
+      final notice? => NoticeOver(notice, key: ValueKey(notice.key), trip: trip, page: page),
+      null => page,
+    };
+  }
+
+  Widget _page(TripView trip, Session session, Texts texts, Widget? banner) {
+    if (trip.phase == TripPhase.departing || widget.pickingUp && trip.stops.isEmpty && trip.given.isNotEmpty) {
+      return PickUpPage(trip, banner: banner, onBack: () => widget.onPickUp(false));
+    }
+    return switch (trip.phase) {
+      TripPhase.offered => OfferedPage(trip.offered!, key: ValueKey(trip.offered!.id), banner: banner),
+      TripPhase.given => GivenPage(
+        trip,
+        banner: banner,
+        onPickUp: () {
+          if (trip.notes.gone.isNotEmpty) unawaited(session.acknowledgeGone());
+          widget.onPickUp(true);
+        },
+      ),
+      TripPhase.road => RoadPage(trip, banner: banner),
+      TripPhase.over => TripOverPage(trip, banner: banner),
+      TripPhase.waiting || TripPhase.departing => CourierPage(
+        safeBottom: false,
+        banner: banner,
+        children: [
+          _Restaurant(session),
+          const SizedBox(height: 16),
           EmptyPlate(texts.emptyPlate),
           const SizedBox(height: 16),
           Lead(texts.waitingTitle, text: texts.waitingText),
-        ] else ...[
-          Lead(texts.packagesTitle),
-          const SizedBox(height: 16),
-          for (final package in held) _Package(package),
         ],
-      ],
-    );
+      ),
+    };
   }
 
   Widget _failed(Session session, Texts texts) {
@@ -97,75 +138,18 @@ class _Restaurant extends StatelessWidget {
   );
 }
 
-class _Package extends StatelessWidget {
-  const _Package(this.package);
-
-  final CourierPackage package;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (package.customer case final customer?) ...[
-            AddressPlate(
-              customer.address,
-              size: PlateSize.medium,
-              state: package.state == 'on_the_way' ? PlateState.now : PlateState.next,
-            ),
-            const SizedBox(height: 10),
-          ],
-          Row(
-            children: [
-              Expanded(child: TheirText(package.customer?.name ?? '', Type.textSmallBold.copyWith(color: colors.text))),
-              Semantics(
-                label: Texts.of(context).packageNumber(package.number),
-                excludeSemantics: true,
-                child: Text(package.number, style: Type.number.copyWith(color: colors.text)),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _Offline extends StatelessWidget {
   const _Offline();
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final texts = Texts.of(context);
     final waiting = AppScope.of(context).session.waiting;
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        color: colors.warningBackground,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            Sign(CourierIcon.offline, color: colors.warning),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(texts.offlineTitle, style: Type.textSmallBold.copyWith(color: colors.warning)),
-                  Text(
-                    waiting == 0 ? texts.offlineText : texts.offlineWaiting(waiting),
-                    style: Type.caption.copyWith(color: colors.text),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+    return Strip(
+      tone: Tone.careful,
+      icon: CourierIcon.offline,
+      title: texts.offlineTitle,
+      text: waiting == 0 ? texts.offlineText : texts.offlineWaiting(waiting),
     );
   }
 }

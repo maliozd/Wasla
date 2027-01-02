@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:courier_phone/courier_phone.dart';
 import 'package:uuid/uuid.dart';
 
+import '../round/courier_package.dart';
 import '../store/courier_database.dart';
+import '../trip/trip.dart';
 import 'step.dart';
 
 /// What came of taking a report back.
@@ -24,6 +26,7 @@ class Journal {
   const Journal(this._db);
 
   final CourierDatabase _db;
+  CourierDatabase get db => _db;
 
   static const _uuid = Uuid();
 
@@ -57,7 +60,9 @@ class Journal {
       });
 
   /// Every waiting step, in the order of the presses.
-  Future<List<Step>> waiting() async => [for (final row in await _db.read(_steps)) _step(row)];
+  Future<List<Step>> waiting() => _db.read(stepsOf);
+
+  static List<Step> stepsOf(Tables db) => [for (final row in _steps(db)) _step(row)];
 
   static List<Map<String, Object?>> _steps(Tables db) => db.select('SELECT * FROM step ORDER BY seq');
 
@@ -83,6 +88,20 @@ class Journal {
   /// The server's final answer. The step is deleted and what it came to is kept for the screen, both or neither.
   Future<void> finished(Step step, String outcome, {Map<String, String> departures = const {}}) => _db.write((txn) {
     if (txn.change('DELETE FROM step WHERE seq = ?', [step.seq]) == 0) return;
+    // An answer of "not found" comes after the packages were read, every other one before.
+    if (outcome != notFound) {
+      final press = Press(
+        operationId: step.operationId,
+        kind: step.kind,
+        packageIds: step.packageIds,
+        recipient: step.recipient,
+        reason: step.reason,
+        undoOperationId: step.undoOperationId,
+        outcome: outcome,
+        departures: departures,
+      );
+      txn.setFact(_answered, jsonEncode([...answeredOf(txn), press]));
+    }
     if (step.undoOperationId case final report?) {
       // The undo is decided, so the report has nothing left to say: it never counts, or it has counted already.
       txn.change('DELETE FROM step WHERE operation_id = ?', [report]);
@@ -104,9 +123,22 @@ class Journal {
   static const notFound = 'not_found';
   static const appFault = 'app_fault';
 
+  static const _answered = 'answered';
+
+  /// Presses with a final answer that came after the packages were last read. Until the next list they say more than it.
+  static List<Press> answeredOf(Tables db) => switch (db.fact(_answered)) {
+    final text? => [for (final item in jsonDecode(text) as List<Object?>) Press.fromJson(item! as JsonMap)],
+    null => const [],
+  };
+
+  /// The packages were read.
+  static void forgetAnswered(Tables txn) => txn.setFact(_answered, null);
+
   /// What the courier has not seen yet, oldest first.
-  Future<List<StepResult>> results() async => [
-    for (final row in await _db.read((db) => db.select('SELECT * FROM step_result ORDER BY seq')))
+  Future<List<StepResult>> results() => _db.read(resultsOf);
+
+  static List<StepResult> resultsOf(Tables db) => [
+    for (final row in db.select('SELECT * FROM step_result ORDER BY seq'))
       StepResult(
         operationId: row['operation_id']! as String,
         kind: StepKind.values.byName(row['kind']! as String),

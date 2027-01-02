@@ -139,6 +139,10 @@ class Payment {
   final double? cashGiven;
   final double? cashChange;
 
+  /// Nothing to collect is not the same as paid: an order whose payment nobody knows comes that way too. Only an online
+  /// payment is known to be made; for the rest the courier looks at the receipt.
+  bool get isPaid => !toCollect && method == 'online';
+
   static Payment fromJson(JsonMap json, {required bool held}) {
     final cash = held ? json['cash'] as JsonMap? : null;
     return Payment(

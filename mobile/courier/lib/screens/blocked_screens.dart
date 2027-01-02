@@ -1,16 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../app.dart';
 import '../l10n/texts.dart';
+import '../round/courier_package.dart';
 import '../ui/colors.dart';
+import '../ui/outside.dart';
 import '../ui/parts.dart';
 import '../ui/type.dart';
 import 'scan_screen.dart';
-
-Future<void> callRestaurant(String phone) =>
-    launchUrl(Uri(scheme: 'tel', path: phone.replaceAll(RegExp('[^0-9+]'), '')));
 
 /// The server does not know this phone at the moment (drawings 103 and 104). It may be over in a minute, and then this
 /// screen goes away by itself; so it does not say that the restaurant removed the courier.
@@ -39,7 +37,7 @@ class NotConnectedScreen extends StatelessWidget {
               texts.callRestaurant,
               kind: ButtonKind.second,
               icon: CourierIcon.phone,
-              onPressed: () => callRestaurant(phone),
+              onPressed: () => callNumber(phone),
             ),
         ],
         children: [
@@ -57,16 +55,13 @@ class NotConnectedScreen extends StatelessWidget {
       topSpace: 24,
       actions: [
         if (phone != null)
-          CourierButton(texts.callRestaurant, icon: CourierIcon.phone, onPressed: () => callRestaurant(phone)),
+          CourierButton(texts.callRestaurant, icon: CourierIcon.phone, onPressed: () => callNumber(phone)),
         if (address != null)
           CourierButton(
             texts.directionsToRestaurant,
             kind: ButtonKind.second,
             icon: CourierIcon.route,
-            onPressed: () => launchUrl(
-              Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': address}),
-              mode: LaunchMode.externalApplication,
-            ),
+            onPressed: () => openDirections(context, Address(text: address)),
           ),
         CourierButton(texts.packagesLeft, kind: ButtonKind.text, onPressed: session.packagesLeft),
       ],
@@ -132,14 +127,13 @@ class UpdateScreen extends StatelessWidget {
     return CourierPage(
       topSpace: 24,
       actions: [
-        if (store case final store?)
-          CourierButton(texts.update, onPressed: () => launchUrl(store, mode: LaunchMode.externalApplication)),
+        if (store case final store?) CourierButton(texts.update, onPressed: () => Outside.phone.open(store)),
         if (phone != null)
           CourierButton(
             texts.callRestaurant,
             kind: ButtonKind.text,
             icon: CourierIcon.phone,
-            onPressed: () => callRestaurant(phone),
+            onPressed: () => callNumber(phone),
           ),
       ],
       children: [

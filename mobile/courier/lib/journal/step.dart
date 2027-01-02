@@ -116,4 +116,6 @@ class StepResult {
 
   /// For a departure: each package's own result, by its id.
   final Map<String, String> departures;
+
+  bool get isReport => kind == StepKind.delivered || kind == StepKind.undelivered;
 }

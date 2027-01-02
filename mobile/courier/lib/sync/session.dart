@@ -8,6 +8,8 @@ import '../api/courier_api.dart';
 import '../connection/connection_store.dart';
 import '../journal/journal.dart';
 import '../round/courier_package.dart';
+import '../trip/trip.dart';
+import '../trip/trip_store.dart';
 import 'background.dart';
 import 'sync.dart';
 
@@ -39,6 +41,25 @@ class CodeRefused implements Exception {
   final CodeFailure failure;
 }
 
+/// A report at the door that the courier can still take back.
+class FreshReport {
+  FreshReport({
+    required this.stop,
+    required this.operationId,
+    required this.delivered,
+    required this.recipient,
+    DateTime? pressedAt,
+  }) : pressedAt = pressedAt ?? DateTime.now();
+
+  final Stop stop;
+  final String operationId;
+  final bool delivered;
+  final String? recipient;
+
+  /// By the phone's ordinary clock: only to be shown.
+  final DateTime pressedAt;
+}
+
 /// What the screens show, and what they can ask for. While the app is open it also decides when to send and read again.
 class Session extends ChangeNotifier {
   Session(this._sync, this._background, {bool? keepsTokenAfterRemoval})
@@ -46,6 +67,7 @@ class Session extends ChangeNotifier {
 
   final Sync _sync;
   final BackgroundWork _background;
+  late final _store = TripStore(_sync.journal.db);
   final bool _keepsTokenAfterRemoval;
 
   /// False until the phone's own storage was read.
@@ -54,6 +76,12 @@ class Session extends ChangeNotifier {
   Connection? connection;
   Obstacle? obstacle;
   CourierRound round = CourierRound.empty;
+
+  /// The same packages as the courier sees them, with everything they pressed since.
+  TripView trip = TripView.empty;
+
+  /// The last report, as long as it can be taken back.
+  FreshReport? freshReport;
 
   /// Null: no list was ever read for this courier.
   DateTime? readAt;
@@ -67,7 +95,14 @@ class Session extends ChangeNotifier {
   /// How many steps are still on the phone.
   int waiting = 0;
 
+  /// How far the server's clock is ahead of the phone's ordinary one. That one can be wrong by any amount.
+  var _ahead = Duration.zero;
+
+  /// The server's time, as well as the phone knows it.
+  DateTime get now => DateTime.now().add(_ahead).toUtc();
+
   Timer? _timer;
+  Timer? _takeBackTimer;
   Future<void>? _running;
   var _again = false;
   var _open = false;
@@ -148,9 +183,22 @@ class Session extends ChangeNotifier {
     signedIn = await _sync.tokens.read() != null;
     connection = await _sync.connection.read();
     obstacle = await _sync.connection.obstacle();
-    round = await _sync.packages.read();
     readAt = await _sync.packages.readAt();
-    waiting = await _sync.journal.count();
+    final clock = await _sync.clock();
+    final serverNow = (await _sync.journal.anchor())?.serverMsAt(clock);
+    _ahead = Duration(milliseconds: serverNow == null ? 0 : serverNow - clock.wallMs);
+    await _showTrip();
+  }
+
+  Future<void> _showTrip() async {
+    final (packages, view, steps) = await _store.read(offline: failed);
+    round = packages;
+    trip = view;
+    waiting = steps;
+    if (trip.readAlready.isNotEmpty) await _store.seen(trip.readAlready);
+    if (freshReport case final report? when !round.packages.any((package) => package.id == report.stop.id)) {
+      _forgetReport();
+    }
   }
 
   // Connecting
@@ -210,6 +258,7 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> _finishSigningOut() async {
+    _forgetReport();
     await _sync.tokens.retire();
     await _stopRunning();
     await _sync.connection.forgetEverything();
@@ -238,13 +287,56 @@ class Session extends ChangeNotifier {
   Future<void> refuse(String packageId, {required String reason}) =>
       _pressed((journal, now) => journal.refuse(packageId, reason: reason, pressed: now));
 
-  Future<void> leave(List<String> packageIds) => _pressed((journal, now) => journal.leave(packageIds, pressed: now));
+  /// The stops are in the order of [packageIds], after the ones the courier is on the way to already.
+  Future<void> leave(List<String> packageIds) => _pressed((journal, now) async {
+    await _store.change(
+      (notes) => notes.copyWith(
+        taken: {...notes.taken, ...packageIds},
+        route: [
+          for (final stop in trip.stops)
+            if (!packageIds.contains(stop.id)) stop.id,
+          ...packageIds,
+        ],
+      ),
+    );
+    await journal.leave(packageIds, pressed: now);
+  });
 
-  Future<void> delivered(String packageId, {String? recipient}) =>
-      _pressed((journal, now) => journal.delivered(packageId, recipient: recipient, pressed: now));
+  Future<void> delivered(String packageId, {String? recipient}) => _pressed((journal, now) async {
+    final operationId = await journal.delivered(packageId, recipient: recipient, pressed: now);
+    _canTakeBack(packageId, operationId, delivered: true, recipient: recipient);
+  });
 
-  Future<void> undelivered(String packageId, {required String reason}) =>
-      _pressed((journal, now) => journal.undelivered(packageId, reason: reason, pressed: now));
+  Future<void> undelivered(String packageId, {required String reason}) => _pressed((journal, now) async {
+    final operationId = await journal.undelivered(packageId, reason: reason, pressed: now);
+    _canTakeBack(packageId, operationId, delivered: false);
+  });
+
+  /// Ten seconds from the press, and one less so that the undo is there in time. The server counts from the arrival, so
+  /// it never closes earlier.
+  static const takeBackFor = Duration(seconds: 9);
+
+  void _canTakeBack(String packageId, String operationId, {required bool delivered, String? recipient}) {
+    final stop = trip.stops.where((stop) => stop.id == packageId).firstOrNull;
+    if (stop == null) return;
+    _takeBackTimer?.cancel();
+    freshReport = FreshReport(stop: stop, operationId: operationId, delivered: delivered, recipient: recipient);
+    _takeBackTimer = Timer(takeBackFor, () {
+      _forgetReport();
+      notifyListeners();
+    });
+  }
+
+  void _forgetReport() {
+    _takeBackTimer?.cancel();
+    freshReport = null;
+  }
+
+  /// The courier goes on to the next stop and has nothing to take back.
+  void goOn() {
+    _forgetReport();
+    notifyListeners();
+  }
 
   /// The number of the report about a package that can still be taken back: one that waits here, or the one that the
   /// server has.
@@ -256,6 +348,7 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> takeBack(String packageId, {required String operationId}) => _pressed((journal, now) async {
+    if (freshReport?.operationId == operationId) _forgetReport();
     if (await journal.takeBack(packageId, operationId: operationId, pressed: now) == TakeBack.undoWaits) {
       _sync.api.stopWaitingForReport();
     }
@@ -264,15 +357,66 @@ class Session extends ChangeNotifier {
   /// Returns when the press is on the phone's storage. Sending is not waited for.
   Future<void> _pressed(Future<void> Function(Journal journal, ClockReading now) press) async {
     await press(_sync.journal, await _sync.clock());
-    waiting = await _sync.journal.count();
+    await _showTrip();
     notifyListeners();
     unawaited(_background.sendSoon());
     _failures = 0;
     unawaited(refresh());
   }
 
+  // What only the phone knows
+
+  Future<void> _note(Future<void> change) async {
+    await change;
+    await _showTrip();
+    notifyListeners();
+  }
+
+  /// "I take it".
+  Future<void> take(String packageId) =>
+      _note(_store.change((notes) => notes.copyWith(taken: {...notes.taken, packageId})));
+
+  Future<void> setRoute(List<String> packageIds) => _note(
+    _store.change(
+      (notes) => notes.copyWith(route: [...packageIds, ...notes.route.where((id) => !packageIds.contains(id))]),
+    ),
+  );
+
+  Future<void> acknowledge(Notice notice) => _note(_store.acknowledge(notice));
+
+  /// The courier has read which packages left the list.
+  Future<void> acknowledgeGone() => _note(_store.change((notes) => notes.copyWith(gone: const {})));
+
+  /// Back at the restaurant: the trip is over on this phone.
+  Future<void> closeTrip() {
+    _forgetReport();
+    return _note(
+      _store.change(
+        (notes) => notes.copyWith(
+          closed: {
+            ...notes.closed,
+            for (final stop in trip.stops)
+              if (!stop.ahead) stop.id,
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> calledCustomer(String packageId) => _note(
+    _store.change(
+      (notes) => notes.copyWith(
+        calls: {
+          ...notes.calls,
+          packageId: [...?notes.calls[packageId], DateTime.now().millisecondsSinceEpoch],
+        },
+      ),
+    ),
+  );
+
   @override
   void dispose() {
+    _takeBackTimer?.cancel();
     closed();
     super.dispose();
   }

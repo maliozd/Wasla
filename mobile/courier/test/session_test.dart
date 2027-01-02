@@ -5,6 +5,7 @@ import 'package:courier/connection/connection_store.dart';
 import 'package:courier/sync/background.dart';
 import 'package:courier/sync/session.dart';
 import 'package:courier/sync/sync.dart';
+import 'package:courier/trip/trip.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/phone.dart';
@@ -205,6 +206,114 @@ void main() {
     await connect();
     session = await startApp(iPhone: true);
     expect(session.signedIn, isTrue);
+  });
+
+  group('a trip', () {
+    List<String> states() => [for (final stop in session.trip.stops) '${stop.id} ${stop.state.name}'];
+
+    setUp(() => server.plays = true);
+
+    test('from the new packages to the restaurant', () async {
+      await connect();
+      expect((session.trip.phase, session.trip.offered!.id), (TripPhase.offered, 'a'));
+      await session.take('a');
+      await session.take('b');
+      expect(session.trip.phase, TripPhase.given);
+
+      await session.leave(['b', 'a']);
+      expect(session.trip.phase, TripPhase.departing);
+      await session.refresh();
+      expect(states(), ['b onTheWay', 'a onTheWay']);
+
+      await session.delivered('b', recipient: 'customer');
+      expect(states(), ['b delivered', 'a onTheWay']);
+      expect(session.freshReport!.stop.id, 'b');
+      await session.refresh();
+      expect(states(), ['b delivered', 'a onTheWay']);
+
+      await session.takeBack('b', operationId: session.freshReport!.operationId);
+      expect(states(), ['b onTheWay', 'a onTheWay']);
+      await session.refresh();
+      expect(states(), ['b onTheWay', 'a onTheWay']);
+
+      await session.delivered('b', recipient: 'customer');
+      await session.undelivered('a', reason: 'customer_unreachable');
+      await session.refresh();
+      expect(session.trip.phase, TripPhase.over);
+      expect(session.trip.comingBack.single.id, 'a');
+      await session.closeTrip();
+      expect(session.trip.phase, TripPhase.waiting);
+      expect(server.counted, hasLength(5));
+    });
+
+    test('goes on when the packages cannot be read after a step', () async {
+      await connect();
+      await session.leave(['a', 'b']);
+      await session.refresh();
+      server.forced['GET /packages'] = (500, '');
+
+      await session.delivered('a', recipient: 'customer');
+      await session.refresh();
+
+      expect(session.waiting, 0, reason: 'the report arrived');
+      expect(states(), ['a delivered', 'b onTheWay']);
+    });
+
+    test('without internet is the same after the app was closed', () async {
+      await connect();
+      server.forced[''] = (502, '');
+      await session.refresh();
+      await session.leave(['a', 'b']);
+      await session.delivered('a', recipient: 'left_at_door');
+      await session.refresh();
+      session.closed();
+
+      session = await startApp();
+      await session.refresh();
+      expect(states(), ['a delivered', 'b leaving']);
+      expect((session.trip.phase, session.trip.current!.id), (TripPhase.road, 'b'));
+      expect(server.counted, isEmpty);
+
+      server.forced.clear();
+      await session.refresh();
+      expect(states(), ['a delivered', 'b onTheWay']);
+      expect([for (final step in server.counted.values) step['path']], ['/trips', '/packages/a/delivered']);
+    });
+
+    test('a package that is taken back before leaving is said, one the courier refused is not', () async {
+      await connect();
+      await session.refuse('a', reason: 'vehicle_problem');
+      server.packages = [];
+      await session.refresh();
+      expect(session.trip.notes.gone.keys, ['b']);
+
+      await session.acknowledgeGone();
+      await session.refresh();
+      expect(session.trip.notes.gone, isEmpty);
+    });
+
+    test('that ended before this phone was connected is no news', () async {
+      server.packages = [testPackage('a', state: 'on_the_way'), testPackage('b', state: 'on_the_way')];
+      server
+        ..end('a', 'cancelled', by: 'platform')
+        ..end('b', 'delivered', by: 'courier');
+      await connect();
+      expect(session.trip.phase, TripPhase.waiting);
+      expect(session.trip.notices, isEmpty);
+    });
+
+    test('a message is read once', () async {
+      await connect();
+      server.departures['b'] = 'platform_refused';
+      await session.leave(['a', 'b']);
+      await session.refresh();
+      expect(session.trip.notices.single, isA<DepartureNotice>());
+
+      await session.acknowledge(session.trip.notices.single);
+      await session.refresh();
+      expect(session.trip.notices, isEmpty);
+      expect(session.trip.given.single.id, 'b');
+    });
   });
 
   test('pauses grow, and never are shorter than the server asks for', () {

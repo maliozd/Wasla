@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'type.dart';
+
 /// The colours of the design, by what they are for (Figma "Temeller"). One set for the day, one for the night.
 @immutable
 class CourierColors extends ThemeExtension<CourierColors> {
@@ -26,6 +28,11 @@ class CourierColors extends ThemeExtension<CourierColors> {
     required this.warningBackground,
     required this.danger,
     required this.dangerBackground,
+    required this.routeRest,
+    required this.success,
+    required this.successBackground,
+    required this.info,
+    required this.infoBackground,
   });
 
   final Color screen;
@@ -50,6 +57,11 @@ class CourierColors extends ThemeExtension<CourierColors> {
   final Color warningBackground;
   final Color danger;
   final Color dangerBackground;
+  final Color routeRest;
+  final Color success;
+  final Color successBackground;
+  final Color info;
+  final Color infoBackground;
 
   static const day = CourierColors(
     screen: Color(0xFFFFFEFA),
@@ -74,6 +86,11 @@ class CourierColors extends ThemeExtension<CourierColors> {
     warningBackground: Color(0xFFFBEBC8),
     danger: Color(0xFFA5281F),
     dangerBackground: Color(0xFFFBE5E2),
+    routeRest: Color(0xFFD3CABD),
+    success: Color(0xFF1B6B43),
+    successBackground: Color(0xFFE2F1E7),
+    info: Color(0xFF1F55A8),
+    infoBackground: Color(0xFFE4EDFA),
   );
 
   static const night = CourierColors(
@@ -99,6 +116,11 @@ class CourierColors extends ThemeExtension<CourierColors> {
     warningBackground: Color(0xFF3A301B),
     danger: Color(0xFFF29595),
     dangerBackground: Color(0xFF3D2725),
+    routeRest: Color(0xFF4A443C),
+    success: Color(0xFF7FCB9A),
+    successBackground: Color(0xFF26342A),
+    info: Color(0xFF92B9EE),
+    infoBackground: Color(0xFF262E39),
   );
 
   @override
@@ -118,6 +140,7 @@ ThemeData courierTheme(Brightness brightness) {
   return ThemeData(
     brightness: brightness,
     fontFamily: 'Figtree',
+    fontFamilyFallback: bodyFallback,
     scaffoldBackgroundColor: colors.screen,
     colorScheme: ColorScheme.fromSeed(
       seedColor: colors.door,

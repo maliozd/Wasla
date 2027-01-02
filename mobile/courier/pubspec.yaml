@@ -35,10 +35,12 @@ flutter:
   assets:
     - assets/logo.svg
     - assets/icons/
+    - assets/platforms/
     - assets/fonts/BarlowSemiCondensed-OFL.txt
     - assets/fonts/Figtree-OFL.txt
   # Both under the SIL Open Font License; the licence texts are beside the files and in the app's licence page.
-  # Neither has Arabic or Cyrillic letters: there the phone's own font takes over.
+  # Neither has Arabic or Cyrillic letters: there the phone's own font takes over. Figtree has no lira sign either: that
+  # one comes from the other family (lib/ui/type.dart).
   fonts:
     - family: Figtree
       fonts:

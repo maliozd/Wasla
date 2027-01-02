@@ -26,10 +26,14 @@ abstract final class Type {
   static const number = _Plate(30, 32);
 }
 
+/// Figtree has no lira sign. The plates' font has it, so no phone has to bring one.
+const bodyFallback = ['Plate'];
+
 class _Body extends TextStyle {
   const _Body(double size, double line, {bool bold = false, double spacing = 0})
     : super(
         fontFamily: 'Figtree',
+        fontFamilyFallback: bodyFallback,
         fontSize: size,
         height: line / size,
         letterSpacing: spacing,

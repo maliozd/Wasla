@@ -31,7 +31,6 @@
   "emptyPlate": "Sıradaki adres buraya gelecek",
   "waitingTitle": "Teslimat bekleniyor",
   "waitingText": "Restoran sana paket verince burada görünür.",
-  "packagesTitle": "Sendeki paketler",
   "packageNumber": "Paket {number}",
   "@packageNumber": {
     "placeholders": {
@@ -108,5 +107,506 @@
   "cancel": "Vazgeç",
   "houseNumber": "No",
   "floor": "Kat",
-  "flat": "Daire"
+  "flat": "Daire",
+  "deliveries": "{count, plural, other{{count} teslimat var}}",
+  "@deliveries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pickUpHere": "Paketleri buradan al",
+  "takePackages": "Paketleri al",
+  "newDelivery": "Yeni teslimat",
+  "order": "Sipariş",
+  "inYourTrip": "Seferinde",
+  "stopPlace": "{place}. durak",
+  "@stopPlace": {
+    "placeholders": {
+      "place": {
+        "type": "int"
+      }
+    }
+  },
+  "payment": "Ödeme",
+  "atDoorCash": "Kapıda nakit",
+  "atDoorCard": "Kapıda kart",
+  "atDoorWith": "Kapıda {card}",
+  "@atDoorWith": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "paidOnline": "Online ödendi",
+  "seeReceipt": "Fişe bak",
+  "take": "Alıyorum",
+  "cannotTake": "Alamıyorum",
+  "whyNotTake": "Neden alamıyorsun?",
+  "whyNotTakeText": "Restoran nedenini görür ve başka birine atar.",
+  "onAnotherDelivery": "Başka teslimattayım",
+  "notAvailableNow": "Şu an alamam",
+  "vehicleProblem": "Aracımda sorun var",
+  "farFromRestaurant": "Restorana uzağım",
+  "tickPackages": "Paketin fişindeki numaraya bak, aldığını işaretle.",
+  "items": "{count, plural, other{{count} ürün}}",
+  "@items": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nothingTicked": "Henüz paket işaretlemedin.",
+  "staysHere": "{numbers} işaretlenmedi. Yola çıkarsan restoranda kalır.",
+  "@staysHere": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "leave": "Yola çık",
+  "leaveWith": "{count, plural, other{{count} paketle yola çık}}",
+  "@leaveWith": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "changeOrder": "Durak sırasını değiştir",
+  "changeOrderShort": "Sırayı değiştir",
+  "stopOrder": "Durak sırası",
+  "stopOrderText": "Önce gideceğin adres en üstte olsun.",
+  "saveOrder": "Sırayı kaydet",
+  "moveUp": "{number}, yukarı taşı",
+  "@moveUp": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "moveDown": "{number}, aşağı taşı",
+  "@moveDown": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveQuestion": "{count, plural, other{{count} paketle yola çıkıyor musun?}}",
+  "@leaveQuestion": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leaveText": "{numbers} platforma yolda olarak bildirilir. Bu geri alınamaz.",
+  "@leaveText": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveTextOwn": "{numbers} yolda olarak bildirilir. Bu geri alınamaz.",
+  "@leaveTextOwn": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "leaving": "Yola çıkıyorum",
+  "sending": "Gönderiliyor",
+  "and": "{first} ve {last}",
+  "@and": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "road": "Yol",
+  "door": "Kapı",
+  "minutes": "{count} dk",
+  "@minutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursMinutes": "{hours} sa {minutes} dk",
+  "@hoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "passed": "oldu",
+  "addressNote": "Adres tarifi",
+  "building": "Bina",
+  "entrance": "Giriş {entrance}",
+  "@entrance": {
+    "placeholders": {
+      "entrance": {
+        "type": "String"
+      }
+    }
+  },
+  "directions": "Yol tarifi",
+  "call": "Ara",
+  "restaurant": "Restoran",
+  "whichApp": "Hangi uygulamayla?",
+  "alwaysThis": "Hep bunu kullan",
+  "alwaysThisText": "Hesap ekranından değiştirebilirsin",
+  "directionsApp": "Yol tarifi uygulaması",
+  "askEveryTime": "Her seferinde sor",
+  "willCall": "{name} aranacak",
+  "@willCall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "willCallCustomer": "Müşteri aranacak",
+  "platformNumber": "{phone}, platformun numarası",
+  "@platformNumber": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "callCode": "Sorulursa bu kodu tuşla",
+  "nameMissing": "Müşteri adı gelmedi",
+  "collectCash": "Kapıda ödeme, nakit",
+  "collectCard": "Kapıda ödeme, kart",
+  "collectWith": "Kapıda ödeme, {card}",
+  "@collectWith": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "collect": "Kapıda ödeme",
+  "mealCard": "yemek kartı",
+  "formCard": "{card}, kartla",
+  "@formCard": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "formCode": "{card}, kodla",
+  "@formCode": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "formMobile": "{card}, telefonla",
+  "@formMobile": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "askAmount": "Tutarı restorana sor",
+  "change": "Müşteri {given} verecek, para üstü {change}",
+  "@change": {
+    "placeholders": {
+      "given": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentUnknown": "Bilgi gelmedi, fişe bak",
+  "orderNote": "Sipariş notu",
+  "doorCode": "Kapı kodu",
+  "flatMissing": "Daire numarası gelmedi",
+  "flatMissingText": "Zilde isme bak ya da müşteriyi ara.",
+  "delivered": "Teslim ettim",
+  "notDelivered": "Teslim edemedim",
+  "toWhom": "Paketi kime verdin?",
+  "firstCash": "Paketi vermeden nakit al",
+  "firstCard": "Paketi vermeden kartla al",
+  "firstPayment": "Paketi vermeden ödemeyi al",
+  "toCustomer": "Müşteriye",
+  "toSecurity": "Güvenliğe ya da kapıcıya",
+  "atTheDoor": "Kapıya bıraktım",
+  "deliveredTitle": "{number} teslim edildi",
+  "@deliveredTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "doneCustomer": "müşteriye verildi",
+  "doneSecurity": "güvenliğe verildi",
+  "doneDoor": "kapıya bırakıldı",
+  "done": "teslim edildi",
+  "undo": "Geri al",
+  "saved": "{number} telefona kaydedildi",
+  "@saved": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "savedText": "Bağlantı gelince restorana gider.",
+  "nextStop": "Sıradaki durak",
+  "lastStop": "Son durak",
+  "whyNotDelivered": "Neden teslim edemedin?",
+  "whyNotDeliveredText": "Seçince restorana haber gider.",
+  "customerUnreachable": "Müşteriye ulaşamadım",
+  "called": "{count, plural, other{{count} kez aradın: {times}}}",
+  "@called": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "times": {
+        "type": "String"
+      }
+    }
+  },
+  "addressNotFound": "Adresi bulamadım",
+  "customerDeclined": "Müşteri almak istemedi",
+  "packageDamaged": "Paket zarar gördü",
+  "comesBack": "{number} restorana dönecek",
+  "@comesBack": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "comesBackText": "Paketi yanında tut, sefer sonunda restorana ver.",
+  "stopsLeft": "{count, plural, other{{count} durak kaldı}}",
+  "@stopsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "endOfTrip": "Seferin sonu",
+  "seeAllStops": "Bütün durakları göster",
+  "tripOver": "Sefer bitti",
+  "deliveredCount": "{count, plural, other{{count} teslimat verildi.}}",
+  "@deliveredCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "comingBackCount": "{count, plural, other{{count} paket geri dönüyor.}}",
+  "@comingBackCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cashToHandIn": "Kasaya bırakacağın nakit",
+  "cardTaken": "Kapıda kartla alınan",
+  "fromOrder": "{count, plural, =1{{numbers} numaralı siparişten} other{{numbers} numaralı siparişlerden}}",
+  "@fromOrder": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "amountMissing": "Tutarı bilinmeyen: {numbers}. Restorana sor.",
+  "@amountMissing": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "toGiveBack": "Geri vereceğin paket",
+  "atRestaurant": "Restorana vardım",
+  "gaveBack": "{count, plural, other{Paketi geri verdim}}",
+  "@gaveBack": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newAtRestaurant": "{count, plural, other{{count} yeni teslimat restoranda}}",
+  "@newAtRestaurant": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newAtRestaurantText": "Dönünce bakarsın, şimdi cevap gerekmiyor.",
+  "goneTitle": "{numbers} listenden çıkarıldı",
+  "@goneTitle": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "goneText": "İptal edildi ya da restoran geri aldı. Bir şey yapman gerekmiyor.",
+  "cancelledTitle": "{number} iptal edildi",
+  "@cancelledTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "takenBackTitle": "{number} geri alındı",
+  "@takenBackTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "dontGo": "Bu adrese gitme. Paketi sefer sonunda restorana geri ver.",
+  "afterReport": "Senin işlemin gelmeden önce oldu. Paketi verdiysen restoranı ara.",
+  "goToNext": "Sıradaki durağa geç",
+  "ok": "Tamam",
+  "closedTitle": "{number} zaten kapatılmış",
+  "@closedTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "closedText": "Bu sipariş teslim edildi olarak kapatıldı, saat {time}. Paketi verdiysen yapman gereken bir şey yok.",
+  "@closedText": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "refusedTitle": "{numbers} bildirilemedi",
+  "@refusedTitle": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "refusedText": "{platform} bunu kabul etmedi. Bir kez daha dene, yine olmazsa paketi restoranda bırak.",
+  "@refusedText": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "notPossibleTitle": "{numbers} şu an yola çıkamıyor",
+  "@notPossibleTitle": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "notPossibleText": "Biraz sonra yeniden dene ya da paketi restoranda bırak.",
+  "changedTitle": "{numbers} artık sende değil",
+  "@changedTitle": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "changedText": "İptal edildi ya da restoran geri aldı. Paketi aldıysan restorana geri ver.",
+  "silentTitle": "{numbers} için cevap gelmedi",
+  "@silentTitle": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "silentText": "{platform} tarafına bildirildi ama cevap gelmedi. Paketi götür. Wasla tekrar göndermez, sonucu restoran takip eder.",
+  "@silentText": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "platform": "Platform",
+  "chipLeft": "Yola çıktı",
+  "chipFailed": "Olmadı",
+  "chipSilent": "Cevap yok",
+  "chipGone": "Sende değil",
+  "leaveWithout": "{numbers} olmadan yola çık",
+  "@leaveWithout": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveThere": "Paketi restoranda bırak",
+  "continueWith": "{count, plural, other{{count} paketle devam et}}",
+  "@continueWith": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notTakenBackTitle": "{number} geri alınamadı",
+  "@notTakenBackTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "notTakenBackText": "Süre dolmuştu. Bir yanlışlık varsa restoranı ara.",
+  "notRecordedTitle": "{number} kaydedilemedi",
+  "@notRecordedTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "notRecordedText": "Bu işlem kabul edilmedi, paket hâlâ sende. Yeniden dene, olmazsa restoranı ara.",
+  "goesBack": "restorana dönecek"
 }
