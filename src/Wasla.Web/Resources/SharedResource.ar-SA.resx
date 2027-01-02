@@ -6191,7 +6191,7 @@
   <data name="OwnChannel.Setup.Seen.AfterSave" xml:space="preserve"><value>سيرى العملاء هذا بعد الحفظ</value></data>
   <data name="OwnChannel.Setup.Seen.OnlyYou" xml:space="preserve"><value>أنت فقط ترى هذا</value></data>
   <data name="OwnChannel.Reopen" xml:space="preserve"><value>إعادة الفتح</value></data>
-  <data name="OwnChannel.Stopped" xml:space="preserve"><value>Web Sipariş مغلق</value></data>
+  <data name="OwnChannel.Stopped" xml:space="preserve"><value>طلبات الويب مغلقة</value></data>
   <data name="OwnChannel.Card.Alt" xml:space="preserve"><value>بطاقة المشاركة الخاصة بك</value></data>
   <data name="OwnChannel.Card.Share" xml:space="preserve"><value>مشاركة</value></data>
   <data name="OwnChannel.Card.Download" xml:space="preserve"><value>تنزيل</value></data>

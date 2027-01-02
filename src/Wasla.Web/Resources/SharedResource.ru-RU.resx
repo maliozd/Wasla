@@ -6567,7 +6567,7 @@
   <data name="OwnChannel.Setup.Seen.AfterSave" xml:space="preserve"><value>Клиенты увидят это после сохранения</value></data>
   <data name="OwnChannel.Setup.Seen.OnlyYou" xml:space="preserve"><value>Это видите только вы</value></data>
   <data name="OwnChannel.Reopen" xml:space="preserve"><value>Открыть снова</value></data>
-  <data name="OwnChannel.Stopped" xml:space="preserve"><value>Web Sipariş закрыт</value></data>
+  <data name="OwnChannel.Stopped" xml:space="preserve"><value>Веб-заказы закрыты</value></data>
   <data name="OwnChannel.Card.Alt" xml:space="preserve"><value>Ваша карточка для публикации</value></data>
   <data name="OwnChannel.Card.Share" xml:space="preserve"><value>Поделиться</value></data>
   <data name="OwnChannel.Card.Download" xml:space="preserve"><value>Скачать</value></data>

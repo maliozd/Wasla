@@ -191,8 +191,8 @@
       });
     }
 
-    function settle(element, block) {
-      if (element) element.scrollIntoView({ block: block || "nearest", behavior: root.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    function settle(element, block, behavior) {
+      if (element) element.scrollIntoView({ block: block || "nearest", behavior: behavior || (root.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth") });
     }
 
     /** Where the focus goes: the field to correct, the opened form, the thing that was pressed, or the step that opened. */
@@ -209,7 +209,7 @@
       const moved = options.from && options.from.indexOf("move-") === 0;
       if (form && !moved) {
         const field = form.querySelector("[data-setup-focus]");
-        settle(form, form.offsetHeight > root.innerHeight * 0.7 ? "start" : "nearest");
+        showForm(form);
         // On a phone the keyboard would cover the form that just opened; the focus still goes there, for a screen reader.
         const onField = isWide() || form.matches(".wasla-setup__name");
         if (!onField) form.tabIndex = -1;
@@ -225,9 +225,17 @@
       if (!isOther) return;
       const title = now.querySelector("[data-setup-title]") || now.querySelector("[data-own-channel-state] button");
       if (title) title.focus({ preventScroll: true });
-      // An open step is measured once it has unfolded.
+      if (now.getAttribute("data-state") === "Setup" || !now.querySelector(".wasla-setup__step.is-open")) root.scrollTo({ top: 0 });
+      showOpen(now);
+    }
+
+    function showForm(form, behavior) {
+      settle(form, form.offsetHeight > root.innerHeight * 0.7 ? "start" : "nearest", behavior);
+    }
+
+    /** Brings the open step into view. It is measured once it has unfolded. */
+    function showOpen(now) {
       const open = now.querySelector(".wasla-setup__step.is-open");
-      if (now.getAttribute("data-state") === "Setup" || !open) root.scrollTo({ top: 0 });
       if (open) Promise.allSettled(open.getAnimations({ subtree: true }).map(function (animation) { return animation.finished; })).then(function () {
         if (!open.isConnected) return;
         const at = open.getBoundingClientRect();
@@ -411,6 +419,9 @@
     } else if (first.getAttribute("data-preview")) {
       showPreview({ moved: true });
     }
+    // Under a finished page an open step starts below the window, for example after a change of language.
+    const form = first.querySelector("[data-save-on-leave]");
+    if (form) showForm(form, "instant"); else showOpen(first);
   }
 
   return { STORAGE_KEY: STORAGE_KEY, readKept: readKept, keep: keep, lasting: lasting, copyHours: copyHours, bind: bind };

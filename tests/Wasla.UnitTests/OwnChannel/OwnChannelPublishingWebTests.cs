@@ -214,7 +214,7 @@ public sealed class OwnChannelPublishingWebTests : IAsyncLifetime
         foreach (var (client, page, mayReopen) in new[] { (manager, "/dashboard", true), (viewer, "/dashboard", false), (manager, "/orders/live-display", true), (kitchen, "/orders/live-display", false) })
         {
             var html = WebUtility.HtmlDecode(await BodyAsync(await client.GetAsync(page)));
-            Assert.Contains("Web Sipariş is closed", html, StringComparison.Ordinal);
+            Assert.Contains("Web orders is closed", html, StringComparison.Ordinal);
             Assert.Equal(mayReopen, html.Contains($"action=\"{Page}/reopen\"", StringComparison.Ordinal));
         }
 

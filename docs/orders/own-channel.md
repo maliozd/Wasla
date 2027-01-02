@@ -62,7 +62,7 @@ A source that fails is passed over without a message. The page says under the bu
 
 Web orders (`/own-channel`) is one page for the Owner and the Manager: the setup on one side, the restaurant's own order page on the other (owner's drawing, 2027-01-02). The order is menu, delivery and payment, phone, hours, and then "Yayına al". A finished step is one line with what was set and "Değiştir".
 
-- **Every state has an address.** `?step=menu|delivery|phone|hours` opens a step, `&product={id}` a product, `&add={category}` a new one, `&category={id}` a category and `&add=category` a new category. Without a step the page opens the first one that is not finished. `OwnChannelSetupPage` decides what is shown and `OwnChannelSetupUrls` writes the addresses, so every press is a link or a form, and the page works without a script.
+- **Every state has an address.** `?step=menu|delivery|phone|hours` opens a step, `&product={id}` a product, `&add={category}` a new one, `&category={id}` a category and `&category=new` a new one. Without a step the page opens the first one that is not finished. `OwnChannelSetupPage` decides what is shown and `OwnChannelSetupUrls` writes the addresses, so every press is a link or a form, and the page works without a script.
 - **The script** (`own-channel/setup.js`) asks for the same addresses and puts only the left side in its place, so the preview stays where it is.
 - **What is typed is not lost.** What is not saved yet stays in this tab (`sessionStorage`, `Wasla.setup.typed`) over a reload, a change of language and a look at another step. A refused form comes back with everything that was typed. An open product or category with changes is saved when something else of the page is pressed; a refusal keeps the page where it is, with the focus on the field.
 - **On a phone** the order page is the second tab, "Sayfanız".
@@ -142,7 +142,7 @@ The first step of [the setup page](#the-setup-page-was-410); what it stores goes
 
 ### Filling the menu (WAS-425, WAS-426)
 
-A restaurant fills its menu in one of three ways and chooses itself: copy it from Trendyol Go, upload an Excel file, or type it in. The Wasla team enters no menus. An empty menu starts with the three ways (`_MenuStep.cshtml`); under a menu with products the two imports are quiet links. Where copying is not possible, the page says so and the two other ways stay.
+A restaurant fills its menu in one of three ways and chooses itself: copy it from Trendyol Go, upload an Excel file, or type it in. The Wasla team enters no menus. An empty menu starts with the three ways (`_MenuStep.cshtml`); under a menu with products the two imports are quiet links. Where copying is not possible the page starts with the field for the first category, and Excel is a quiet link under it.
 
 Both imports make the same list (`MenuImportList`), and the setup page shows it in the menu step (`OwnChannelMenuImportController`, `/own-channel/menu/import`, `_Review.cshtml`) with the preview beside it, for the Owner and the Manager. `IMenuImportService` reads, checks and stores.
 

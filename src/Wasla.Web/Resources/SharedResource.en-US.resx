@@ -6191,7 +6191,7 @@
   <data name="OwnChannel.Setup.Seen.AfterSave" xml:space="preserve"><value>Customers see this once you save</value></data>
   <data name="OwnChannel.Setup.Seen.OnlyYou" xml:space="preserve"><value>Only you see this</value></data>
   <data name="OwnChannel.Reopen" xml:space="preserve"><value>Open again</value></data>
-  <data name="OwnChannel.Stopped" xml:space="preserve"><value>Web Sipariş is closed</value></data>
+  <data name="OwnChannel.Stopped" xml:space="preserve"><value>Web orders is closed</value></data>
   <data name="OwnChannel.Card.Alt" xml:space="preserve"><value>Your sharing card</value></data>
   <data name="OwnChannel.Card.Share" xml:space="preserve"><value>Share</value></data>
   <data name="OwnChannel.Card.Download" xml:space="preserve"><value>Download</value></data>

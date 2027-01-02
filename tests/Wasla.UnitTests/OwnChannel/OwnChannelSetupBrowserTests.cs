@@ -70,9 +70,9 @@ public sealed class OwnChannelSetupBrowserTests
         await Step("Setup", "Delivery");
         await ClickAsync(browser, "#OffersPickup", ct);
         await TypeAsync(browser, "#PickupAddress", "Kurgu Caddesi 1", ct);
-        await ClickAsync(browser, "#AcceptsCash", ct);
-        // The page opens its basket, because that is where a customer chooses.
-        await True($"{Shown}?.querySelector('#cartDialog')?.open === true && !!{Shown}.querySelector('[name=\"Payment\"][value=\"cash\"]')", "the page does not show the choice.");
+        await ClickAsync(browser, "#AcceptsCard", ct);
+        // The page opens its basket, because that is where a customer chooses. Cash is ticked from the start.
+        await True($"{Shown}?.querySelector('#cartDialog')?.open === true && ['cash', 'card'].every(way => {Shown}.querySelector(`[name=\"Payment\"][value=\"${{way}}\"]`))", "the page does not show the choice.");
         await AssertFitsAsync(browser, label, ct);
         await ClickAsync(browser, "[data-setup-form] .wasla-setup__go", ct);
 
