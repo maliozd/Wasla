@@ -51,7 +51,7 @@
     // A group heading is shown only with at least one link the user may open (hiding a link is not the check:
     // every page enforces its own policy).
     var showOperations = navPermissions.CanViewReports || navPermissions.CanViewOrders || navPermissions.CanViewLiveScreen;
-    var showPlatforms = navPermissions.CanManagePlatformStoreAndMenu || navPermissions.CanManageOwnChannel || navPermissions.CanRequestOwnChannel;
+    var showPlatforms = navPermissions.CanManagePlatformStoreAndMenu || navPermissions.CanManageOwnChannel || navPermissions.CanOpenOwnChannel;
     var showReceiptPrinting = navPermissions.CanViewAnyReceiptPrintingLink;
 
 }
@@ -206,7 +206,7 @@
                             </li>
                             }
 
-                            @if (navPermissions.CanManageOwnChannel || navPermissions.CanRequestOwnChannel)
+                            @if (navPermissions.CanManageOwnChannel || navPermissions.CanOpenOwnChannel)
                             {
                             <li class="nav-item">
                                 <a class="nav-link @Active(ownChannelActive)" aria-current="@Current(ownChannelActive)" asp-area="Tenant" asp-controller="@(navPermissions.CanManageOwnChannel ? "OwnChannel" : "OwnChannelIntroduction")" asp-action="Index">

@@ -224,8 +224,8 @@ public static class TenantOperationsGuidanceBuilder
         {
             if (connections.Count == 0)
             {
-                // With the own order channel, orders do not need a platform (WAS-412).
-                if (!detail.HasOwnChannel)
+                // With an order page of its own, orders do not need a platform (WAS-412).
+                if (detail.OwnChannel is not { HasRight: true, FirstPublishedAtUtc: not null })
                     add(TenantOperationsGuidanceCode.NoPlatformConnections, TenantOperationsGuidanceSeverity.Warning);
             }
             else if (connections.All(connection => !connection.IsActive))

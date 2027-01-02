@@ -34,9 +34,9 @@ public sealed record TenantNavigationPermissions(
     // The restaurant's own order page (WAS-412): Owner and Manager, in a tenant that has the right. Every entry point checks
     // both again.
     bool CanManageOwnChannel = false,
-    // The introduction of the own order page (WAS-410): the Owner, while the channel is released and the tenant has no right.
-    // The page checks it again.
-    bool CanRequestOwnChannel = false)
+    // The introduction of the own order page (WAS-410): the Owner, while the channel is released and the tenant has no right,
+    // also after the Wasla team ended it. The page checks it again.
+    bool CanOpenOwnChannel = false)
 {
     /// <summary>The sidebar's "Receipt printing" group: Print Bridge devices, device setup, receipt and printer settings.</summary>
     public bool CanViewAnyReceiptPrintingLink => CanManagePrintBridgeDevices || CanManageDeviceSecurity || CanManageTenantSettings;
@@ -117,7 +117,7 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
             canOpenAccountSettings,
             canOpenDeliveries,
             CanManageOwnChannel: ownChannel == OwnChannelAccess.Open,
-            CanRequestOwnChannel: canManageTenantSettings && ownChannel == OwnChannelAccess.Offered);
+            CanOpenOwnChannel: canManageTenantSettings && ownChannel is (OwnChannelAccess.Offered or OwnChannelAccess.Ended));
     }
 
     /// <summary>A CentralDb that does not answer hides the link; it must not take every page down with it.</summary>

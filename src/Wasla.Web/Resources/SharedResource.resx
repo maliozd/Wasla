@@ -4488,30 +4488,55 @@
   <data name="Couriers.Working" xml:space="preserve"><value>Yapılıyor…</value></data>
   <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Web Sipariş</value></data>
   <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Açık</value></data>
-  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>İşletme kendi sipariş sayfasını hazırlayıp yayınlayabilir.</value></data>
+  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>İşletme sayfasını hazırlayabilir. Sayfa, yayın talebini siz onaylayınca yayına girer.</value></data>
   <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Kapalı</value></data>
-  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>İşletme sipariş sayfası hazırlayamaz. Sahibi yalnızca tanıtımı görür ve istek gönderebilir.</value></data>
-  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Ayda {0} ek hizmet, KDV dahil. Elle verilir, hiçbir ücret otomatik alınmaz. Bitirilince yeni sipariş gelmez, açık siparişler tamamlanabilir.</value></data>
-  <data name="Admin.OwnChannel.Requested" xml:space="preserve"><value>İstek gönderildi</value></data>
-  <data name="Admin.OwnChannel.Requested.Text" xml:space="preserve"><value>Kanalı açınca istek kapanır ve işletmeye e-posta gider.</value></data>
+  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>İşletmenin sahibi panelden kendisi açabilir.</value></data>
+  <data name="Admin.OwnChannel.State.Ended.Text" xml:space="preserve"><value>Wasla ekibi kapattı, işletme kendisi açamaz.</value></data>
+  <data name="Admin.OwnChannel.Opened.Owner" xml:space="preserve"><value>İşletme sahibi panelden açtı</value></data>
+  <data name="Admin.OwnChannel.Opened.Signup" xml:space="preserve"><value>Kayıtta istendi, panelle birlikte açıldı</value></data>
+  <data name="Admin.OwnChannel.Opened.Team" xml:space="preserve"><value>Wasla ekibi açtı</value></data>
+  <data name="Admin.OwnChannel.Closed.Team" xml:space="preserve"><value>Wasla ekibi kapattı</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Ayda {0} ek hizmet, KDV dahil. Ödeme henüz Wasla üzerinden alınmıyor. Kapatılınca yeni sipariş gelmez, açık siparişler tamamlanabilir.</value></data>
+  <data name="Admin.OwnChannel.Requested" xml:space="preserve"><value>Yayın talebi bekliyor</value></data>
   <data name="Admin.OwnChannel.FirstPublished" xml:space="preserve"><value>İlk yayın</value></data>
-  <data name="Admin.OwnChannel.FirstPublished.Text" xml:space="preserve"><value>Aylık ücret bu tarihten itibaren sayılır.</value></data>
+  <data name="Admin.OwnChannel.Charged.From" xml:space="preserve"><value>Ücret {0} tarihli aylık ödemeyle başlar. O güne kadar ücretsiz.</value></data>
+  <data name="Admin.OwnChannel.Charged.Unknown" xml:space="preserve"><value>Ücret, bu tarihten sonraki ilk aylık ödemeyle başlar. İşletmenin ödeme günü kayıtlı değil.</value></data>
+  <data name="Admin.OwnChannel.Charged.Yearly" xml:space="preserve"><value>Yıllık paket: ilk ay ücretsiz, {0} tarihinden başlayarak her ay ayrıca alınır.</value></data>
   <data name="Admin.OwnChannel.NotPublishedYet" xml:space="preserve"><value>Sayfa henüz yayınlanmadı, ücret başlamadı.</value></data>
   <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Kanalı aç</value></data>
   <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Kanalı kapat</value></data>
   <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Web Sipariş açıldı.</value></data>
   <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Web Sipariş kapatıldı.</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>{0} için Web Sipariş kapatılsın mı?</value></data>
-  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Sipariş sayfası hemen kapanır ve yeni sipariş gelmez. Açık siparişler tamamlanabilir. Menü ve ayarlar silinmez; kanal yeniden açılınca sayfa kaldığı yerden devam eder.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Sipariş sayfası hemen kapanır ve yeni sipariş gelmez. Açık siparişler tamamlanabilir. İşletme yeniden kendisi açamaz. Menü ve ayarlar silinmez; siz yeniden açınca sayfa kaldığı yerden devam eder.</value></data>
   <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Web Sipariş yalnızca Wasla Orders kullanan işletmeye açılır.</value></data>
-  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Web Sipariş istekleri</value></data>
-  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Kendi sipariş sayfasını isteyen işletmeler. Kanalı işletmenin sayfasından açın: istek kapanır, işletmeye e-posta gider. Ayda {0}, KDV dahil; ücret sayfa yayına girince başlar.</value></data>
-  <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>Bekleyen istek yok.</value></data>
-  <data name="Admin.OwnChannelRequests.Source" xml:space="preserve"><value>Geldiği yer</value></data>
-  <data name="Admin.OwnChannelRequests.Source.Signup" xml:space="preserve"><value>Kayıt formu</value></data>
-  <data name="Admin.OwnChannelRequests.Source.Panel" xml:space="preserve"><value>Panel</value></data>
+  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Web Sipariş yayın talepleri</value></data>
+  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Sipariş sayfasını ilk kez yayına almak isteyen işletmeler. Onaylayınca sayfa yayına girer ve işletmeye e-posta gider. Sonra işletme sayfasını kendisi kapatıp açar.</value></data>
+  <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>Bekleyen talep yok.</value></data>
   <data name="Admin.OwnChannelRequests.SentAt" xml:space="preserve"><value>Gönderildi</value></data>
-  <data name="Admin.OwnChannelRequests.Open" xml:space="preserve"><value>İşletme sayfası</value></data>
+  <data name="Admin.OwnChannelRequests.Open" xml:space="preserve"><value>Talebi aç</value></data>
+  <data name="Admin.OwnChannelRequests.Detail" xml:space="preserve"><value>{0}: yayın talebi</value></data>
+  <data name="Admin.OwnChannelRequests.Payment" xml:space="preserve"><value>Ödeme</value></data>
+  <data name="Admin.OwnChannelRequests.Payment.NotCollected" xml:space="preserve"><value>Henüz Wasla üzerinden alınmıyor</value></data>
+  <data name="Admin.OwnChannelRequests.Price" xml:space="preserve"><value>Ücret</value></data>
+  <data name="Admin.OwnChannelRequests.Price.Monthly" xml:space="preserve"><value>Ayda {0}, KDV dahil. Yayından sonraki ilk aylık ödemeyle başlar.</value></data>
+  <data name="Admin.OwnChannelRequests.Price.Yearly" xml:space="preserve"><value>Ayda {0}, KDV dahil. Paketi yıllık: yayından bir ay sonra başlar, her ay ayrıca alınır.</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Open" xml:space="preserve"><value>Karar bekliyor</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Approved" xml:space="preserve"><value>Onaylandı</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Declined" xml:space="preserve"><value>Geri çevrildi</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Closed" xml:space="preserve"><value>Kanal kapatıldığı için kapandı</value></data>
+  <data name="Admin.OwnChannelRequests.DecidedAt" xml:space="preserve"><value>Karar</value></data>
+  <data name="Admin.OwnChannelRequests.Approve" xml:space="preserve"><value>Onayla ve yayına al</value></data>
+  <data name="Admin.OwnChannelRequests.Approve.Text" xml:space="preserve"><value>Koşullar yeniden denetlenir. Eksik yoksa sayfa hemen yayına girer ve işletmeye e-posta gider.</value></data>
+  <data name="Admin.OwnChannelRequests.Decline" xml:space="preserve"><value>Geri çevir</value></data>
+  <data name="Admin.OwnChannelRequests.Note" xml:space="preserve"><value>İşletmeye gerekçe</value></data>
+  <data name="Admin.OwnChannelRequests.Note.Help" xml:space="preserve"><value>İşletme bunu Web Sipariş sayfasında okur ve yeniden talep gönderebilir. En fazla {0} karakter.</value></data>
+  <data name="Admin.OwnChannelRequests.Done.Approved" xml:space="preserve"><value>Sipariş sayfası yayında.</value></data>
+  <data name="Admin.OwnChannelRequests.Done.Declined" xml:space="preserve"><value>Talep geri çevrildi. İşletme gerekçeyi sayfasında görür.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NotOpen" xml:space="preserve"><value>Bu talep artık açık değil.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.Incomplete" xml:space="preserve"><value>Yayına alınmadı. Sayfada şu an bunlar eksik:</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NoteRequired" xml:space="preserve"><value>İşletme için bir gerekçe yazın.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NoteTooLong" xml:space="preserve"><value>Gerekçe en fazla {0} karakter olabilir.</value></data>
   <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Web Sipariş</value></data>
   <data name="OwnChannel.PageDescription" xml:space="preserve"><value>Müşterileriniz bu sayfadan doğrudan size sipariş verir.</value></data>
   <data name="OwnChannel.Intro.Title" xml:space="preserve"><value>Kendi adınızla sipariş alın</value></data>
@@ -4521,10 +4546,10 @@
   <data name="OwnChannel.Intro.Price" xml:space="preserve"><value>Ayda {0}</value></data>
   <data name="OwnChannel.Intro.Send" xml:space="preserve"><value>Web siparişi aç</value></data>
   <data name="OwnChannel.Intro.NoPaymentNow" xml:space="preserve"><value>Şimdi ödeme yok. Ücret, sayfanız yayına girince başlar.</value></data>
-  <data name="OwnChannel.Intro.Sent.Title" xml:space="preserve"><value>İsteğiniz bize ulaştı</value></data>
-  <data name="OwnChannel.Intro.Sent.Text" xml:space="preserve"><value>Web Sipariş’i sizin için açacağız. Açılınca size e-postayla haber veririz.</value></data>
-  <data name="OwnChannel.Intro.Sent.At" xml:space="preserve"><value>Gönderildi:</value></data>
-  <data name="OwnChannel.Intro.Sent.Charge" xml:space="preserve"><value>Ücret, sayfanız yayına girince başlar.</value></data>
+  <data name="OwnChannel.Intro.Opened" xml:space="preserve"><value>Web Sipariş açıldı. Menünüzü ve ayarlarınızı hazırlayın.</value></data>
+  <data name="OwnChannel.Intro.Ended.Title" xml:space="preserve"><value>Web Sipariş kapatıldı</value></data>
+  <data name="OwnChannel.Intro.Ended.Text" xml:space="preserve"><value>Wasla ekibi Web Sipariş’i kapattı, buradan yeniden açamazsınız. Menünüz ve ayarlarınız duruyor.</value></data>
+  <data name="OwnChannel.Intro.Ended.Contact" xml:space="preserve"><value>Yeniden açılması için bize yazın:</value></data>
   <data name="OwnChannel.Intro.Preview" xml:space="preserve"><value>Sipariş sayfanızın önizlemesi</value></data>
   <data name="OwnChannel.Intro.Preview.Phone" xml:space="preserve"><value>Sipariş sayfanızın telefondaki önizlemesi</value></data>
   <data name="OwnChannel.Intro.From.Menu" xml:space="preserve"><value>Ürünler menünüzden alındı.</value></data>
@@ -4559,13 +4584,25 @@
   <data name="OwnChannel.State.PublishedIncomplete" xml:space="preserve"><value>Yayında, sipariş alınamıyor</value></data>
   <data name="OwnChannel.State.PublishedIncomplete.Text" xml:space="preserve"><value>Bunlar tamamlanana kadar müşteriler sipariş veremez:</value></data>
   <data name="OwnChannel.State.Incomplete" xml:space="preserve"><value>Yayında değil</value></data>
-  <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>Yayınlamadan önce bunları tamamlayın:</value></data>
+  <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>Yayına almadan önce bunları tamamlayın:</value></data>
   <data name="OwnChannel.State.Stopped" xml:space="preserve"><value>Kapalı</value></data>
-  <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>Her şey hazır. Yayınlayana kadar yeni sipariş gelmez.</value></data>
-  <data name="OwnChannel.Publish" xml:space="preserve"><value>Yayınla</value></data>
-  <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>Kaydetmeden yayınlansın mı?</value></data>
+  <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>Her şey hazır. Yayına alana kadar yeni sipariş gelmez.</value></data>
+  <data name="OwnChannel.State.Ready" xml:space="preserve"><value>Yayında değil</value></data>
+  <data name="OwnChannel.State.Ready.Text" xml:space="preserve"><value>Her şey hazır. “Yayına al” deyince talebiniz Wasla ekibine gider, sayfanız onaydan sonra açılır.</value></data>
+  <data name="OwnChannel.State.Waiting" xml:space="preserve"><value>Onay bekliyor</value></data>
+  <data name="OwnChannel.State.Waiting.Text" xml:space="preserve"><value>Yayın talebiniz alındı, sayfanız açılınca size e-posta göndereceğiz.</value></data>
+  <data name="OwnChannel.State.Waiting.Note" xml:space="preserve"><value>Bu arada menünüzü ve ayarlarınızı değiştirebilirsiniz. Ödeme henüz Wasla üzerinden alınmıyor.</value></data>
+  <data name="OwnChannel.State.Waiting.Missing" xml:space="preserve"><value>Sayfanızın açılabilmesi için bunları tamamlayın:</value></data>
+  <data name="OwnChannel.Publish" xml:space="preserve"><value>Yayına al</value></data>
+  <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>Kaydetmeden yayına alınsın mı?</value></data>
   <data name="OwnChannel.Publish.Done" xml:space="preserve"><value>Sipariş sayfası yayında.</value></data>
-  <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>Yayınlanamadı. Eksikleri tamamlayın.</value></data>
+  <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>Yayına alınamadı. Eksikleri tamamlayın.</value></data>
+  <data name="OwnChannel.Publish.Requested" xml:space="preserve"><value>Yayın talebiniz gönderildi.</value></data>
+  <data name="OwnChannel.Publish.Charge.Monthly" xml:space="preserve"><value>Şimdi ödeme yok. Sayfanız yayına girince bir sonraki aylık ödemenize kadar ücretsiz. Sonra aylık ödemenize ayda {0} eklenir, KDV dahil.</value></data>
+  <data name="OwnChannel.Publish.Charge.Yearly" xml:space="preserve"><value>Şimdi ödeme yok. Sayfanız yayına girince ilk ay ücretsiz. Sonra ayda {0}, KDV dahil; yıllık paketinizden ayrı, her ay ödenir.</value></data>
+  <data name="OwnChannel.Publish.Declined" xml:space="preserve"><value>Yayın talebiniz onaylanmadı:</value></data>
+  <data name="OwnChannel.Publish.Declined.Again" xml:space="preserve"><value>Düzelttikten sonra yeniden gönderebilirsiniz.</value></data>
+  <data name="OwnChannel.Publish.OwnerOnly" xml:space="preserve"><value>Sayfayı ilk kez yayına almayı işletme sahibi ister.</value></data>
   <data name="OwnChannel.Stop" xml:space="preserve"><value>Sipariş almayı durdur</value></data>
   <data name="OwnChannel.Stop.ConfirmTitle" xml:space="preserve"><value>Sipariş alma durdurulsun mu?</value></data>
   <data name="OwnChannel.Stop.ConfirmBody" xml:space="preserve"><value>Sayfa hemen kapanır ve yeni sipariş gelmez. Açık siparişlerinizi tamamlamaya devam edersiniz.</value></data>
@@ -4586,6 +4623,9 @@
   <data name="OwnChannel.Address.Title" xml:space="preserve"><value>Sayfanızın adresi</value></data>
   <data name="OwnChannel.Address.Description" xml:space="preserve"><value>Bu adresi ve QR kodu müşterilerinizle paylaşın.</value></data>
   <data name="OwnChannel.Address.NotYet" xml:space="preserve"><value>Sayfa yayında değilken bu adreste menü görünmez.</value></data>
+  <data name="OwnChannel.Preview" xml:space="preserve"><value>Sayfanızı görün</value></data>
+  <data name="OwnChannel.Preview.Note" xml:space="preserve"><value>Bu bir önizleme. Sayfanızı deneyebilirsiniz, buradan sipariş gönderilmez.</value></data>
+  <data name="OwnChannel.Preview.NoProduct" xml:space="preserve"><value>Menünüzde henüz gösterilecek ürün yok.</value></data>
   <data name="OwnChannel.Address.Copy" xml:space="preserve"><value>Adresi kopyala</value></data>
   <data name="OwnChannel.Address.Copied" xml:space="preserve"><value>Adres kopyalandı.</value></data>
   <data name="OwnChannel.Address.CopyFailed" xml:space="preserve"><value>Kopyalanamadı. Adresi seçip elle kopyalayın.</value></data>
@@ -5032,8 +5072,8 @@
   <data name="Admin.Ops.Todo.Yemeksepeti.Hint" xml:space="preserve"><value>İşletme bilgilerini verdi, sıradaki adım sizde</value></data>
   <data name="Admin.Ops.Todo.StoreChanges" xml:space="preserve"><value>Mağaza değişikliği isteği</value></data>
   <data name="Admin.Ops.Todo.StoreChanges.Hint" xml:space="preserve"><value>İşletme başka bir mağazaya geçmek istiyor</value></data>
-  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>Web Sipariş isteği</value></data>
-  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>İşletme kendi sipariş sayfasını istiyor</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>Web Sipariş yayın talebi</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>İşletme sipariş sayfasını yayına almak istiyor</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications" xml:space="preserve"><value>İletişim mesajı</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications.Hint" xml:space="preserve"><value>E-posta bildirimi size ulaşmadı</value></data>
   <data name="Admin.Ops.Unit.Businesses" xml:space="preserve"><value>işletme</value></data>

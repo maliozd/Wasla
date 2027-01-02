@@ -2,19 +2,16 @@ using Wasla.Application.OwnChannel;
 
 namespace Wasla.Application.Abstractions.OwnChannel;
 
-/// <summary>What the own order page offers, set by the restaurant (WAS-412). The caller checks the right and the role.</summary>
+/// <summary>
+/// What the own order page offers, set by the restaurant (WAS-412); publishing it is <see cref="IOwnChannelPublishingService"/>.
+/// The caller checks the right and the role.
+/// </summary>
 public interface IOwnChannelSettingsService
 {
     Task<OwnChannelSettingsView> GetAsync(Guid tenantId, CancellationToken ct);
 
     /// <summary>Stores the settings. A published page must stay complete: a change that would break it is refused.</summary>
     Task<OwnChannelSettingsResult> SaveAsync(Guid tenantId, OwnChannelSettingsInput input, CancellationToken ct);
-
-    /// <summary>Publishes the page when nothing is missing.</summary>
-    Task<OwnChannelSettingsResult> PublishAsync(Guid tenantId, CancellationToken ct);
-
-    /// <summary>Stops new orders at once. Open orders stay as they are.</summary>
-    Task StopAsync(Guid tenantId, CancellationToken ct);
 }
 
 public sealed record OwnChannelSettingsInput(

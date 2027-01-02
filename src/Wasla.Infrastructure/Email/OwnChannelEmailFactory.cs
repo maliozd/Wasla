@@ -9,9 +9,9 @@ using Wasla.Infrastructure.Options;
 namespace Wasla.Infrastructure.Email;
 
 /// <summary>
-/// The two emails of the own order channel (WAS-410): the notice to the Wasla team that a business asked for it, in Turkish
-/// and to the same recipients as a store change request, and the message to the restaurant once the team has given the
-/// right, in the recipient's email language.
+/// The two emails of the own order channel (WAS-410): the notice to the Wasla team that a business wants to publish its order
+/// page, in Turkish and to the same recipients as a store change request, and the message to the restaurant once the page is
+/// public, in the recipient's email language.
 /// </summary>
 public sealed class OwnChannelEmailFactory(
     EmailTemplateRenderer renderer,
@@ -25,10 +25,9 @@ public sealed class OwnChannelEmailFactory(
         var profile = EmailSenderSelection.ProfileFor(EmailPurpose.Support, EmailLanguage.Turkish);
         var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["TenantId"] = request.TenantId.ToString(),
+            ["RequestId"] = request.Id.ToString(),
             ["TenantName"] = tenantName,
             ["TenantSlug"] = tenantSlug,
-            ["Source"] = request.RequestedByUserId is null ? "Kayıt formu" : "Panel",
             ["RequestedAtUtc"] = request.RequestedAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC",
             ["FromName"] = EmailSenders.Resolve(options.Value, profile).FromName
         };
@@ -39,7 +38,7 @@ public sealed class OwnChannelEmailFactory(
             .Select(recipient => new EmailMessage
             {
                 ToEmail = recipient,
-                Subject = $"Wasla: Web Sipariş isteği ({tenantName})",
+                Subject = $"Wasla: Web Sipariş yayın talebi ({tenantName})",
                 HtmlBody = html,
                 TextBody = text,
                 SenderProfile = profile,
@@ -48,7 +47,8 @@ public sealed class OwnChannelEmailFactory(
             .ToList();
     }
 
-    public EmailMessage BuildOpened(string toEmail, string fullName, EmailLanguage? savedLanguage, string tenantName, string primaryDomain)
+    public EmailMessage BuildPublished(
+        string toEmail, string fullName, EmailLanguage? savedLanguage, string tenantName, string primaryDomain, bool paysYearly)
     {
         var language = EmailLanguages.Resolve(savedLanguage);
         var code = EmailLanguages.Code(language);
@@ -57,8 +57,9 @@ public sealed class OwnChannelEmailFactory(
         {
             ["FullName"] = fullName.Trim(),
             ["BusinessName"] = tenantName.Trim(),
+            ["OrderPageUrl"] = $"https://{primaryDomain.Trim()}{OwnChannelOrderPage.Path}",
             ["PageUrl"] = $"https://{primaryDomain.Trim()}/own-channel",
-            ["MonthlyPrice"] = Price(language),
+            ["Charge"] = Charge(language, paysYearly),
             ["FromName"] = EmailSenders.Resolve(options.Value, profile).FromName
         };
 
@@ -68,15 +69,26 @@ public sealed class OwnChannelEmailFactory(
             ToName = fullName.Trim(),
             Subject = language switch
             {
-                EmailLanguage.English => "Web orders is on, you can prepare your page",
-                EmailLanguage.Arabic => "تم تفعيل طلبات الويب، يمكنك إعداد صفحتك",
-                _ => "Web Sipariş açıldı, sayfanızı hazırlayabilirsiniz"
+                EmailLanguage.English => "Your order page is live",
+                EmailLanguage.Arabic => "صفحة طلباتك منشورة",
+                _ => "Sipariş sayfanız yayında"
             },
-            HtmlBody = renderer.Render($"OwnChannelOpened.{code}.html", tokens, htmlEncodeValues: true),
-            TextBody = renderer.Render($"OwnChannelOpened.{code}.txt", tokens, htmlEncodeValues: false),
+            HtmlBody = renderer.Render($"OwnChannelPublished.{code}.html", tokens, htmlEncodeValues: true),
+            TextBody = renderer.Render($"OwnChannelPublished.{code}.txt", tokens, htmlEncodeValues: false),
             SenderProfile = profile
         };
     }
+
+    /// <summary><see cref="OwnChannelCharge"/> in words, as the panel says it beside the button.</summary>
+    private static string Charge(EmailLanguage language, bool paysYearly) => (language, paysYearly) switch
+    {
+        (EmailLanguage.English, false) => $"It is free until your next monthly payment. After that, {Price(language)} a month is added to it, VAT included.",
+        (EmailLanguage.English, true) => $"The first month is free. After that it is {Price(language)} a month, VAT included, paid every month and apart from your yearly plan.",
+        (EmailLanguage.Arabic, false) => $"الصفحة مجانية حتى دفعتك الشهرية التالية. بعدها تُضاف إليها {Price(language)} شهريًا، شاملة ضريبة القيمة المضافة.",
+        (EmailLanguage.Arabic, true) => $"الشهر الأول مجاني. بعده {Price(language)} شهريًا، شاملة ضريبة القيمة المضافة، تُدفع كل شهر بشكل منفصل عن باقتك السنوية.",
+        (_, false) => $"Bir sonraki aylık ödemenize kadar ücretsiz. Sonra aylık ödemenize ayda {Price(language)} eklenir, KDV dahil.",
+        (_, true) => $"İlk ay ücretsiz. Sonra ayda {Price(language)}, KDV dahil; yıllık paketinizden ayrı, her ay ödenir."
+    };
 
     private static string Price(EmailLanguage language)
     {

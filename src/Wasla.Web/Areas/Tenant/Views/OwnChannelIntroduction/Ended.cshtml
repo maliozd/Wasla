@@ -1,0 +1,21 @@
+@model string
+@{
+    ViewData["Title"] = L["OwnChannel.PageTitle"];
+}
+<link rel="stylesheet" href="~/css/wasla-own-channel.css" asp-append-version="true" />
+
+@* The Wasla team ended the business's right to the own order channel (WAS-410): only the team opens it again. *@
+<div class="wasla-own-channel wasla-settings-page" data-own-channel-ended>
+    <header class="wasla-page-header">
+        <div class="wasla-page-header__main">
+            <h1 class="wasla-page-header__title">@L["OwnChannel.PageTitle"]</h1>
+        </div>
+    </header>
+    <section class="wasla-settings-group" aria-labelledby="ownChannelEndedTitle">
+        <div class="wasla-settings-group__header">
+            <h2 class="wasla-settings-group__title" id="ownChannelEndedTitle">@L["OwnChannel.Intro.Ended.Title"]</h2>
+            <p class="wasla-settings-group__description">@L["OwnChannel.Intro.Ended.Text"]</p>
+            <p class="wasla-settings-group__description">@L["OwnChannel.Intro.Ended.Contact"] <a href="mailto:@Model"><bdi dir="ltr">@Model</bdi></a></p>
+        </div>
+    </section>
+</div>

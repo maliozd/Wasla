@@ -299,8 +299,7 @@ public sealed record TenantOperationsDetail(
     bool IsActive,
     TenantProduct Product,
     CourierPackage CourierPackage,
-    bool HasOwnChannel,
-    DateTime? OwnChannelRequestedAtUtc,
+    TenantOwnChannelSummary OwnChannel,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
     bool DatabaseConfigured,
@@ -311,6 +310,29 @@ public sealed record TenantOperationsDetail(
     TenantPrintBridgeDevicePage PrintBridgeDevices,
     TenantPrintBridgeDeviceCounts PrintBridgeDeviceCounts,
     DateTime ReadAtUtc);
+
+/// <summary>The business's own order channel (WAS-412, WAS-410).</summary>
+/// <param name="LastChange">The latest record of the right; null when it never had one.</param>
+/// <param name="OpenRequestId">The request to publish its page that waits for the team.</param>
+/// <param name="FirstPublishedAtUtc">When the team approved the page, which published it.</param>
+/// <param name="ChargedFromUtc">The day of the first payment that holds the price; null while it is not published or the payment day is unknown.</param>
+public sealed record TenantOwnChannelSummary(
+    bool HasRight,
+    OwnChannelRightRecord? LastChange,
+    Guid? OpenRequestId,
+    DateTime? RequestedAtUtc,
+    DateTime? FirstPublishedAtUtc,
+    bool PaysYearly,
+    DateTime? ChargedFromUtc);
+
+public enum OwnChannelRightSource
+{
+    Team = 1,
+    Owner = 2,
+    Signup = 3
+}
+
+public sealed record OwnChannelRightRecord(bool Granted, OwnChannelRightSource By, DateTime ChangedAtUtc);
 
 public sealed record TenantMembershipSummary(
     string PlanCode,
@@ -460,9 +482,6 @@ public sealed record TenantOrderActivity(
 
 public sealed record TenantPrintJobSummary(int Queued, int FailedLast24Hours);
 
-/// <summary>The restaurant's own order page (WAS-410): whether it is published, and since when its monthly charge counts.</summary>
-public sealed record TenantOwnChannelPage(bool IsPublished, DateTime? FirstPublishedAtUtc);
-
 public enum TenantProviderMode
 {
     Unknown = 0,
@@ -483,7 +502,6 @@ public sealed record TenantOperationalHealth(
     IReadOnlyList<TenantPlatformConnectionHealth>? Connections,
     TenantOrderActivity? Orders,
     TenantPrintJobSummary? PrintJobs,
-    TenantOwnChannelPage? OwnChannelPage,
     DateTime ReadAtUtc)
 {
     public bool IsReachable => Database == TenantDatabaseState.Reachable;
@@ -495,9 +513,8 @@ public sealed record TenantOperationalHealth(
         && Users is not null
         && Connections is not null
         && Orders is not null
-        && PrintJobs is not null
-        && OwnChannelPage is not null;
+        && PrintJobs is not null;
 
     public static TenantOperationalHealth Unavailable(TenantDatabaseState state, TenantProviderMode providerMode, DateTime readAtUtc) =>
-        new(state, null, null, null, providerMode, null, null, null, null, readAtUtc);
+        new(state, null, null, null, providerMode, null, null, null, readAtUtc);
 }

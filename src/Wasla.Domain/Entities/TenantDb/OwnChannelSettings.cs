@@ -13,9 +13,6 @@ public sealed class OwnChannelSettings : BaseEntity
     /// <summary>The restaurant's own switch. New orders also need the right, the release setting and the opening hours.</summary>
     public bool IsPublished { get; set; }
 
-    /// <summary>When the page was published for the first time; the monthly charge counts from then. Never changed again.</summary>
-    public DateTime? FirstPublishedAtUtc { get; set; }
-
     public bool OffersPickup { get; set; }
 
     /// <summary>Delivery by the restaurant's own courier.</summary>

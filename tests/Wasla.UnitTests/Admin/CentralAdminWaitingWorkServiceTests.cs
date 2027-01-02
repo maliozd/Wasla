@@ -77,20 +77,21 @@ public sealed class CentralAdminWaitingWorkServiceTests : IDisposable
         Assert.Equal(new WaitingWorkItem(1, Now.AddHours(-3)), (await ReadAsync()).StoreChanges);
     }
 
-    /// <summary>Only a request the team can answer: not one of an inactive business, and not one left open beside the right.</summary>
+    /// <summary>Only a request the team can answer: not one of an inactive business, and not one left open after the right ended.</summary>
     [Fact]
-    public async Task OwnChannelRequests_CountTheOpenOnes_OfBusinessesWithoutTheRight()
+    public async Task OwnChannelRequests_CountTheOpenOnes_OfBusinessesWithTheRight()
     {
-        var granted = _central.AddTenant("granted").Id;
+        var ended = _central.AddTenant("ended").Id;
         var inactive = _central.AddTenant("inactive", isActive: false).Id;
         await using (var db = _central.CreateContext())
         {
-            db.Tenants.Single(t => t.Id == granted).HasOwnChannel = true;
+            foreach (var tenant in db.Tenants.Where(t => t.Id == _tenant || t.Id == inactive))
+                tenant.HasOwnChannel = true;
             db.OwnChannelRequests.AddRange(
-                new() { Id = Guid.NewGuid(), TenantId = _tenant, RequestedAtUtc = Now.AddHours(-2) },
-                new() { Id = Guid.NewGuid(), TenantId = _tenant, RequestedAtUtc = Now.AddDays(-9), ClosedAtUtc = Now.AddDays(-8) },
-                new() { Id = Guid.NewGuid(), TenantId = granted, RequestedAtUtc = Now.AddDays(-5) },
-                new() { Id = Guid.NewGuid(), TenantId = inactive, RequestedAtUtc = Now.AddDays(-5) });
+                OwnChannel.OwnChannelTestKit.Request(_tenant, atUtc: Now.AddHours(-2)),
+                OwnChannel.OwnChannelTestKit.Request(_tenant, OwnChannelRequestStatus.Declined, Now.AddDays(-9)),
+                OwnChannel.OwnChannelTestKit.Request(ended, atUtc: Now.AddDays(-5)),
+                OwnChannel.OwnChannelTestKit.Request(inactive, atUtc: Now.AddDays(-5)));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 

@@ -6026,30 +6026,55 @@
   <data name="Couriers.Working" xml:space="preserve"><value>Working…</value></data>
   <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Web orders</value></data>
   <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Open</value></data>
-  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>The business can prepare and publish its own order page.</value></data>
+  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>The business can prepare its page. The page is published when you approve its request.</value></data>
   <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Closed</value></data>
-  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>The business cannot prepare an order page. Its owner sees only the introduction and can send a request.</value></data>
-  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>An add-on of {0} a month, VAT included. It is given by hand and nothing is charged automatically. Ending it stops new orders; open orders can be finished.</value></data>
-  <data name="Admin.OwnChannel.Requested" xml:space="preserve"><value>Request sent</value></data>
-  <data name="Admin.OwnChannel.Requested.Text" xml:space="preserve"><value>Opening the channel closes the request and sends the business an email.</value></data>
+  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>The owner can open it from the panel.</value></data>
+  <data name="Admin.OwnChannel.State.Ended.Text" xml:space="preserve"><value>The Wasla team closed it, so the business cannot open it itself.</value></data>
+  <data name="Admin.OwnChannel.Opened.Owner" xml:space="preserve"><value>Opened by the owner in the panel</value></data>
+  <data name="Admin.OwnChannel.Opened.Signup" xml:space="preserve"><value>Asked for at signup, opened with the panel</value></data>
+  <data name="Admin.OwnChannel.Opened.Team" xml:space="preserve"><value>Opened by the Wasla team</value></data>
+  <data name="Admin.OwnChannel.Closed.Team" xml:space="preserve"><value>Closed by the Wasla team</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>An add-on of {0} a month, VAT included. Payment is not collected through Wasla yet. Closing it stops new orders; open orders can be finished.</value></data>
+  <data name="Admin.OwnChannel.Requested" xml:space="preserve"><value>A request to publish is waiting</value></data>
   <data name="Admin.OwnChannel.FirstPublished" xml:space="preserve"><value>First published</value></data>
-  <data name="Admin.OwnChannel.FirstPublished.Text" xml:space="preserve"><value>The monthly charge counts from this date.</value></data>
+  <data name="Admin.OwnChannel.Charged.From" xml:space="preserve"><value>The charge starts with the monthly payment of {0}. Free until then.</value></data>
+  <data name="Admin.OwnChannel.Charged.Unknown" xml:space="preserve"><value>The charge starts with the first monthly payment after this date. The payment day of the business is not recorded.</value></data>
+  <data name="Admin.OwnChannel.Charged.Yearly" xml:space="preserve"><value>Yearly plan: the first month is free, then it is charged every month on its own from {0}.</value></data>
   <data name="Admin.OwnChannel.NotPublishedYet" xml:space="preserve"><value>The page is not published yet, so no charge has started.</value></data>
   <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Open the channel</value></data>
   <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Close the channel</value></data>
   <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Web orders are open.</value></data>
   <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Web orders are closed.</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Close web orders for {0}?</value></data>
-  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>The order page closes at once and no new orders arrive. Open orders can be finished. The menu and settings are kept; when the channel is opened again, the page continues where it stopped.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>The order page closes at once and no new orders arrive. Open orders can be finished. The business cannot open it again itself. The menu and settings are kept; when you open it again, the page continues where it stopped.</value></data>
   <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Web orders can only be opened for a business that uses Wasla Orders.</value></data>
-  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Web orders requests</value></data>
-  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Businesses that want their own order page. Open the channel on the page of the business: the request closes and the business gets an email. {0} a month, VAT included; the charge starts when the page is published.</value></data>
+  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Web orders: requests to publish</value></data>
+  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Businesses that want to publish their order page for the first time. Approving publishes the page and emails the business. From then on the business closes and opens it itself.</value></data>
   <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>No request is waiting.</value></data>
-  <data name="Admin.OwnChannelRequests.Source" xml:space="preserve"><value>Sent from</value></data>
-  <data name="Admin.OwnChannelRequests.Source.Signup" xml:space="preserve"><value>Signup form</value></data>
-  <data name="Admin.OwnChannelRequests.Source.Panel" xml:space="preserve"><value>Panel</value></data>
   <data name="Admin.OwnChannelRequests.SentAt" xml:space="preserve"><value>Sent</value></data>
-  <data name="Admin.OwnChannelRequests.Open" xml:space="preserve"><value>Business page</value></data>
+  <data name="Admin.OwnChannelRequests.Open" xml:space="preserve"><value>Open request</value></data>
+  <data name="Admin.OwnChannelRequests.Detail" xml:space="preserve"><value>{0}: request to publish</value></data>
+  <data name="Admin.OwnChannelRequests.Payment" xml:space="preserve"><value>Payment</value></data>
+  <data name="Admin.OwnChannelRequests.Payment.NotCollected" xml:space="preserve"><value>Not collected through Wasla yet</value></data>
+  <data name="Admin.OwnChannelRequests.Price" xml:space="preserve"><value>Price</value></data>
+  <data name="Admin.OwnChannelRequests.Price.Monthly" xml:space="preserve"><value>{0} a month, VAT included. Starts with the first monthly payment after publishing.</value></data>
+  <data name="Admin.OwnChannelRequests.Price.Yearly" xml:space="preserve"><value>{0} a month, VAT included. Its plan is yearly: starts one month after publishing and is charged every month on its own.</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Open" xml:space="preserve"><value>Waiting for a decision</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Approved" xml:space="preserve"><value>Approved</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Declined" xml:space="preserve"><value>Turned down</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Closed" xml:space="preserve"><value>Closed because web orders was closed</value></data>
+  <data name="Admin.OwnChannelRequests.DecidedAt" xml:space="preserve"><value>Decision</value></data>
+  <data name="Admin.OwnChannelRequests.Approve" xml:space="preserve"><value>Approve and publish</value></data>
+  <data name="Admin.OwnChannelRequests.Approve.Text" xml:space="preserve"><value>The conditions are checked again. If nothing is missing, the page is published at once and the business gets an email.</value></data>
+  <data name="Admin.OwnChannelRequests.Decline" xml:space="preserve"><value>Turn down</value></data>
+  <data name="Admin.OwnChannelRequests.Note" xml:space="preserve"><value>Reason for the business</value></data>
+  <data name="Admin.OwnChannelRequests.Note.Help" xml:space="preserve"><value>The business reads this on its Web orders page and can ask again. At most {0} characters.</value></data>
+  <data name="Admin.OwnChannelRequests.Done.Approved" xml:space="preserve"><value>The order page is published.</value></data>
+  <data name="Admin.OwnChannelRequests.Done.Declined" xml:space="preserve"><value>The request was turned down. The business sees the reason on its page.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NotOpen" xml:space="preserve"><value>This request is no longer open.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.Incomplete" xml:space="preserve"><value>Not published. This is missing on the page now:</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NoteRequired" xml:space="preserve"><value>Write a reason for the business.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NoteTooLong" xml:space="preserve"><value>The reason can have at most {0} characters.</value></data>
   <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Web orders</value></data>
   <data name="OwnChannel.PageDescription" xml:space="preserve"><value>Your customers order from you directly on this page.</value></data>
   <data name="OwnChannel.Intro.Title" xml:space="preserve"><value>Take orders under your own name</value></data>
@@ -6059,10 +6084,10 @@
   <data name="OwnChannel.Intro.Price" xml:space="preserve"><value>{0} a month</value></data>
   <data name="OwnChannel.Intro.Send" xml:space="preserve"><value>Get web orders</value></data>
   <data name="OwnChannel.Intro.NoPaymentNow" xml:space="preserve"><value>No payment now. The charge starts when your page is published.</value></data>
-  <data name="OwnChannel.Intro.Sent.Title" xml:space="preserve"><value>We received your request</value></data>
-  <data name="OwnChannel.Intro.Sent.Text" xml:space="preserve"><value>We will turn on web orders for you and write to you by email when it is ready.</value></data>
-  <data name="OwnChannel.Intro.Sent.At" xml:space="preserve"><value>Sent:</value></data>
-  <data name="OwnChannel.Intro.Sent.Charge" xml:space="preserve"><value>The charge starts when your page is published.</value></data>
+  <data name="OwnChannel.Intro.Opened" xml:space="preserve"><value>Web orders is open. Prepare your menu and settings.</value></data>
+  <data name="OwnChannel.Intro.Ended.Title" xml:space="preserve"><value>Web orders was closed</value></data>
+  <data name="OwnChannel.Intro.Ended.Text" xml:space="preserve"><value>The Wasla team closed web orders, so you cannot open it again from here. Your menu and settings are kept.</value></data>
+  <data name="OwnChannel.Intro.Ended.Contact" xml:space="preserve"><value>To have it opened again, write to us:</value></data>
   <data name="OwnChannel.Intro.Preview" xml:space="preserve"><value>Preview of your order page</value></data>
   <data name="OwnChannel.Intro.Preview.Phone" xml:space="preserve"><value>Preview of your order page on a phone</value></data>
   <data name="OwnChannel.Intro.From.Menu" xml:space="preserve"><value>The products come from your menu.</value></data>
@@ -6100,10 +6125,22 @@
   <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>Complete this before you publish:</value></data>
   <data name="OwnChannel.State.Stopped" xml:space="preserve"><value>Stopped</value></data>
   <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>Everything is ready. No new orders arrive until you publish.</value></data>
+  <data name="OwnChannel.State.Ready" xml:space="preserve"><value>Not published</value></data>
+  <data name="OwnChannel.State.Ready.Text" xml:space="preserve"><value>Everything is ready. “Publish” sends your request to the Wasla team, and your page opens after their approval.</value></data>
+  <data name="OwnChannel.State.Waiting" xml:space="preserve"><value>Waiting for approval</value></data>
+  <data name="OwnChannel.State.Waiting.Text" xml:space="preserve"><value>We received your request to publish. We will email you when your page opens.</value></data>
+  <data name="OwnChannel.State.Waiting.Note" xml:space="preserve"><value>You can keep changing your menu and settings meanwhile. Payment is not collected through Wasla yet.</value></data>
+  <data name="OwnChannel.State.Waiting.Missing" xml:space="preserve"><value>Complete this so that your page can open:</value></data>
   <data name="OwnChannel.Publish" xml:space="preserve"><value>Publish</value></data>
   <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>Publish without saving?</value></data>
   <data name="OwnChannel.Publish.Done" xml:space="preserve"><value>The order page is published.</value></data>
   <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>Not published. Complete what is missing.</value></data>
+  <data name="OwnChannel.Publish.Requested" xml:space="preserve"><value>Your request to publish was sent.</value></data>
+  <data name="OwnChannel.Publish.Charge.Monthly" xml:space="preserve"><value>No payment now. Once published, your page is free until your next monthly payment. After that, {0} a month is added to it, VAT included.</value></data>
+  <data name="OwnChannel.Publish.Charge.Yearly" xml:space="preserve"><value>No payment now. Once published, your page is free for the first month. After that it is {0} a month, VAT included, paid every month and apart from your yearly plan.</value></data>
+  <data name="OwnChannel.Publish.Declined" xml:space="preserve"><value>Your request to publish was not approved:</value></data>
+  <data name="OwnChannel.Publish.Declined.Again" xml:space="preserve"><value>You can send it again once this is fixed.</value></data>
+  <data name="OwnChannel.Publish.OwnerOnly" xml:space="preserve"><value>The owner of the business asks to publish the page the first time.</value></data>
   <data name="OwnChannel.Stop" xml:space="preserve"><value>Stop taking orders</value></data>
   <data name="OwnChannel.Stop.ConfirmTitle" xml:space="preserve"><value>Stop taking orders?</value></data>
   <data name="OwnChannel.Stop.ConfirmBody" xml:space="preserve"><value>The page closes at once and no new orders arrive. You can still finish your open orders.</value></data>
@@ -6124,6 +6161,9 @@
   <data name="OwnChannel.Address.Title" xml:space="preserve"><value>Your page’s address</value></data>
   <data name="OwnChannel.Address.Description" xml:space="preserve"><value>Share this address and the QR code with your customers.</value></data>
   <data name="OwnChannel.Address.NotYet" xml:space="preserve"><value>While the page is not published, this address shows no menu.</value></data>
+  <data name="OwnChannel.Preview" xml:space="preserve"><value>See your page</value></data>
+  <data name="OwnChannel.Preview.Note" xml:space="preserve"><value>This is a preview. You can try your page, no order is sent from here.</value></data>
+  <data name="OwnChannel.Preview.NoProduct" xml:space="preserve"><value>Your menu has no product to show yet.</value></data>
   <data name="OwnChannel.Address.Copy" xml:space="preserve"><value>Copy address</value></data>
   <data name="OwnChannel.Address.Copied" xml:space="preserve"><value>Address copied.</value></data>
   <data name="OwnChannel.Address.CopyFailed" xml:space="preserve"><value>Could not copy. Select the address and copy it by hand.</value></data>
@@ -6570,8 +6610,8 @@
   <data name="Admin.Ops.Todo.Yemeksepeti.Hint" xml:space="preserve"><value>The business gave its details; the next step is yours</value></data>
   <data name="Admin.Ops.Todo.StoreChanges" xml:space="preserve"><value>Store change requests</value></data>
   <data name="Admin.Ops.Todo.StoreChanges.Hint" xml:space="preserve"><value>The business wants to move to another store</value></data>
-  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>Web orders request</value></data>
-  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>The business wants its own order page</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>Request to publish web orders</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>The business wants to publish its order page</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications" xml:space="preserve"><value>Contact messages</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications.Hint" xml:space="preserve"><value>The e-mail notification did not reach you</value></data>
   <data name="Admin.Ops.Unit.Businesses" xml:space="preserve"><value>in total</value></data>

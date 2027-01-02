@@ -5,8 +5,8 @@ using Wasla.Domain.Entities.Central;
 namespace Wasla.Infrastructure.Persistence.Central.Configurations;
 
 /// <summary>
-/// Requests for the own order channel (WAS-410). The filtered unique index refuses a business's second open request, also
-/// when two are sent at the same moment.
+/// Own channel requests (WAS-410). The filtered unique index refuses a business's second open request of a kind, also when two
+/// are sent at the same moment.
 /// </summary>
 public sealed class OwnChannelRequestConfiguration : IEntityTypeConfiguration<OwnChannelRequest>
 {
@@ -15,9 +15,11 @@ public sealed class OwnChannelRequestConfiguration : IEntityTypeConfiguration<Ow
         builder.ToTable("OwnChannelRequests");
         builder.HasKey(request => request.Id);
         builder.Property(request => request.Id).ValueGeneratedNever();
-        builder.HasIndex(request => request.TenantId)
+        builder.Property(request => request.DecisionNote).HasMaxLength(OwnChannelRequest.DecisionNoteMaxLength);
+        builder.HasIndex(request => new { request.TenantId, request.Kind })
             .IsUnique()
-            .HasFilter("[ClosedAtUtc] IS NULL")
-            .HasDatabaseName("IX_OwnChannelRequests_TenantId_Open");
+            .HasFilter("[Status] = 0")
+            .HasDatabaseName("IX_OwnChannelRequests_TenantId_Kind_Open");
+        builder.HasIndex(request => new { request.TenantId, request.RequestedAtUtc });
     }
 }

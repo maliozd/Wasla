@@ -13,7 +13,6 @@ using Wasla.Domain.Entities.Central;
 using TenantEntity = Wasla.Domain.Entities.Central.Tenant;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Options;
-using Wasla.Infrastructure.OwnChannel;
 using Wasla.Infrastructure.Persistence.Central;
 
 namespace Wasla.Infrastructure.Services;
@@ -175,6 +174,7 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
                 BillingPaymentStatus = pilot ? default : TenantBillingPaymentStatus.Paid,
                 ProvisioningStatus = ProvisioningStatus.Completed,
                 SubscriptionStatus = pilot ? default : SubscriptionStatus.Trialing,
+                HasOwnChannel = registration.WantsOwnChannel,
                 CreatedAt = now,
                 UpdatedAt = now
             };
@@ -208,15 +208,10 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
             registration.TenantId = tenantId;
             registration.ProvisionedAtUtc = now;
 
-            // "Yes" to the signup's question is the same request the panel sends (WAS-410). It is stored with the tenant, and
-            // a retry that finds the tenant never comes here; a request the tenant already has is enough.
-            OwnChannelRequest? ownChannel = null;
-            if (registration.WantsOwnChannel
-                && !await _central.OwnChannelRequests.AnyAsync(r => r.TenantId == tenantId, ct).ConfigureAwait(false))
-            {
-                ownChannel = OwnChannelRequestService.New(tenantId, userId: null, now);
-                _central.OwnChannelRequests.Add(ownChannel);
-            }
+            // "Yes" to the signup's question opens the own order page with the tenant (WAS-410), as the panel's button does. Both
+            // are stored in this transaction, and a retry that finds the tenant never comes here.
+            if (tenant.HasOwnChannel)
+                _central.OwnChannelRightChanges.Add(new OwnChannelRightChange { TenantId = tenantId, Granted = true, ChangedAtUtc = now });
 
             await _central.SaveChangesAsync(ct).ConfigureAwait(false);
 
@@ -226,8 +221,6 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
             // (PilotInvitationCompletion).
             if (!pilot)
                 await PanelReadyEmailDelivery.TrySendAsync(_serviceProvider, registration, panelLoginUrl, _logger, ct).ConfigureAwait(false);
-            if (ownChannel is not null && _serviceProvider.GetService<OwnChannelMail>() is { } mail)
-                await mail.TellTeamAsync(ownChannel, tenant.Name, tenant.Slug).ConfigureAwait(false);
 
             _logger.LogInformation(
                 "Registration {RegistrationId} provisioned. TenantId={TenantId} Domain={Domain}",

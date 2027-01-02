@@ -87,8 +87,8 @@ public class PendingRegistration
     public EmailLanguage? EmailLanguage { get; set; }
 
     /// <summary>
-    /// The business also wants its own order page (WAS-410). It changes no price: provisioning turns it into an
-    /// <see cref="OwnChannelRequest"/> together with the tenant.
+    /// The business also wants its own order page (WAS-410). It changes no price: provisioning gives the new
+    /// tenant the right (<see cref="Tenant.HasOwnChannel"/>), so its Owner prepares the page from the first day.
     /// </summary>
     public bool WantsOwnChannel { get; set; }
 

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.OwnChannel;
+using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Email;
@@ -85,15 +86,33 @@ internal static class OwnChannelTestKit
         ]
     };
 
-    /// <summary>Gives the restaurant the right and publishes its page.</summary>
+    /// <summary>Gives the restaurant the right and publishes its page, which the Wasla team approved.</summary>
     public static async Task OpenAsync(TenantSessionWebHost host, Guid tenantId, bool published = true)
     {
         await SetRightAsync(host, tenantId, true);
+        if (published)
+        {
+            await using var central = host.Central.CreateContext();
+            central.OwnChannelRequests.Add(Request(tenantId, OwnChannelRequestStatus.Approved));
+            await central.SaveChangesAsync();
+        }
+
         host.Tenants.Seed(tenantId, db =>
         {
             db.OwnChannelSettings.Add(Settings(published));
             db.CatalogCategories.Add(Menu());
         });
+    }
+
+    /// <summary>A stored request to publish, as <see cref="IOwnChannelPublishingService.RequestAsync"/> and the team's answer leave it.</summary>
+    public static OwnChannelRequest Request(Guid tenantId, OwnChannelRequestStatus status = OwnChannelRequestStatus.Open, DateTime? atUtc = null, Guid? userId = null)
+    {
+        var at = atUtc ?? DateTime.UtcNow.AddHours(-1);
+        return new OwnChannelRequest
+        {
+            Id = Guid.NewGuid(), TenantId = tenantId, Kind = OwnChannelRequestKind.Publish, Status = status, Payment = OwnChannelPaymentState.NotCollected,
+            RequestedByUserId = userId ?? Guid.NewGuid(), RequestedAtUtc = at, DecidedAtUtc = status == OwnChannelRequestStatus.Open ? null : at
+        };
     }
 
     public static async Task SetRightAsync(TenantSessionWebHost host, Guid tenantId, bool granted)
@@ -163,6 +182,7 @@ internal sealed class NoOwnChannel : IOwnChannelStorefront
 {
     public Task<bool> TakesOrdersAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(false);
     public Task<StorefrontView?> ReadAsync(Guid tenantId, CancellationToken ct) => Task.FromResult<StorefrontView?>(null);
+    public Task<StorefrontView> PreviewAsync(Guid tenantId, CancellationToken ct) => throw new NotSupportedException();
     public Task<StorefrontOrderResult> PlaceOrderAsync(Guid tenantId, StorefrontOrderRequest request, CancellationToken ct) =>
         Task.FromResult(new StorefrontOrderResult(StorefrontOrderOutcome.Closed));
     public Task<StorefrontOrderStatus?> ReadOrderAsync(Guid tenantId, string? statusKey, CancellationToken ct) => Task.FromResult<StorefrontOrderStatus?>(null);

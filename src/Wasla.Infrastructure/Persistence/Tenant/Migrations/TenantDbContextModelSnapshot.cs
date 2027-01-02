@@ -1230,9 +1230,6 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<DateTime?>("FirstPublishedAtUtc")
-                        .HasColumnType("datetime2");
-
                     b.Property<bool>("IsPublished")
                         .HasColumnType("bit");
 

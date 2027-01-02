@@ -921,27 +921,42 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime?>("ClosedAtUtc")
+                    b.Property<DateTime?>("DecidedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid?>("ClosedByAdminUserId")
+                    b.Property<Guid?>("DecidedByAdminUserId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Payment")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("RequestedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid?>("RequestedByUserId")
+                    b.Property<Guid>("RequestedByUserId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId")
+                    b.HasIndex("TenantId", "Kind")
                         .IsUnique()
-                        .HasDatabaseName("IX_OwnChannelRequests_TenantId_Open")
-                        .HasFilter("[ClosedAtUtc] IS NULL");
+                        .HasDatabaseName("IX_OwnChannelRequests_TenantId_Kind_Open")
+                        .HasFilter("[Status] = 0");
+
+                    b.HasIndex("TenantId", "RequestedAtUtc");
 
                     b.ToTable("OwnChannelRequests", (string)null);
                 });
@@ -954,7 +969,7 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<Guid>("AdminUserId")
+                    b.Property<Guid?>("AdminUserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("ChangedAtUtc")
@@ -964,6 +979,9 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                         .HasColumnType("bit");
 
                     b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("UserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");

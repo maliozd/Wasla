@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Web Sipariş isteği</title>
+  <title>Web Sipariş yayın talebi</title>
 </head>
 <body style="margin:0; padding:0; background-color:#F7F3EE; font-family:Arial, Helvetica, sans-serif; color:#1F1F1F;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; background-color:#F7F3EE;">
@@ -14,22 +14,22 @@
             <td style="padding:26px 30px 8px 30px;">
               <p style="margin:0; font-size:22px; line-height:28px; font-weight:700; color:#D96B3B;">Wasla</p>
               <p style="margin:4px 0 0 0; font-size:13px; line-height:18px; font-weight:700; letter-spacing:0.6px; text-transform:uppercase; color:#C4572C;">Web Sipariş</p>
-              <h1 style="margin:12px 0 0 0; font-size:24px; line-height:32px; font-weight:700; color:#1F1F1F;">Web Sipariş isteği</h1>
+              <h1 style="margin:12px 0 0 0; font-size:24px; line-height:32px; font-weight:700; color:#1F1F1F;">Yayın talebi</h1>
             </td>
           </tr>
           <tr>
             <td style="padding:12px 30px 0 30px; font-size:15px; line-height:22px; color:#1F1F1F;">
-              <p style="margin:0;">Bir işletme kendi sipariş sayfasını istiyor. Siz kanalı açana kadar işletmede hiçbir şey açılmaz ve ücret başlamaz.</p>
+              <p style="margin:0;">Bir işletme sipariş sayfasını yayına almak istiyor. Siz onaylayana kadar sayfa kapalı kalır.</p>
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:12px; font-size:15px; line-height:22px; color:#1F1F1F;">
                 <tr><td style="padding:4px 12px 4px 0; color:#5F5F5F; white-space:nowrap; vertical-align:top;">İşletme</td><td style="padding:4px 0;">{{TenantName}} ({{TenantSlug}})</td></tr>
-                <tr><td style="padding:4px 12px 4px 0; color:#5F5F5F; white-space:nowrap; vertical-align:top;">Geldiği yer</td><td style="padding:4px 0;">{{Source}}</td></tr>
                 <tr><td style="padding:4px 12px 4px 0; color:#5F5F5F; white-space:nowrap; vertical-align:top;">Gönderildi</td><td style="padding:4px 0;">{{RequestedAtUtc}}</td></tr>
+                <tr><td style="padding:4px 12px 4px 0; color:#5F5F5F; white-space:nowrap; vertical-align:top;">Ödeme</td><td style="padding:4px 0;">Henüz Wasla üzerinden alınmıyor</td></tr>
               </table>
             </td>
           </tr>
           <tr>
             <td style="padding:18px 30px 26px 30px; font-size:12px; line-height:18px; color:#888888;">
-              <p style="margin:0;">Kanalı Central Admin’de işletmenin sayfasından açın (/admin/restaurants/{{TenantId}}). Açılınca işletmeye e-posta gider. Bekleyen istekler: /admin/own-channel-requests</p>
+              <p style="margin:0;">Talebi Central Admin’de onaylayın ya da gerekçesiyle geri çevirin: /admin/own-channel-requests/{{RequestId}}. Onaylayınca sayfa yayına girer ve işletmeye e-posta gider.</p>
               <p style="margin:8px 0 0 0;">{{FromName}}</p>
             </td>
           </tr>

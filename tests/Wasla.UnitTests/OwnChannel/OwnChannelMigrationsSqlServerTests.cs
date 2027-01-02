@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging.Abstractions;
+using Wasla.Application.Abstractions.Admin;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.OwnChannel;
 using Wasla.Domain.Entities.Central;
@@ -48,52 +49,69 @@ public sealed class OwnChannelMigrationsSqlServerTests(SqlServerCentralDatabase 
     }
 
     /// <summary>
-    /// WAS-410: the button pressed twice at the same moment is one request and one notice, the right closes it, and the
-    /// restaurant can ask again once the right has ended.
+    /// WAS-410: nobody is asked or opened by the update. Two presses of "open" are one record, two presses of "publish" are one
+    /// request and one notice, and of an approval and a decline at the same moment one counts.
     /// </summary>
     [Fact]
-    public async Task TheRequestMigration_AsksNobody_AndTwoPressesAtOnceAreOneRequest()
+    public async Task ThePublishingMigration_AsksNobody_AndOfTwoPressesAtOnceOneCounts()
     {
         await using var db = central.Open();
-        await ReapplyAsync(db, "AddOwnChannelRequests");
+        await ReapplyAsync(db, "AddOwnChannelPublishing");
+        Assert.False(await db.OwnChannelRequests.AnyAsync(Ct));
+        await using (var own = tenant.Open())
+        {
+            await own.OwnChannelSettings.ExecuteDeleteAsync(Ct);
+            own.AddRange(OwnChannelTestKit.Settings(published: false), new CatalogCategory { Name = "Yayın", Products = [new CatalogProduct { Name = "Çorba", Price = 90m }] });
+            await own.SaveChangesAsync(Ct);
+        }
+
         for (var round = 0; round < 5; round++)
         {
             var id = Guid.NewGuid();
             db.Tenants.Add(new Tenant { Id = id, Name = "Kurgu", Slug = $"kurgu-{round}", PrimaryDomain = $"kurgu-{round}.app.wasla.local", DatabaseName = $"Wasla_Tenant_kurgu_{round}", EncryptedConnectionString = "fake" });
             await db.SaveChangesAsync(Ct);
 
-            using var start = new Barrier(2);
-            var mail = new RecordedMail();
-            var answers = await Task.WhenAll(new[] { "A", "B" }.Select(name => Task.Run(async () =>
-            {
-                await using var own = central.Open(name);
-                start.SignalAndWait(Ct);
-                return await Requests(own, mail).SendAsync(id, Guid.NewGuid(), Ct);
-            }, Ct)));
+            Assert.All(await AtOnceAsync(own => Right(own).OpenAsync(id, Guid.NewGuid(), Ct)), Assert.True);
+            Assert.Single(await db.OwnChannelRightChanges.AsNoTracking().Where(c => c.TenantId == id).ToListAsync(Ct));
 
-            Assert.Equal([OwnChannelRequestOutcome.Sent, OwnChannelRequestOutcome.AlreadyOpen], answers.Order());
-            Assert.Single(await db.OwnChannelRequests.AsNoTracking().Where(r => r.TenantId == id).ToListAsync(Ct));
+            var mail = new RecordedMail();
+            var asked = await AtOnceAsync(own => Publishing(own, mail).RequestAsync(id, Guid.NewGuid(), Ct));
+            Assert.All(asked, a => Assert.Equal(OwnChannelPublishOutcome.Requested, a.Outcome));
+            var request = Assert.Single(await db.OwnChannelRequests.AsNoTracking().Where(r => r.TenantId == id).ToListAsync(Ct));
             Assert.Equal(2, mail.Sent.Count);
 
-            await Right(db).SetAsync(id, true, Guid.NewGuid(), Ct);
-            Assert.Equal(OwnChannelRequestOutcome.NotOffered, await Requests(db, mail).SendAsync(id, Guid.NewGuid(), Ct));
+            var (approve, turn) = (Requests(db), 0);
+            var answers = await AtOnceAsync(own => Interlocked.Increment(ref turn) == 1
+                ? Requests(own).ApproveAsync(request.Id, Guid.NewGuid(), Ct)
+                : Requests(own).DeclineAsync(request.Id, Guid.NewGuid(), "Menü eksik", Ct));
+            Assert.Equal([AdminOwnChannelOutcome.Done, AdminOwnChannelOutcome.NotOpen], answers.Select(a => a.Outcome).Order());
+            Assert.Equal(AdminOwnChannelOutcome.NotOpen, (await approve.ApproveAsync(request.Id, Guid.NewGuid(), Ct)).Outcome);
+
             await Right(db).SetAsync(id, false, Guid.NewGuid(), Ct);
-            Assert.Equal(OwnChannelRequestOutcome.Sent, await Requests(db, mail).SendAsync(id, Guid.NewGuid(), Ct));
-            Assert.Equal(1, await db.OwnChannelRequests.CountAsync(r => r.TenantId == id && r.ClosedAtUtc == null, Ct));
+            Assert.All(await AtOnceAsync(own => Right(own).OpenAsync(id, Guid.NewGuid(), Ct)), Assert.False);
         }
     }
 
-    private static OwnChannelRightService Right(CentralDbContext db) => new(
-        db, new NoTenantDatabase(), new RecordedMail().Channel(), TimeProvider.System, NullLogger<OwnChannelRightService>.Instance);
-
-    private static OwnChannelRequestService Requests(CentralDbContext db, RecordedMail mail) => new(
-        db, new OwnChannelGate(db, new OwnChannelRelease()), mail.Channel(), TimeProvider.System, NullLogger<OwnChannelRequestService>.Instance);
-
-    /// <summary>These tenants exist in CentralDb only; the email to their Owners is best effort.</summary>
-    private sealed class NoTenantDatabase : ITenantDbContextFactory
+    /// <summary>The same call twice at the same moment, each on its own connection.</summary>
+    private async Task<T[]> AtOnceAsync<T>(Func<CentralDbContext, Task<T>> call)
     {
-        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct) => throw new InvalidOperationException("No tenant database.");
+        using var start = new Barrier(2);
+        return await Task.WhenAll(new[] { "A", "B" }.Select(name => Task.Run(async () =>
+        {
+            await using var own = central.Open(name);
+            start.SignalAndWait(Ct);
+            return await call(own);
+        }, Ct)));
     }
+
+    private static OwnChannelRightService Right(CentralDbContext db) => new(
+        db, new OwnChannelGate(db, new OwnChannelRelease()), TimeProvider.System, NullLogger<OwnChannelRightService>.Instance);
+
+    private OwnChannelPublishingService Publishing(CentralDbContext db, RecordedMail mail) => new(
+        db, tenant.Instance("Publishing"), new NoOwnChannelPaymentYet(), new OwnChannelRelease(), mail.Channel(), TimeProvider.System, NullLogger<OwnChannelPublishingService>.Instance);
+
+    private CentralAdminOwnChannelRequestService Requests(CentralDbContext db) => new(
+        db, tenant.Instance("Requests"), new OwnChannelRelease(), new RecordedMail().Channel(), TimeProvider.System, NullLogger<CentralAdminOwnChannelRequestService>.Instance);
 
     [Fact]
     public async Task TheTenantMigration_LeavesTheOrders_AndRemovingAProductKeepsAnOrder()

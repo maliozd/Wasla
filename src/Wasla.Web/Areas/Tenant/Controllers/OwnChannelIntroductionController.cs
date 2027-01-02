@@ -1,7 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.Abstractions.Tenant;
+using Wasla.Application.OwnChannel;
+using Wasla.Infrastructure.Options;
 using Wasla.Web.Controllers;
 using Wasla.Web.Models.OwnChannel;
 using Wasla.Web.Routing;
@@ -11,9 +15,9 @@ using Wasla.Web.Ui;
 namespace Wasla.Web.Areas.Tenant.Controllers;
 
 /// <summary>
-/// What the restaurant's own order page would look like, with the button that asks the Wasla team for it (WAS-410). Only for
-/// the Owner of a business that does not have the channel yet, and only while the channel is released; otherwise 404. With
-/// the right the address leads to the real pages (<see cref="OwnChannelController"/>).
+/// What the restaurant's own order page would look like, with the button that opens its setup (WAS-410). Only for the Owner of a
+/// business that does not have the channel, and only while the channel is released; otherwise 404. With the right the address
+/// leads to the real pages (<see cref="OwnChannelController"/>), and after the Wasla team ended it, it says so.
 /// </summary>
 [Area(AreaNames.Tenant)]
 [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanManageTenantSettings)]
@@ -22,9 +26,11 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 public sealed class OwnChannelIntroductionController(
     ICurrentTenantService currentTenant,
     IOwnChannelGate gate,
-    IOwnChannelRequestService requests,
+    IOwnChannelRightService rights,
     IOwnChannelPreviewReader previews,
-    IRestaurantLogoService logos) : BaseController
+    IRestaurantLogoService logos,
+    IOptions<SignupOptions> support,
+    IStringLocalizer<SharedResource> localizer) : BaseController
 {
     /// <summary>Names the preview's source (<see cref="OwnChannelPreviewSource"/>), so the page can say where the products come from.</summary>
     public const string SourceHeader = "Wasla-Preview-Source";
@@ -32,24 +38,29 @@ public sealed class OwnChannelIntroductionController(
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
-        if (await RefusalAsync(ct) is { } refusal)
-            return refusal;
-
-        return View(new OwnChannelIntroductionViewModel(
-            Tenant.PrimaryDomain + OwnChannelController.OrderPagePath,
-            await requests.GetOpenSinceAsync(Tenant.Id, ct),
-            HasLogo: await logos.GetCurrentAsync(Tenant.Id, ct) is not null));
+        switch (await gate.GetAccessAsync(Tenant.Id, ct))
+        {
+            case OwnChannelAccess.Offered:
+                return View(new OwnChannelIntroductionViewModel(
+                    Tenant.PrimaryDomain + OwnChannelOrderPage.Path, HasLogo: await logos.GetCurrentAsync(Tenant.Id, ct) is not null));
+            case OwnChannelAccess.Ended:
+                return View("Ended", support.Value.SupportEmail);
+            case OwnChannelAccess.Open:
+                return ToTheSetup();
+            default:
+                return NotFound();
+        }
     }
 
     [ValidateAntiForgeryToken]
-    [HttpPost("request")]
-    public async Task<IActionResult> Send(CancellationToken ct)
+    [HttpPost("open")]
+    public async Task<IActionResult> Open(CancellationToken ct)
     {
-        var outcome = await requests.SendAsync(Tenant.Id, CurrentUserId, ct);
-        // Either way the page shows the one open request, or the real pages when the right was given meanwhile.
-        return outcome == OwnChannelRequestOutcome.NotOffered && await RefusalAsync(ct) is { } refusal
-            ? refusal
-            : RedirectToAction(nameof(Index));
+        if (!await rights.OpenAsync(Tenant.Id, CurrentUserId, ct))
+            return await gate.GetAccessAsync(Tenant.Id, ct) == OwnChannelAccess.None ? NotFound() : RedirectToAction(nameof(Index));
+
+        TempData["Success"] = localizer["OwnChannel.Intro.Opened"].Value;
+        return ToTheSetup();
     }
 
     /// <summary>The order page's own look with the restaurant's products, as a document for the page's two frames.</summary>
@@ -67,10 +78,5 @@ public sealed class OwnChannelIntroductionController(
 
     private ResolvedTenantDto Tenant => currentTenant.CurrentTenant!;
 
-    private async Task<IActionResult?> RefusalAsync(CancellationToken ct) => await gate.GetAccessAsync(Tenant.Id, ct) switch
-    {
-        OwnChannelAccess.Offered => null,
-        OwnChannelAccess.Open => RedirectToAction(nameof(OwnChannelController.Index), "OwnChannel"),
-        _ => NotFound()
-    };
+    private RedirectToActionResult ToTheSetup() => RedirectToAction(nameof(OwnChannelController.Index), "OwnChannel");
 }

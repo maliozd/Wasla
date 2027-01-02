@@ -15,9 +15,9 @@ internal sealed class OwnChannelMail(OwnChannelEmailFactory emails, IEmailSender
     public Task TellTeamAsync(OwnChannelRequest request, string tenantName, string tenantSlug) =>
         SendAsync("request notice", request.TenantId, () => emails.BuildTeamNotices(request, tenantName, tenantSlug));
 
-    public Task TellRestaurantAsync(Guid tenantId, string tenantName, string primaryDomain, IReadOnlyList<OwnChannelMailRecipient> recipients) =>
-        SendAsync("opened", tenantId, () => recipients
-            .Select(r => emails.BuildOpened(r.Email, r.FullName, r.Language, tenantName, primaryDomain))
+    public Task TellRestaurantAsync(Guid tenantId, string tenantName, string primaryDomain, bool paysYearly, IReadOnlyList<OwnChannelMailRecipient> recipients) =>
+        SendAsync("published", tenantId, () => recipients
+            .Select(r => emails.BuildPublished(r.Email, r.FullName, r.Language, tenantName, primaryDomain, paysYearly))
             .ToList());
 
     private async Task SendAsync(string kind, Guid tenantId, Func<IReadOnlyList<EmailMessage>> build)

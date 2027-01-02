@@ -1,7 +1,5 @@
 @model AdminOwnChannelRequestsViewModel
-@using Wasla.Application.OwnChannel
 @using Wasla.Web.Areas.Admin.Models.TenantOperations
-@using Wasla.Web.Formatting
 @{
     ViewData["Title"] = L["Admin.OwnChannelRequests.Title"].Value;
 }
@@ -9,7 +7,7 @@
     <header class="wasla-admin-page-head">
         <div>
             <h1>@L["Admin.OwnChannelRequests.Title"]</h1>
-            <p class="wasla-admin-dim">@L["Admin.OwnChannelRequests.Intro", PlanPriceText.Amount(OwnChannelPrice.Monthly, L)]</p>
+            <p class="wasla-admin-dim">@L["Admin.OwnChannelRequests.Intro"]</p>
         </div>
     </header>
 
@@ -24,7 +22,6 @@
                 <thead>
                 <tr>
                     <th scope="col">@L["Admin.Ops.Section.Identity"]</th>
-                    <th scope="col">@L["Admin.OwnChannelRequests.Source"]</th>
                     <th scope="col">@L["Admin.OwnChannelRequests.SentAt"]</th>
                     <th scope="col">@L["Admin.Ops.Waiting.Column"]</th>
                     <th scope="col"><span class="visually-hidden">@L["Admin.Actions"]</span></th>
@@ -35,13 +32,12 @@
                 {
                     <tr>
                         <th scope="row">
-                            <a class="wasla-admin-name" href="/admin/restaurants/@r.TenantId">@r.TenantName</a>
+                            <a class="wasla-admin-name" asp-area="Admin" asp-controller="OwnChannelRequests" asp-action="Details" asp-route-id="@r.Id">@r.TenantName</a>
                             <span class="wasla-admin-dim"><span dir="ltr">@r.TenantSlug</span></span>
                         </th>
-                        <td class="wasla-admin-wide-only">@L[r.FromSignup ? "Admin.OwnChannelRequests.Source.Signup" : "Admin.OwnChannelRequests.Source.Panel"]</td>
                         <td class="wasla-admin-wide-only">@AdminOperationsPresenter.Time(r.RequestedAtUtc)</td>
                         <td><span class="wasla-admin-wait @(AdminOperationsPresenter.IsLate(r.RequestedAtUtc, Model.NowUtc) ? "wasla-admin-wait--late" : "")">@AdminOperationsPresenter.Waiting(r.RequestedAtUtc, Model.NowUtc, L)</span></td>
-                        <td class="wasla-table__num wasla-admin-wide-only"><a class="btn wasla-admin-action" href="/admin/restaurants/@r.TenantId#ownChannelHeading">@L["Admin.OwnChannelRequests.Open"]<span class="visually-hidden">: @r.TenantName</span></a></td>
+                        <td class="wasla-table__num wasla-admin-wide-only"><a class="btn wasla-admin-action" asp-area="Admin" asp-controller="OwnChannelRequests" asp-action="Details" asp-route-id="@r.Id">@L["Admin.OwnChannelRequests.Open"]<span class="visually-hidden">: @r.TenantName</span></a></td>
                     </tr>
                 }
                 </tbody>

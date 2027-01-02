@@ -3,7 +3,9 @@ using Wasla.Application.Abstractions.OwnChannel;
 
 namespace Wasla.Web.Areas.Admin.Models;
 
-public sealed record AdminOwnChannelRequestsViewModel(IReadOnlyList<OwnChannelRequestRow> Requests, DateTime NowUtc);
+public sealed record AdminOwnChannelRequestsViewModel(IReadOnlyList<AdminOwnChannelRequest> Requests, DateTime NowUtc);
 
-/// <param name="Page">The business's order page as its own database has it; null when it could not be read.</param>
-public sealed record AdminOwnChannelRightViewModel(TenantOperationsDetail Detail, TenantOwnChannelPage? Page);
+/// <param name="Missing">What kept the page from being published at the last press; null before one.</param>
+/// <param name="Note">The reason as it was typed, when it was refused.</param>
+public sealed record AdminOwnChannelRequestViewModel(
+    AdminOwnChannelRequest Request, IReadOnlyList<OwnChannelProblem>? Missing = null, string? Note = null);

@@ -132,7 +132,8 @@ internal sealed class AdminWebHost : IAsyncDisposable
         services.AddScoped<Wasla.Application.Abstractions.Couriers.ICourierPackageService, Wasla.Infrastructure.Couriers.CourierPackageService>();
         services.AddScoped<Wasla.Application.Abstractions.OwnChannel.IOwnChannelRightService, Wasla.Infrastructure.OwnChannel.OwnChannelRightService>();
         services.AddScoped<Wasla.Application.Abstractions.OwnChannel.IOwnChannelGate, Wasla.Infrastructure.OwnChannel.OwnChannelGate>();
-        services.AddScoped<Wasla.Application.Abstractions.OwnChannel.IOwnChannelRequestService, Wasla.Infrastructure.OwnChannel.OwnChannelRequestService>();
+        services.AddScoped<Wasla.Application.Abstractions.Admin.ICentralAdminOwnChannelRequestService, Wasla.Infrastructure.OwnChannel.CentralAdminOwnChannelRequestService>();
+        services.AddSingleton<Microsoft.Extensions.Options.IOptionsMonitor<Wasla.Infrastructure.Options.OwnChannelOptions>>(new OwnChannel.OwnChannelRelease());
         services.AddScoped<ICentralAdminTenantOperationsService, CentralAdminTenantOperationsService>();
         services.AddScoped<ICentralAdminWaitingWorkService, CentralAdminWaitingWorkService>();
         services.AddScoped<ICentralAdminPendingRegistrationService, CentralAdminPendingRegistrationService>();

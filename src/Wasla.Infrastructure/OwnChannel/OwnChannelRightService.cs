@@ -4,23 +4,36 @@ using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Central;
-using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Tenant;
+using TenantEntity = Wasla.Domain.Entities.Central.Tenant;
 
 namespace Wasla.Infrastructure.OwnChannel;
 
-/// <summary><see cref="IOwnChannelRightService"/> (WAS-412).</summary>
+/// <summary><see cref="IOwnChannelRightService"/> (WAS-412, WAS-410).</summary>
 internal sealed class OwnChannelRightService(
     CentralDbContext central,
-    ITenantDbContextFactory tenants,
-    OwnChannelMail mail,
+    IOwnChannelGate gate,
     TimeProvider time,
     ILogger<OwnChannelRightService> logger) : IOwnChannelRightService
 {
+    public async Task<bool> OpenAsync(Guid tenantId, Guid userId, CancellationToken ct)
+    {
+        var access = await gate.GetAccessAsync(tenantId, ct).ConfigureAwait(false);
+        if (access != OwnChannelAccess.Offered)
+            return access == OwnChannelAccess.Open;
+
+        // The same conditions again in the update itself: the team may end or give the right at the same moment.
+        var offered = central.Tenants.ActiveOrdersTenants()
+            .Where(t => t.Id == tenantId && !t.HasOwnChannel && !central.OwnChannelRightChanges.Any(c => c.TenantId == t.Id && !c.Granted));
+        return await ChangeAsync(offered, new OwnChannelRightChange { TenantId = tenantId, Granted = true, UserId = userId }, ct).ConfigureAwait(false)
+            || await gate.IsOpenAsync(tenantId, ct).ConfigureAwait(false);
+    }
+
     public async Task<OwnChannelRightResult> SetAsync(Guid tenantId, bool granted, Guid adminUserId, CancellationToken ct)
     {
         var tenant = await central.Tenants.AsNoTracking()
             .Where(t => t.Id == tenantId)
-            .Select(t => new { t.Name, t.Product, t.PrimaryDomain })
+            .Select(t => new { t.Name, t.Product })
             .FirstOrDefaultAsync(ct)
             .ConfigureAwait(false);
         if (tenant is null)
@@ -28,69 +41,46 @@ internal sealed class OwnChannelRightService(
         if (granted && tenant.Product != TenantProduct.Orders)
             return new OwnChannelRightResult(OwnChannelRightOutcome.NotOrdersTenant, tenant.Name);
 
+        var other = central.Tenants.Where(t => t.Id == tenantId && t.HasOwnChannel != granted && (!granted || t.Product == TenantProduct.Orders));
+        var changed = await ChangeAsync(
+            other, new OwnChannelRightChange { TenantId = tenantId, Granted = granted, AdminUserId = adminUserId }, ct).ConfigureAwait(false);
+        return new OwnChannelRightResult(changed ? OwnChannelRightOutcome.Changed : OwnChannelRightOutcome.Unchanged, tenant.Name);
+    }
+
+    /// <summary>
+    /// Writes the right and its record together, and closes the request an ended right leaves without an answer. Of two
+    /// simultaneous changes to the same value, one changes the row and writes the record.
+    /// </summary>
+    private async Task<bool> ChangeAsync(IQueryable<TenantEntity> tenant, OwnChannelRightChange change, CancellationToken ct)
+    {
         var nowUtc = time.GetUtcNow().UtcDateTime;
         await using var tx = await central.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-
-        // Of two simultaneous changes to the same value, one changes the row and writes the record.
-        var changed = await central.Tenants
-            .Where(t => t.Id == tenantId && t.HasOwnChannel != granted && (!granted || t.Product == TenantProduct.Orders))
+        var changed = await tenant
             .ExecuteUpdateAsync(s => s
-                .SetProperty(t => t.HasOwnChannel, granted)
+                .SetProperty(t => t.HasOwnChannel, change.Granted)
                 .SetProperty(t => t.UpdatedAt, nowUtc), ct)
             .ConfigureAwait(false);
         if (changed == 0)
-            return new OwnChannelRightResult(OwnChannelRightOutcome.Unchanged, tenant.Name);
+            return false;
 
-        central.OwnChannelRightChanges.Add(new OwnChannelRightChange
-        {
-            TenantId = tenantId,
-            Granted = granted,
-            AdminUserId = adminUserId,
-            ChangedAtUtc = nowUtc
-        });
+        change.ChangedAtUtc = nowUtc;
+        central.OwnChannelRightChanges.Add(change);
         await central.SaveChangesAsync(ct).ConfigureAwait(false);
-
-        // Both values: a request stored at the very moment the right was given closes here when the right ends.
-        var request = await central.OwnChannelRequests
-            .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.ClosedAtUtc == null, ct)
-            .ConfigureAwait(false);
-        if (request is not null)
+        if (!change.Granted)
         {
-            request.ClosedAtUtc = nowUtc;
-            request.ClosedByAdminUserId = adminUserId;
-            await central.SaveChangesAsync(ct).ConfigureAwait(false);
+            await central.OwnChannelRequests
+                .Where(r => r.TenantId == change.TenantId && r.Status == OwnChannelRequestStatus.Open)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.Status, OwnChannelRequestStatus.Closed)
+                    .SetProperty(r => r.DecidedAtUtc, nowUtc)
+                    .SetProperty(r => r.DecidedByAdminUserId, change.AdminUserId), ct)
+                .ConfigureAwait(false);
         }
 
         await tx.CommitAsync(CancellationToken.None).ConfigureAwait(false);
         logger.LogInformation(
-            "Own channel right changed. TenantId={TenantId} Granted={Granted} AdminUserId={AdminUserId}", tenantId, granted, adminUserId);
-        if (granted && request is not null)
-            await TellRestaurantAsync(tenantId, tenant.Name, tenant.PrimaryDomain, request.RequestedByUserId).ConfigureAwait(false);
-        return new OwnChannelRightResult(OwnChannelRightOutcome.Changed, tenant.Name);
-    }
-
-    /// <summary>The Owner who asked, while they still are one; otherwise every active Owner.</summary>
-    private async Task TellRestaurantAsync(Guid tenantId, string name, string primaryDomain, Guid? requestedBy)
-    {
-        List<OwnChannelMailRecipient> owners;
-        try
-        {
-            await using var db = await tenants.CreateAsync(tenantId, CancellationToken.None).ConfigureAwait(false);
-            var active = db.AppUsers.AsNoTracking().Where(u => u.IsActive && u.Role == UserRole.Owner);
-            var asked = active.Where(u => u.Id == requestedBy);
-            owners = await (requestedBy is not null && await asked.AnyAsync().ConfigureAwait(false) ? asked : active)
-                .OrderBy(u => u.Email)
-                .Select(u => new OwnChannelMailRecipient(u.Email, u.FullName, u.EmailLanguage))
-                .ToListAsync()
-                .ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(
-                "The owners to tell about the own channel could not be read. TenantId={TenantId} ExceptionType={ExceptionType}", tenantId, ex.GetType().Name);
-            return;
-        }
-
-        await mail.TellRestaurantAsync(tenantId, name, primaryDomain, owners).ConfigureAwait(false);
+            "Own channel right changed. TenantId={TenantId} Granted={Granted} AdminUserId={AdminUserId} UserId={UserId}",
+            change.TenantId, change.Granted, change.AdminUserId, change.UserId);
+        return true;
     }
 }

@@ -40,32 +40,17 @@
                 <h1 class="wasla-page-header__title">@L["OwnChannel.PageTitle"]</h1>
             </div>
         </header>
-        @if (Model.RequestedAtUtc is { } requestedAt)
-        {
-            <div data-own-channel-request="sent">
-                <h2 class="wasla-own-intro__title">@L["OwnChannel.Intro.Sent.Title"]</h2>
-                <p class="wasla-own-intro__lead">@L["OwnChannel.Intro.Sent.Text"]</p>
-                <p class="wasla-own-intro__points">@L["OwnChannel.Intro.Sent.At"] <time datetime="@requestedAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture)">@UtcTimestampPresentation.ToTurkeyDisplay(requestedAt)</time></p>
-                <div class="wasla-own-intro__offer">
-                    <p class="wasla-own-intro__price"><b><bdi>@price</bdi></b> <span>@L["Billing.VatIncluded"]</span></p>
-                    <p class="wasla-own-intro__small">@L["OwnChannel.Intro.Sent.Charge"]</p>
-                </div>
-            </div>
-        }
-        else
-        {
-            <h2 class="wasla-own-intro__title">@L["OwnChannel.Intro.Title"]</h2>
-            <p class="wasla-own-intro__lead">@L["OwnChannel.Intro.Text"]</p>
-            <ul class="wasla-own-intro__points">
-                <li>@L["OwnChannel.Intro.LiveScreen"]</li>
-                <li>@L["OwnChannel.Intro.Payment"]</li>
-            </ul>
-            <form class="wasla-own-intro__offer" method="post" asp-area="Tenant" asp-controller="OwnChannelIntroduction" asp-action="Send" asp-antiforgery="true">
-                <p class="wasla-own-intro__price"><b><bdi>@price</bdi></b> <span>@L["Billing.VatIncluded"]</span></p>
-                <button type="submit" class="btn btn-primary wasla-settings-primary wasla-own-intro__send">@L["OwnChannel.Intro.Send"]</button>
-                <p class="wasla-own-intro__small">@L["OwnChannel.Intro.NoPaymentNow"]</p>
-            </form>
-        }
+        <h2 class="wasla-own-intro__title">@L["OwnChannel.Intro.Title"]</h2>
+        <p class="wasla-own-intro__lead">@L["OwnChannel.Intro.Text"]</p>
+        <ul class="wasla-own-intro__points">
+            <li>@L["OwnChannel.Intro.LiveScreen"]</li>
+            <li>@L["OwnChannel.Intro.Payment"]</li>
+        </ul>
+        <form class="wasla-own-intro__offer" method="post" asp-area="Tenant" asp-controller="OwnChannelIntroduction" asp-action="Open" asp-antiforgery="true">
+            <p class="wasla-own-intro__price"><b><bdi>@price</bdi></b> <span>@L["Billing.VatIncluded"]</span></p>
+            <button type="submit" class="btn btn-primary wasla-settings-primary wasla-own-intro__send">@L["OwnChannel.Intro.Send"]</button>
+            <p class="wasla-own-intro__small">@L["OwnChannel.Intro.NoPaymentNow"]</p>
+        </form>
         <div class="wasla-own-intro__beside">@note(null)</div>
     </div>
 

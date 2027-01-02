@@ -15,7 +15,7 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
     {
         await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
         var stored = await ReadAsync(db, ct).ConfigureAwait(false) ?? new OwnChannelSettings();
-        return new OwnChannelSettingsView(stored.IsPublished, ToInput(stored), await MissingAsync(db, stored, ct).ConfigureAwait(false));
+        return new OwnChannelSettingsView(stored.IsPublished, ToInput(stored), await MissingAsync(db, stored, options.CurrentValue, ct).ConfigureAwait(false));
     }
 
     public async Task<OwnChannelSettingsResult> SaveAsync(Guid tenantId, OwnChannelSettingsInput input, CancellationToken ct)
@@ -49,23 +49,6 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
         return Done;
     }
 
-    public async Task<OwnChannelSettingsResult> PublishAsync(Guid tenantId, CancellationToken ct)
-    {
-        await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
-        var stored = await ReadAsync(db, ct).ConfigureAwait(false) ?? new OwnChannelSettings();
-        if (await MissingAsync(db, stored, ct).ConfigureAwait(false) is { Count: > 0 } missing)
-            return new OwnChannelSettingsResult(missing);
-
-        await SetPublishedAsync(db, true, ct).ConfigureAwait(false);
-        return Done;
-    }
-
-    public async Task StopAsync(Guid tenantId, CancellationToken ct)
-    {
-        await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
-        await SetPublishedAsync(db, false, ct).ConfigureAwait(false);
-    }
-
     private static readonly OwnChannelSettingsResult Done = new([]);
 
     internal static Task<OwnChannelSettings?> ReadAsync(TenantDbContext db, CancellationToken ct) =>
@@ -83,22 +66,17 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
         OwnChannelDeliveryAreas.Parse(s.DeliveryAreas),
         OwnChannelOpeningHours.Parse(s.OpeningHours));
 
-    private static Task<int> SetPublishedAsync(TenantDbContext db, bool published, CancellationToken ct)
-    {
-        var nowUtc = DateTime.UtcNow;
-        return db.OwnChannelSettings
+    internal static Task<int> SetPublishedAsync(TenantDbContext db, bool published, CancellationToken ct) =>
+        db.OwnChannelSettings
             .Where(s => s.Id == OwnChannelSettings.SingletonId)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(x => x.IsPublished, published)
-                .SetProperty(x => x.FirstPublishedAtUtc, x => x.FirstPublishedAtUtc ?? (published ? nowUtc : null))
-                .SetProperty(x => x.UpdatedAt, nowUtc), ct);
-    }
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsPublished, published).SetProperty(x => x.UpdatedAt, DateTime.UtcNow), ct);
 
     /// <summary>What a page needs before customers may order on it.</summary>
-    private async Task<IReadOnlyList<OwnChannelProblem>> MissingAsync(TenantDbContext db, OwnChannelSettings s, CancellationToken ct)
+    internal static async Task<IReadOnlyList<OwnChannelProblem>> MissingAsync(
+        TenantDbContext db, OwnChannelSettings s, OwnChannelOptions options, CancellationToken ct)
     {
         var missing = new List<OwnChannelProblem>();
-        if (!options.CurrentValue.IsReleased)
+        if (!options.IsReleased)
             missing.Add(OwnChannelProblem.NotReleased);
         if (!await db.CatalogProducts.AnyAsync(p => !p.IsHidden, ct).ConfigureAwait(false))
             missing.Add(OwnChannelProblem.NoProduct);

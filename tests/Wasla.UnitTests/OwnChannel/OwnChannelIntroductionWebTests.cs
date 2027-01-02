@@ -1,9 +1,9 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wasla.Application.Abstractions.Email;
-using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Enums;
 using Wasla.Integrations.Platform.StoreMenu;
@@ -13,8 +13,9 @@ using Wasla.UnitTests.PlatformManagement;
 namespace Wasla.UnitTests.OwnChannel;
 
 /// <summary>
-/// WAS-410 over HTTP, through the real tenant pipeline: who sees the introduction of the own order page, what its button
-/// stores and sends, and what the preview shows. The platform is a scripted client and every email stays in memory.
+/// WAS-410 over HTTP, through the real tenant pipeline: who sees the introduction of the own order page, that its button opens
+/// the setup, and what the preview shows. The platform is a scripted client and every email stays in memory.
+/// Publishing is <see cref="OwnChannelPublishingWebTests"/>.
 /// </summary>
 public sealed class OwnChannelIntroductionWebTests : IAsyncLifetime
 {
@@ -46,7 +47,7 @@ public sealed class OwnChannelIntroductionWebTests : IAsyncLifetime
 
         using var visitor = _web.Client(TenantSessionWebHost.AlphaHost);
         AssertRedirect("/auth/login", await visitor.GetAsync(Page));
-        Assert.Empty(Requests());
+        Assert.Empty(Changes());
         Assert.Equal(0, _provider.Reads);
 
         using var owner = await SignInAsync(UserRole.Owner);
@@ -57,14 +58,14 @@ public sealed class OwnChannelIntroductionWebTests : IAsyncLifetime
         var page = WebUtility.HtmlDecode(await BodyAsync(answer));
         Assert.Contains("alpha.app.wasla.local/order", page, StringComparison.Ordinal);
         Assert.Contains("500 TL", page, StringComparison.Ordinal);
-        Assert.Contains($"action=\"{Page}/request\"", page, StringComparison.Ordinal);
+        Assert.Contains($"action=\"{Page}/open\"", page, StringComparison.Ordinal);
         // The page opens without the platform; the preview is asked for afterwards.
         Assert.Equal(0, _provider.Reads);
         // The real pages stay closed.
         Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync("/own-channel")).StatusCode);
     }
 
-    /// <summary>With the right the sidebar and the old address lead to the real pages, and nothing can be asked for.</summary>
+    /// <summary>With the right the sidebar and the old address lead to the real pages, and the button changes nothing.</summary>
     [Fact]
     public async Task WithTheRight_TheIntroductionLeadsToTheRealPages()
     {
@@ -78,9 +79,7 @@ public sealed class OwnChannelIntroductionWebTests : IAsyncLifetime
         var page = await BodyAsync(await owner.GetAsync("/settings/account"));
         Assert.Contains("href=\"/own-channel\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain(Link, page, StringComparison.Ordinal);
-        Assert.Empty(Requests());
-        // Nobody asked, so nobody is told.
-        Assert.Empty(_mail.Sent);
+        Assert.NotNull(Assert.Single(Changes()).AdminUserId);
     }
 
     /// <summary>The switch alone is not the release: without the customers' privacy notice no page can be published.</summary>
@@ -97,94 +96,58 @@ public sealed class OwnChannelIntroductionWebTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"{Page}/preview")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await PressAsync(owner, token)).StatusCode);
         Assert.DoesNotContain("own-channel", await BodyAsync(await owner.GetAsync("/settings/account")), StringComparison.Ordinal);
-        Assert.Empty(Requests(web));
+        Assert.Empty(Changes(web));
     }
 
+    /// <summary>One press opens the setup, with no request and no email, and says who did it. Customers still reach nothing.</summary>
     [Fact]
-    public async Task ThePress_StoresOneRequest_TellsTheTeam_AndThePageSaysSo()
+    public async Task ThePress_OpensTheSetupAtOnce_AndIsRecordedOnce()
     {
-        using var owner = await SignInAsync(UserRole.Owner);
+        using var owner = await SignInAsync(UserRole.Owner, email: "owner@example.test");
         Assert.Equal(HttpStatusCode.BadRequest, (await PressAsync(owner, token: null)).StatusCode);
-        Assert.Empty(Requests());
+        Assert.Empty(Changes());
 
         var token = await owner.AntiforgeryTokenAsync(Page);
-        AssertRedirect(Page, await PressAsync(owner, token));
-        AssertRedirect(Page, await PressAsync(owner, token));
+        AssertRedirect("/own-channel", await PressAsync(owner, token), exact: true);
+        AssertRedirect("/own-channel", await PressAsync(owner, token), exact: true);
 
-        var request = Assert.Single(Requests());
-        Assert.Equal((_web.AlphaId, (DateTime?)null), (request.TenantId, request.ClosedAtUtc));
-        Assert.NotNull(request.RequestedByUserId);
-        // The team's two addresses, once, and nothing about the person who pressed.
-        Assert.Equal(2, _mail.Sent.Count);
-        Assert.All(_mail.Sent, m => Assert.DoesNotContain("@example.test", m.HtmlBody + m.TextBody, StringComparison.Ordinal));
+        var change = Assert.Single(Changes());
+        Assert.Equal((_web.AlphaId, true, null), (change.TenantId, change.Granted, change.AdminUserId));
+        _web.Tenants.Seed(_web.AlphaId, db => Assert.Equal("owner@example.test", db.AppUsers.Single(u => u.Id == change.UserId).Email));
+        foreach (var page in new[] { "/own-channel", "/own-channel/menu" })
+            Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync(page)).StatusCode);
+        Assert.Contains("data-own-channel-state=\"incomplete\"", await BodyAsync(await owner.GetAsync("/own-channel")), StringComparison.Ordinal);
+        Assert.Empty(_mail.Sent);
+        await using (var central = _web.Central.CreateContext())
+            Assert.False(await central.OwnChannelRequests.AnyAsync(Ct));
 
-        var page = await BodyAsync(await owner.GetAsync(Page));
-        Assert.Contains("data-own-channel-request=\"sent\"", page, StringComparison.Ordinal);
-        Assert.DoesNotContain($"{Page}/request", page, StringComparison.Ordinal);
-
-        // The restaurant next door has its own.
+        using var visitor = _web.Client(TenantSessionWebHost.AlphaHost);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync("/order")).StatusCode);
+        // The restaurant next door has opened nothing.
         using var beta = await SignInAsync(UserRole.Owner, tenantId: _web.BetaId);
-        Assert.Contains($"action=\"{Page}/request\"", await BodyAsync(await beta.GetAsync(Page)), StringComparison.Ordinal);
+        Assert.Contains($"action=\"{Page}/open\"", await BodyAsync(await beta.GetAsync(Page)), StringComparison.Ordinal);
     }
 
+    /// <summary>What the team took away, the restaurant does not open again by itself: the page says so and has no button.</summary>
     [Fact]
-    public async Task AFailedEmail_LosesNothing()
+    public async Task AfterTheTeamEndedIt_ThePressOpensNothing_UntilTheTeamDoes()
     {
-        _mail.Fail = true;
         using var owner = await SignInAsync(UserRole.Owner);
-        AssertRedirect(Page, await PressAsync(owner, await owner.AntiforgeryTokenAsync(Page)));
-        Assert.Single(Requests());
-
-        await OwnChannelTestKit.SetRightAsync(_web, _web.AlphaId, true);
-        Assert.NotNull(Assert.Single(Requests()).ClosedAtUtc);
-        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync("/own-channel")).StatusCode);
-    }
-
-    /// <summary>The team's answer closes the request and tells the Owner who asked, in their language; later changes tell nobody.</summary>
-    [Fact]
-    public async Task TheRight_ClosesTheRequest_AndTellsTheOwnerWhoAsked()
-    {
-        _web.Tenants.Seed(_web.AlphaId, db => db.PlatformConnections.Add(PlatformCommandTestKit.Connection()));
-        await SignInAsync(UserRole.Owner);
-        using var owner = await SignInAsync(UserRole.Owner, email: "asked@example.test", language: EmailLanguage.Arabic);
-        await PressAsync(owner, await owner.AntiforgeryTokenAsync(Page));
-        var before = _mail.Sent.Count;
-
-        await OwnChannelTestKit.SetRightAsync(_web, _web.AlphaId, true);
+        var token = await owner.AntiforgeryTokenAsync(Page);
+        await PressAsync(owner, token);
         await OwnChannelTestKit.SetRightAsync(_web, _web.AlphaId, false);
 
-        Assert.NotNull(Assert.Single(Requests()).ClosedByAdminUserId);
-        var told = Assert.Single(_mail.Sent.Skip(before));
-        Assert.Equal("asked@example.test", told.ToEmail);
-        Assert.Contains("dir=\"rtl\"", told.HtmlBody, StringComparison.Ordinal);
-        Assert.Contains("https://alpha.app.wasla.local/own-channel", told.TextBody, StringComparison.Ordinal);
+        var page = await BodyAsync(await owner.GetAsync(Page));
+        Assert.Contains("data-own-channel-ended", page, StringComparison.Ordinal);
+        Assert.DoesNotContain($"{Page}/open", page, StringComparison.Ordinal);
+        Assert.Contains(Link, page, StringComparison.Ordinal);
+        AssertRedirect(Page, await PressAsync(owner, token), exact: true);
+        Assert.Equal(2, Changes().Count);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"{Page}/preview")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync("/own-channel")).StatusCode);
 
-        // Without the right again, the restaurant may ask again.
-        AssertRedirect(Page, await PressAsync(owner, await owner.AntiforgeryTokenAsync(Page)));
-        Assert.Equal(2, Requests().Count);
-    }
-
-    /// <summary>An answer to a request from signup, or from somebody who is no Owner any more, goes to every active Owner.</summary>
-    [Fact]
-    public async Task ARequestWithoutAnAsker_TellsEveryActiveOwner()
-    {
-        _web.SeedUser(_web.AlphaId, "first@example.test", UserRole.Owner);
-        _web.SeedUser(_web.AlphaId, "second@example.test", UserRole.Owner);
-        _web.SeedUser(_web.AlphaId, "gone@example.test", UserRole.Owner, isActive: false);
-        _web.SeedUser(_web.AlphaId, "manager@example.test", UserRole.Manager);
-        foreach (var asker in new Guid?[] { null, Guid.NewGuid() })
-        {
-            var before = _mail.Sent.Count;
-            using (var central = _web.Central.CreateContext())
-            {
-                central.OwnChannelRequests.Add(new OwnChannelRequest { Id = Guid.NewGuid(), TenantId = _web.AlphaId, RequestedByUserId = asker, RequestedAtUtc = DateTime.UtcNow });
-                await central.SaveChangesAsync(Ct);
-            }
-
-            await OwnChannelTestKit.SetRightAsync(_web, _web.AlphaId, true);
-            Assert.Equal(["first@example.test", "second@example.test"], _mail.Sent.Skip(before).Select(m => m.ToEmail));
-            await OwnChannelTestKit.SetRightAsync(_web, _web.AlphaId, false);
-        }
+        await OwnChannelTestKit.SetRightAsync(_web, _web.AlphaId, true);
+        AssertRedirect("/own-channel", await owner.GetAsync(Page), exact: true);
     }
 
     /// <summary>The order page's own look with the restaurant's products, and what it is made of in a header.</summary>
@@ -215,7 +178,6 @@ public sealed class OwnChannelIntroductionWebTests : IAsyncLifetime
 
         using var beta = await SignInAsync(UserRole.Owner, tenantId: _web.BetaId);
         Assert.Equal("Example", (await PreviewAsync(beta)).Source);
-        Assert.Empty(Requests());
     }
 
     private async Task<(string Source, string Page)> PreviewAsync(TenantSessionClient client)
@@ -235,28 +197,26 @@ public sealed class OwnChannelIntroductionWebTests : IAsyncLifetime
             services.AddSingleton<IEmailSender>(_mail);
         });
 
-    private List<OwnChannelRequest> Requests(TenantSessionWebHost? web = null)
+    private List<OwnChannelRightChange> Changes(TenantSessionWebHost? web = null)
     {
         using var central = (web ?? _web).Central.CreateContext();
-        return central.OwnChannelRequests.ToList();
+        return central.OwnChannelRightChanges.ToList();
     }
 
     private async Task<TenantSessionClient> SignInAsync(
-        UserRole role, TenantSessionWebHost? web = null, Guid? tenantId = null, string? email = null, EmailLanguage? language = null)
+        UserRole role, TenantSessionWebHost? web = null, Guid? tenantId = null, string? email = null)
     {
         web ??= _web;
         var id = tenantId ?? web.AlphaId;
         email ??= $"{role.ToString().ToLowerInvariant()}-{Guid.NewGuid():N}@example.test";
-        var user = web.SeedUser(id, email, role);
-        if (language is not null)
-            web.Tenants.Seed(id, db => db.AppUsers.Single(u => u.Id == user.Id).EmailLanguage = language);
+        web.SeedUser(id, email, role);
         var client = web.Client(id == web.AlphaId ? TenantSessionWebHost.AlphaHost : TenantSessionWebHost.BetaHost);
         await client.LoginAsync(email);
         return client;
     }
 
     private static Task<HttpResponseMessage> PressAsync(TenantSessionClient client, string? token) =>
-        client.PostFormAsync($"{Page}/request", token is null ? [] : [new("__RequestVerificationToken", token)]);
+        client.PostFormAsync($"{Page}/open", token is null ? [] : [new("__RequestVerificationToken", token)]);
 
     private static void AssertRedirect(string path, HttpResponseMessage response, bool exact = false)
     {

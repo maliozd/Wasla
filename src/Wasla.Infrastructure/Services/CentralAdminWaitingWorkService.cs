@@ -43,7 +43,7 @@ public sealed class CentralAdminWaitingWorkService(CentralDbContext central, Tim
             .Select(g => new { Count = g.Count(), Oldest = g.Min(r => (DateTime?)r.RequestedAtUtc) })
             .ToListAsync(ct).ConfigureAwait(false);
 
-        var ownChannel = await OwnChannelRequestService.Waiting(central).TagWith(QueryTag)
+        var ownChannel = await CentralAdminOwnChannelRequestService.Waiting(central).TagWith(QueryTag)
             .GroupBy(_ => 1)
             .Select(g => new { Count = g.Count(), Oldest = g.Min(r => (DateTime?)r.RequestedAtUtc) })
             .ToListAsync(ct).ConfigureAwait(false);

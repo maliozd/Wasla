@@ -4,8 +4,7 @@ using Wasla.Application.Abstractions.OwnChannel;
 namespace Wasla.Web.Models.OwnChannel;
 
 /// <param name="PageAddress">The order page's address as a customer would read it, without the scheme.</param>
-/// <param name="RequestedAtUtc">When the open request was sent; null while there is none.</param>
-public sealed record OwnChannelIntroductionViewModel(string PageAddress, DateTime? RequestedAtUtc, bool HasLogo);
+public sealed record OwnChannelIntroductionViewModel(string PageAddress, bool HasLogo);
 
 public sealed record OwnChannelPreviewPageModel(StorefrontHeaderModel Header, OwnChannelPreview Preview)
 {
