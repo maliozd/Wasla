@@ -931,8 +931,15 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("DomainName")
+                        .HasMaxLength(253)
+                        .HasColumnType("nvarchar(253)");
+
                     b.Property<int>("Kind")
                         .HasColumnType("int");
+
+                    b.Property<bool>("OwnsDomain")
+                        .HasColumnType("bit");
 
                     b.Property<int>("Payment")
                         .HasColumnType("int");

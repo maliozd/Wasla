@@ -36,6 +36,9 @@ public sealed record OwnChannelSetupRequest(OwnChannelSetupStep? Step = null)
     /// <summary>The restaurant writes its first products itself.</summary>
     public bool IsTyping { get; init; }
     public Guid? Saved { get; init; }
+
+    /// <summary>The row for the restaurant's own domain is open.</summary>
+    public OwnChannelDomainForm? Domain { get; init; }
 }
 
 /// <summary>Puts the setup page together (<see cref="OwnChannelSetupViewModel"/>) for the controllers that answer with it.</summary>
@@ -43,6 +46,7 @@ public sealed class OwnChannelSetupPage(
     ICurrentTenantService currentTenant,
     IOwnChannelSettingsService settings,
     IOwnChannelPublishingService publishing,
+    IOwnChannelDomainService domains,
     ICatalogService catalog,
     IProductPhotoService photos,
     IMenuImportService imports,
@@ -70,18 +74,23 @@ public sealed class OwnChannelSetupPage(
         var page = onboarding.Value.OrderPageOf(tenant.PrimaryDomain);
         var photo = categories.SelectMany(c => c.Products).FirstOrDefault(p => !p.IsHidden && versions.ContainsKey(p.Id));
 
+        var mayRequest = (await authorization.AuthorizeAsync(user, TenantPolicies.CanManageTenantSettings)).Succeeded;
+
         var model = new OwnChannelSetupViewModel(
             state,
             stored.Missing,
             published,
-            (await authorization.AuthorizeAsync(user, TenantPolicies.CanManageTenantSettings)).Succeeded,
+            mayRequest,
             open,
             OwnChannelSetup.Steps.ToDictionary(step => step, step => Summary(step, stored.Settings, categories)),
             page,
             TenantWelcomeUrlBuilder.BuildOrderPageUrl(request, environment, page),
             tenant.Name,
             url.RestaurantLogo(logo?.Version),
-            photo is null ? null : url.Action("ProductPhoto", "OwnChannelMenu", new { area = AreaNames.Tenant, id = photo.Id, picture = ProductPhotoPicture.Large, v = versions[photo.Id] }));
+            photo is null ? null : url.Action("ProductPhoto", "OwnChannelMenu", new { area = AreaNames.Tenant, id = photo.Id, picture = ProductPhotoPicture.Large, v = versions[photo.Id] }))
+        {
+            Domain = state == OwnChannelSetupState.Setup ? null : await DomainAsync(tenant.Id, mayRequest, asked.Domain, ct)
+        };
 
         return open switch
         {
@@ -123,6 +132,13 @@ public sealed class OwnChannelSetupPage(
                 asked.ProductId, form, categories.Select(c => new CategoryChoice(c.Id, c.Name)).ToList(), asked.ProductErrors, asked.ProductChangedMeanwhile,
                 product is null ? null : await photos.GetAsync(tenantId, product.Id, ct))
         };
+    }
+
+    /// <summary>A Manager reads that it was asked for; asking is the Owner's, as it is for the publishing.</summary>
+    private async Task<OwnChannelDomainViewModel?> DomainAsync(Guid tenantId, bool mayRequest, OwnChannelDomainForm? form, CancellationToken ct)
+    {
+        var row = new OwnChannelDomainViewModel(await domains.GetAsync(tenantId, ct), form);
+        return row.IsSent || mayRequest ? row : null;
     }
 
     private static OwnChannelSetupState StateOf(OwnChannelSettingsView stored, OwnChannelPublishing publishing)

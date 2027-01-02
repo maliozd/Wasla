@@ -16,6 +16,8 @@
 
   const STORAGE_KEY = "Wasla.setup.typed";
   const ANTIFORGERY = "__RequestVerificationToken";
+  // The name typed for the restaurant's own domain: a row beside whatever step is open.
+  const DOMAIN = "domain";
   const PHOTO = /^Photo\.(Small|Large|Source)$/;
   // As the stylesheet: below it the page is the second tab, and the keyboard of a phone must not open by itself.
   const WIDE = "(min-width: 768px)";
@@ -101,6 +103,7 @@
       root.WaslaProductForm.bind(now);
       root.WaslaProductPhoto.bind(now);
       root.WaslaShareCard.bind(now);
+      bindDomain(now);
       if (root.WaslaChoiceRule) root.WaslaChoiceRule.show(now);
 
       const same = now.querySelector("[data-same-hours]");
@@ -118,6 +121,22 @@
           day.querySelector("[data-closes]").value = closes.value;
           day.dispatchEvent(new root.Event("input"));
         });
+      });
+    }
+
+    /** The name stays in this tab while it is typed, and another name makes the answer to the last one disappear. */
+    function bindDomain(now) {
+      const field = now.querySelector("[data-domain-name]");
+      if (!field) return;
+      const kept = readKept(root)[DOMAIN];
+      if (kept && !field.value) {
+        field.value = kept[0][1];
+        field.closest("details").open = true;
+      }
+      field.addEventListener("input", function () {
+        keep(root, DOMAIN, field.value.trim() ? [[field.name, field.value]] : null);
+        const answer = now.querySelector("[data-domain-answer]");
+        if (answer) answer.remove();
       });
     }
 
@@ -324,7 +343,7 @@
       const removes = !!button && button.hasAttribute("data-product-remove");
       go(button && button.hasAttribute("formaction") ? button.formAction : form.action, data, {
         from: (button && (button.getAttribute("data-from") || button.getAttribute("data-back"))) || form.getAttribute("data-back"),
-        leaves: isOpenForm || removes, forgets: removes, saves: isOpenForm ? form.getAttribute("data-setup-form") : null
+        leaves: isOpenForm || removes, forgets: removes, saves: isOpenForm ? form.getAttribute("data-setup-form") : form.getAttribute("data-keep")
       });
     });
 

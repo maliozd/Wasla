@@ -6441,27 +6441,39 @@
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Страница заказов закроется сразу, новые заказы не поступят. Открытые заказы можно завершить. Заведение не сможет открыть её само. Меню и настройки сохраняются; когда вы откроете её снова, страница продолжит работать как прежде.</value></data>
   <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Веб-заказы открываются только бизнесу, который использует Wasla Orders.</value></data>
   <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Веб-заказы: запросы</value></data>
-  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Заведения, которые хотят впервые опубликовать страницу заказов. После одобрения страница публикуется, заведение получает письмо. Дальше оно само закрывает и открывает её.</value></data>
+  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Заведения, которые хотят впервые опубликовать страницу заказов или использовать свой домен. Одобренная страница публикуется, дальше заведение само закрывает и открывает её.</value></data>
   <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>Ожидающих запросов нет.</value></data>
   <data name="Admin.OwnChannelRequests.SentAt" xml:space="preserve"><value>Отправлен</value></data>
   <data name="Admin.OwnChannelRequests.Open" xml:space="preserve"><value>Открыть запрос</value></data>
   <data name="Admin.OwnChannelRequests.Detail" xml:space="preserve"><value>{0}: запрос на публикацию</value></data>
+  <data name="Admin.OwnChannelRequests.Detail.Domain" xml:space="preserve"><value>{0}: запрос на домен</value></data>
+  <data name="Admin.OwnChannelRequests.Kind" xml:space="preserve"><value>Запрос</value></data>
+  <data name="Admin.OwnChannelRequests.Kind.Publish" xml:space="preserve"><value>Публикация страницы</value></data>
+  <data name="Admin.OwnChannelRequests.Kind.Domain" xml:space="preserve"><value>Свой домен</value></data>
+  <data name="Admin.OwnChannelRequests.Domain.Owned" xml:space="preserve"><value>Заведение пишет, что домен уже принадлежит ему. Проверьте владельца.</value></data>
+  <data name="Admin.OwnChannelRequests.Domain.Chosen" xml:space="preserve"><value>Заведение выбрало это имя. Оно не зарегистрировано; проверьте, свободно ли оно ещё.</value></data>
+  <data name="Admin.OwnChannelRequests.Domain.Registered" xml:space="preserve"><value>В реестре: {0}</value></data>
   <data name="Admin.OwnChannelRequests.Payment" xml:space="preserve"><value>Оплата</value></data>
   <data name="Admin.OwnChannelRequests.Payment.NotCollected" xml:space="preserve"><value>Через Wasla пока не принимается</value></data>
   <data name="Admin.OwnChannelRequests.Price" xml:space="preserve"><value>Цена</value></data>
   <data name="Admin.OwnChannelRequests.Price.Monthly" xml:space="preserve"><value>{0} в месяц, включая НДС. Начинается с первого ежемесячного платежа после публикации.</value></data>
   <data name="Admin.OwnChannelRequests.Price.Yearly" xml:space="preserve"><value>{0} в месяц, включая НДС. Тариф годовой: плата начинается через месяц после публикации и взимается отдельно каждый месяц.</value></data>
+  <data name="Admin.OwnChannelRequests.Price.Domain" xml:space="preserve"><value>{0} в месяц дополнительно к цене веб-заказов, включая НДС.</value></data>
   <data name="Admin.OwnChannelRequests.Status.Open" xml:space="preserve"><value>Ожидает решения</value></data>
   <data name="Admin.OwnChannelRequests.Status.Approved" xml:space="preserve"><value>Одобрен</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Spoken" xml:space="preserve"><value>С заведением поговорили</value></data>
   <data name="Admin.OwnChannelRequests.Status.Declined" xml:space="preserve"><value>Отклонён</value></data>
   <data name="Admin.OwnChannelRequests.Status.Closed" xml:space="preserve"><value>Закрыт, так как веб-заказы закрыты</value></data>
   <data name="Admin.OwnChannelRequests.DecidedAt" xml:space="preserve"><value>Решение</value></data>
   <data name="Admin.OwnChannelRequests.Approve" xml:space="preserve"><value>Одобрить и опубликовать</value></data>
   <data name="Admin.OwnChannelRequests.Approve.Text" xml:space="preserve"><value>Условия проверяются ещё раз. Если всё на месте, страница сразу публикуется, а заведение получает письмо.</value></data>
+  <data name="Admin.OwnChannelRequests.Spoken" xml:space="preserve"><value>Закрыть: поговорили</value></data>
+  <data name="Admin.OwnChannelRequests.Spoken.Text" xml:space="preserve"><value>Нажмите после разговора с заведением, запрос уйдёт из списка. Домен этим не регистрируется и не подключается, плата не начинается, письмо не отправляется. Если заведение передумало, отклоните запрос, тогда оно сможет отправить его снова.</value></data>
   <data name="Admin.OwnChannelRequests.Decline" xml:space="preserve"><value>Отклонить</value></data>
   <data name="Admin.OwnChannelRequests.Note" xml:space="preserve"><value>Причина для заведения</value></data>
   <data name="Admin.OwnChannelRequests.Note.Help" xml:space="preserve"><value>Заведение прочитает это на странице веб-заказов и сможет отправить новый запрос. Не более {0} символов.</value></data>
   <data name="Admin.OwnChannelRequests.Done.Approved" xml:space="preserve"><value>Страница заказов опубликована.</value></data>
+  <data name="Admin.OwnChannelRequests.Done.Spoken" xml:space="preserve"><value>Запрос закрыт. Заведение видит на своей странице, что разговор состоялся.</value></data>
   <data name="Admin.OwnChannelRequests.Done.Declined" xml:space="preserve"><value>Запрос отклонён. Заведение видит причину на своей странице.</value></data>
   <data name="Admin.OwnChannelRequests.Error.NotOpen" xml:space="preserve"><value>Этот запрос больше не открыт.</value></data>
   <data name="Admin.OwnChannelRequests.Error.Incomplete" xml:space="preserve"><value>Не опубликовано. Сейчас на странице не хватает:</value></data>
@@ -6572,6 +6584,25 @@
   <data name="OwnChannel.Card.Share" xml:space="preserve"><value>Поделиться</value></data>
   <data name="OwnChannel.Card.Download" xml:space="preserve"><value>Скачать</value></data>
   <data name="OwnChannel.Card.File" xml:space="preserve"><value>sharing-card.jpg</value></data>
+  <data name="OwnChannel.Domain.Title" xml:space="preserve"><value>Свой домен</value></data>
+  <data name="OwnChannel.Domain.More" xml:space="preserve"><value>Ещё {0} в месяц</value></data>
+  <data name="OwnChannel.Domain.Choose" xml:space="preserve"><value>Вы выбираете имя, настраиваем вместе. {0} в месяц, включая НДС.</value></data>
+  <data name="OwnChannel.Domain.Own" xml:space="preserve"><value>Напишите свой домен, подключим его вместе. {0} в месяц, включая НДС.</value></data>
+  <data name="OwnChannel.Domain.Name" xml:space="preserve"><value>Доменное имя</value></data>
+  <data name="OwnChannel.Domain.Example" xml:space="preserve"><value>vashrestoran.com</value></data>
+  <data name="OwnChannel.Domain.Look" xml:space="preserve"><value>Проверить</value></data>
+  <data name="OwnChannel.Domain.Ask" xml:space="preserve"><value>Отправить запрос</value></data>
+  <data name="OwnChannel.Domain.HaveOne" xml:space="preserve"><value>У меня уже есть домен</value></data>
+  <data name="OwnChannel.Domain.WantNew" xml:space="preserve"><value>Хочу выбрать новое имя</value></data>
+  <data name="OwnChannel.Domain.Free" xml:space="preserve"><value>{0}: похоже, имя свободно.</value></data>
+  <data name="OwnChannel.Domain.Free.Ask" xml:space="preserve"><value>Сейчас платить не нужно, мы свяжемся с вами после запроса.</value></data>
+  <data name="OwnChannel.Domain.Taken" xml:space="preserve"><value>{0}: имя занято. Попробуйте другое.</value></data>
+  <data name="OwnChannel.Domain.Unknown" xml:space="preserve"><value>Не удалось проверить {0}.</value></data>
+  <data name="OwnChannel.Domain.Unknown.Ask" xml:space="preserve"><value>Запрос всё равно можно отправить, имя проверим мы. Сейчас платить не нужно.</value></data>
+  <data name="OwnChannel.Domain.Invalid" xml:space="preserve"><value>Напишите доменное имя вместе с окончанием, например vashrestoran.com.</value></data>
+  <data name="OwnChannel.Domain.Sent" xml:space="preserve"><value>Мы получили ваш запрос на {0} и свяжемся с вами.</value></data>
+  <data name="OwnChannel.Domain.Spoken" xml:space="preserve"><value>Мы обсудили с вами {0}.</value></data>
+  <data name="OwnChannel.Domain.Declined" xml:space="preserve"><value>Запрос отклонён</value></data>
   <data name="OwnChannel.Card.Failed" xml:space="preserve"><value>Не удалось поделиться. Карточку можно скачать и отправить.</value></data>
   <data name="OwnChannel.State.PublishedIncomplete" xml:space="preserve"><value>Опубликована, но заказы не принимаются</value></data>
   <data name="OwnChannel.Publish" xml:space="preserve"><value>Опубликовать</value></data>
@@ -7016,8 +7047,8 @@
   <data name="Admin.Ops.Todo.Yemeksepeti.Hint" xml:space="preserve"><value>Заведение прислало данные, следующий шаг за вами</value></data>
   <data name="Admin.Ops.Todo.StoreChanges" xml:space="preserve"><value>Запросы на смену магазина</value></data>
   <data name="Admin.Ops.Todo.StoreChanges.Hint" xml:space="preserve"><value>Заведение хочет перейти на другой магазин</value></data>
-  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>Запрос на публикацию веб-заказов</value></data>
-  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>Заведение хочет опубликовать страницу заказов</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>Запрос по веб-заказам</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>Заведение хочет опубликовать страницу заказов или получить свой домен</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications" xml:space="preserve"><value>Сообщения с сайта</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications.Hint" xml:space="preserve"><value>Уведомление по эл. почте до вас не дошло</value></data>
   <data name="Admin.Ops.Unit.Businesses" xml:space="preserve"><value>всего</value></data>

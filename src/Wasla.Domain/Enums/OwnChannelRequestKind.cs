@@ -4,5 +4,8 @@ namespace Wasla.Domain.Enums;
 public enum OwnChannelRequestKind
 {
     /// <summary>To publish its order page for the first time.</summary>
-    Publish = 1
+    Publish = 1,
+
+    /// <summary>To use a domain of its own for that page (WAS-424).</summary>
+    Domain = 2
 }

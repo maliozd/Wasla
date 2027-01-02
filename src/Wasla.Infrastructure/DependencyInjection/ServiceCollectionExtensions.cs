@@ -177,6 +177,7 @@ public static class ServiceCollectionExtensions
         services.AddOptions<OwnChannelOptions>().Bind(configuration.GetSection(OwnChannelOptions.SectionName));
         services.AddScoped<IOwnChannelGate, OwnChannelGate>();
         services.AddScoped<IOwnChannelRightService, OwnChannelRightService>();
+        services.AddScoped<OwnChannelRequests>();
         services.AddScoped<IOwnChannelPublishingService, OwnChannelPublishingService>();
         services.AddScoped<ICentralAdminOwnChannelRequestService, CentralAdminOwnChannelRequestService>();
         services.AddSingleton<IOwnChannelPaymentStep, NoOwnChannelPaymentYet>();
@@ -184,6 +185,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOwnChannelSettingsService, OwnChannelSettingsService>();
         services.AddScoped<ICatalogService, CatalogService>();
         services.AddOwnChannelMenuImport(configuration);
+        services.AddOwnChannelDomains(configuration);
         services.AddScoped<IProductPhotoService, ProductPhotoService>();
         services.AddSingleton(_ => OwnChannelOrderKeys.FromMasterKey());
         services.AddScoped<IOwnChannelStorefront, OwnChannelStorefront>();

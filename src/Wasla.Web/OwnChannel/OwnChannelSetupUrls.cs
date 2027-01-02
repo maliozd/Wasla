@@ -12,6 +12,14 @@ public static class OwnChannelSetupUrls
     public static string OwnChannelStep(this IUrlHelper url, OwnChannelSetupStep? step, object? more = null) =>
         url.Action("Index", "OwnChannel", Values(step, more))!;
 
+    /// <summary>The page with the row for the restaurant's own domain open.</summary>
+    /// <param name="owns">To write a domain the restaurant has, instead of choosing a name.</param>
+    public static string OwnChannelDomain(this IUrlHelper url, bool owns) => url.OwnChannelStep(null, new { domain = owns ? OwnDomain : NewDomain });
+
+    /// <summary>The values of <c>domain</c> in the address.</summary>
+    public const string OwnDomain = "own";
+    public const string NewDomain = "new";
+
     public static RouteValueDictionary Values(OwnChannelSetupStep? step, object? more)
     {
         var values = new RouteValueDictionary { ["area"] = AreaNames.Tenant, ["step"] = step?.ToString().ToLowerInvariant() };

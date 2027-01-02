@@ -9,4 +9,7 @@ namespace Wasla.Application.OwnChannel;
 public static class OwnChannelPrice
 {
     public static readonly BillingPrice Monthly = new(500m, "TRY");
+
+    /// <summary>What the restaurant's own domain adds to it every month, with VAT (WAS-424).</summary>
+    public static readonly BillingPrice DomainMonthly = new(399m, "TRY");
 }

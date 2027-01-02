@@ -15,6 +15,7 @@ public sealed class OwnChannelRequestConfiguration : IEntityTypeConfiguration<Ow
         builder.ToTable("OwnChannelRequests");
         builder.HasKey(request => request.Id);
         builder.Property(request => request.Id).ValueGeneratedNever();
+        builder.Property(request => request.DomainName).HasMaxLength(OwnChannelRequest.DomainNameMaxLength);
         builder.Property(request => request.DecisionNote).HasMaxLength(OwnChannelRequest.DecisionNoteMaxLength);
         builder.HasIndex(request => new { request.TenantId, request.Kind })
             .IsUnique()
