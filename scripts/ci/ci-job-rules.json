@@ -1,7 +1,15 @@
 {
-  "description": "Which CI jobs a changed file needs, and which test scope. select-test-scope.ps1 matches every changed file against these rules in order; the first rule whose pattern matches decides. A rule lists the jobs the file needs, or \"all\", and the scope a pull request into dev runs for it. The scope is full when the tests the fast scope leaves out run the file (the headless-browser tests start Wasla.Web, the WebView2 runtime tests start the Wasla.PrintBridge tray app; both with the projects they build on), when the file is one of those tests, when it changes how the tests are built, selected or counted, and when its dependencies were not analyzed; it is fast otherwise. The jobs are chosen first; a pull request into dev then runs the full scope when a changed file's rule needs it and whenever every job runs for a reason other than a rule (a file no rule matches, a change other than an addition or modification, an empty diff, a diff that cannot be computed), and the fast scope otherwise. Patterns are relative to the repository root, case-sensitive, with forward slashes: * matches within one folder, ** across folders, and **/ at the start also matches the root. The rules rely on dependencies that scripts/ci/ci-job-plan.test.js checks against the repository; see docs/operations/testing.md (Job selection).",
-  "skippableJobs": ["unit-tests", "print-bridge"],
+  "description": "Which CI jobs a changed file needs, and which test scope. select-test-scope.ps1 matches every changed file against these rules in order; the first rule whose pattern matches decides. A rule lists the jobs the file needs, or \"all\", and the scope a pull request into dev runs for it. The scope is full when the tests the fast scope leaves out run the file (the headless-browser tests start Wasla.Web, the WebView2 runtime tests start the Wasla.PrintBridge tray app; both with the projects they build on), when the file is one of those tests, when it changes how the tests are built, selected or counted, and when its dependencies were not analyzed; it is fast otherwise. The jobs are chosen first; a pull request into dev then runs the full scope when a changed file's rule needs it and whenever every job runs for a reason other than a rule (a file no rule matches, a change other than an addition or modification where no rule says anyChange, an empty diff, a diff that cannot be computed), and the fast scope otherwise. Patterns are relative to the repository root, case-sensitive, with forward slashes: * matches within one folder, ** across folders, and **/ at the start also matches the root. The rules rely on dependencies that scripts/ci/ci-job-plan.test.js checks against the repository; see docs/operations/testing.md (Job selection).",
+  "skippableJobs": ["unit-tests", "print-bridge", "courier-android", "courier-ios"],
   "rules": [
+    {
+      "id": "courier-app",
+      "jobs": ["courier-android", "courier-ios"],
+      "scope": "fast",
+      "anyChange": true,
+      "why": "The couriers' phone app: Flutter, in a folder of its own. No .NET project compiles it, no .NET test reads it, and it reads nothing outside its folder. First in the list, because its own Git and Gradle files change nothing outside it. anyChange: a file deleted, moved or renamed inside the folder needs the same jobs.",
+      "paths": ["mobile/courier/**"]
+    },
     {
       "id": "ci-and-build",
       "jobs": "all",
@@ -126,14 +134,14 @@
     },
     {
       "id": "web",
-      "jobs": "all",
+      "jobs": ["unit-tests", "print-bridge"],
       "scope": "full",
       "why": "Wasla.UnitTests compiles Wasla.Web; Wasla.PrintBridge.Tests reads Web views, scripts and resources, and Wasla.PrintBridge embeds the Web logo. The headless-browser tests start Wasla.Web, so the full scope.",
       "paths": ["src/Wasla.Web/**"]
     },
     {
       "id": "shared-libraries",
-      "jobs": "all",
+      "jobs": ["unit-tests", "print-bridge"],
       "scope": "full",
       "why": "Both test projects compile Domain, Application and Infrastructure: persistence and migrations, tenant isolation, authentication services and provider clients. They compile Wasla.Integrations, the provider library, through Infrastructure, and the integrations-consumer job, which runs for every change, tests it too. Wasla.Web builds on all four and Wasla.PrintBridge on Domain and Application, so the headless-browser and WebView2 runtime tests run them: the full scope.",
       "paths": [
@@ -145,7 +153,7 @@
     },
     {
       "id": "print-bridge-app",
-      "jobs": "all",
+      "jobs": ["unit-tests", "print-bridge"],
       "scope": "full",
       "why": "Wasla.PrintBridge.Tests compiles the tray app and the engine; Wasla.UnitTests reads their resources and sources and scans every file under src/. The WebView2 runtime tests start the tray app, which builds on the engine, so the full scope.",
       "paths": [
@@ -155,21 +163,21 @@
     },
     {
       "id": "print-bridge-service",
-      "jobs": "all",
+      "jobs": ["unit-tests", "print-bridge"],
       "scope": "fast",
       "why": "Wasla.PrintBridge.Tests compiles and starts the service; Wasla.UnitTests reads Print Bridge sources and scans every file under src/. The WebView2 runtime tests do not run the service, so the fast scope runs every test of it.",
       "paths": ["src/Wasla.PrintBridge.Service/**"]
     },
     {
       "id": "deployment",
-      "jobs": "all",
+      "jobs": ["unit-tests", "print-bridge"],
       "scope": "full",
       "why": "Wasla.UnitTests reads deploy/linux/publish-release.ps1; the folder is not narrowed in the first version. Not analyzed, so the full scope too.",
       "paths": ["deploy/**"]
     },
     {
       "id": "report-export-smoke",
-      "jobs": "all",
+      "jobs": ["unit-tests", "print-bridge"],
       "scope": "full",
       "why": "Checked by report-export-checks.yml, not by this workflow's jobs; not narrowed in the first version. Not analyzed, so the full scope too.",
       "paths": ["tests/Wasla.ReportExport.LinuxSmoke/**"]

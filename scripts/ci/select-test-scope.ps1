@@ -5,13 +5,15 @@
 
 .DESCRIPTION
     Jobs. The terminology guard, the Node tests and the Wasla.Integrations consumer tests (integrations-consumer, on
-    Linux) run for every change. The Windows jobs (unit-tests: the
-    Wasla.UnitTests shards; print-bridge: the installers and Wasla.PrintBridge.Tests) run when the change needs them:
+    Linux) run for every change. The Windows jobs (unit-tests: the Wasla.UnitTests shards; print-bridge: the
+    installers and Wasla.PrintBridge.Tests) and the jobs of the couriers' phone app (courier-android on Linux,
+    courier-ios on macOS) run when the change needs them:
 
       - A pull request into dev selects them from the files it changes, from the merge-base of its base and head to
         its head. Every changed file is matched against the rules in ci-job-rules.json; the first matching rule lists
         the jobs the file needs, or "all". The pull request runs the union. Every job runs when a file matches no rule,
-        when a file is deleted, renamed, copied or changes type, when the diff is empty, and when it cannot be computed.
+        when a file is deleted, renamed, copied or changes type (unless one rule with anyChange covers its old and new
+        path), when the diff is empty, and when it cannot be computed.
       - A push to dev runs every job (observation phase). The plan also records what the rules would have selected for
         the push's changes (before..after), so the summary and the final jobs can compare it with the real results.
       - Every other event runs every job: manual runs, pushes to master, pull requests into master and unknown events.
@@ -53,7 +55,8 @@
 
     The plan lists only the .NET projects whose job runs; the final CI job checks the planned shards against it. On
     GitHub Actions the plan is written to GITHUB_OUTPUT (scope, plan, unit-shards, print-bridge-filter, unit-tests,
-    print-bridge, dotnet-tests) and to the job summary. Without GitHub Actions the plan is printed.
+    print-bridge, courier-android, courier-ios, dotnet-tests) and to the job summary. Without GitHub Actions the
+    plan is printed.
 
 .PARAMETER EventName
     The triggering event. Defaults to GITHUB_EVENT_NAME.
@@ -140,12 +143,14 @@ function ConvertTo-PathRegex([string] $pattern) {
 
 $rules = @(foreach ($rule in @($rulesDocument.rules)) {
         [pscustomobject]@{
-            Id       = [string]$rule.id
-            Jobs     = $rule.jobs
+            Id        = [string]$rule.id
+            Jobs      = $rule.jobs
+            # Only an explicit true: otherwise a change other than an addition or modification is not trusted.
+            AnyChange = ($null -ne $rule.PSObject.Properties['anyChange'] -and $rule.anyChange -eq $true)
             # Anything but "fast" (a missing or misspelled scope) is the full scope.
-            Scope    = $(if ($null -ne $rule.PSObject.Properties['scope'] -and [string]$rule.scope -ceq 'fast') { 'fast' } else { 'full' })
-            Why      = [string]$rule.why
-            Patterns = @(foreach ($path in @($rule.paths)) { ConvertTo-PathRegex $path })
+            Scope     = $(if ($null -ne $rule.PSObject.Properties['scope'] -and [string]$rule.scope -ceq 'fast') { 'fast' } else { 'full' })
+            Why       = [string]$rule.why
+            Patterns  = @(foreach ($path in @($rule.paths)) { ConvertTo-PathRegex $path })
         }
     })
 
@@ -262,11 +267,15 @@ function Get-Selection($changes, [string] $basis, [string] $failure) {
     else {
         $fileCount = @($changes).Count
         foreach ($change in $changes) {
-            if ($change.Status -ne 'A' -and $change.Status -ne 'M') {
-                $untrusted.Add("a change other than an addition or modification: $(Format-Change $change)")
-                continue
-            }
             $rule = Find-Rule $change.Path
+            if ($change.Status -ne 'A' -and $change.Status -ne 'M') {
+                # Trusted only inside an area whose rule says so: both paths of a rename must be in it.
+                $oldRule = if ($change.From) { Find-Rule $change.From } else { $rule }
+                if ($null -eq $rule -or $null -eq $oldRule -or -not $rule.AnyChange -or $oldRule.Id -ne $rule.Id) {
+                    $untrusted.Add("a change other than an addition or modification: $(Format-Change $change)")
+                    continue
+                }
+            }
             if ($null -eq $rule) {
                 $untrusted.Add("no rule matches $($change.Path)")
                 continue
@@ -578,6 +587,8 @@ if ($env:GITHUB_OUTPUT) {
         "print-bridge-filter=$($printBridgeShard.filter)",
         "unit-tests=$($runUnitTests.ToString().ToLowerInvariant())",
         "print-bridge=$($runPrintBridge.ToString().ToLowerInvariant())",
+        "courier-android=$(([bool]$selection.jobs['courier-android'].run).ToString().ToLowerInvariant())",
+        "courier-ios=$(([bool]$selection.jobs['courier-ios'].run).ToString().ToLowerInvariant())",
         "dotnet-tests=$(($projects.Count -gt 0).ToString().ToLowerInvariant())"
     )
     [System.IO.File]::AppendAllText($env:GITHUB_OUTPUT, (($lines -join "`n") + "`n"), $utf8)

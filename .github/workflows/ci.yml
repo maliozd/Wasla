@@ -58,8 +58,8 @@ jobs:
         run: node scripts/ci/terminology-guard.js
 
   # Chooses the jobs, then the scope (fast or full) and the shards of those jobs: select-test-scope.ps1 owns the job
-  # selection and the scope (rules in ci-job-rules.json), the shards and their filters. Every Windows job below
-  # starts from this plan, and test-accounting checks the run against it.
+  # selection and the scope (rules in ci-job-rules.json), the shards and their filters. Every Windows job and every
+  # job of the couriers' phone app below starts from this plan, and test-accounting checks the run against it.
   plan:
     name: Select test scope, jobs and shards
     runs-on: ubuntu-latest
@@ -71,6 +71,8 @@ jobs:
       print-bridge-filter: ${{ steps.select.outputs.print-bridge-filter }}
       unit-tests: ${{ steps.select.outputs.unit-tests }}
       print-bridge: ${{ steps.select.outputs.print-bridge }}
+      courier-android: ${{ steps.select.outputs.courier-android }}
+      courier-ios: ${{ steps.select.outputs.courier-ios }}
       dotnet-tests: ${{ steps.select.outputs.dotnet-tests }}
 
     steps:
@@ -407,13 +409,84 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # The couriers' phone app (WAS-431), a Flutter project in mobile/courier. Its two jobs run when the plan's job selection
+  # needs them: a change inside that folder, a change of this workflow or the planner, and every run that runs every job.
+  # test-accounting requires each to pass when it was planned and to be skipped when it was not. Neither job has a key:
+  # the Android build is signed with the debug key of its runner, the iPhone build is not signed.
+  courier-android:
+    name: Courier app, checks and Android build (Linux)
+    needs: plan
+    if: ${{ needs.plan.outputs.courier-android == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      # inputs.ref is empty unless ci-base-change.yml called this workflow; empty checks out the event's commit.
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install the pinned Flutter
+        run: mobile/courier/tool/install-flutter.sh "$RUNNER_TEMP/flutter"
+
+      # Only speeds up the downloads; pub and Gradle still resolve every package themselves.
+      - name: Cache Dart and Gradle packages
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.pub-cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: courier-android-${{ hashFiles('mobile/courier/pubspec.lock', 'mobile/courier/android/**/*.kts', 'mobile/courier/android/**/*.properties') }}
+          restore-keys: courier-android-
+
+      - name: Check formatting, analyze and run every test
+        run: mobile/courier/tool/check.sh
+
+      - name: Build the Android app
+        working-directory: mobile/courier
+        run: flutter build apk --release --no-pub
+
+  courier-ios:
+    name: Courier app, tests and unsigned iPhone build (macOS)
+    needs: plan
+    if: ${{ needs.plan.outputs.courier-ios == 'true' }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      # inputs.ref is empty unless ci-base-change.yml called this workflow; empty checks out the event's commit.
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install the pinned Flutter
+        run: mobile/courier/tool/install-flutter.sh "$RUNNER_TEMP/flutter"
+
+      - name: Run every test
+        run: mobile/courier/tool/check.sh tests
+
+      - name: Build the iPhone app without signing
+        working-directory: mobile/courier
+        run: |
+          xcodebuild -version
+          flutter build ios --release --no-codesign --no-pub
+
   # Runs after every other job, also when one of them failed, so one run reports every job and shard. It fails when a
   # planned job did not pass, when a job the plan left out did not skip, when a planned shard has no results, when a
   # test of the scope did not run, ran twice or ran in another shard than planned, when a shard tested another commit,
   # and when any test failed or was skipped. A skipped job counts as passed on GitHub; this job is the run's verdict.
   test-accounting:
     name: Require every planned job and test to run and pass
-    needs: [plan, terminology-guard, javascript-tests, integrations-consumer, unit-tests, print-bridge]
+    needs: [plan, terminology-guard, javascript-tests, integrations-consumer, unit-tests, print-bridge, courier-android, courier-ios]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
