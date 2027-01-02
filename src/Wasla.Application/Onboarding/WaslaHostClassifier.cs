@@ -21,7 +21,7 @@ public enum WaslaHostKind
     Tenant,
 
     /// <summary>
-    /// A restaurant's order page for its customers (WAS-410), and nothing else of the application: exactly one valid slug
+    /// A restaurant's order page for its customers (WAS-429), and nothing else of the application: exactly one valid slug
     /// label that is no reserved root name, in front of the order page domain (<c>{slug}.wasla.tr</c>). Only where that
     /// domain is configured.
     /// </summary>

@@ -56,7 +56,7 @@ public sealed class HostDomainStartupPolicyTests
         Assert.Throws<InvalidOperationException>(() => Register(Environments.Production, marketing, application));
     }
 
-    /// <summary>The order page domain is optional (WAS-410), but a name nobody can open is refused as well.</summary>
+    /// <summary>The order page domain is optional (WAS-429), but a name nobody can open is refused as well.</summary>
     [Fact]
     public void Production_WithADevelopmentOnlyOrderPageDomain_RefusesToStart()
     {

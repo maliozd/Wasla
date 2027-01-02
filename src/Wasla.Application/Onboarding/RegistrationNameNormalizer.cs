@@ -26,7 +26,7 @@ public static class RegistrationNameNormalizer
     public static bool IsReservedSlug(string slug) => ReservedSlugs.Contains(slug);
 
     /// <summary>
-    /// Further names no new restaurant gets (WAS-410), because <c>{slug}.wasla.tr</c> is a restaurant's order page: names of
+    /// Further names no new restaurant gets (WAS-429), because <c>{slug}.wasla.tr</c> is a restaurant's order page: names of
     /// mail, DNS and server hosts, and names a customer would take for a page of Wasla itself, such as a sign-in or a payment
     /// page. Unlike <see cref="ReservedSlugs"/> they are not refused by host resolution: a restaurant that already has one
     /// keeps its panel, and its order page stays on the panel's address.

@@ -129,7 +129,7 @@ public sealed partial class TenantHostPublicSiteTests : IClassFixture<TenantHost
     }
 
     /// <summary>
-    /// A restaurant's order page host (WAS-410) serves that page only: not the panel, its sign-in, Central Admin, the device
+    /// A restaurant's order page host (WAS-429) serves that page only: not the panel, its sign-in, Central Admin, the device
     /// API or the public site, also not to somebody who brings the panel's session along.
     /// </summary>
     [Fact]

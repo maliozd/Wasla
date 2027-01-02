@@ -11,7 +11,7 @@ using Wasla.UnitTests.Signup;
 namespace Wasla.UnitTests.OwnChannel;
 
 /// <summary>
-/// The order page at the root of a restaurant's short address (<c>{slug}.wasla.local</c>, WAS-410), through the real pipeline.
+/// The order page at the root of a restaurant's short address (<c>{slug}.wasla.local</c>, WAS-429), through the real pipeline.
 /// That no other route of the application answers there is <see cref="Routing.TenantHostPublicSiteTests"/>.
 /// </summary>
 public sealed class OrderPageHostWebTests : IAsyncLifetime

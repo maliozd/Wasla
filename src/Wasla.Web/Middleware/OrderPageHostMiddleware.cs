@@ -11,7 +11,7 @@ namespace Wasla.Web.Middleware;
 public sealed record OrderPageHostRequest(string TenantHost, PathString Path);
 
 /// <summary>
-/// Serves a restaurant's order page at the root of its own host (WAS-410). Every path there is put below
+/// Serves a restaurant's order page at the root of its own host (WAS-429). Every path there is put below
 /// <see cref="OwnChannelOrderPage.PanelPath"/>, where the application has the page, its status pages and its photos. So no
 /// panel page, sign-in, API or public page can be reached on such a host: whatever is asked for, only something below that path
 /// can answer, and the rest is 404. <see cref="TenantResolutionMiddleware"/> then finds the restaurant.

@@ -2,7 +2,7 @@ using Wasla.Infrastructure.Options;
 
 namespace Wasla.UnitTests.OwnChannel;
 
-/// <summary>Where a restaurant's order page is (WAS-410): the one place that builds the address.</summary>
+/// <summary>Where a restaurant's order page is (WAS-429): the one place that builds the address.</summary>
 public sealed class OwnChannelOrderPageTests
 {
     [Theory]

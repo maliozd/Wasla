@@ -173,7 +173,7 @@ public sealed class WaslaHostClassifierTests
         Assert.Equal("sushim", result.Slug);
     }
 
-    // --- Order page hosts (WAS-410) -----------------------------------------------------------------
+    // --- Order page hosts (WAS-429) -----------------------------------------------------------------
 
     [Theory]
     [InlineData("sushim.wasla.tr", "sushim")]

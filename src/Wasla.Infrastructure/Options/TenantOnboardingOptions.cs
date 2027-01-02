@@ -24,7 +24,7 @@ public sealed class TenantOnboardingOptions
     public string ApplicationBaseDomain { get; set; } = "app.wasla.local";
 
     /// <summary>
-    /// The domain restaurants' order pages are under (<c>wasla.tr</c>; Development <c>wasla.local</c>, WAS-410): a page is at
+    /// The domain restaurants' order pages are under (<c>wasla.tr</c>; Development <c>wasla.local</c>, WAS-429): a page is at
     /// <c>{slug}.{OrderPageBaseDomain}</c>. Empty (the default) leaves every page on its panel's address, <c>/order</c>. Set
     /// it only once DNS, the certificate and the proxy answer for those names, and do not take it back once restaurants
     /// have printed such an address.

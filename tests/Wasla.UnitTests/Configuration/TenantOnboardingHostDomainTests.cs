@@ -31,7 +31,7 @@ public sealed class TenantOnboardingHostDomainTests
 
         Assert.Equal("wasla.local", options.MarketingBaseDomain);
         Assert.Equal("app.wasla.local", options.ApplicationBaseDomain);
-        // The order pages stay on the panels' addresses until an operator names their domain (WAS-410).
+        // The order pages stay on the panels' addresses until an operator names their domain (WAS-429).
         Assert.Null(options.OrderPageBaseDomain);
     }
 
