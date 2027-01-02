@@ -265,7 +265,7 @@
       const moved = options.from && options.from.indexOf("move-") === 0;
       if (form && !moved) {
         const field = form.querySelector("[data-setup-focus]");
-        showForm(form);
+        if (!options.stays) showForm(form);
         // On a phone the keyboard would cover the form that just opened; the focus still goes there, for a screen reader.
         const onField = isWide() || form.matches(".wasla-setup__name");
         if (!onField) form.tabIndex = -1;
@@ -477,6 +477,9 @@
       return;
     }
     const first = pane();
+    // After a reload, or Back to this page, the browser brings the old place back, the last time when everything has loaded. A page
+    // that had gone to its open form meanwhile would jump, and a press would land beside what it was meant for.
+    const comesBack = ["reload", "back_forward"].includes((root.performance.getEntriesByType("navigation")[0] || {}).type);
     // A refused form that came as a whole page shows values that are not saved.
     changed = !!first.querySelector("[aria-invalid='true'], [data-form-refused]");
     served = !changed && openForm() ? typedFields(openForm()) : null;
@@ -493,11 +496,12 @@
       setBusy(true);
       body.inert = true;
       withKept({ pane: first, address: null }).finally(function () { body.inert = false; }).then(function (state) {
-        if (state.typed) put(state, {}); else showPreview({ moved: true });
+        if (state.typed) put(state, { stays: comesBack }); else showPreview({ moved: true });
       }).finally(function () { setBusy(false); });
     } else if (first.getAttribute("data-preview")) {
       showPreview({ moved: true });
     }
+    if (comesBack) return;
     // Under a finished page an open step starts below the window, for example after a change of language.
     const form = first.querySelector("[data-save-on-leave]");
     if (form) showForm(form, "instant"); else showOpen(first);

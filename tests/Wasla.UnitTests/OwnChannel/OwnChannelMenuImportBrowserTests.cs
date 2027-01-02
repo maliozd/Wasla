@@ -128,7 +128,7 @@ public sealed class OwnChannelMenuImportBrowserTests
         await browser.EvaluateAsync<bool>("(() => { history.back(); return true; })()", ct);
         await True($"document.readyState === 'complete' && location.pathname === '{Setup}' && !!document.querySelector('[data-menu-start]')", "Back does not lead to the menu.");
         await browser.EvaluateAsync<bool>("(() => { history.forward(); return true; })()", ct);
-        await True($"{ReviewIsThere} && {Work} === '{Corrected}'", "Forward lost the work.");
+        await True($"document.readyState === 'complete' && {ReviewIsThere} && {Work} === '{Corrected}'", "Forward lost the work.");
         Assert.Empty(await CatalogAsync(host, ct));
 
         await ClickAsync(browser, "[name='g0.rule'][value='one']", ct);
