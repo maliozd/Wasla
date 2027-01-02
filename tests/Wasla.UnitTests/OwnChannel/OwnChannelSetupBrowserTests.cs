@@ -91,6 +91,13 @@ public sealed class OwnChannelSetupBrowserTests
         await ClickAsync(browser, "#SameEveryDay", ct);
         await True("document.querySelector('.wasla-setup__week').checkVisibility() && document.querySelector('[name=\"Days[2].IsClosed\"]').checked", "the single day was lost.");
         await AssertFitsAsync(browser, label, ct);
+        if (phone)
+        {
+            // The week is the longest step, and the two tabs stay in reach on it.
+            await browser.EvaluateAsync<bool>("(scrollTo({ top: 600, behavior: 'instant' }), true)", ct);
+            await True("scrollY > 300 && document.querySelector('.wasla-setup__views').getBoundingClientRect().top === 0", "the tabs left the window.");
+        }
+
         await ClickAsync(browser, "[data-setup-form] .wasla-setup__go", ct);
 
         await Step("Ready", "");
@@ -102,9 +109,6 @@ public sealed class OwnChannelSetupBrowserTests
             await True($"document.querySelector('#setupStage').checkVisibility() && {Shown}?.body.textContent.includes('Adana Kebap') === true", "the second tab does not show the page.");
             await AssertFitsAsync(browser, label, ct);
             await ClickAsync(browser, "[data-setup-view='edit']", ct);
-            // The two tabs stay in reach on a long page.
-            await browser.EvaluateAsync<bool>("(scrollTo({ top: 600, behavior: 'instant' }), true)", ct);
-            await True("scrollY > 300 && document.querySelector('.wasla-setup__views').getBoundingClientRect().top === 0", "the tabs left the window.");
         }
 
         await ClickAsync(browser, "[data-publish]", ct);
@@ -130,6 +134,7 @@ public sealed class OwnChannelSetupBrowserTests
         await ClickAsync(browser, "[data-stop]", ct);
         await True("document.querySelector('#waslaConfirmDialog').classList.contains('show')", "nothing was asked.");
         Assert.True(await IsPublishedAsync(host, ct));
+        await Task.Delay(300, ct); // The question takes no answer in its first 250 ms.
         await ClickAsync(browser, "#waslaConfirmDialog [data-wasla-confirm-accept]", ct);
         await True($"document.querySelector('[data-own-channel-state=\"stopped\"]') && {Shown}?.querySelector('a[href^=\"tel:\"]')", "the page is not closed, or its preview does not give the number.");
         await AssertFitsAsync(browser, label, ct);
