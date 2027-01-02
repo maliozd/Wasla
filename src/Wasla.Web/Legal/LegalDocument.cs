@@ -162,7 +162,7 @@ public sealed record LegalDocument(
                         ["Wasla.liveScreen.viewMode", "Wasla.liveScreen.boardSummaries"],
                         ["Wasla.language"],
                         ["Wasla.liveScreen.acceptBells", "Wasla.liveScreen.refundsClosed"],
-                        ["Wasla.liveScreen.handover", "Wasla.reports.query"],
+                        ["Wasla.liveScreen.handover", "Wasla.reports.query", "Wasla.menuImport"],
                         ["wasla.print-bridge.setup-attempt"])),
                 new(C + "S4.Heading", Paragraph(C + "S4.Text", hosting)),
                 new(C + "S5.Heading", Paragraph(C + "S5.Text1"), Paragraph(C + "S5.Text2", ContactLink, email, NoticeLink)),

@@ -149,6 +149,7 @@ The Live Screen has rules of its own: [../orders/live-screen.md](../orders/live-
 | Tenant app light/dark choice | `localStorage` (`Wasla.tenant.theme`); see [Theme](#theme) |
 | Central Admin light/dark choice | `localStorage` (`Wasla.theme`); see [Theme](#theme) |
 | Orders debug badge | `localStorage` (`Wasla.ordersDebug`) |
+| The menu import's list under review, until it is added or cancelled | `sessionStorage` (`Wasla.menuImport`); see [Own channel](../orders/own-channel.md#filling-the-menu-was-425-was-426) |
 | Report page filter, to restore it when the page is reopened without a query string | `sessionStorage` (`Wasla.reports.query`); the URL holds the filter itself |
 
 ### Theme

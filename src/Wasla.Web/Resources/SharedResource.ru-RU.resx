@@ -6542,6 +6542,7 @@
   <data name="OwnChannel.Import.Copy.Empty" xml:space="preserve"><value>В вашем меню на Trendyol Go by Uber Eats нет товаров.</value></data>
   <data name="OwnChannel.Import.Copy.TooLarge" xml:space="preserve"><value>Ваше меню на Trendyol Go by Uber Eats слишком велико, чтобы скопировать его сразу. Загрузите его из Excel или введите вручную.</value></data>
   <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>Список больше не открыт, в меню ничего не добавлено. Начните заново.</value></data>
+  <data name="OwnChannel.Import.Restoring" xml:space="preserve"><value>Открываем ваш список снова…</value></data>
   <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>Сейчас в ваше меню добавляется другой список. Подтвердите ещё раз чуть позже.</value></data>
   <data name="OwnChannel.Import.Added" xml:space="preserve"><value>Добавлено в меню товаров: {0}.</value></data>
   <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>Добавлено в меню товаров: {0}. Убрано из списка и не добавлено: {1}.</value></data>
@@ -7196,7 +7197,7 @@
   <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Не даёт прозвучавшему оповещению звучать снова, а закрытому вами уведомлению — открываться снова.</value></data>
   <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Удаляется при закрытии вкладки.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Последнее состояние страницы</value></data>
-  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>При обновлении страницы открывает тот же заказ, а в отчётах — тот же период.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>При обновлении страницы открывает тот же заказ, а в отчётах — тот же период. При переносе меню хранит ваши исправления, пока вы не подтвердите или не отмените перенос.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Удаляется при закрытии вкладки.</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Настройка принтера</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Позволяет продолжить незаконченную настройку принтера с того же места.</value></data>

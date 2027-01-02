@@ -35,6 +35,9 @@ public sealed class OwnChannelMenuImportController(
     /// <summary>Room for the file and the form around it. A file above <see cref="MenuWorkbookFile.MaxBytes"/> gets a sentence, not an error page.</summary>
     private const int MaxUpload = MenuWorkbookFile.MaxBytes + 2 * 1024 * 1024;
 
+    /// <summary>Set for the menu page when the list under review was added or is gone: the tab forgets what it kept of it.</summary>
+    public const string Over = "MenuImportOver";
+
     private readonly MenuWorkbookLabels _labels = new(localizer);
     private readonly MenuImportToken _tokens = new(dataProtection);
 
@@ -88,9 +91,12 @@ public sealed class OwnChannelMenuImportController(
         }));
     }
 
-    /// <summary>A reload of the review page or a change of language has no list any more.</summary>
+    /// <summary>
+    /// A reload of the review page, a change of its language, Back and Forward: a small page whose script posts what the tab
+    /// kept. Without anything kept, and without scripts, it comes back as <paramref name="lost"/>.
+    /// </summary>
     [HttpGet("review")]
-    public IActionResult LostReview() => BackToMenu(error: localizer["OwnChannel.Import.Lost"].Value);
+    public IActionResult RestoreReview(bool lost) => lost ? Lost() : View("Restore");
 
     [ValidateAntiForgeryToken]
     [RequestFormLimits(ValueCountLimit = MenuImportForm.MaxFields)]
@@ -99,14 +105,15 @@ public sealed class OwnChannelMenuImportController(
     {
         var form = await Request.ReadFormAsync(ct);
         var token = form[MenuImportForm.Token].ToString();
-        if (_tokens.Open(TenantId, token) is not { } asRead)
-            return BackToMenu(error: localizer["OwnChannel.Import.Lost"].Value);
+        if (_tokens.Open(TenantId, CurrentUserId, token) is not { } asRead)
+            return Lost();
 
+        var action = form[MenuImportForm.Action].ToString();
         var percent = MenuImportForm.ReadAppliedPercent(form);
         if (MenuImportForm.Read(asRead, form, percent) is not { } list)
-            return BadRequest();
+            return action == MenuImportForm.Restore ? Lost() : BadRequest();
 
-        switch (form[MenuImportForm.Action].ToString())
+        switch (action)
         {
             case MenuImportForm.Approve:
                 return await ApproveAsync(asRead, list, token, percent, ct);
@@ -115,15 +122,15 @@ public sealed class OwnChannelMenuImportController(
                 var typed = form[MenuImportForm.Percent].ToString();
                 return MenuImportForm.TryReadPercent(form, out var change)
                     ? await ReviewAsync(asRead, MenuImportForm.WithPercent(list, asRead, change), token, change, ct)
-                    : await ReviewAsync(asRead, list, token, percent, ct, percentText: typed, percentError: localizer["OwnChannel.Import.Percent.Invalid", MenuImportPercent.Max].Value);
+                    : await ReviewAsync(asRead, list, token, percent, ct, percentText: typed, percentLowers: MenuImportForm.ReadsLower(form), percentError: localizer["OwnChannel.Import.Percent.Invalid", MenuImportPercent.Max].Value);
 
             case MenuImportForm.LeaveOutProblems:
                 var wrong = MenuImportReview.ProductsWithProblems(list, await imports.CheckAsync(TenantId, list, ct));
                 var without = list with { Products = list.Products.Select((product, p) => wrong.Contains(p) ? product with { Add = false } : product).ToList() };
                 return await ReviewAsync(asRead, without, token, percent, ct);
 
-            case MenuImportForm.LookAgain:
-                return await ReviewAsync(asRead, list, token, percent, ct, percentText: form[MenuImportForm.Percent].ToString());
+            case MenuImportForm.LookAgain or MenuImportForm.Restore:
+                return await ReviewAsync(asRead, list, token, percent, ct, percentText: form[MenuImportForm.Percent].ToString(), percentLowers: MenuImportForm.ReadsLower(form));
 
             default:
                 return BadRequest();
@@ -138,11 +145,13 @@ public sealed class OwnChannelMenuImportController(
         switch (result.Answer)
         {
             case MenuImportAnswer.Added:
+                TempData[Over] = true;
                 var leftOut = list.Products.Count - result.Products;
                 return BackToMenu(success: leftOut == 0
                     ? localizer["OwnChannel.Import.Added", result.Products].Value
                     : localizer["OwnChannel.Import.AddedWithoutSome", result.Products, leftOut].Value);
             case MenuImportAnswer.AlreadyAdded:
+                TempData[Over] = true;
                 return BackToMenu(success: localizer["OwnChannel.Import.AlreadyAdded"].Value);
             case MenuImportAnswer.Busy:
                 return await ReviewAsync(asRead, list, token, percent, ct, localizer["OwnChannel.Import.Busy"].Value);
@@ -166,7 +175,7 @@ public sealed class OwnChannelMenuImportController(
 
     /// <summary>The review of a list that was just read, or null when it holds too much text for the page.</summary>
     private async Task<IActionResult?> FirstReviewAsync(MenuImportList list, CancellationToken ct) =>
-        _tokens.Seal(TenantId, list) is { } token ? await ReviewAsync(list, list, token, 0m, ct) : null;
+        _tokens.Seal(TenantId, CurrentUserId, list) is { } token ? await ReviewAsync(list, list, token, 0m, ct) : null;
 
     private async Task<IActionResult> ReviewAsync(
         MenuImportList asRead,
@@ -176,11 +185,18 @@ public sealed class OwnChannelMenuImportController(
         CancellationToken ct,
         string? refused = null,
         string? percentText = null,
+        bool? percentLowers = null,
         string? percentError = null)
     {
         var asked = MenuImportReview.AskAboutNames(list, await imports.CheckAsync(TenantId, list, ct));
         var check = await imports.CheckAsync(TenantId, asked, ct);
-        return View("Review", new MenuImportReviewViewModel(asRead, asked, check, token, percent, percentText, percentError, refused));
+        return View("Review", new MenuImportReviewViewModel(asRead, asked, check, token, percent, percentText, percentLowers, percentError, refused));
+    }
+
+    private RedirectToActionResult Lost()
+    {
+        TempData[Over] = true;
+        return BackToMenu(error: localizer["OwnChannel.Import.Lost"].Value);
     }
 
     private RedirectToActionResult BackToMenu(string? success = null, string? error = null)

@@ -36,11 +36,8 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         $"POST {Page}/menu/products/{Id}/remove", $"GET {Page}/menu/products/new", $"GET {Page}/menu/products/{Id}", $"POST {Page}/menu/products/new",
         $"POST {Page}/menu/products/{Id}", $"GET {Page}/menu/products/{Id}/photo", $"GET {Page}/menu/products/preview",
         $"GET {Page}/menu/import/trendyol-go", $"GET {Page}/menu/import/excel", $"GET {Page}/menu/import/excel/template",
-        $"POST {Page}/menu/import/excel", LostReview, $"POST {Page}/menu/import/review"
+        $"POST {Page}/menu/import/excel", $"GET {Page}/menu/import/review", $"POST {Page}/menu/import/review"
     ];
-
-    /// <summary>A reload of the import's review page: it has no list any more and leads back to the menu.</summary>
-    private const string LostReview = $"GET {Page}/menu/import/review";
 
     private readonly ScriptedMenuClient _provider = new();
     private TenantSessionWebHost _web = null!;
@@ -114,7 +111,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         {
             using var client = await SignInAsync(role);
             foreach (var address in Addresses.Where(a => a.StartsWith("GET", StringComparison.Ordinal)))
-                Assert.Equal(address == LostReview ? HttpStatusCode.Redirect : HttpStatusCode.OK, (await SendAsync(client, address, null)).StatusCode);
+                Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, address, null)).StatusCode);
             var page = await client.GetAsync(Page);
             Assert.Contains("no-store", page.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
             Assert.Matches("href=\"/own-channel\"[^>]*>|aria-current=\"page\"[^>]*href=\"/own-channel\"", await BodyAsync(page));
