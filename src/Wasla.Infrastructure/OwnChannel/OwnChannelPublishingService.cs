@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Domain.Entities.Central;
@@ -8,7 +7,6 @@ using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
-using Wasla.Infrastructure.Services;
 
 namespace Wasla.Infrastructure.OwnChannel;
 
@@ -18,9 +16,7 @@ internal sealed class OwnChannelPublishingService(
     ITenantDbContextFactory tenants,
     IOwnChannelPaymentStep payment,
     IOptionsMonitor<OwnChannelOptions> options,
-    OwnChannelMail mail,
-    TimeProvider time,
-    ILogger<OwnChannelPublishingService> logger) : IOwnChannelPublishingService
+    OwnChannelRequests requests) : IOwnChannelPublishingService
 {
     public async Task<OwnChannelPublishing> GetAsync(Guid tenantId, CancellationToken ct)
     {
@@ -52,35 +48,13 @@ internal sealed class OwnChannelPublishingService(
                 return new OwnChannelPublishResult(OwnChannelPublishOutcome.Incomplete, missing);
         }
 
-        var request = new OwnChannelRequest
+        await requests.OpenAsync(new OwnChannelRequest
         {
-            Id = Guid.NewGuid(),
             TenantId = tenantId,
             Kind = OwnChannelRequestKind.Publish,
-            Status = OwnChannelRequestStatus.Open,
             RequestedByUserId = userId,
-            Payment = await payment.PassAsync(tenantId, ct).ConfigureAwait(false),
-            RequestedAtUtc = time.GetUtcNow().UtcDateTime
-        };
-        central.OwnChannelRequests.Add(request);
-        try
-        {
-            await central.SaveChangesAsync(ct).ConfigureAwait(false);
-        }
-        catch (DbUpdateException ex) when (BillingSubscriptionStore.IsUniqueViolation(ex))
-        {
-            // The same button pressed twice at once, or by two Owners: the other request is the open one.
-            central.Entry(request).State = EntityState.Detached;
-            return new OwnChannelPublishResult(OwnChannelPublishOutcome.Requested);
-        }
-
-        logger.LogInformation("Own channel page waits for approval. TenantId={TenantId} RequestId={RequestId}", tenantId, request.Id);
-        var tenant = await central.Tenants.AsNoTracking()
-            .Where(t => t.Id == tenantId)
-            .Select(t => new { t.Name, t.Slug })
-            .FirstOrDefaultAsync(CancellationToken.None)
-            .ConfigureAwait(false);
-        await mail.TellTeamAsync(request, tenant?.Name ?? "", tenant?.Slug ?? "").ConfigureAwait(false);
+            Payment = await payment.PassAsync(tenantId, ct).ConfigureAwait(false)
+        }, ct).ConfigureAwait(false);
         return new OwnChannelPublishResult(OwnChannelPublishOutcome.Requested);
     }
 

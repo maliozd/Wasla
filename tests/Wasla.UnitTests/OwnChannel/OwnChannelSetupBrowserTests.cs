@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.OwnChannel;
 using Wasla.Domain.Enums;
@@ -262,9 +263,55 @@ public sealed class OwnChannelSetupBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
-    private static async Task<TenantVisualWebHost> PublishedAsync(CancellationToken ct)
+    /// <summary>
+    /// WAS-424: the row for the restaurant's own domain opens under the address. What is typed stays over a change of language, a
+    /// new letter takes the last answer away, and the request ends the row.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "light", 1440)]
+    [InlineData("ar-SA", "dark", 360)]
+    public async Task AnOwnDomain_IsLookedUp_AndAskedFor(string culture, string theme, int width)
     {
-        var host = await TenantVisualWebHost.StartAsync(configuration: OwnChannelTestKit.Released, seed: (db, _) =>
+        var ct = TestContext.Current.CancellationToken;
+        var label = $"{culture} {theme} {width}px";
+        var registry = new FakeDomainNameLookup { Answers = { ["alinmis.com"] = DomainNameAvailability.Taken, ["kurguocakbasi.com"] = DomainNameAvailability.LooksFree } };
+        await using var host = await PublishedAsync(ct, services =>
+        {
+            services.RemoveAll<IDomainNameLookup>();
+            services.AddSingleton<IDomainNameLookup>(registry);
+        });
+        await using var browser = await OpenAsync(host, Setup, culture, width, theme, ct);
+        async Task True(string expression, string what) => Assert.True(await HoldsAsync(browser, expression, ct), $"{label}: {what} {host.ServerErrors}");
+        const string Name = "[data-own-domain][open] [data-domain-name]";
+
+        await ClickAsync(browser, "[data-own-domain] > summary", ct);
+        await TypeAsync(browser, Name, "alinmis.com", ct);
+        await AssertFitsAsync(browser, label, ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        await True("!!document.querySelector('[data-domain-answer=\"Taken\"] b') && !document.querySelector('[data-domain-answer] button') && document.activeElement.dataset.from === 'domain'", "the taken name is not said.");
+
+        // Another name: the old answer goes with the first letter, and a change of language brings the letters back.
+        await TypeAsync(browser, Name, "kurguocakbasi.com", ct);
+        await True("!document.querySelector('[data-domain-answer]')", "the answer to the other name is still there.");
+        await browser.EvaluateAsync<bool>("(() => { document.querySelector('a.dropdown-item[href*=\"culture=ru-RU\"]').click(); return true; })()", ct);
+        await True($"document.documentElement.lang === 'ru-RU' && document.querySelector('{Name}')?.value === 'kurguocakbasi.com'", "a change of language lost the name.");
+        await ClickAsync(browser, "[data-own-domain] form > button", ct);
+        await True("!!document.querySelector('[data-domain-answer=\"LooksFree\"] button')", "the free name cannot be asked for.");
+        await AssertFitsAsync(browser, label, ct);
+        await ClickAsync(browser, "[data-domain-answer] button", ct);
+        await True("document.querySelector('[data-own-domain=\"sent\"]')?.textContent.includes('kurguocakbasi.com') && document.activeElement.closest('[data-own-domain]')", "the request is not said to be received.");
+        await AssertFitsAsync(browser, label, ct);
+
+        await using var scope = host.Services.CreateAsyncScope();
+        var request = Assert.Single(scope.ServiceProvider.GetRequiredService<CentralDbContext>().OwnChannelRequests, r => r.Kind == OwnChannelRequestKind.Domain);
+        Assert.Equal(("kurguocakbasi.com", false), (request.DomainName, request.OwnsDomain));
+        Assert.Equal(["alinmis.com", "kurguocakbasi.com"], registry.Asked.Select(a => a.Name));
+        Assert.Null(host.ServerErrors);
+    }
+
+    private static async Task<TenantVisualWebHost> PublishedAsync(CancellationToken ct, Action<IServiceCollection>? configureServices = null)
+    {
+        var host = await TenantVisualWebHost.StartAsync(configuration: OwnChannelTestKit.Released, configureServices: configureServices, seed: (db, _) =>
         {
             db.OwnChannelSettings.Add(OwnChannelTestKit.Settings());
             db.CatalogCategories.Add(OwnChannelTestKit.Menu());

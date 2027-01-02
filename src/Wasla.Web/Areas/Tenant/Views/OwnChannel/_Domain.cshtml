@@ -1,0 +1,78 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelDomainViewModel
+@using Wasla.Application.Abstractions.OwnChannel
+@using Wasla.Application.OwnChannel
+@using Wasla.Web.Formatting
+@using Wasla.Web.OwnChannel
+@* The restaurant's own domain: one row, which opens when it is pressed. Nothing is bought or connected here; the team gets a request. *@
+@functions {
+    /// <summary>A sentence around the domain's name.</summary>
+    private (string Before, string After) Around(string key) => L[key].Value.Split("{0}", 2) is [var before, var after] ? (before, after) : (L[key].Value, string.Empty);
+}
+@if (Model.IsSent)
+{
+    var (before, after) = Around(Model.Request!.State == OwnChannelDomainRequestState.Waiting ? "OwnChannel.Domain.Sent" : "OwnChannel.Domain.Spoken");
+    <div class="wasla-setup__domain" data-own-domain="sent">
+        <div class="wasla-setup__domain-answer">
+            <p role="status" tabindex="-1" data-from="domain"><i class="bi bi-check-circle" aria-hidden="true"></i><span>@before<b dir="ltr">@Model.Request.Name</b>@after</span></p>
+        </div>
+    </div>
+    return;
+}
+@{
+    var owns = Model.Form?.Owns == true;
+    var error = Model.Form?.Error;
+    var asked = Model.Form?.Asked;
+    var answer = Model.Form?.Answer;
+    var mayAsk = asked is not null && answer != DomainNameAvailability.Taken;
+    var price = PlanPriceText.Amount(OwnChannelPrice.DomainMonthly, L);
+    var declined = Model.Request?.DeclineNote;
+}
+<details class="wasla-setup__domain" open="@(Model.Form is not null)" data-own-domain="open">
+    <summary><b>@L["OwnChannel.Domain.Title"]</b><span>@(declined is null ? L["OwnChannel.Domain.More", price] : L["OwnChannel.Domain.Declined"])</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+    <div>
+        @if (declined is not null)
+        {
+            <div class="wasla-own-channel__declined" data-domain-declined>
+                <p><strong dir="ltr">@Model.Request!.Name</strong> <span dir="auto">@declined</span></p>
+            </div>
+        }
+        <p class="wasla-setup__note" id="domainNote">@L[owns ? "OwnChannel.Domain.Own" : "OwnChannel.Domain.Choose", price]</p>
+        <form method="post" action="@Url.Action(owns ? "Ask" : "Look", "OwnChannelDomain")" novalidate data-keep="domain" data-back="domain">
+            @Html.AntiForgeryToken()
+            @if (owns)
+            {
+                <input type="hidden" name="owns" value="true" />
+            }
+            <input type="text" class="form-control wasla-account-input" name="name" value="@Model.Form?.Name" maxlength="300" dir="ltr" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   placeholder="@L["OwnChannel.Domain.Example"]" aria-label="@L["OwnChannel.Domain.Name"]" aria-invalid="@(error is null ? null : "true")" aria-describedby="domainNote domainError" data-domain-name data-from="domain-mode" />
+            <button type="submit" class="wasla-settings-action" aria-describedby="@(answer == DomainNameAvailability.Taken ? "domainAnswer" : null)" data-from="@(mayAsk ? null : "domain")">@L[owns ? "OwnChannel.Domain.Ask" : "OwnChannel.Domain.Look"]</button>
+            <partial name="_OwnChannelFieldError" model="@(("domainError", error))" />
+        </form>
+        @if (asked is not null)
+        {
+            var (before, after) = Around(answer switch
+            {
+                DomainNameAvailability.LooksFree => "OwnChannel.Domain.Free",
+                DomainNameAvailability.Taken => "OwnChannel.Domain.Taken",
+                _ => "OwnChannel.Domain.Unknown"
+            });
+            <form class="wasla-setup__domain-answer" method="post" action="@Url.Action("Ask", "OwnChannelDomain")" data-keep="domain" data-domain-answer="@answer">
+                <p role="status" id="domainAnswer">
+                    @if (answer == DomainNameAvailability.LooksFree)
+                    {
+                        <i class="bi bi-check-circle" aria-hidden="true"></i>
+                    }
+                    <span>@before<b dir="ltr">@asked.Text</b>@after @if (mayAsk)
+                    {<small>@L[answer == DomainNameAvailability.LooksFree ? "OwnChannel.Domain.Free.Ask" : "OwnChannel.Domain.Unknown.Ask"]</small>}</span>
+                </p>
+                @if (mayAsk)
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="name" value="@asked.Text" />
+                    <button type="submit" class="wasla-settings-action" aria-describedby="domainAnswer" data-from="domain">@L["OwnChannel.Domain.Ask"]</button>
+                }
+            </form>
+        }
+        <a class="wasla-setup__quiet" href="@Url.OwnChannelDomain(!owns)" data-from="domain-mode">@L[owns ? "OwnChannel.Domain.WantNew" : "OwnChannel.Domain.HaveOne"]</a>
+    </div>
+</details>

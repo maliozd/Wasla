@@ -39,10 +39,11 @@ public sealed class OwnChannelController(
     /// <param name="category">The category whose name is open, or <see cref="OwnChannelSetupPage.NewCategory"/>.</param>
     /// <param name="typing">The restaurant writes its first products itself.</param>
     /// <param name="saved">What was just saved, to be shown.</param>
+    /// <param name="domain">The row for the restaurant's own domain is open: <see cref="OwnChannelSetupUrls.OwnDomain"/> or <see cref="OwnChannelSetupUrls.NewDomain"/>.</param>
     [HttpGet("")]
     public async Task<IActionResult> Index(
         [FromQuery] OwnChannelSetupStep? step, [FromQuery] Guid? product, [FromQuery] Guid? add, [FromQuery] string? category, [FromQuery] bool typing, [FromQuery] Guid? saved,
-        CancellationToken ct)
+        [FromQuery] string? domain, CancellationToken ct)
     {
         if (!ModelState.IsValid)
             return NotFound();
@@ -54,7 +55,8 @@ public sealed class OwnChannelController(
             NewProductIn = add,
             Category = categoryId is not null || category == OwnChannelSetupPage.NewCategory ? new CategoryFormModel(categoryId, null) : null,
             IsTyping = typing,
-            Saved = saved
+            Saved = saved,
+            Domain = domain is OwnChannelSetupUrls.OwnDomain or OwnChannelSetupUrls.NewDomain ? new OwnChannelDomainForm(domain == OwnChannelSetupUrls.OwnDomain) : null
         }, ct);
     }
 

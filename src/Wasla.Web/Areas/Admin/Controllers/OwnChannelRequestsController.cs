@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Admin;
 using Wasla.Application.Security;
 using Wasla.Domain.Entities.Central;
+using Wasla.Domain.Enums;
 using Wasla.Web.Areas.Admin.Models;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
@@ -11,8 +12,9 @@ using Wasla.Web.Security;
 namespace Wasla.Web.Areas.Admin.Controllers;
 
 /// <summary>
-/// The businesses that want to publish their order page for the first time and wait for the team (WAS-410). Approving
-/// publishes the page; turning down needs a reason the business reads. Every decision is posted with the antiforgery token and
+/// What businesses ask the team for in their own order channel: to publish their order page for the first time (WAS-410), or a
+/// domain of their own for it (WAS-424). Approving publishes the page; a domain request is closed once the team spoke with the
+/// business. Turning down needs a reason the business reads. Every decision is posted with the antiforgery token and
 /// checked again on the server against the request's current state.
 /// </summary>
 [Area(AreaNames.Admin)]
@@ -28,6 +30,8 @@ public sealed class OwnChannelRequestsController(
     public const string SuccessKey = "Admin.OwnChannelRequests.Success";
     public const string ErrorKey = "Admin.OwnChannelRequests.Error";
 
+    private const string Approved = "Done.Approved";
+
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) =>
         View(new AdminOwnChannelRequestsViewModel(await requests.ListWaitingAsync(Shown, ct), time.GetUtcNow().UtcDateTime));
@@ -40,7 +44,7 @@ public sealed class OwnChannelRequestsController(
     [HttpPost("{id:guid}/approve")]
     public async Task<IActionResult> Approve(Guid id, CancellationToken ct) =>
         CentralAdminSessionClaims.TryRead(User, out var session)
-            ? await AnswerAsync(id, await requests.ApproveAsync(id, session.AdminUserId, ct), "Done.Approved", note: null, ct)
+            ? await AnswerAsync(id, await requests.ApproveAsync(id, session.AdminUserId, ct), Approved, note: null, ct)
             : Forbid(AuthSchemes.CentralAdmin);
 
     [ValidateAntiForgeryToken]
@@ -57,7 +61,7 @@ public sealed class OwnChannelRequestsController(
             case AdminOwnChannelOutcome.NotFound:
                 return NotFound();
             case AdminOwnChannelOutcome.Done:
-                TempData[SuccessKey] = Text(done);
+                TempData[SuccessKey] = Text(done == Approved && await requests.GetAsync(id, ct) is { Kind: OwnChannelRequestKind.Domain } ? "Done.Spoken" : done);
                 return RedirectToAction(nameof(Details), new { id });
             case AdminOwnChannelOutcome.NotOpen:
                 TempData[ErrorKey] = Text("Error.NotOpen");

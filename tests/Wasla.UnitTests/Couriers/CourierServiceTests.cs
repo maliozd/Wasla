@@ -17,6 +17,9 @@ namespace Wasla.UnitTests.Couriers;
 /// </summary>
 public sealed class CourierServiceTests : IAsyncLifetime
 {
+    /// <summary>The number of a second package level that no longer exists.</summary>
+    private const CourierPackage RetiredLevel = (CourierPackage)2;
+
     private readonly OperationalModeTestDatabases _databases = new();
     private readonly CentralTestDatabase _central = new();
     private readonly DeliveryTestKit _restaurant;
@@ -341,7 +344,7 @@ public sealed class CourierServiceTests : IAsyncLifetime
         Assert.Equal(CourierConnectOutcome.InvalidCode, (await phones.ConnectAsync(code.Digits, CourierTestKit.Network, Ct)).Outcome);
         Assert.Equal(DeliveryOutcome.ModuleClosed, Assert.Single(await deliveries.AssignAsync(_kit.TenantId, courier, [orderId], _restaurant.UserId, Ct)).Outcome);
 
-        await _kit.ChangeTenantAsync(t => (t.CourierPackage, t.IsActive, t.Product) = (CourierPackage.WithLocation, true, TenantProduct.Orders));
+        await _kit.ChangeTenantAsync(t => (t.CourierPackage, t.IsActive, t.Product) = (CourierPackage.Open, true, TenantProduct.Orders));
 
         Assert.NotNull(await phones.FindCourierAsync(token, Ct));
         Assert.Equal(courier, Assert.Single((await panel.ListAsync(_kit.TenantId, Ct))!).Id);
@@ -380,11 +383,10 @@ public sealed class CourierServiceTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// The one operation changes the package in every direction and keeps who did it and when. What changes nothing
-    /// leaves no record.
+    /// The one operation closes and opens the package and keeps who did it and when. What changes nothing leaves no record.
     /// </summary>
     [Fact]
-    public async Task ThePackage_ChangesUpAndDown_AndEveryChangeIsRecorded()
+    public async Task ThePackage_ClosesAndOpens_AndEveryChangeIsRecorded()
     {
         await using var db = _kit.OpenCentral();
         var service = new CourierPackageService(db, _restaurant.Clock, NullLogger<CourierPackageService>.Instance);
@@ -392,12 +394,13 @@ public sealed class CourierServiceTests : IAsyncLifetime
         Task<CourierPackageResult> SetAsync(CourierPackage package, Guid admin, Guid? tenantId = null) =>
             service.SetAsync(tenantId ?? _kit.TenantId, package, CourierPackageActor.CentralAdmin(admin), Ct);
 
-        Assert.Equal(new CourierPackageResult(CourierPackageOutcome.Changed, "Kurgu Ocakbaşı"), await SetAsync(CourierPackage.WithLocation, first));
-        Assert.Equal(CourierPackageOutcome.Unchanged, (await SetAsync(CourierPackage.WithLocation, second)).Outcome);
+        Assert.Equal(new CourierPackageResult(CourierPackageOutcome.Changed, "Kurgu Ocakbaşı"), await SetAsync(CourierPackage.Closed, first));
+        Assert.Equal(CourierPackageOutcome.Unchanged, (await SetAsync(CourierPackage.Closed, second)).Outcome);
+        Assert.Equal(CourierPackageOutcome.InvalidPackage, (await SetAsync(RetiredLevel, first)).Outcome);
         Assert.Equal(CourierPackageOutcome.InvalidPackage, (await SetAsync((CourierPackage)9, first)).Outcome);
-        Assert.Equal(CourierPackageOutcome.TenantNotFound, (await SetAsync(CourierPackage.Basic, first, Guid.NewGuid())).Outcome);
+        Assert.Equal(CourierPackageOutcome.TenantNotFound, (await SetAsync(CourierPackage.Open, first, Guid.NewGuid())).Outcome);
         _restaurant.Clock.Now += TimeSpan.FromHours(1);
-        Assert.Equal(CourierPackageOutcome.Changed, (await SetAsync(CourierPackage.Basic, second)).Outcome);
+        Assert.Equal(CourierPackageOutcome.Changed, (await SetAsync(CourierPackage.Open, second)).Outcome);
         Assert.Equal(CourierPackageOutcome.Changed, (await SetAsync(CourierPackage.Closed, second)).Outcome);
 
         Assert.False(await new CourierModuleGate(db).IsOpenAsync(_kit.TenantId, Ct));
@@ -405,11 +408,34 @@ public sealed class CourierServiceTests : IAsyncLifetime
         var changes = await db.CourierPackageChanges.AsNoTracking().OrderBy(c => c.Id).ToListAsync(Ct);
         Assert.Equal(
             [
-                (_kit.TenantId, CourierPackage.Basic, CourierPackage.WithLocation, CourierPackageActorKind.CentralAdmin, first, now.AddHours(-1)),
-                (_kit.TenantId, CourierPackage.WithLocation, CourierPackage.Basic, CourierPackageActorKind.CentralAdmin, second, now),
-                (_kit.TenantId, CourierPackage.Basic, CourierPackage.Closed, CourierPackageActorKind.CentralAdmin, second, now)
+                (_kit.TenantId, CourierPackage.Open, CourierPackage.Closed, CourierPackageActorKind.CentralAdmin, first, now.AddHours(-1)),
+                (_kit.TenantId, CourierPackage.Closed, CourierPackage.Open, CourierPackageActorKind.CentralAdmin, second, now),
+                (_kit.TenantId, CourierPackage.Open, CourierPackage.Closed, CourierPackageActorKind.CentralAdmin, second, now)
             ],
             changes.Select(c => (c.TenantId, c.Before, c.After, c.ActorKind, c.ActorId, c.ChangedAtUtc)));
+    }
+
+    /// <summary>
+    /// 2 was a second level of the package. A business whose row still holds it is open: the module works, opening it again
+    /// changes nothing, and it can be closed.
+    /// </summary>
+    [Fact]
+    public async Task ARowWithTheRetiredLevel_IsAnOpenPackage()
+    {
+        await _kit.ChangeTenantAsync(t => t.CourierPackage = RetiredLevel);
+        await using var db = _kit.OpenCentral();
+        var service = new CourierPackageService(db, _restaurant.Clock, NullLogger<CourierPackageService>.Instance);
+        var admin = CourierPackageActor.CentralAdmin(Guid.NewGuid());
+
+        Assert.True(await new CourierModuleGate(db).IsOpenAsync(_kit.TenantId, Ct));
+        Assert.Equal(CourierPackageOutcome.Unchanged, (await service.SetAsync(_kit.TenantId, CourierPackage.Open, admin, Ct)).Outcome);
+        Assert.False(await db.CourierPackageChanges.AnyAsync(Ct));
+
+        Assert.Equal(CourierPackageOutcome.Changed, (await service.SetAsync(_kit.TenantId, CourierPackage.Closed, admin, Ct)).Outcome);
+
+        Assert.False(await new CourierModuleGate(db).IsOpenAsync(_kit.TenantId, Ct));
+        var change = await db.CourierPackageChanges.AsNoTracking().SingleAsync(Ct);
+        Assert.Equal((RetiredLevel, CourierPackage.Closed), (change.Before, change.After));
     }
 
     /// <summary>Only a business on Wasla Orders gets a package. One that left with a package can still be closed.</summary>
@@ -424,10 +450,8 @@ public sealed class CourierServiceTests : IAsyncLifetime
         var service = new CourierPackageService(db, _restaurant.Clock, NullLogger<CourierPackageService>.Instance);
         var admin = CourierPackageActor.CentralAdmin(Guid.NewGuid());
 
-        Assert.Equal(CourierPackageOutcome.NotOrdersTenant, (await service.SetAsync(_kit.TenantId, CourierPackage.WithLocation, admin, Ct)).Outcome);
-        Assert.False(await db.CourierPackageChanges.AnyAsync(Ct));
         Assert.Equal(CourierPackageOutcome.Changed, (await service.SetAsync(_kit.TenantId, CourierPackage.Closed, admin, Ct)).Outcome);
-        Assert.Equal(CourierPackageOutcome.NotOrdersTenant, (await service.SetAsync(_kit.TenantId, CourierPackage.Basic, admin, Ct)).Outcome);
+        Assert.Equal(CourierPackageOutcome.NotOrdersTenant, (await service.SetAsync(_kit.TenantId, CourierPackage.Open, admin, Ct)).Outcome);
         Assert.Equal(CourierPackage.Closed, await db.Tenants.Where(t => t.Id == _kit.TenantId).Select(t => t.CourierPackage).SingleAsync(Ct));
     }
 

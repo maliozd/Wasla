@@ -55,7 +55,7 @@ internal sealed class CourierTestKit(DeliveryTestKit restaurant, Func<string, Ce
     }
 
     /// <summary>Registers the restaurant in CentralDb, with a package.</summary>
-    public async Task OpenPackageAsync(CourierPackage package = CourierPackage.Basic, Guid? tenantId = null)
+    public async Task OpenPackageAsync(CourierPackage package = CourierPackage.Open, Guid? tenantId = null)
     {
         await using var db = OpenCentral("setup");
         var id = tenantId ?? TenantId;

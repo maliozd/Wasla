@@ -632,7 +632,7 @@
     overflow-wrap: anywhere;
 }
 
-/* The courier package: three choices, what a change does, and the button that saves it. */
+/* The courier package: closed or open, what a change does, and the button that saves it. */
 .wasla-admin-ops .wasla-admin-package {
     padding: 0 1.35rem 1.15rem;
 }
