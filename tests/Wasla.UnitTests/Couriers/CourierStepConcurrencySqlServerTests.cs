@@ -229,6 +229,8 @@ public abstract class CourierStepConcurrencyTests(SqlServerTenantDatabase databa
         Assert.Equal(DeliveryStatus.Delivered, (await _kit.ReadDeliveryAsync(package)).Status);
         Assert.Equal(OrderStatus.OnTheWay, (await _kit.ReadOrderAsync(orderId)).InternalStatus);
         Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(orderId));
+        // Nobody was asked yet, so the restaurant does not read that the platform refused it.
+        Assert.Empty((await _kit.Screen().GetBoardAsync(_kit.TenantId, Ct))!.WaitingForPlatform);
 
         Assert.Equal(1, await _kit.FinishReportsAsync("worker-3", Ahead));
         Assert.Equal(OrderStatus.Delivered, (await _kit.ReadOrderAsync(orderId)).InternalStatus);

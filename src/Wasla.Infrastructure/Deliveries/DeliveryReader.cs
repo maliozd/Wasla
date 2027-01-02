@@ -80,11 +80,14 @@ internal sealed class DeliveryReader(ICourierModuleGate module, ITenantDbContext
 
         var orderIds = facts.Select(o => o.Id).ToList();
         var deliveries = (await RecordsAsync(db, d => orderIds.Contains(d.OrderId), ct).ConfigureAwait(false)).ToLookup(d => d.OrderId);
-        var orders = facts
-            .Where(o => OrderDeliveryPolicy.RestaurantReportsCourierSteps(o.Platform, OrderFulfillmentMode.RestaurantCourier))
-            .OrderBy(o => o.OrderedAt).ThenBy(o => o.Id)
-            .Select(o => ToOrder(o, deliveries[o.Id].OrderBy(d => d.Attempt).ToList()))
-            .ToList();
+        var orders = await WithoutReportsInTheQueueAsync(
+            db,
+            facts
+                .Where(o => OrderDeliveryPolicy.RestaurantReportsCourierSteps(o.Platform, OrderFulfillmentMode.RestaurantCourier))
+                .OrderBy(o => o.OrderedAt).ThenBy(o => o.Id)
+                .Select(o => ToOrder(o, deliveries[o.Id].OrderBy(d => d.Attempt).ToList()))
+                .ToList(),
+            ct).ConfigureAwait(false);
         // Left with nobody Wasla knows, and the platform did not answer: not ready any more, as for DeliveryService.
         var gone = facts.Where(o => HasLeft(o.InternalStatus, o.ProviderCallTarget)).Select(o => o.Id).ToHashSet();
         var stopsOf = stops.ToLookup(s => s.CourierId, s => new DeliveryStop(
@@ -124,7 +127,7 @@ internal sealed class DeliveryReader(ICourierModuleGate module, ITenantDbContext
             return null;
 
         var facts = await db.Orders.AsNoTracking().Where(o => o.Id == orderId).Select(OrderFacts.From).SingleAsync(ct).ConfigureAwait(false);
-        var order = ToOrder(facts, deliveries);
+        var order = (await WithoutReportsInTheQueueAsync(db, [ToOrder(facts, deliveries)], ct).ConfigureAwait(false))[0];
         var current = deliveries[^1];
         var waitsForDecision = order.Undelivered is not null && !IsOpen(current);
         var open = await module.IsOpenAsync(tenantId, ct).ConfigureAwait(false);
@@ -243,6 +246,30 @@ internal sealed class DeliveryReader(ICourierModuleGate module, ITenantDbContext
             last,
             undelivered,
             gap);
+    }
+
+    /// <summary>
+    /// A courier's report is in the delivery before its platform is asked (WAS-428), and on a slow platform it waits behind
+    /// others. Until a first try has failed nobody refused it, so the order shows no <see cref="PlatformGap.DeliveryNotTaken"/>.
+    /// </summary>
+    private static async Task<IReadOnlyList<DeliveryOrder>> WithoutReportsInTheQueueAsync(
+        TenantDbContext db, IReadOnlyList<DeliveryOrder> orders, CancellationToken ct)
+    {
+        var notTaken = orders.Where(o => o.Gap == PlatformGap.DeliveryNotTaken).Select(o => o.Id).ToList();
+        if (notTaken.Count == 0)
+            return orders;
+
+        var inTheQueue = await (
+                from report in db.CourierOperations.AsNoTracking()
+                where report.State == CourierOperationState.Recorded && report.DueAt != null && report.FailingSince == null
+                join delivery in db.Deliveries.AsNoTracking() on report.DeliveryId equals (Guid?)delivery.Id
+                where notTaken.Contains(delivery.OrderId)
+                select delivery.OrderId)
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+        return inTheQueue.Count == 0
+            ? orders
+            : orders.Select(o => inTheQueue.Contains(o.Id) ? o with { Gap = PlatformGap.None } : o).ToList();
     }
 
     private static bool IsOpen(DeliveryRecord? delivery) => delivery?.Status is DeliveryStatus.Assigned or DeliveryStatus.OnTheWay;

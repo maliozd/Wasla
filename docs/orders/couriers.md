@@ -42,7 +42,7 @@ Deliveries → Assignment (WAS-384, `/deliveries`, `DeliveriesController`), for 
 | Preparing | The same orders before they are ready. They cannot be chosen |
 | Couriers | Everybody who is not removed: what waits for them, or how many stops are left. A square a package opens its order. "Take back" returns every package that has not left |
 | Undelivered (red) | Every order whose package came back and that no courier has, until it leaves again or is closed. "Give again" chooses it |
-| Platform (amber) | A courier's step whose answer from the platform is missing or was no. It goes away with a status from the platform |
+| Platform (amber) | A courier's step whose answer from the platform is missing or was no. It goes away with a status from the platform. A handover the phone reported and Wasla has not sent yet is not here: nobody was asked |
 
 - **Each order is decided on its own.** Of two people who give the same order the first one wins, and the other is told which orders were not given and why.
 - **Nothing here tells a platform,** except the order's own "Courier left" and "Mark delivered" in the order's window. Giving and taking back ask no question: both are undone with one press.

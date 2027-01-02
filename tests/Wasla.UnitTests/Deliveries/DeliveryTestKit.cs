@@ -69,10 +69,20 @@ internal sealed class DeliveryTestKit(ITenantDbContextFactory databases, Func<st
     /// <param name="ahead">How far the Worker's clock is ahead of the kit's.</param>
     public async Task<int> FinishReportsAsync(string instance = "worker", TimeSpan ahead = default, ITenantDbContextFactory? over = null)
     {
-        var clock = new OperationalModeTestClock { Now = Clock.Now + ahead };
-        var finisher = new CourierReportFinisher(over ?? Databases(instance), Deliveries(instance, over, clock), clock, NullLogger<CourierReportFinisher>.Instance);
+        var finisher = Finisher(instance, ahead, over);
         return (await finisher.RecordDueAsync(TenantId, Ct)).Finished + await finisher.TellDueAsync(TenantId, Ct);
     }
+
+    /// <summary>The Worker's passes one by one.</summary>
+    /// <inheritdoc cref="FinishReportsAsync" path="/param"/>
+    public CourierReportFinisher Finisher(string instance = "worker", TimeSpan ahead = default, ITenantDbContextFactory? over = null)
+    {
+        var clock = new OperationalModeTestClock { Now = Clock.Now + ahead };
+        return new(over ?? Databases(instance), Deliveries(instance, over, clock), clock, NullLogger<CourierReportFinisher>.Instance);
+    }
+
+    /// <summary>What the restaurant's screens read.</summary>
+    public DeliveryReader Screen(string instance = "screen") => new(new Gate(this), Databases(instance), NullLogger<DeliveryReader>.Instance);
 
     /// <summary>What a courier's phone reads. It asks CentralDb only for the restaurant's name, which these tests do not.</summary>
     public CourierPhoneReader PhoneReader(string instance = "phone") => new(null!, Databases(instance), Clock);

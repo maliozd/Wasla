@@ -383,13 +383,26 @@ public sealed class CourierStepServiceTests : IDisposable
         Assert.Equal(CourierOperationState.Finished, (await _kit.OperationsAsync(courier))[^1].State);
     }
 
-    /// <summary>The half hour counts from the first try that failed: after a long stop of the Worker a refusal is still tried again.</summary>
-    [Fact]
-    public async Task AfterALongStopOfTheWorker_ARefusalIsStillTriedAgain()
+    /// <summary>
+    /// The half hour counts from the first try that failed: after a long stop of the Worker a refusal is still tried again,
+    /// also when recording the report had failed once before the stop.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AfterALongStopOfTheWorker_ARefusalIsStillTriedAgain(bool recordingFailedBefore)
     {
         var courier = await _kit.CourierAsync();
         var (orderId, package) = await _kit.OnTheRoadAsync(courier);
         await ReportAsync(_kit.Step(courier), package);
+        if (recordingFailedBefore)
+        {
+            _kit.Clock.Advance(TimeSpan.FromMinutes(1));
+            _databases.FailNextStatementContaining = "\"DeliveryEvents\"";
+            Assert.Equal(0, await _kit.FinishReportsAsync());
+            Assert.NotNull(Assert.Single(await _kit.OperationsAsync(courier)).FailingSince);
+        }
+
         _kit.Clock.Advance(TimeSpan.FromHours(2));
         _kit.TrendyolGo.FailNext(ScriptedPlatform.Refused);
 
@@ -531,6 +544,29 @@ public sealed class CourierStepServiceTests : IDisposable
 
         Assert.Equal(DeliveryStatus.Assigned, (await _kit.ReadDeliveryAsync(given)).Status);
         Assert.Equal(CourierOperationState.Waiting, Assert.Single(await _kit.OperationsAsync(courier)).State);
+    }
+
+    /// <summary>Numbers a phone made up are answered and not stored, also beside an old package of the courier's own.</summary>
+    [Fact]
+    public async Task MadeUpPackages_AreAnswered_AndNotStored()
+    {
+        var courier = await _kit.CourierAsync();
+        var (_, old) = await _kit.OnTheRoadAsync(courier);
+        await ReportAndFinishAsync(courier, old);
+        var madeUp = Enumerable.Range(0, 49).Select(_ => Guid.NewGuid()).ToList();
+        var step = _kit.Step(courier);
+
+        var first = await _kit.Steps().StartTripAsync(step, [madeUp[0], old, .. madeUp.Skip(1)], Ct);
+
+        Assert.Equal(CourierStepOutcome.Accepted, first.Outcome);
+        Assert.Equal([madeUp[0], old, .. madeUp.Skip(1)], first.Packages!.Select(p => p.DeliveryId));
+        Assert.All(first.Packages!, p => Assert.Equal(p.DeliveryId == old ? DeliveryOutcome.InvalidStatus : DeliveryOutcome.NotFound, p.Outcome));
+        var stored = (await _kit.OperationsAsync(courier))[^1].Packages!;
+        Assert.Contains(old.ToString(), stored);
+        Assert.True(stored.Length < 100, stored);
+
+        _kit.Clock.Advance(TimeSpan.FromHours(5));
+        Assert.Equal(first.Packages, (await _kit.Steps().StartTripAsync(step, [madeUp[0], old, .. madeUp.Skip(1)], Ct)).Packages);
     }
 
     // ---- What the phone shows --------------------------------------------------------------------------------------------

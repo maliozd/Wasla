@@ -200,8 +200,9 @@ A report at the door, delivered or undelivered, is stored at once and tells nobo
 - **The server's clock decides.** The app ends its own countdown about one second early, or a press in the last moment meets `too_late`.
 - **A restart** loses nothing: the waiting report is a row in the restaurant's database. Two Workers, or a Worker and an undo, have exactly one winner.
 - **The platform does not take it.** The delivery stands, and the phone sees none of this: the courier's work is done.
-  - Wasla asks again only when the platform certainly did not take the report: it could not be sent, or the answer was 401 or 403. It asks every minute, for 30 minutes from the first such try, and then leaves the order to the restaurant. An error inside Wasla has the same end.
+  - Wasla asks again only when the platform certainly did not take the report: it could not be sent, or the answer was 401 or 403. It asks every minute, for 30 minutes from the first such try, and then leaves the order to the restaurant. An error inside Wasla while it tells the platform has the same end.
   - Every other answer (400, 404, 409, 429, 5xx) and a timeout count as no answer, and it is never asked again, because it may have taken the report ([lifecycle.md](lifecycle.md)). While a platform is down, each report is therefore sent once. The order stays on the way in Wasla until a status from the platform, or the restaurant, ends it.
+- **Wasla cannot record it** for half an hour, because of an error of its own: the report comes to nothing and the package goes back to the courier, `on_the_way` without a `report`. The courier reports it again, with a new number.
 
 ## Repeating a step
 

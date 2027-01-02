@@ -40,10 +40,10 @@ internal sealed class CourierStepService(
                 .ConfigureAwait(false));
         }, ct);
 
-    public Task<CourierStepResult> StartTripAsync(CourierStep step, IReadOnlyCollection<Guid> packageIds, CancellationToken ct)
+    public async Task<CourierStepResult> StartTripAsync(CourierStep step, IReadOnlyCollection<Guid> packageIds, CancellationToken ct)
     {
         var packages = packageIds.Distinct().ToList();
-        return OnceAsync(step, CourierOperationKind.StartTrip, packageId: null, packages.Order().Cast<object>(), async (db, row) =>
+        var result = await OnceAsync(step, CourierOperationKind.StartTrip, packageId: null, packages.Order().Cast<object>(), async (db, row) =>
         {
             var departures = await deliveries
                 .StartTripAsync(step.TenantId, step.CourierId, packages, DeliveryActor.Courier(step.CourierId), CancellationToken.None)
@@ -55,10 +55,16 @@ internal sealed class CourierStepService(
                 return CourierStepOutcome.NotFound;
 
             row.Outcome = (int)CourierStepOutcome.Accepted;
-            row.Packages = JsonSerializer.Serialize(departures);
+            // Only the courier's own packages: a phone could otherwise fill the database with numbers it made up.
+            row.Packages = JsonSerializer.Serialize(departures.Where(d => d.Outcome != DeliveryOutcome.NotFound));
             await StoreAsync(db, row).ConfigureAwait(false);
             return CourierStepOutcome.Accepted;
-        }, ct);
+        }, ct).ConfigureAwait(false);
+
+        // A package the row does not name was not there. The number allows no other packages, so the answer stays the same.
+        return result.Packages is not { } stored
+            ? result
+            : result with { Packages = packages.Select(id => stored.FirstOrDefault(d => d.DeliveryId == id) ?? new PackageDeparture(id, DeliveryOutcome.NotFound)).ToList() };
     }
 
     public Task<CourierStepResult> DeliverAsync(CourierStep step, Guid packageId, DeliveryRecipient? recipient, CancellationToken ct) =>

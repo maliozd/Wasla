@@ -136,6 +136,7 @@ internal sealed class CourierReportFinisher(
     }
 
     /// <summary>Only while the report still stands where it was read, so of two processes one moves it.</summary>
+    /// <param name="failingSince">Given for a try that failed; the first one stays. Without it the tries of the next state count anew.</param>
     private async Task<bool> MoveAsync(TenantDbContext db, CourierOperation report, CourierOperationState to, DateTime? dueAt, DateTime? failingSince = null)
     {
         var nowUtc = Now();
@@ -144,7 +145,7 @@ internal sealed class CourierReportFinisher(
             .ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.State, to)
                 .SetProperty(o => o.DueAt, dueAt)
-                .SetProperty(o => o.FailingSince, o => o.FailingSince ?? failingSince)
+                .SetProperty(o => o.FailingSince, o => failingSince == null ? null : o.FailingSince ?? failingSince)
                 .SetProperty(o => o.UpdatedAt, nowUtc), CancellationToken.None)
             .ConfigureAwait(false) == 1;
     }

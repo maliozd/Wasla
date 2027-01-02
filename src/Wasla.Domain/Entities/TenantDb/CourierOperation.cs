@@ -31,7 +31,10 @@ public class CourierOperation
     /// <summary>The answer, <c>CourierStepOutcome</c>.</summary>
     public int Outcome { get; set; }
 
-    /// <summary>How each package of a trip left, as JSON of identifiers and numbers. Only for <see cref="CourierOperationKind.StartTrip"/>.</summary>
+    /// <summary>
+    /// How each package of a trip left, as JSON of identifiers and numbers. Only for <see cref="CourierOperationKind.StartTrip"/>,
+    /// and without the numbers that were no package of the courier's.
+    /// </summary>
     public string? Packages { get; set; }
 
     public CourierOperationState State { get; set; }
@@ -48,7 +51,10 @@ public class CourierOperation
     /// <summary>When Wasla acts on the operation next. Set exactly while it is waiting or recorded.</summary>
     public DateTime? DueAt { get; set; }
 
-    /// <summary>When the first try to finish a report failed. The tries end half an hour later. Null while none failed.</summary>
+    /// <summary>
+    /// When the first try failed to take a report out of its <see cref="State"/>: to record it, or to tell the platform.
+    /// The tries end half an hour later. Null while none failed.
+    /// </summary>
     public DateTime? FailingSince { get; set; }
 
     /// <summary>When the operation arrived, which is also the time of a handover it reports.</summary>
