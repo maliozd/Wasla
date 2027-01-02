@@ -91,6 +91,7 @@ public sealed class ReportMailWorkerTests : IDisposable
         services.AddSingleton<IReportMailComposer>(Composer());
         services.AddSingleton(Emails());
         services.AddSingleton<IEmailSender>(_sender);
+        services.AddSingleton<Wasla.Application.Abstractions.Plans.IPackageGate>(new Plans.FixedPackageGate());
         services.AddScoped<ReportMailRun>();
         return new ReportMailWorker(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),

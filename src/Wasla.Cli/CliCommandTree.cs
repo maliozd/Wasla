@@ -49,7 +49,7 @@ internal static class CliCommandTree
         // --- create-pilot-invitation / renew-pilot-invitation ---
         var createPilotInvitation = new Command(
             "create-pilot-invitation",
-            "Create a single-use, time-limited free pilot invitation for one restaurant with a fixed panel address; prints the link once.");
+            "Create a single-use, time-limited free pilot invitation (package Pro) for one restaurant with a fixed panel address; prints the link once.");
         var optPiSlug = new Option<string>("--slug", "Fixed panel address label, e.g. hardal-burger") { IsRequired = true };
         var optPiBusinessName = new Option<string>("--business-name", "Restaurant name to prefill") { IsRequired = true };
         var optPiOwnerName = new Option<string>("--owner-name", "Owner full name to prefill") { IsRequired = true };
@@ -59,9 +59,8 @@ internal static class CliCommandTree
         var optPiStreet = new Option<string?>("--street-address", "Street address to prefill");
         var optPiPostalCode = new Option<string?>("--postal-code", "Postal code to prefill");
         var optPiAddressNote = new Option<string?>("--address-note", "Address note to prefill");
-        var optPiPlan = new Option<string>("--plan", "Plan code recorded for the free pilot: Starter, Pro or ProPlus (no default)") { IsRequired = true };
         var optPiValidDays = new Option<int>("--valid-days", () => 7, "Days the invitation stays valid (1-30)");
-        foreach (var option in new Option[] { optPiSlug, optPiBusinessName, optPiOwnerName, optPiCity, optPiDistrict, optPiNeighborhood, optPiStreet, optPiPostalCode, optPiAddressNote, optPiPlan, optPiValidDays })
+        foreach (var option in new Option[] { optPiSlug, optPiBusinessName, optPiOwnerName, optPiCity, optPiDistrict, optPiNeighborhood, optPiStreet, optPiPostalCode, optPiAddressNote, optPiValidDays })
             createPilotInvitation.AddOption(option);
         createPilotInvitation.SetHandler(async (InvocationContext context) =>
         {
@@ -86,7 +85,6 @@ internal static class CliCommandTree
                     p.GetValueForOption(optPiStreet),
                     p.GetValueForOption(optPiPostalCode),
                     p.GetValueForOption(optPiAddressNote),
-                    p.GetValueForOption(optPiPlan)!,
                     TimeSpan.FromDays(validDays)),
                 context.GetCancellationToken());
         });

@@ -82,7 +82,7 @@ public sealed class PlanPriceTextTests
 
         Assert.Equal(300m, PlanPriceText.Find(prices, "Starter", "Monthly")!.Price.Amount);
         Assert.Null(PlanPriceText.Find(prices, "Starter", "Yearly"));
-        Assert.Null(PlanPriceText.Find(prices, "ProPlus", "Monthly"));
+        Assert.Null(PlanPriceText.Find(prices, "Enterprise", "Monthly"));
     }
 
     private static BillingPriceQuote Quote(string period, decimal amount, bool vatIncluded) =>

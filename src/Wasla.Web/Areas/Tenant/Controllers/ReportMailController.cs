@@ -19,6 +19,7 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 /// </summary>
 [Area(AreaNames.Tenant)]
 [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanViewReports)]
+[ReportsPackageRequired]
 [Route("reports/schedule")]
 public sealed class ReportMailController(
     ICurrentTenantService currentTenant,

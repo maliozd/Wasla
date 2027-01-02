@@ -61,14 +61,13 @@
                     </select>
                 </div>
                 <div class="col-6 col-md-3 col-lg-2">
-                    <label for="tenantPlan" class="form-label small mb-1">@L["Admin.PendingReg.Plan"]</label>
+                    <label for="tenantPlan" class="form-label small mb-1">@L["Admin.Package.Title"]</label>
                     <select id="tenantPlan" name="plan" class="form-select form-select-sm">
                         <option value="" selected="@(query.Plan is null)">@L["Admin.Ops.List.AnyPlan"]</option>
                         @foreach (var code in Model.PlanCodes)
                         {
-                            <option value="@code" selected="@(query.Plan == code)">@code</option>
+                            <option value="@code" selected="@(query.Plan == code)">@AdminOperationsPresenter.PlanName(code, L)</option>
                         }
-                        <option value="@TenantListQuery.NoPlan" selected="@(query.Plan == TenantListQuery.NoPlan)">@L["Admin.Ops.List.NoPlan"]</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-3 col-lg-1">
@@ -126,7 +125,7 @@
                     <tr>
                         @{ SortHeader(TenantListSortField.Name, "Admin.Name", ""); }
                         @{ SortHeader(TenantListSortField.Slug, "Admin.Slug", "d-none d-md-table-cell"); }
-                        <th scope="col" class="d-none d-lg-table-cell">@L["Admin.PendingReg.Plan"]</th>
+                        <th scope="col" class="d-none d-lg-table-cell">@L["Admin.Package.Title"]</th>
                         @{ SortHeader(TenantListSortField.Status, "Common.Status", ""); }
                         <th scope="col" class="d-none d-lg-table-cell">@L["Admin.Ops.Product"]</th>
                         <th scope="col" class="d-none d-lg-table-cell">@L["Admin.Ops.List.MigrationRecord"]</th>
@@ -147,17 +146,10 @@
                             </td>
                             <td class="d-none d-md-table-cell"><code class="small">@t.Slug</code></td>
                             <td class="d-none d-lg-table-cell small">
-                                @if (t.PlanCode is null)
+                                <span>@L[$"Admin.Package.{t.Package}"]</span>
+                                @if (t.MembershipStatus is { } membershipStatus)
                                 {
-                                    <span class="text-body-secondary">@L["Admin.Ops.List.NoPlan"]</span>
-                                }
-                                else
-                                {
-                                    <span>@t.PlanCode</span>
-                                    @if (t.MembershipStatus is { } membershipStatus)
-                                    {
-                                        <span class="d-block text-body-secondary">@L[AdminOperationsPresenter.MembershipStatusKey(membershipStatus)]</span>
-                                    }
+                                    <span class="d-block text-body-secondary">@L[AdminOperationsPresenter.MembershipStatusKey(membershipStatus)]</span>
                                 }
                             </td>
                             <td><partial name="_AdminStatusBadge" model="AdminOperationsPresenter.TenantActive(t.IsActive)" /></td>

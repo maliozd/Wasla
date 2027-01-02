@@ -143,7 +143,7 @@ public sealed class BillingPlanPriceCorrectionSqlServerTests : IClassFixture<Sql
         // The seeded price was inserted by EF with revision 1; a row inserted without the column gets the default 1 too.
         await db.Database.ExecuteSqlRawAsync(
             "INSERT INTO [BillingPlanPrices] ([Id],[PlanCode],[BillingPeriod],[Amount],[Currency],[VatIncluded],[EffectiveFromUtc],[CreatedByCentralAdminUserId],[CreatedAtUtc]) " +
-            "VALUES ('c0000000-0000-0000-0000-00000000c064', 'ProPlus', 'Yearly', 100.00, 'TRY', 1, '2030-01-01', NEWID(), '2026-10-22')",
+            "VALUES ('c0000000-0000-0000-0000-00000000c064', 'Pro', 'Yearly', 100.00, 'TRY', 1, '2030-01-01', NEWID(), '2026-10-22')",
             Ct);
         Assert.Equal(1, await db.BillingPlanPrices.Where(p => p.Id == new Guid("c0000000-0000-0000-0000-00000000c064")).Select(p => p.Revision).SingleAsync(Ct));
         Assert.Equal(1, await db.BillingPlanPrices.Where(p => p.Id == _db.PlanPrice.Id).Select(p => p.Revision).SingleAsync(Ct));

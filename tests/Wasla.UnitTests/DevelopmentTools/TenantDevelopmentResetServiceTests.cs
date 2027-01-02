@@ -117,7 +117,7 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         await SeedTenantAsync(_tenantA, _owner, _manager, _kitchen); // a live, production-style test tenant
         await SeedTenantAsync(_tenantB, _ownerB);
         await SeedCentralAsync();
-        var modes = new TenantOperationalModeService(_tenants);
+        var modes = new TenantOperationalModeService(_tenants, new Plans.FixedPackageGate());
         var ct = TestContext.Current.CancellationToken;
         var before = await modes.GetAutomationStatusAsync(_tenantB, ct);
         Assert.Equal(AutomationState.Active, before.AutoApprove);

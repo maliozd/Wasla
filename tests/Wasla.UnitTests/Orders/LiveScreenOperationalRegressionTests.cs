@@ -255,7 +255,7 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
                 .SetProperty(o => o.AutoApproveState, OrderAutoApproveState.Due)
                 .SetProperty(o => o.FirstReceiptDue, true), Ct);
         }
-        var autoApprove = new OrderAutoApproveService(_tenantDb, actions, CreateReceipts(), NullLogger<OrderAutoApproveService>.Instance);
+        var autoApprove = new OrderAutoApproveService(_tenantDb, actions, CreateReceipts(), new Plans.FixedPackageGate(), NullLogger<OrderAutoApproveService>.Instance);
 
         await autoApprove.ProcessNewlyInsertedOrderAsync(_tenantId, orderId, OrderStatus.New, Ct);
         await autoApprove.ProcessNewlyInsertedOrderAsync(_tenantId, orderId, OrderStatus.New, Ct);

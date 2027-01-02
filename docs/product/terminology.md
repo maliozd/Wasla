@@ -58,6 +58,7 @@ Do not rename these to Tenant. Conversely, a member that holds a tenant id or a 
 - **Delivery** (`Delivery`): one order given to one courier. An order given again has several. It is not the order and not its status.
 - **Trip** (`DeliveryTrip`): one round of a courier with one or more packages.
 - **Courier package** (`CourierPackage`): what of Wasla Kurye a business has: closed, courier, or courier and location. Not a parcel; a parcel a courier carries is a package only in the texts about deliveries.
+- **Package** (`TenantPackage`): what of Wasla Orders a business has: Starter, Pro or Enterprise. The names are the same in every language. A *plan code* is the same name as signup and the plan prices store it ([../architecture/billing.md](../architecture/billing.md#plans-and-packaging)).
 - **Courier's phone** (`CourierPhone`): the phone connected to a courier with a one-time code. It is an access of the courier, not a sign-in to the panel.
 
 The product is **Wasla Kurye**; code says `Courier` and `Delivery`. The person at the door stays the order Customer. Rules: [../orders/lifecycle.md](../orders/lifecycle.md#courier-deliveries-was-373).

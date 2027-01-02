@@ -3,6 +3,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Email;
+using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Reports;
 using Wasla.Application.Reports;
 using Wasla.Application.Time;
@@ -45,8 +46,8 @@ internal static class ReportMailTestKit
         }
     });
 
-    public static ReportMailRun Run(ITenantDbContextFactory databases, TimeProvider clock, IEmailSender sender, IOrderReportService? reports = null) =>
-        new(databases, reports ?? new FixedReport(), Composer(), Emails(), sender, clock, NullLogger<ReportMailRun>.Instance);
+    public static ReportMailRun Run(ITenantDbContextFactory databases, TimeProvider clock, IEmailSender sender, IOrderReportService? reports = null, IPackageGate? packages = null) =>
+        new(databases, reports ?? new FixedReport(), Composer(), Emails(), sender, packages ?? new Plans.FixedPackageGate(), clock, NullLogger<ReportMailRun>.Instance);
 
     public static AppUser User(string name, UserRole role = UserRole.Owner, EmailLanguage? language = null) => new()
     {

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wasla.Application;
 using Wasla.Application.Abstractions.Admin;
+using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Security;
 using Wasla.Application.Onboarding;
 using Wasla.Domain.Entities.Central;
@@ -174,6 +175,8 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
                 BillingPaymentStatus = pilot ? default : TenantBillingPaymentStatus.Paid,
                 ProvisioningStatus = ProvisioningStatus.Completed,
                 SubscriptionStatus = pilot ? default : SubscriptionStatus.Trialing,
+                // A free pilot is Pro, whatever its invitation named. A plan that no longer exists was never less than Pro.
+                Package = pilot ? TenantPackage.Pro : TenantPackages.FromPlanCode(registration.PlanCode) ?? TenantPackage.Pro,
                 HasOwnChannel = registration.WantsOwnChannel,
                 CreatedAt = now,
                 UpdatedAt = now

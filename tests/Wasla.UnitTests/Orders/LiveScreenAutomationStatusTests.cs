@@ -48,7 +48,7 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
     [Fact]
     public async Task ATenantWithoutASettingsRow_HasBothOff_AndNothingIsWritten()
     {
-        var status = await new TenantOperationalModeService(_tenants).GetAutomationStatusAsync(_tenant, Ct);
+        var status = await new TenantOperationalModeService(_tenants, new Plans.FixedPackageGate()).GetAutomationStatusAsync(_tenant, Ct);
 
         Assert.Equal(TenantAutomationStatus.WithoutSettings, status);
         Assert.Equal(AutomationState.Off, status.AutoApprove);
@@ -245,7 +245,7 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
     {
         var tenant = tenantId ?? _tenant;
         var ok = Assert.IsType<OkObjectResult>(
-            await Controller(role, tenant).LiveData(modes ?? new TenantOperationalModeService(_tenants), new PlatformConnectionService(_tenants, null!, null!), new FakeYemeksepetiOrderIntake(), new FakeLiveScreenPrintStatus(), new FakeOrderRefunds(), new OwnChannel.NoOwnChannel(), Ct));
+            await Controller(role, tenant).LiveData(modes ?? new TenantOperationalModeService(_tenants, new Plans.FixedPackageGate()), new PlatformConnectionService(_tenants, null!, null!), new FakeYemeksepetiOrderIntake(), new FakeLiveScreenPrintStatus(), new FakeOrderRefunds(), new OwnChannel.NoOwnChannel(), Ct));
         return Assert.IsType<LiveScreenSnapshotResult>(ok.Value);
     }
 
