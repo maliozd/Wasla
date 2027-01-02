@@ -65,7 +65,7 @@ function assertScope(testPlan, scope, fullScopeBy) {
   for (const project of testPlan.projects) {
     const shards = project.shards.map(s => s.id);
     if (project.project === 'Wasla.UnitTests') {
-      assert.deepEqual(shards, ['nonbrowser-1', 'nonbrowser-2', 'nonbrowser-3', ...(scope === 'full' ? browserShards : [])]);
+      assert.deepEqual(shards, ['nonbrowser-1', 'nonbrowser-2', 'nonbrowser-3', 'nonbrowser-4', ...(scope === 'full' ? browserShards : [])]);
       assert.deepEqual(project.scopeExcludesTraits, scope === 'full' ? [] : ['Category=Browser']);
     } else {
       assert.deepEqual(project.scopeExcludesTraits, scope === 'full' ? [] : ['Category=WebView2Runtime']);

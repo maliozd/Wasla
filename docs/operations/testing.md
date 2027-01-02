@@ -99,7 +99,7 @@ Measured on `windows-latest` while all Windows work was one job (wall time of th
 
 Results count theory cases, so they are higher than the test-method counts above. On the same commit the fast results plus the deferred groups' results (200 and 23) equal the full run's. Earlier full runs of the Windows job took 30 to 47 minutes, so a single run is only an indication.
 
-From 4 to 6 November 2026 the full scope's `Wasla.UnitTests` step took 33 to 52 minutes in passing runs (about 4,430 results). On 6 November a full run of WAS-129 ([run](https://github.com/maliozd/Wasla/actions/runs/42201277724), a newer runner image) took 57 minutes for that step: every test had reported, none stalled (the longest gap between results was 21 s), and the tests both runs share took 1.6 times as long, so the runner was slower throughout. The job's 60-minute limit then cancelled it before Print Bridge, so the single Windows job's limit became 90 minutes. Since the shards (WAS-243) each Windows job runs one part of the suite. Its limit was 60 minutes until 2026-12-28, when a runner at half the usual speed reached it in `nonbrowser-3` although no test had failed ([run](https://github.com/maliozd/Wasla/actions/runs/52226988937), attempt 1); it is 90 minutes since then. A hanging test is still stopped after 15 minutes by `--blame-hang-timeout`.
+From 4 to 6 November 2026 the full scope's `Wasla.UnitTests` step took 33 to 52 minutes in passing runs (about 4,430 results). On 6 November a full run of WAS-129 ([run](https://github.com/maliozd/Wasla/actions/runs/42201277724), a newer runner image) took 57 minutes for that step: every test had reported, none stalled (the longest gap between results was 21 s), and the tests both runs share took 1.6 times as long, so the runner was slower throughout. The job's 60-minute limit then cancelled it before Print Bridge, so the single Windows job's limit became 90 minutes. Since the shards (WAS-243) each Windows job runs one part of the suite. Its limit was 60 minutes until 2026-12-28, when a runner at half the usual speed reached it in `nonbrowser-3` although no test had failed ([run](https://github.com/maliozd/Wasla/actions/runs/52226988937), attempt 1); it is 90 minutes since then. On 2027-01-02 that shard reached this limit too, so [it was split](#measurements-of-2027-01-02) and the limit stayed. A hanging test is still stopped after 15 minutes by `--blame-hang-timeout`.
 
 ### Job selection
 
@@ -236,13 +236,14 @@ The Windows work of a scope is split into jobs that run in parallel on separate 
 | --- | --- | --- | --- | --- |
 | `Wasla.UnitTests` | `nonbrowser-1` | Not `Category=Browser`, namespaces `Auth`, `Signup`, `Routing`, `Printing`, `Contact` | default | fast and full |
 | `Wasla.UnitTests` | `nonbrowser-2` | Not `Category=Browser`, namespaces `Platform`, `PlatformManagement` | default | fast and full |
-| `Wasla.UnitTests` | `nonbrowser-3` | Not `Category=Browser`, every other namespace | default | fast and full |
+| `Wasla.UnitTests` | `nonbrowser-3` | Not `Category=Browser`, namespaces `Orders`, `Web` | default | fast and full |
+| `Wasla.UnitTests` | `nonbrowser-4` | Not `Category=Browser`, every other namespace | default | fast and full |
 | `Wasla.UnitTests` | `browser-1` | `Category=Browser`, classes of the `Web` namespace whose names start with `O` | 2 | full |
 | `Wasla.UnitTests` | `browser-2` | `Category=Browser`, classes of the `Web` namespace whose names start with `L` or `P` | 2 | full |
 | `Wasla.UnitTests` | `browser-3` | `Category=Browser`, every other class: the rest of the `Web` namespace and every other namespace | 2 | full |
 | `Wasla.PrintBridge.Tests` | `print-bridge` | The scope's Print Bridge tests, in the job that also builds the installers | default | fast and full |
 
-A new test needs no shard of its own: its traits, namespace and class name place it. A class whose namespace or first letter no rule names goes to the last shard of its group (`nonbrowser-3` or `browser-3`), so nobody edits a list for it. The prefixes were chosen from the class durations of green full runs of 2026-12-27 and 28, so the shards of a group take about as long. The sum of the median class durations is about 96, 100 and 113 minutes for the three non-browser shards (four classes at once) and about 51, 48 and 47 for the three browser shards (two at once); see [Measurements of 2026-12-28](#measurements-of-2026-12-28). `SignupFlowBrowserTests` (8 minutes) is the longest browser class and `TenantSessionRevalidationTests` (15 minutes) the longest other class; a shard cannot finish sooner than its longest class. When a shard grows much longer than the others of its group, move a prefix between them in `select-test-scope.ps1`; the accounting below proves the new rules still cover every test once.
+A new test needs no shard of its own: its traits, namespace and class name place it. A class whose namespace or first letter no rule names goes to the last shard of its group (`nonbrowser-4` or `browser-3`), so nobody edits a list for it. The prefixes were chosen from the class durations of green full runs, so the shards of a group take about as long. The class durations add up to about 113, 125, 119 and 113 minutes for the four non-browser shards (four classes at once; [2027-01-02](#measurements-of-2027-01-02)) and to about 51, 48 and 47 for the three browser shards (two at once; [2026-12-28](#measurements-of-2026-12-28)). `SignupFlowBrowserTests` (8 minutes) is the longest browser class and `PlatformManagementWebAccessTests` (22 to 25 minutes) the longest other class; a shard cannot finish sooner than its longest class. When a shard grows much longer than the others of its group, move a prefix between them in `select-test-scope.ps1`; the accounting below proves the new rules still cover every test once.
 
 The browser shards run at most two test classes at once. In the single Windows job before WAS-243, browser classes shared the runner with the other tests, and four browser tests ran at once at most 11 % of the time (one or two most of the time). The first shard layout ran four browser classes at once for 43 % of its time; three realtime browser classes then started together and `RealtimeLifecycleBrowserTests` missed its 8-second wait for a pushed order (run [45258289534](https://github.com/maliozd/Wasla/actions/runs/45258289534)). The limit keeps every browser test at a density no higher than that job usually had; it does not change any test or wait.
 
@@ -258,7 +259,24 @@ Methods are compared by class and method name; a theory's data rows count as one
 
 To run one shard locally, take its filter and limit from the plan, for example `.\scripts\ci\select-test-scope.ps1 -EventName push`, and pass them to `dotnet test --filter "<filter>" -- xUnit.MaxParallelThreads=<limit>` (leave out the part after `--` for a shard without a limit).
 
+### Measurements of 2027-01-02
+
+`nonbrowser-3` held every namespace but seven. It had grown from 35 to 65 minutes within a week, and on a slow runner the 90-minute limit cancelled it while its tests were still passing one after another ([53267352680](https://github.com/maliozd/Wasla/actions/runs/53267352680)). Since then `Orders` and `Web` are `nonbrowser-3`, and every other namespace is the new last shard, `nonbrowser-4`. No test was left out and the limit stayed.
+
+Minutes of each job from its start to its end in three green full runs of that day ([53260733106](https://github.com/maliozd/Wasla/actions/runs/53260733106), [53266403683](https://github.com/maliozd/Wasla/actions/runs/53266403683), [53268403287](https://github.com/maliozd/Wasla/actions/runs/53268403287)):
+
+| Shard | Before, measured: median (range) | Now, expected: median (range) |
+| --- | --- | --- |
+| `nonbrowser-1` | 36 (35 to 37) | the same |
+| `nonbrowser-2` | 37 (33 to 39) | the same |
+| `nonbrowser-3` | 65 (64 to 76) | 35 (34 to 44) |
+| `nonbrowser-4` | part of `nonbrowser-3` | 35 (32 to 40) |
+
+The expected minutes are calculated, not measured: each run's own class durations in the order its classes started, four at once, the courier tests of WAS-428 added to the two runs without them, and four minutes for the steps around the tests. Put back together in the same way, the old shard came out at 95 to 100 % of its measured test time.
+
 ### Measurements of 2026-12-28
+
+These figures are from before the split of `nonbrowser-3` on 2027-01-02.
 
 Minutes of each `Wasla.UnitTests` job on `windows-latest`, from its start to its end, in five green full runs of 2026-12-27 and 28 ([52174920023](https://github.com/maliozd/Wasla/actions/runs/52174920023), [52176489286](https://github.com/maliozd/Wasla/actions/runs/52176489286), [52190540591](https://github.com/maliozd/Wasla/actions/runs/52190540591), [52191405404](https://github.com/maliozd/Wasla/actions/runs/52191405404), [52204315917](https://github.com/maliozd/Wasla/actions/runs/52204315917)). `browser-1` had grown from 26 to 52 minutes within two days, because most new browser classes start with `L`, `O` or `P`, and it was cancelled at its limit, then 60 minutes, five times between the evening of 2026-12-27 and the next morning (for example in run [52211415417](https://github.com/maliozd/Wasla/actions/runs/52211415417)).
 
