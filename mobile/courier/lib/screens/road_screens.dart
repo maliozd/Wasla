@@ -575,7 +575,8 @@ class TripOverPage extends StatelessWidget {
         CourierButton(
           back.isEmpty ? texts.atRestaurant : texts.gaveBack(back.length),
           icon: back.isEmpty ? CourierIcon.restaurant : CourierIcon.done,
-          settles: true,
+          // Nothing brings the trip back after it.
+          settles: const Duration(seconds: 3),
           onPressed: () => unawaited(session.closeTrip()),
         ),
         if (address != null)

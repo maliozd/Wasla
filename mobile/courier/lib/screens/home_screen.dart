@@ -23,11 +23,24 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   var _tab = 0;
   var _pickingUp = false;
+  Object? _urgent;
+
+  /// What the courier opened from here makes room for something they must see now.
+  void _makeRoomFor(Object? urgent) {
+    if (urgent == _urgent) return;
+    _urgent = urgent;
+    if (urgent == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final session = AppScope.of(context).session;
     if (!session.started) return ColoredBox(color: context.colors.screen);
+    final notice = session.signedIn ? session.trip.notices.firstOrNull?.key : null;
+    _makeRoomFor(session.obstacle ?? notice);
     if (session.obstacle == Obstacle.appTooOld) return const UpdateScreen();
     if (!session.signedIn) {
       _tab = 0;
@@ -37,8 +50,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final phase = session.trip.phase;
     if (!const {TripPhase.offered, TripPhase.given, TripPhase.departing}.contains(phase)) _pickingUp = false;
     // From the new package to the end of the trip there is one thing to do, and it has the whole screen.
-    final busy = _pickingUp || !const {TripPhase.waiting, TripPhase.given}.contains(phase);
-    if (const {TripPhase.departing, TripPhase.road}.contains(phase)) _tab = 0;
+    final busy = _pickingUp || notice != null || !const {TripPhase.waiting, TripPhase.given}.contains(phase);
+    if (notice != null || const {TripPhase.departing, TripPhase.road}.contains(phase)) _tab = 0;
     final covered = busy && _tab == 0;
     return Column(
       children: [

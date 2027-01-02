@@ -198,6 +198,21 @@ class StillSession extends ChangeNotifier implements Session {
   }
 
   @override
+  Future<void> acknowledge(Notice notice) async {
+    calls.add('acknowledge');
+    results = [...results.where((result) => !notice.results.contains(result.operationId))];
+    notes = notes.copyWith(told: {...notes.told, ...notice.packages});
+    notifyListeners();
+  }
+
+  @override
+  Future<void> acknowledgeGone() async {
+    calls.add('acknowledgeGone');
+    notes = notes.copyWith(gone: const {});
+    notifyListeners();
+  }
+
+  @override
   Future<void> calledCustomer(String packageId) async => calls.add('called $packageId');
 
   @override
@@ -349,6 +364,25 @@ JsonMap endedPackage(
   'end': {'at': '2027-01-02T11:41:00Z', 'by': by, 'recipient': 'customer', 'reason': null},
 };
 
+/// The server has answered "I'm leaving", each package with its own result.
+StillSession departed(Map<String, String> departures) => StillSession(
+  packages: [
+    for (final package in threePackages('given'))
+      if (departures[package['id']] case final result?)
+        {...package, 'state': result.startsWith('left') ? 'on_the_way' : 'given'},
+  ],
+  notes: allTaken,
+  results: [
+    StepResult(
+      operationId: '1',
+      kind: StepKind.leave,
+      packageIds: [...departures.keys],
+      outcome: 'accepted',
+      departures: departures,
+    ),
+  ],
+);
+
 const allTaken = TripNotes(taken: {'a', 'b', 'c'});
 
 /// Every screen of the app in each of its states, by name.
@@ -410,6 +444,76 @@ Map<String, (Widget, Session)> get everyScreen => {
         ...twoPackages,
         packageWith('d', number: '153', state: 'given'),
       ],
+    ),
+  ),
+  'cancelled': (
+    const HomeScreen(),
+    StillSession(
+      packages: [
+        endedPackage('a', '149', state: 'cancelled', by: 'platform'),
+        ...threePackages('on_the_way').skip(1),
+      ],
+    ),
+  ),
+  'taken-back-late': (
+    const HomeScreen(),
+    StillSession(
+      packages: [endedPackage('a', '149', state: 'withdrawn', by: 'restaurant')],
+      results: const [
+        StepResult(
+          operationId: '1',
+          kind: StepKind.delivered,
+          packageIds: ['a'],
+          outcome: 'state_changed',
+          departures: {},
+        ),
+      ],
+    ),
+  ),
+  'closed': (
+    const HomeScreen(),
+    StillSession(
+      packages: [
+        endedPackage('a', '149', by: 'restaurant'),
+        ...threePackages('on_the_way').skip(1),
+      ],
+    ),
+  ),
+  'refused': (const HomeScreen(), departed({'a': 'left', 'b': 'platform_refused', 'c': 'left'})),
+  'silent': (const HomeScreen(), departed({'a': 'left', 'b': 'left_platform_silent', 'c': 'left'})),
+  'not-possible': (const HomeScreen(), departed({'b': 'busy'})),
+  'changed': (
+    const HomeScreen(),
+    StillSession(
+      notes: const TripNotes(gone: {'a': '149'}),
+      results: const [
+        StepResult(operationId: '1', kind: StepKind.leave, packageIds: ['a'], outcome: 'not_found', departures: {}),
+      ],
+    ),
+  ),
+  'not-taken-back': (
+    const HomeScreen(),
+    StillSession(
+      packages: [endedPackage('a', '149'), ...threePackages('on_the_way').skip(1)],
+      results: const [
+        StepResult(operationId: '2', kind: StepKind.undo, packageIds: ['a'], outcome: 'too_late', departures: {}),
+      ],
+    ),
+  ),
+  'not-recorded': (
+    const HomeScreen(),
+    StillSession(
+      packages: twoPackages,
+      results: const [
+        StepResult(operationId: '2', kind: StepKind.delivered, packageIds: ['a'], outcome: 'app_fault', departures: {}),
+      ],
+    ),
+  ),
+  'gone': (
+    const HomeScreen(),
+    StillSession(
+      packages: [...threePackages('given').take(1)],
+      notes: const TripNotes(taken: {'a'}, gone: {'b': '151'}),
     ),
   ),
   'all-stops': (

@@ -75,7 +75,7 @@ class CourierButton extends StatefulWidget {
     required this.onPressed,
     this.kind = ButtonKind.main,
     this.icon,
-    this.settles = false,
+    this.settles,
     this.minHeight,
     super.key,
   });
@@ -87,9 +87,9 @@ class CourierButton extends StatefulWidget {
   final ButtonKind kind;
   final CourierIcon? icon;
 
-  /// It appears where another button was a moment ago, and what it does cannot be undone. A press meant for the other one
-  /// must not reach it, so it takes none for three seconds.
-  final bool settles;
+  /// It appears where another button was a moment ago. A press meant for the other one must not reach it, so it takes
+  /// none for so long.
+  final Duration? settles;
 
   /// Lower inside a card.
   final double? minHeight;
@@ -100,13 +100,13 @@ class CourierButton extends StatefulWidget {
 
 class _CourierButtonState extends State<CourierButton> {
   var _down = false;
-  late var _settling = widget.settles;
+  late var _settling = widget.settles != null;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    if (_settling) _timer = Timer(const Duration(seconds: 3), () => setState(() => _settling = false));
+    if (widget.settles case final settles?) _timer = Timer(settles, () => setState(() => _settling = false));
   }
 
   @override

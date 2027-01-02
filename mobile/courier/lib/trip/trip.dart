@@ -107,6 +107,9 @@ sealed class Notice {
   /// What is ticked off as read.
   final Set<String> packages;
   final Set<String> results;
+
+  /// The same message as long as it is about the same.
+  String get key => [runtimeType, ...packages, ...results].join(' ');
 }
 
 /// "I'm leaving" did not work for every package (drawings 106 and 107).
@@ -329,7 +332,8 @@ class TripView {
     }
 
     final (notices, readAlready) = _notices(round, notes, results, {
-      for (final package in states.keys) package.id: Stop(package, states[package]!.$1, place: 0),
+      for (final MapEntry(key: package, value: (state, recipient, at)) in states.entries)
+        package.id: Stop(package, state, place: 0, recipient: recipient, at: at),
     });
     final departing = offline ? const <Stop>[] : [...stops.where((stop) => stop.state == StopState.leaving)];
     return TripView._(

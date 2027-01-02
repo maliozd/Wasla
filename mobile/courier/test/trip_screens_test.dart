@@ -278,4 +278,81 @@ void main() {
       expect(find.text('Teslimat bekleniyor'), findsOneWidget);
     });
   });
+
+  group('something went wrong', () {
+    /// A message takes no press in its first second.
+    Future<void> answer(WidgetTester tester, String text) async {
+      await tester.pump(const Duration(seconds: 1));
+      await press(tester, text);
+    }
+
+    Future<StillSession> openWith(WidgetTester tester, String name) async {
+      final session = everyScreen[name]!.$2 as StillSession;
+      await open(tester, session);
+      return session;
+    }
+
+    testWidgets('a cancelled stop has the whole screen, and then the next one is there', (tester) async {
+      final session = await openWith(tester, 'cancelled');
+      expect(find.text('Teslim ettim'), findsNothing);
+      await press(tester, 'Sıradaki durağa geç');
+      expect(session.calls, isEmpty, reason: 'it came up under the finger');
+      await answer(tester, 'Sıradaki durağa geç');
+      expect(session.calls, ['acknowledge']);
+      expect(find.text('Yol tarifi'), findsOneWidget);
+    });
+
+    testWidgets('a message makes room for itself', (tester) async {
+      final session = StillSession(packages: threePackages('on_the_way'));
+      await open(tester, session);
+      await press(tester, 'Kapı');
+      await press(tester, 'Teslim ettim');
+      session.packages = [
+        endedPackage('a', '149', state: 'cancelled', by: 'platform'),
+        ...threePackages('on_the_way').skip(1),
+      ];
+      await tester.pumpAndSettle();
+      expect(find.text('Paketi kime verdin?'), findsNothing);
+      expect(find.textContaining('iptal edildi'), findsOneWidget);
+    });
+
+    testWidgets('a refused departure can be tried again', (tester) async {
+      final session = await openWith(tester, 'refused');
+      expect(find.textContaining('Trendyol Go'), findsWidgets);
+      expect(find.text('Yola çıktı'), findsNWidgets(2));
+      await answer(tester, 'Tekrar dene');
+      expect(session.calls, ['acknowledge', 'leave b']);
+    });
+
+    testWidgets('or the package stays, and the restaurant hears why', (tester) async {
+      final session = await openWith(tester, 'refused');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.textContaining('olmadan yola çık'));
+      await tester.pumpAndSettle();
+      expect(session.calls, ['acknowledge', 'refuse b platform_refused']);
+    });
+
+    testWidgets('a package that only cannot leave now stays the courier\'s', (tester) async {
+      final session = await openWith(tester, 'not-possible');
+      await answer(tester, 'Paketi restoranda bırak');
+      expect(session.calls, ['acknowledge']);
+      expect(find.text('1 teslimat var'), findsOneWidget);
+    });
+
+    testWidgets('a silent platform holds nobody up', (tester) async {
+      final session = await openWith(tester, 'silent');
+      await answer(tester, '3 paketle devam et');
+      expect(session.calls, ['acknowledge']);
+      expect(find.text('Yol tarifi'), findsOneWidget);
+    });
+
+    testWidgets('a package that left the list is named, and the line goes by itself', (tester) async {
+      final session = await openWith(tester, 'gone');
+      expect(find.textContaining('listenden çıkarıldı'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+      expect(session.calls, ['acknowledgeGone']);
+      expect(find.textContaining('listenden çıkarıldı'), findsNothing);
+    });
+  });
 }

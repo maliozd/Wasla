@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app.dart';
@@ -9,6 +11,7 @@ import '../ui/parts.dart';
 import '../ui/plates.dart';
 import '../ui/trip_parts.dart';
 import '../ui/type.dart';
+import 'notice_screens.dart';
 import 'pick_up_screens.dart';
 import 'road_screens.dart';
 
@@ -46,13 +49,34 @@ class _TripScreenState extends State<TripScreen> {
             title: texts.newAtRestaurant(trip.newOnes),
             text: texts.newAtRestaurantText,
           )
+        : trip.notes.gone.isNotEmpty && trip.stops.isEmpty && trip.notices.isEmpty
+        ? GoneStrip(
+            [...trip.notes.gone.values],
+            key: ValueKey(trip.notes.gone.keys.join()),
+            onRead: () => unawaited(session.acknowledgeGone()),
+          )
         : null;
+    final page = _page(trip, session, texts, banner);
+    return switch (trip.notices.firstOrNull) {
+      final notice? => NoticeOver(notice, key: ValueKey(notice.key), trip: trip, page: page),
+      null => page,
+    };
+  }
+
+  Widget _page(TripView trip, Session session, Texts texts, Widget? banner) {
     if (trip.phase == TripPhase.departing || widget.pickingUp && trip.stops.isEmpty && trip.given.isNotEmpty) {
       return PickUpPage(trip, banner: banner, onBack: () => widget.onPickUp(false));
     }
     return switch (trip.phase) {
       TripPhase.offered => OfferedPage(trip.offered!, key: ValueKey(trip.offered!.id), banner: banner),
-      TripPhase.given => GivenPage(trip, banner: banner, onPickUp: () => widget.onPickUp(true)),
+      TripPhase.given => GivenPage(
+        trip,
+        banner: banner,
+        onPickUp: () {
+          if (trip.notes.gone.isNotEmpty) unawaited(session.acknowledgeGone());
+          widget.onPickUp(true);
+        },
+      ),
       TripPhase.road => RoadPage(trip, banner: banner),
       TripPhase.over => TripOverPage(trip, banner: banner),
       TripPhase.waiting || TripPhase.departing => CourierPage(

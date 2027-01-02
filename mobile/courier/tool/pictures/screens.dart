@@ -101,6 +101,8 @@ void main() {
             await tester.tap(find.text(text).last);
             await tester.pumpAndSettle();
           }
+          // The buttons that take no press at first do by now.
+          await tester.pump(const Duration(seconds: 3));
           await tester.runAsync(() async {
             final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
             final image = await boundary.toImage(pixelRatio: 2);
