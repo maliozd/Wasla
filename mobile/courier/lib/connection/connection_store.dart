@@ -52,10 +52,10 @@ class ConnectionStore {
     return text == null ? null : Connection.fromJson(jsonDecode(text) as JsonMap);
   }
 
-  Future<void> save(Connection connection) => _db.write((txn) async {
-    await txn.setFact('connection', jsonEncode(connection.toJson()));
-    await txn.setFact('obstacle', null);
-    await txn.setFact(_tries, null);
+  Future<void> save(Connection connection) => _db.write((txn) {
+    txn.setFact('connection', jsonEncode(connection.toJson()));
+    txn.setFact('obstacle', null);
+    txn.setFact(_tries, null);
   });
 
   static const _tries = 'tries_while_not_connected';
@@ -65,27 +65,27 @@ class ConnectionStore {
     null => null,
   };
 
-  Future<void> setObstacle(Obstacle? obstacle) => _db.write((txn) async {
-    if (await txn.fact('obstacle') == obstacle?.name) return;
-    await txn.setFact('obstacle', obstacle?.name);
-    await txn.setFact(_tries, null);
+  Future<void> setObstacle(Obstacle? obstacle) => _db.write((txn) {
+    if (txn.fact('obstacle') == obstacle?.name) return;
+    txn.setFact('obstacle', obstacle?.name);
+    txn.setFact(_tries, null);
   });
 
   /// How many times the background work has tried since the phone was last connected, this one included.
-  Future<int> countTryWhileNotConnected() => _db.write((txn) async {
-    final tries = int.parse(await txn.fact(_tries) ?? '0') + 1;
-    await txn.setFact(_tries, '$tries');
+  Future<int> countTryWhileNotConnected() => _db.write((txn) {
+    final tries = int.parse(txn.fact(_tries) ?? '0') + 1;
+    txn.setFact(_tries, '$tries');
     return tries;
   });
 
   /// "Sign out": everything of this phone at once, the steps that still wait included.
-  Future<void> forgetEverything() => _db.write((txn) async {
+  Future<void> forgetEverything() => _db.write((txn) {
     for (final table in const ['step', 'step_result', 'package']) {
-      await txn.delete(table);
+      txn.change('DELETE FROM $table');
     }
     // How the phone is set belongs to whoever holds it, not to the restaurant.
-    await txn.delete('fact', where: "name NOT IN ('appearance', 'language')");
-    await txn.setFact(_installed, 'yes');
+    txn.change("DELETE FROM fact WHERE name NOT IN ('appearance', 'language')");
+    txn.setFact(_installed, 'yes');
   });
 
   static const _installed = 'installed';
@@ -93,9 +93,9 @@ class ConnectionStore {
 
   /// True once in the life of this file. An iPhone keeps the Keychain when the app is deleted, so a token that is older
   /// than the file is of an app that was removed.
-  Future<bool> firstStart() => _db.write((txn) async {
-    if (await txn.fact(_installed) != null) return false;
-    await txn.setFact(_installed, 'yes');
+  Future<bool> firstStart() => _db.write((txn) {
+    if (txn.fact(_installed) != null) return false;
+    txn.setFact(_installed, 'yes');
     return true;
   });
 

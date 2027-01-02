@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -60,7 +59,7 @@ class NotConnectedScreen extends StatelessWidget {
           CourierButton(
             texts.directionsToRestaurant,
             kind: ButtonKind.second,
-            icon: CourierIcon.location,
+            icon: CourierIcon.route,
             onPressed: () => launchUrl(
               Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': address}),
               mode: LaunchMode.externalApplication,
@@ -119,7 +118,7 @@ class UpdateScreen extends StatelessWidget {
   const UpdateScreen({super.key});
 
   /// Where the new version is. An iPhone's address has a number that exists only once the app is in the App Store.
-  static final Uri? store = Platform.isAndroid
+  static Uri? get store => defaultTargetPlatform == TargetPlatform.android
       ? Uri.parse('https://play.google.com/store/apps/details?id=tr.wasla.courier')
       : null;
 

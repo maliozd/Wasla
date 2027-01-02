@@ -4,14 +4,12 @@ import 'package:courier/connection/token_safe.dart';
 import 'package:courier/store/courier_database.dart';
 import 'package:courier_phone/courier_phone.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// A phone for the tests: a real SQLite file in a folder of its own, and clocks that the test moves.
 class TestPhone {
   TestPhone._(this.folder);
 
   static Future<TestPhone> create() async {
-    sqfliteFfiInit();
     return TestPhone._(await Directory.systemTemp.createTemp('courier_test'));
   }
 
@@ -30,7 +28,7 @@ class TestPhone {
 
   /// The app starts. An earlier start is not closed, as when the phone stops the app.
   Future<CourierDatabase> startApp() async {
-    final db = await CourierDatabase.open(factory: databaseFactoryFfi, path: file.path);
+    final db = await CourierDatabase.open(path: file.path);
     _open.add(db);
     return db;
   }
@@ -58,7 +56,7 @@ class TestPhone {
 
   Future<void> dispose() async {
     for (final db in _open) {
-      await db.close();
+      db.close();
     }
     await folder.delete(recursive: true);
   }

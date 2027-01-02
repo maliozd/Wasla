@@ -20,6 +20,7 @@ enum CourierIcon {
   qr,
   restaurant,
   retry,
+  route,
   signOut,
   trip;
 

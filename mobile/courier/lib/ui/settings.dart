@@ -20,9 +20,7 @@ class Settings extends ChangeNotifier {
   String? language;
 
   Future<void> read() async {
-    final (appearanceText, languageText) = await _db.read(
-      (db) async => (await db.fact(appearanceName), await db.fact(languageName)),
-    );
+    final (appearanceText, languageText) = await _db.read((db) => (db.fact(appearanceName), db.fact(languageName)));
     appearance = ThemeMode.values.asNameMap()[appearanceText] ?? ThemeMode.system;
     language = languages.containsKey(languageText) ? languageText : null;
     notifyListeners();

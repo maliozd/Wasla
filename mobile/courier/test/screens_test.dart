@@ -1,3 +1,4 @@
+import 'package:courier/round/courier_package.dart';
 import 'package:courier/connection/connection_store.dart';
 import 'package:courier/screens/home_screen.dart';
 import 'package:courier/sync/session.dart';
@@ -144,6 +145,19 @@ void main() {
     await tester.pumpWidget(appWith(const Center(child: AddressPlate(streetAddress)), StillSession()));
     expect(find.bySemanticsLabel('Örnek Mahallesi, Çınar Sokağı 14, Kat 3, Daire 8'), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('a long house number gets a wider door, and a short one the drawn width', (tester) async {
+    phone(tester);
+    Future<double> door(String number) async {
+      final address = Address(text: 'Çınar Sokağı $number', street: 'Çınar Sokağı', houseNumber: number);
+      await tester.pumpWidget(appWith(Scaffold(body: AddressPlate(address)), StillSession()));
+      return tester.getSize(find.ancestor(of: find.text(number), matching: find.byType(IntrinsicWidth)).first).width;
+    }
+
+    // One letter of the test font is as wide as two digits of the real one.
+    expect(await door('7'), 108);
+    expect(await door('1482/B-14'), greaterThan(108));
   });
 
   testWidgets('an address that came as one text is shown as it came, also in Arabic', (tester) async {

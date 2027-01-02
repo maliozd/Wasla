@@ -3,6 +3,7 @@
 The app of a restaurant's own couriers, for Android and iPhone from one Flutter code base (WAS-431). It is not in any store, and the courier package is closed for every business, so no phone can connect to a real restaurant.
 
 - What the phone calls, stores and deletes: [the courier app's API](../../docs/orders/courier-app-api.md).
+- What the app keeps, when it sends and when it deletes: [the courier app on the phone](../../docs/orders/courier-app.md).
 - Couriers, their codes and the restaurant's screens: [couriers](../../docs/orders/couriers.md).
 
 ## Build and check
@@ -16,6 +17,33 @@ flutter build ios --release --no-codesign # iPhone, not signed: proves that it b
 ```
 
 CI runs the same commands: `courier-android` on Linux and `courier-ios` on macOS ([testing](../../docs/operations/testing.md#continuous-integration)).
+
+## Where things are
+
+| Folder | What |
+| --- | --- |
+| `lib/store`, `lib/journal`, `lib/round`, `lib/connection` | The file on the phone: waiting steps, packages, who the phone belongs to; the token's protected place |
+| `lib/api`, `lib/sync` | The calls, and what is sent when |
+| `lib/ui`, `lib/screens`, `lib/l10n` | Colours, letters, plates; the screens; the four languages |
+| `courier_phone` | A small plugin: the running clock, the number of the phone's start, the folder that no backup contains |
+| `tool` | Helpers, never part of the app |
+
+`lib/l10n/*.dart` is written from the `.arb` files by `flutter pub get` and is not in git.
+
+## Try and look
+
+```bash
+# Every screen as a picture, day and night. Arabic and Russian need a phone's own letters.
+flutter test tool/pictures/screens.dart --dart-define=PICTURES=<folder>
+# The app's icons, after a change of design/app_icon.svg
+flutter test tool/pictures/app_icon.dart
+# The app with a bar that presses the steps, and a server inside the phone with invented data. The code is 418 207.
+flutter build apk -t tool/trial/main.dart
+# The same against a Wasla.Api on this computer, for an emulator
+flutter build apk -t tool/trial/main.dart --dart-define=COURIER_API=http://10.0.2.2:59451
+```
+
+The ordinary app talks to `https://api.wasla.tr`, or to the address in `COURIER_API`.
 
 ## Names
 

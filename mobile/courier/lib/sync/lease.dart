@@ -20,8 +20,8 @@ class Lease {
   final int _process;
   final String _owner = const Uuid().v4();
 
-  Future<bool> take(ClockReading now) => _db.write((txn) async {
-    final text = await txn.fact('lease');
+  Future<bool> take(ClockReading now) => _db.write((txn) {
+    final text = txn.fact('lease');
     if (text != null) {
       final lease = jsonDecode(text) as JsonMap;
       final others = lease['owner'] != _owner;
@@ -29,7 +29,7 @@ class Lease {
       final alive = lease['process'] == _process && lease['boot'] == now.boot;
       if (others && alive && (lease['until']! as int) > now.elapsedMs) return false;
     }
-    await txn.setFact(
+    txn.setFact(
       'lease',
       jsonEncode({
         'owner': _owner,
@@ -41,8 +41,8 @@ class Lease {
     return true;
   });
 
-  Future<void> giveBack() => _db.write((txn) async {
-    final text = await txn.fact('lease');
-    if (text != null && (jsonDecode(text) as JsonMap)['owner'] == _owner) await txn.setFact('lease', null);
+  Future<void> giveBack() => _db.write((txn) {
+    final text = txn.fact('lease');
+    if (text != null && (jsonDecode(text) as JsonMap)['owner'] == _owner) txn.setFact('lease', null);
   });
 }

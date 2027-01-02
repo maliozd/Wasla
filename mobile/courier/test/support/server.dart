@@ -17,8 +17,8 @@ enum Mishap {
 class TestServer {
   TestServer._(this._http);
 
-  static Future<TestServer> start() async {
-    final server = TestServer._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
+  static Future<TestServer> start({int port = 0}) async {
+    final server = TestServer._(await HttpServer.bind(InternetAddress.loopbackIPv4, port));
     server._http.listen(server._answer);
     return server;
   }

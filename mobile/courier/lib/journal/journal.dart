@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:courier_phone/courier_phone.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../store/courier_database.dart';
@@ -46,27 +45,23 @@ class Journal {
 
   /// Takes the report [operationId] about [packageId] back.
   Future<TakeBack> takeBack(String packageId, {required String operationId, required ClockReading pressed}) =>
-      _db.write((txn) async {
-        final dropped = await txn.delete(
-          'step',
-          where: 'operation_id = ? AND may_have_arrived = 0',
-          whereArgs: [operationId],
-        );
+      _db.write((txn) {
+        final dropped = txn.change('DELETE FROM step WHERE operation_id = ? AND may_have_arrived = 0', [operationId]);
         if (dropped > 0) return TakeBack.neverSent;
 
-        final again = await txn.query('step', where: 'undo_operation_id = ?', whereArgs: [operationId]);
+        final again = txn.select('SELECT seq FROM step WHERE undo_operation_id = ?', [operationId]);
         if (again.isEmpty) {
-          await _insert(txn, pressed, StepKind.undo, [packageId], undoOperationId: operationId);
+          _insert(txn, pressed, StepKind.undo, [packageId], undoOperationId: operationId);
         }
         return TakeBack.undoWaits;
       });
 
   /// Every waiting step, in the order of the presses.
-  Future<List<Step>> waiting() async => [
-    for (final row in await _db.read((db) => db.query('step', orderBy: 'seq'))) _step(row),
-  ];
+  Future<List<Step>> waiting() async => [for (final row in await _db.read(_steps)) _step(row)];
 
-  Future<int> count() async => Sqflite.firstIntValue(await _db.read((db) => db.rawQuery('SELECT COUNT(*) FROM step')))!;
+  static List<Map<String, Object?>> _steps(Tables db) => db.select('SELECT * FROM step ORDER BY seq');
+
+  Future<int> count() => _db.read((db) => db.select('SELECT COUNT(*) AS n FROM step').single['n']! as int);
 
   /// The step to send now: the oldest one, except that an undo goes before the report it takes back. The server lets an
   /// undo that overtakes its report win, while a report sent first would count once its ten seconds passed without
@@ -81,30 +76,29 @@ class Journal {
   /// Written before the first byte goes out. False when the step is gone: it was taken back a moment ago.
   Future<bool> sending(Step step) async =>
       await _db.write(
-        (txn) => txn.rawUpdate('UPDATE step SET may_have_arrived = 1, tries = tries + 1 WHERE seq = ?', [step.seq]),
+        (txn) => txn.change('UPDATE step SET may_have_arrived = 1, tries = tries + 1 WHERE seq = ?', [step.seq]),
       ) >
       0;
 
   /// The server's final answer. The step is deleted and what it came to is kept for the screen, both or neither.
-  Future<void> finished(Step step, String outcome, {Map<String, String> departures = const {}}) =>
-      _db.write((txn) async {
-        if (await txn.delete('step', where: 'seq = ?', whereArgs: [step.seq]) == 0) return;
-        if (step.undoOperationId case final report?) {
-          // The undo is decided, so the report has nothing left to say: it never counts, or it has counted already.
-          await txn.delete('step', where: 'operation_id = ?', whereArgs: [report]);
-        }
-        final plain = outcome == accepted && departures.values.every((result) => result == 'left');
-        if (!plain) {
-          await txn.insert('step_result', {
-            'operation_id': step.operationId,
-            'seq': step.seq,
-            'kind': step.kind.name,
-            'package_ids': jsonEncode(step.packageIds),
-            'outcome': outcome,
-            'departures': departures.isEmpty ? null : jsonEncode(departures),
-          }, conflictAlgorithm: ConflictAlgorithm.replace);
-        }
+  Future<void> finished(Step step, String outcome, {Map<String, String> departures = const {}}) => _db.write((txn) {
+    if (txn.change('DELETE FROM step WHERE seq = ?', [step.seq]) == 0) return;
+    if (step.undoOperationId case final report?) {
+      // The undo is decided, so the report has nothing left to say: it never counts, or it has counted already.
+      txn.change('DELETE FROM step WHERE operation_id = ?', [report]);
+    }
+    final plain = outcome == accepted && departures.values.every((result) => result == 'left');
+    if (!plain) {
+      txn.put('step_result', {
+        'operation_id': step.operationId,
+        'seq': step.seq,
+        'kind': step.kind.name,
+        'package_ids': jsonEncode(step.packageIds),
+        'outcome': outcome,
+        'departures': departures.isEmpty ? null : jsonEncode(departures),
       });
+    }
+  });
 
   static const accepted = 'accepted';
   static const notFound = 'not_found';
@@ -112,7 +106,7 @@ class Journal {
 
   /// What the courier has not seen yet, oldest first.
   Future<List<StepResult>> results() async => [
-    for (final row in await _db.read((db) => db.query('step_result', orderBy: 'seq')))
+    for (final row in await _db.read((db) => db.select('SELECT * FROM step_result ORDER BY seq')))
       StepResult(
         operationId: row['operation_id']! as String,
         kind: StepKind.values.byName(row['kind']! as String),
@@ -126,7 +120,7 @@ class Journal {
 
   /// The courier has seen it.
   Future<void> seen(String operationId) =>
-      _db.write((txn) => txn.delete('step_result', where: 'operation_id = ?', whereArgs: [operationId]));
+      _db.write((txn) => txn.change('DELETE FROM step_result WHERE operation_id = ?', [operationId]));
 
   /// Remembers the server's time, so that a press before a restart of the phone still has its moment after it.
   Future<void> setAnchor(ServerAnchor anchor) => _db.write(
@@ -138,8 +132,8 @@ class Journal {
 
   Future<ServerAnchor?> anchor() => _db.read(_readAnchor);
 
-  static Future<ServerAnchor?> _readAnchor(DatabaseExecutor db) async {
-    final text = await db.fact('server_anchor');
+  static ServerAnchor? _readAnchor(Tables db) {
+    final text = db.fact('server_anchor');
     if (text == null) return null;
     final json = jsonDecode(text) as Map<String, Object?>;
     return ServerAnchor(
@@ -156,8 +150,8 @@ class Journal {
     required Set<StepKind> sameAs,
     String? reason,
     String? recipient,
-  }) => _db.write((txn) async {
-    final steps = [for (final row in await txn.query('step', orderBy: 'seq')) _step(row)];
+  }) => _db.write((txn) {
+    final steps = [for (final row in _steps(txn)) _step(row)];
     final takenBack = {for (final step in steps) ?step.undoOperationId};
     for (final step in steps) {
       if (sameAs.contains(step.kind) &&
@@ -169,18 +163,18 @@ class Journal {
     return _insert(txn, pressed, kind, packageIds, reason: reason, recipient: recipient);
   });
 
-  static Future<String> _insert(
-    DatabaseExecutor txn,
+  static String _insert(
+    Tables txn,
     ClockReading pressed,
     StepKind kind,
     List<String> packageIds, {
     String? reason,
     String? recipient,
     String? undoOperationId,
-  }) async {
+  }) {
     final operationId = _uuid.v4();
-    final anchor = await _readAnchor(txn);
-    await txn.insert('step', {
+    final anchor = _readAnchor(txn);
+    txn.put('step', {
       'operation_id': operationId,
       'kind': kind.name,
       'package_ids': jsonEncode(packageIds),

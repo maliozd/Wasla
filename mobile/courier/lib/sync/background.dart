@@ -73,7 +73,7 @@ void runInBackground() {
     } on Exception {
       return false;
     } finally {
-      await db?.close();
+      db?.close();
     }
   });
 }

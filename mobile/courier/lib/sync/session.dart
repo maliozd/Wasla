@@ -246,6 +246,15 @@ class Session extends ChangeNotifier {
   Future<void> undelivered(String packageId, {required String reason}) =>
       _pressed((journal, now) => journal.undelivered(packageId, reason: reason, pressed: now));
 
+  /// The number of the report about a package that can still be taken back: one that waits here, or the one that the
+  /// server has.
+  Future<String?> lastReport(String packageId) async {
+    for (final step in (await _sync.journal.waiting()).reversed) {
+      if (step.packageIds.contains(packageId)) return step.isReport ? step.operationId : null;
+    }
+    return round.packages.where((package) => package.id == packageId).firstOrNull?.report?.operationId;
+  }
+
   Future<void> takeBack(String packageId, {required String operationId}) => _pressed((journal, now) async {
     if (await journal.takeBack(packageId, operationId: operationId, pressed: now) == TakeBack.undoWaits) {
       _sync.api.stopWaitingForReport();

@@ -130,6 +130,9 @@ class _StreetPlate extends StatelessWidget {
   final PlateSize size;
   final PlateState state;
 
+  /// Three lines and more in the largest letters.
+  static const _longStreet = 26;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -167,26 +170,33 @@ class _StreetPlate extends StatelessWidget {
                   ],
                   _Value(
                     street,
-                    streetStyle.copyWith(color: _text(colors, state)),
-                    lines: size == PlateSize.small ? 1 : 3,
+                    (size == PlateSize.large && street.length > _longStreet ? Type.streetMedium : streetStyle).copyWith(
+                      color: _text(colors, state),
+                    ),
+                    // Where the courier rides to, the name is never shortened.
+                    lines: switch (size) {
+                      PlateSize.small => 1,
+                      PlateSize.medium => 3,
+                      _ => null,
+                    },
                   ),
                 ],
               ),
             ),
           ),
           SizedBox(width: gap),
-          SizedBox(
-            width: doorWidth,
-            child: _Plate(
-              state: state,
-              door: true,
-              minHeight: height,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              keyline: keyline,
-              center: true,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: _Value(number, doorStyle.copyWith(color: _doorText(colors, state))),
+          ConstrainedBox(
+            // "14/2-B" gets a wider door before it gets smaller letters.
+            constraints: BoxConstraints(minWidth: doorWidth, maxWidth: doorWidth * 1.5),
+            child: IntrinsicWidth(
+              child: _Plate(
+                state: state,
+                door: true,
+                minHeight: height,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                keyline: keyline,
+                center: true,
+                child: _Fitted(number, doorStyle.copyWith(color: _doorText(colors, state))),
               ),
             ),
           ),
@@ -214,18 +224,16 @@ class _DoorPlate extends StatelessWidget {
       minHeight: 132,
       padding: EdgeInsets.symmetric(horizontal: door ? 18 : 8, vertical: 10),
       center: true,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Column(
-          children: [
-            Text(name, style: Type.area.copyWith(color: door ? colors.doorText : colors.plateSubtext)),
-            if (!door) const SizedBox(height: 4),
-            _Value(
-              value,
-              (door ? Type.doorGiant : Type.doorMedium).copyWith(color: door ? colors.doorText : colors.plateText),
-            ),
-          ],
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(name, maxLines: 1, style: Type.area.copyWith(color: door ? colors.doorText : colors.plateSubtext)),
+          if (!door) const SizedBox(height: 4),
+          _Fitted(
+            value,
+            (door ? Type.doorGiant : Type.doorMedium).copyWith(color: door ? colors.doorText : colors.plateText),
+          ),
+        ],
       ),
     );
 
@@ -240,8 +248,7 @@ class _DoorPlate extends StatelessWidget {
           child: _Value(street, Type.streetMedium.copyWith(color: colors.plateText), lines: 3),
         ),
         const SizedBox(height: 6),
-        SizedBox(
-          height: 132,
+        IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -484,6 +491,20 @@ class _DashedEdge extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashedEdge old) => old.color != color;
+}
+
+/// A number or a short word on one line: smaller letters when it would not fit, and never cut off.
+class _Fitted extends StatelessWidget {
+  const _Fitted(this.text, this.style);
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!,
+    child: FittedBox(fit: BoxFit.scaleDown, child: _Value(text, style)),
+  );
 }
 
 /// A text of somebody else's. It keeps the direction of its own letters, also on an Arabic screen: "No:52 K:1" turned

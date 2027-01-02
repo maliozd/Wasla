@@ -1,7 +1,6 @@
 import 'package:courier/api/courier_api.dart';
 import 'package:courier/connection/connection_store.dart';
 import 'package:courier/journal/journal.dart';
-import 'package:courier/store/courier_database.dart';
 import 'package:courier/sync/lease.dart';
 import 'package:courier/sync/sync.dart';
 import 'package:flutter_test/flutter_test.dart';
