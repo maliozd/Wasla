@@ -274,6 +274,7 @@ public sealed class OrderReadService : IOrderReadService
             PaymentStatus = order.PaymentStatus,
             MealCardBrand = order.MealCardBrand,
             MealCardForm = order.MealCardForm,
+            Cash = CashHandover.For(order.PaymentMethod, order.PaymentStatus, order.CashGiven, totalIsUnknown ? null : order.TotalAmount),
             Status = order.InternalStatus,
             PlatformStatus = order.PlatformStatus,
             AutoApproveUnconfirmed = order.AutoApproveState == OrderAutoApproveState.Unconfirmed,

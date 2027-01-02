@@ -752,6 +752,7 @@ public sealed class OrdersController : BaseController
             PaymentStatus = order.PaymentStatus,
             MealCardBrand = order.MealCardBrand,
             MealCardForm = order.MealCardForm,
+            Cash = order.Cash,
             CreatedAtPlatformUtc = order.CreatedAtPlatformUtc,
             PlatformModifiedAtUtc = order.PlatformModifiedAtUtc,
             OrderedAtUtc = order.OrderedAtUtc,

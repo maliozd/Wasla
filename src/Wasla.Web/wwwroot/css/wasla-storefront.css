@@ -703,6 +703,31 @@ body.sf:has(dialog[open]) {
 .sf-choice:has(:checked) .sf-choice__name { font-weight: 600; }
 .sf-choice__price { color: var(--sf-dim); }
 
+/* What a choice asks besides, under its name: the cash the customer will hand over, or whose meal card it is. */
+.sf-choice__more { display: grid; gap: 0.5rem; padding-block: 0.25rem 0.75rem; padding-inline-start: 2.125rem; }
+.sf-choice__more .sf-field > span:first-child { font-weight: 400; }
+.sf-choice__more .sf-field input { max-width: 10rem; }
+
+.sf-brands { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.5rem; }
+
+/* The brands' letters keep their own colours, so they stand on white at night too. */
+.sf-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--sf-field);
+  border-radius: 0.625rem;
+  background: #fff;
+  color: #28231f;
+  cursor: pointer;
+}
+
+.sf-brand input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--sf-action); color-scheme: light; }
+.sf-brand img { min-width: 0; max-width: 100%; object-fit: contain; }
+.sf-brand:has(:checked) { border-color: var(--sf-action); box-shadow: 0 0 0 1px var(--sf-action); }
+
 .sf-field { display: grid; gap: 0.375rem; }
 .sf-field > span:first-child { font-weight: 600; }
 

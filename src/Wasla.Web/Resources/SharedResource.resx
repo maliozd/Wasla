@@ -2732,6 +2732,8 @@
   <data name="OwnChannel.Store.Error.Field.Mode" xml:space="preserve"><value>Teslim şeklini seçin.</value></data>
   <data name="OwnChannel.Store.Error.Field.Note" xml:space="preserve"><value>Notunuzu kısaltın.</value></data>
   <data name="OwnChannel.Store.Error.Field.Payment" xml:space="preserve"><value>Ödeme şeklini seçin.</value></data>
+  <data name="OwnChannel.Store.Error.Field.MealCard" xml:space="preserve"><value>Yemek kartınızı seçin.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CashGiven" xml:space="preserve"><value>Sipariş toplamından az olmayan bir tutar yazın, örneğin 500. Boş da bırakabilirsiniz.</value></data>
   <data name="OwnChannel.Store.Error.Invalid" xml:space="preserve"><value>Siparişiniz gönderilmedi. Aşağıdaki bilgileri kontrol edin.</value></data>
   <data name="OwnChannel.Store.Error.MenuChanged" xml:space="preserve"><value>Menü veya fiyatlar değişti, siparişiniz gönderilmedi. Sepetinizi kontrol edip tekrar gönderin.</value></data>
   <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>Restoran şu anda kapalı. Siparişiniz oluşmadı.</value></data>
@@ -2749,9 +2751,15 @@
   <data name="OwnChannel.Store.OutsideHours" xml:space="preserve"><value>Restoran şu anda kapalı. Menüye bakabilirsiniz, sipariş alınmıyor.</value></data>
   <data name="OwnChannel.Store.PageOld" xml:space="preserve"><value>Sayfa uzun süre açık kaldığı için siparişiniz gönderilmedi. Kontrol edip tekrar gönderin.</value></data>
   <data name="OwnChannel.Store.Payment" xml:space="preserve"><value>Ödeme</value></data>
-  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>Kart</value></data>
+  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>Kredi/banka kartı</value></data>
   <data name="OwnChannel.Store.Payment.Cash" xml:space="preserve"><value>Nakit</value></data>
   <data name="OwnChannel.Store.Payment.Hint" xml:space="preserve"><value>Ödemeyi siparişinizi alırken yaparsınız.</value></data>
+  <data name="OwnChannel.Store.Payment.MealCard" xml:space="preserve"><value>Yemek kartı</value></data>
+  <data name="OwnChannel.Store.Payment.MealCard.Which" xml:space="preserve"><value>Hangi yemek kartı?</value></data>
+  <data name="OwnChannel.Store.CashGiven" xml:space="preserve"><value>Kaç TL ile ödeyeceksiniz?</value></data>
+  <data name="OwnChannel.Store.CashGiven.Hint" xml:space="preserve"><value>İsterseniz yazın, para üstünüz hazır olsun.</value></data>
+  <data name="OwnChannel.Store.CashGiven.Yours" xml:space="preserve"><value>Vereceğiniz tutar</value></data>
+  <data name="OwnChannel.Store.Change" xml:space="preserve"><value>Para üstünüz</value></data>
   <data name="OwnChannel.Store.Phone" xml:space="preserve"><value>Telefon</value></data>
   <data name="OwnChannel.Store.PickupAddress" xml:space="preserve"><value>Teslim alma adresi</value></data>
   <data name="OwnChannel.Store.Privacy" xml:space="preserve"><value>Adınız, telefonunuz ve varsa adresiniz siparişiniz için restorana iletilir.</value></data>
@@ -4421,6 +4429,8 @@
   <data name="PaymentMethod.MealCard.AtPickup.Brand" xml:space="preserve"><value>{0}</value></data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve"><value>Online Ödeme ({0})</value></data>
   <data name="PaymentMethod.OnlinePayment.Logo" xml:space="preserve"><value>Online Ödeme {0}</value></data>
+  <data name="Orders.Payment.CashGiven" xml:space="preserve"><value>Müşterinin vereceği</value></data>
+  <data name="Orders.Payment.Change" xml:space="preserve"><value>Para üstü</value></data>
   <data name="Orders.Details.DeliveryFeeOutsideTotal" xml:space="preserve"><value>Teslimat Ücreti (toplama dahil değil)</value></data>
   <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>{0} devre dışı bırakılsın mı?</value></data>
   <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>Kullanıcılar panele giremez, yeni siparişler Wasla'ya gelmez ve fişler yazdırılmaz. İşletmeyi bu sayfadan yeniden etkinleştirebilirsiniz.</value></data>
@@ -4650,7 +4660,9 @@
   <data name="OwnChannel.Payment.Title" xml:space="preserve"><value>Teslimde ödeme</value></data>
   <data name="OwnChannel.Payment.Description" xml:space="preserve"><value>Ödemeyi siparişi teslim ederken siz alırsınız.</value></data>
   <data name="OwnChannel.Payment.Cash" xml:space="preserve"><value>Nakit</value></data>
-  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>Kart</value></data>
+  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>Kredi/banka kartı</value></data>
+  <data name="OwnChannel.Payment.MealCards" xml:space="preserve"><value>Yemek kartları</value></data>
+  <data name="OwnChannel.Payment.MealCardsHint" xml:space="preserve"><value>Aldığınız kartları işaretleyin. Müşterileriniz yalnızca bunları seçebilir.</value></data>
   <data name="OwnChannel.Contact.Title" xml:space="preserve"><value>İletişim</value></data>
   <data name="OwnChannel.Contact.Phone" xml:space="preserve"><value>Telefon</value></data>
   <data name="OwnChannel.Contact.PhoneHint" xml:space="preserve"><value>Müşteri siparişiyle ilgili bu numarayı arar.</value></data>

@@ -70,10 +70,15 @@ else
             <div><dt>@T("DeliveryFee")</dt><dd>@OrderUiHelper.FormatMoney(Model.DeliveryFee)</dd></div>
         }
         <div class="sf-sums__total"><dt>@T("Total")</dt><dd>@OrderUiHelper.FormatMoney(Model.Total)</dd></div>
+        @if (Model.Cash is { } cash && !cancelled)
+        {
+            <div><dt>@T("CashGiven.Yours")</dt><dd>@OrderUiHelper.FormatMoney(cash.Given)</dd></div>
+            <div><dt>@T("Change")</dt><dd>@OrderUiHelper.FormatMoney(cash.Change)</dd></div>
+        }
     </dl>
     @if (!cancelled)
     {
-        <p class="sf-hint">@T(Model.Payment == PaymentMethod.Cash ? "Payment.Cash" : "Payment.Card") · @T("Payment.Hint")</p>
+        <p class="sf-hint">@(Model.MealCard is { } brand ? MealCardNames.Get(brand) : T(Model.Payment == PaymentMethod.Cash ? "Payment.Cash" : "Payment.Card")) · @T("Payment.Hint")</p>
     }
 </section>
 @if (!string.IsNullOrEmpty(Model.PickupAddress) && !cancelled)

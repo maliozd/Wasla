@@ -596,6 +596,10 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<int?>("CancelledAtSource")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("CashGiven")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("bigint");
 
@@ -1232,6 +1236,11 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<bool>("IsPublished")
                         .HasColumnType("bit");
+
+                    b.Property<string>("MealCards")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<decimal>("MinimumDeliveryAmount")
                         .HasPrecision(18, 2)

@@ -208,6 +208,84 @@ public sealed class OwnChannelStorefrontTests : IAsyncLifetime
         Assert.Equal(StorefrontOrderOutcome.Placed, (await PlaceAsync(small with { Mode = OrderFulfillmentMode.CustomerPickup, ShownTotal = 120m })).Outcome);
     }
 
+    /// <summary>WAS-410: only a brand the restaurant ticked, and always which one.</summary>
+    [Fact]
+    public async Task AMealCard_IsTakenOnlyOfABrandTheRestaurantTakes()
+    {
+        var order = Delivery() with { Payment = PaymentMethod.MealCard, MealCard = MealCardBrand.Multinet, CashGiven = 500m };
+        // None is ticked, so a meal card is no way to pay here.
+        Assert.Equal([StorefrontField.Payment], (await PlaceAsync(order)).InvalidFields);
+
+        await ChangeSettingsAsync(s => s.MealCards = OwnChannelMealCards.Join([MealCardBrand.Edenred, MealCardBrand.Multinet]));
+        foreach (var brand in new MealCardBrand?[] { null, MealCardBrand.Pluxee, MealCardBrand.Tokenflex, (MealCardBrand)99 })
+            Assert.Equal([StorefrontField.MealCard], (await PlaceAsync(order with { MealCard = brand })).InvalidFields);
+        Assert.Empty(await OrdersAsync());
+
+        var placed = await PlaceAsync(order);
+
+        // As a platform's order says it: still to be collected, whose card, and nothing about its form or about cash.
+        var stored = Assert.Single(await OrdersAsync());
+        Assert.Equal((PaymentMethod.MealCard, PaymentStatus.Pending, MealCardBrand.Multinet), (stored.PaymentMethod, stored.PaymentStatus, stored.MealCardBrand));
+        Assert.Equal((null, null), (stored.MealCardForm, stored.CashGiven));
+        var status = (await StatusAsync(_host.AlphaId, placed.StatusKey))!;
+        Assert.Equal((PaymentMethod.MealCard, MealCardBrand.Multinet, null), (status.Payment, status.MealCard, status.Cash));
+
+        // A brand sent along with another way to pay is not stored.
+        Assert.Equal(StorefrontOrderOutcome.Placed, (await PlaceAsync(order with { SubmissionKey = Guid.NewGuid().ToString("N"), Payment = PaymentMethod.CreditCard })).Outcome);
+        Assert.Equal((null, null), (await OrdersAsync()).Where(o => o.PaymentMethod == PaymentMethod.CreditCard).Select(o => (o.MealCardBrand, o.CashGiven)).Single());
+    }
+
+    /// <summary>WAS-410: less than the total, or no amount, is refused at its field. The change is never stored.</summary>
+    [Fact]
+    public async Task Cash_TheChangeFollowsTheOrdersTotal()
+    {
+        foreach (var wrong in new[] { decimal.MinusOne, 0m, 384.99m, OwnChannelLimits.CashGiven + 0.01m })
+            Assert.Equal([StorefrontField.CashGiven], (await PlaceAsync(Delivery() with { CashGiven = wrong })).InvalidFields);
+        Assert.Empty(await OrdersAsync());
+
+        // The delivery fee is in the total.
+        var exact = await PlaceAsync(Delivery() with { CashGiven = 385m });
+        Assert.Equal((385m, 0m), CashOf(await StatusAsync(_host.AlphaId, exact.StatusKey)));
+
+        var placed = await PlaceAsync(Delivery() with { CashGiven = 500m, CustomerPhone = "0532 000 00 02" });
+        Assert.Equal((500m, 115m), CashOf(await StatusAsync(_host.AlphaId, placed.StatusKey)));
+
+        await ChangeTotalAsync(450m);
+        Assert.Equal((500m, 50m), CashOf(await StatusAsync(_host.AlphaId, placed.StatusKey)));
+        // More than the customer said they would bring: nobody knows now what they will hand over.
+        await ChangeTotalAsync(500.01m);
+        Assert.Null((await StatusAsync(_host.AlphaId, placed.StatusKey))!.Cash);
+
+        var silent = await PlaceAsync(Delivery() with { CustomerPhone = "0532 000 00 03" });
+        Assert.Null((await StatusAsync(_host.AlphaId, silent.StatusKey))!.Cash);
+
+        static (decimal, decimal)? CashOf(StorefrontOrderStatus? status) => status?.Cash is { } cash ? (cash.Given, cash.Change) : null;
+
+        async Task ChangeTotalAsync(decimal total)
+        {
+            await using var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct);
+            await db.Orders.ExecuteUpdateAsync(s => s.SetProperty(o => o.TotalAmount, total), Ct);
+        }
+    }
+
+    /// <summary>WAS-410: meal cards alone are a way to pay. What is not one of the offered brands is not stored.</summary>
+    [Fact]
+    public async Task MealCardsAlone_AreEnoughForAPublishedPage()
+    {
+        var settings = Service<IOwnChannelSettingsService>();
+        var stored = (await settings.GetAsync(_host.AlphaId, Ct)).Settings;
+        Assert.Empty(stored.MealCards);
+        var cardsOnly = stored with { AcceptsCash = false, AcceptsCard = false, MealCards = [MealCardBrand.Paye, MealCardBrand.Tokenflex, MealCardBrand.Multinet, (MealCardBrand)99] };
+
+        Assert.True((await settings.SaveAsync(_host.AlphaId, cardsOnly, Ct)).Succeeded);
+
+        var saved = await settings.GetAsync(_host.AlphaId, Ct);
+        Assert.Empty(saved.Missing);
+        Assert.Equal([MealCardBrand.Multinet, MealCardBrand.Paye], saved.Settings.MealCards);
+        Assert.Equal([StorefrontField.Payment], (await PlaceAsync(OwnChannelTestKit.Pickup())).InvalidFields);
+        Assert.Equal([OwnChannelProblem.NoPayment], (await settings.SaveAsync(_host.AlphaId, cardsOnly with { MealCards = [MealCardBrand.Tokenflex] }, Ct)).Problems);
+    }
+
     [Fact]
     public async Task APhoneNumber_HasAFewOrdersWaitingAtMost()
     {

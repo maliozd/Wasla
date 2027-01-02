@@ -134,6 +134,7 @@ public sealed class OwnChannelController(
             form.OffersDelivery,
             form.AcceptsCash,
             form.AcceptsCard,
+            form.MealCards,
             form.ContactPhone,
             form.PickupAddress,
             fee,

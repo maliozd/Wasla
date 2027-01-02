@@ -278,11 +278,18 @@
     form.querySelectorAll("[data-error-for]").forEach(function (error) { fieldError(error.getAttribute("data-error-for"), ""); });
   }
 
+  function checked(name) {
+    const input = form.querySelector("[name=" + name + "]:checked");
+    return input ? input.value : "";
+  }
+
   /** The fields that cannot be right, so that an obvious slip needs no answer from the server. */
   function missingFields() {
     const delivery = mode() === "delivery";
-    return ["Mode", "Payment", "CustomerName", "CustomerPhone"].concat(delivery ? ["Area", "Address"] : []).filter(function (name) {
-      if (name === "Mode" || name === "Payment") return !form.querySelector("[name=" + name + "]:checked");
+    const names = ["Mode", "Payment", "CustomerName", "CustomerPhone"]
+      .concat(delivery ? ["Area", "Address"] : [], checked("Payment") === "mealcard" ? ["MealCard"] : []);
+    return names.filter(function (name) {
+      if (name === "Mode" || name === "Payment" || name === "MealCard") return !checked(name);
       const value = field(name).value.trim();
       return name === "CustomerPhone" ? value.replace(/\D/g, "").length < 10 : !value;
     });
@@ -301,17 +308,23 @@
     drawCart();
   }
 
+  /** What belongs to the chosen payment: whose meal card, or the cash the customer will hand over. */
+  function drawPayment() {
+    form.querySelectorAll("[data-pays]").forEach(function (part) { show(part, part.getAttribute("data-pays") === checked("Payment")); });
+  }
+
   function value(name) {
     const input = field(name);
     return input ? input.value : null;
   }
 
   function orderBody() {
-    const payment = form.querySelector("[name=Payment]:checked");
     return {
       key: cart.key,
       mode: mode(),
-      payment: payment ? payment.value : "",
+      payment: checked("Payment"),
+      brand: checked("MealCard"),
+      cashGiven: value("CashGiven"),
       customerName: value("CustomerName"),
       customerPhone: value("CustomerPhone"),
       area: value("Area"),
@@ -476,7 +489,10 @@
     });
   });
   productDialog.querySelector("form").addEventListener("submit", function (event) { event.preventDefault(); addProduct(); });
-  form.addEventListener("change", function (event) { if (event.target.name === "Mode") drawMode(); });
+  form.addEventListener("change", function (event) {
+    if (event.target.name === "Mode") drawMode();
+    else if (event.target.name === "Payment") drawPayment();
+  });
   form.addEventListener("input", function (event) { if (event.target.name) fieldError(event.target.name, ""); });
   form.addEventListener("submit", send);
   if (window.WaslaSignupPhone) window.WaslaSignupPhone.bindMobileInput(field("CustomerPhone"));
@@ -491,6 +507,7 @@
   const message = restoreDraft() || (restored.dropped ? text("dropped") : "");
   if (restored.dropped) saveCart();
   drawMode();
+  drawPayment();
   followCategories();
   if (cart.unsure || (cart.lines.length && message)) {
     cartDialog.showModal();

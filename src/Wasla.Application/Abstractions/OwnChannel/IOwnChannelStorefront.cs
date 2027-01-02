@@ -1,3 +1,4 @@
+using Wasla.Application.Orders;
 using Wasla.Application.OwnChannel;
 using Wasla.Domain.Enums;
 
@@ -60,11 +61,15 @@ public sealed record StorefrontView(
 /// <param name="Version">Changes with the photo, so a browser may keep an address that holds it for good.</param>
 public sealed record StorefrontPhoto(Guid ProductId, string Version);
 
+/// <param name="MealCard">With <see cref="PaymentMethod.MealCard"/>, whose card; otherwise ignored.</param>
+/// <param name="CashGiven">With <see cref="PaymentMethod.Cash"/>, what the customer will hand over, or null when they did not say; otherwise ignored.</param>
 /// <param name="ShownTotal">What the customer saw as the total, fee included. Another total stores nothing.</param>
 public sealed record StorefrontOrderRequest(
     string? SubmissionKey,
     OrderFulfillmentMode? Mode,
     PaymentMethod? Payment,
+    MealCardBrand? MealCard,
+    decimal? CashGiven,
     string? CustomerName,
     string? CustomerPhone,
     string? Area,
@@ -107,7 +112,11 @@ public enum StorefrontField
     Area = 5,
     Address = 6,
     Directions = 7,
-    Note = 8
+    Note = 8,
+    MealCard = 9,
+
+    /// <summary>The cash the customer will hand over is less than the total, or no amount.</summary>
+    CashGiven = 10
 }
 
 /// <summary>An order as its customer sees it. It carries no name, phone number or address of the customer.</summary>
@@ -122,6 +131,8 @@ public sealed record StorefrontOrderStatus(
     OrderStatus Status,
     OrderFulfillmentMode? Mode,
     PaymentMethod Payment,
+    MealCardBrand? MealCard,
+    CashHandover? Cash,
     DateTime? AnswerDueAtUtc,
     OrderCancellationOrigin? CancellationOrigin,
     int? CancellationReasonCode,

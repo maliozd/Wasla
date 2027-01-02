@@ -62,12 +62,24 @@ A source that fails is passed over without a message. The page says under the bu
 
 Web orders → Order page (`/own-channel`, `OwnChannelController`), for the Owner and the Manager. `IOwnChannelSettingsService` reads, checks and stores; the page only shows its answer.
 
-- **What is set:** pickup, delivery by the restaurant's own courier or both; cash or card on receipt; the phone number customers can call; the pickup address; the delivery fee, the minimum amount for delivery and the neighbourhoods, one per line; the opening hours per weekday. A closing time earlier than the opening time is on the next day, and the same time means open all day.
+- **What is set:** pickup, delivery by the restaurant's own courier or both; the [ways to pay on receipt](#payment-on-receipt-was-410); the phone number customers can call; the pickup address; the delivery fee, the minimum amount for delivery and the neighbourhoods, one per line; the opening hours per weekday. A closing time earlier than the opening time is on the next day, and the same time means open all day.
 - **Publishing** is refused while something is missing, and [the first time](#publishing-for-the-first-time-was-410) the Wasla team approves it. Each missing thing has its own sentence (`OwnChannel.Problem.{OwnChannelProblem}`), in the list at the top and at its field. `NotReleased` is one of them, so a restaurant can prepare everything before the release.
 - **A published page stays complete.** A change that would leave one of the settings missing is refused as a whole. The release and the menu do not refuse it. Stopping always works, at once, and asks first.
 - **Delivery's fields** are shown and read only while delivery is offered. Without it they keep their stored values.
 - **A refused form** comes back with everything that was typed.
 - **The address** is built from the tenant's host name (`TenantWelcomeUrlBuilder.BuildTenantAddressUrl`), never from the request's `Host` header. The QR code on the page and its PNG (`/own-channel/qr`) hold the same address.
+
+### Payment on receipt (WAS-410)
+
+Customers never pay on the page. The restaurant chooses the ways it takes when the order is handed over, and one is enough for publishing: cash, a bank card, and the meal card brands it ticks.
+
+- **Meal cards.** `OwnChannelMealCards.Brands` is the list: the brands whose logo the app has ([design-system.md](../frontend/design-system.md)). `OwnChannelSettings.MealCards` keeps the ticked ones as their numbers. Without a ticked one the page does not offer a meal card. With some, the customer sees only those and must choose one; the server refuses any other. The order is stored as a platform's is: `PaymentMethod.MealCard` with `MealCardBrand`, and no `MealCardForm`, because nobody asked for card or code. So the screens show the logo and the receipt says "Kapıda Multinet".
+- **Change for cash.** With cash the page asks "Kaç TL ile ödeyeceksiniz?". An empty field is fine and then nothing is said anywhere. An amount below the total, or text that is no amount, is refused at the field. `Order.CashGiven` keeps the amount.
+- **The change is never stored.** `CashHandover` works it out from the order's total each time it is read, on the server, so it follows when the total changes. If the total becomes more than the amount, or is not known, or the order is no longer cash to be collected, nothing is said.
+- **Where it stands:** under the payment in the order's details, the side window, the Live Screen's Focus panel and the courier assignment page (`_OrderPayment`), on the customer's status page, and in the receipt's payment text ([print-bridge.md](../integrations/print-bridge.md)).
+- **A pickup order** has no door: there the words are "Nakit" and "Multinet", as for every platform (WAS-394).
+
+Migration: `AddOwnChannelMealCardsAndCash` (TenantDb), two new columns. Existing settings take no meal card.
 
 ### The private preview (WAS-410)
 
@@ -121,7 +133,7 @@ languages. Everything is decided by `IOwnChannelStorefront`; the page's scripts 
 right, the published page and the opening hours (Turkey time). An order that was placed needs none of them any more: the
 restaurant finishes it and the customer follows it.
 
-**What is checked on the server.** The fulfillment and payment the restaurant offers, the name, a Turkish mobile number,
+**What is checked on the server.** The fulfillment and [payment](#payment-on-receipt-was-410) the restaurant offers, the name, a Turkish mobile number,
 and for a delivery a neighbourhood from the restaurant's list, the address and the least amount. Prices come from the
 catalog: the browser sends only products, options and quantities, and the total the customer saw. A different total, a
 product that is gone, hidden or sold out, or a broken option rule stores nothing (`MenuChanged`); the page loads the menu

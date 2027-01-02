@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -82,6 +83,37 @@ public sealed class StorefrontWebTests : IAsyncLifetime
         var order = await db.Orders.AsNoTracking().SingleAsync(Ct);
         Assert.Equal((OrderFulfillmentMode.RestaurantCourier, PaymentMethod.CreditCard, 385m, "Deneme Sokak 5, Kurgu Mahallesi"),
             (order.FulfillmentMode, order.PaymentMethod, order.TotalAmount, order.CustomerAddress));
+    }
+
+    /// <summary>WAS-410: only the ticked brands are on the page, and what the customer chose and typed there arrives.</summary>
+    [Fact]
+    public async Task TheMealCard_AndTheCash_FromThePage()
+    {
+        using var client = _host.Client(TenantSessionWebHost.AlphaHost);
+        Assert.DoesNotContain("value=\"mealcard\"", await (await client.GetAsync("/order")).Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        await using (var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct))
+            await db.OwnChannelSettings.ExecuteUpdateAsync(s => s.SetProperty(o => o.MealCards, "4,2"), Ct);
+
+        var page = await (await client.GetAsync("/order")).Content.ReadAsStringAsync(Ct);
+        Assert.Contains("value=\"mealcard\"", page, StringComparison.Ordinal);
+        Assert.Equal(["Multinet", "Setcard"], Regex.Matches(page, "name=\"MealCard\" value=\"(\\w+)\"").Select(m => m.Groups[1].Value));
+
+        var unknown = await RefusalAsync(await SubmitAsync(client, Paid("mealcard", brand: "Pluxee")));
+        Assert.Equal("Choose your meal card.", unknown.GetProperty("fields").GetProperty("MealCard").GetString());
+        var card = await PlacedKeyAsync(client, Paid("mealcard", brand: "Setcard"));
+        Assert.Contains("Setcard · You pay when you receive your order.", await StatusAsync(client, card), StringComparison.Ordinal);
+
+        foreach (var typed in new[] { "359", "1.250", "beş yüz" })
+        {
+            var refused = await RefusalAsync(await SubmitAsync(client, Paid("cash", cash: typed)));
+            Assert.Contains("not less than the order total", refused.GetProperty("fields").GetProperty("CashGiven").GetString(), StringComparison.Ordinal);
+        }
+
+        var cash = await StatusAsync(client, await PlacedKeyAsync(client, Paid("cash", cash: " 400,50 ")));
+        Assert.Matches("You pay with</dt><dd>₺400.50</dd>.*Your change</dt><dd>₺40.50</dd>", cash.ReplaceLineEndings(" "));
+        // A cancelled order is paid by nobody.
+        await ChangeOrderAsync(OrderStatus.Cancelled);
+        Assert.DoesNotContain("Your change", await StatusAsync(client, card), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -279,5 +311,20 @@ public sealed class StorefrontWebTests : IAsyncLifetime
     {
         await using var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct);
         await db.Orders.ExecuteUpdateAsync(s => s.SetProperty(o => o.InternalStatus, status), Ct);
+    }
+
+    /// <summary>The order with another way to pay, or with what the page asks besides.</summary>
+    private static JsonObject Paid(string payment, string brand = "", string cash = "")
+    {
+        var order = JsonSerializer.SerializeToNode(Order())!.AsObject();
+        (order["payment"], order["brand"], order["cashGiven"]) = (payment, brand, cash);
+        return order;
+    }
+
+    private static async Task<string> PlacedKeyAsync(TenantSessionClient client, object order)
+    {
+        var response = await SubmitAsync(client, order);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("statusKey").GetString()!;
     }
 }

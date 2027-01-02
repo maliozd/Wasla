@@ -738,6 +738,8 @@
   <data name="PaymentMethod.OnlinePayment.Logo" xml:space="preserve">
     <value>Онлайн оплата {0}</value>
   </data>
+  <data name="Orders.Payment.CashGiven" xml:space="preserve"><value>Клиент заплатит</value></data>
+  <data name="Orders.Payment.Change" xml:space="preserve"><value>Сдача</value></data>
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>Неизвестный</value>
   </data>
@@ -4795,6 +4797,8 @@
   <data name="OwnChannel.Store.Error.Field.Mode" xml:space="preserve"><value>Выберите способ получения.</value></data>
   <data name="OwnChannel.Store.Error.Field.Note" xml:space="preserve"><value>Сократите комментарий.</value></data>
   <data name="OwnChannel.Store.Error.Field.Payment" xml:space="preserve"><value>Выберите способ оплаты.</value></data>
+  <data name="OwnChannel.Store.Error.Field.MealCard" xml:space="preserve"><value>Выберите карту на питание.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CashGiven" xml:space="preserve"><value>Укажите сумму не меньше итога заказа, например 500. Поле можно оставить пустым.</value></data>
   <data name="OwnChannel.Store.Error.Invalid" xml:space="preserve"><value>Заказ не отправлен. Проверьте данные ниже.</value></data>
   <data name="OwnChannel.Store.Error.MenuChanged" xml:space="preserve"><value>Меню или цены изменились, заказ не отправлен. Проверьте корзину и отправьте снова.</value></data>
   <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>Ресторан сейчас закрыт. Заказ не оформлен.</value></data>
@@ -4812,9 +4816,15 @@
   <data name="OwnChannel.Store.OutsideHours" xml:space="preserve"><value>Ресторан сейчас закрыт. Меню можно посмотреть, но заказы не принимаются.</value></data>
   <data name="OwnChannel.Store.PageOld" xml:space="preserve"><value>Страница была открыта слишком долго, заказ не отправлен. Проверьте его и отправьте снова.</value></data>
   <data name="OwnChannel.Store.Payment" xml:space="preserve"><value>Оплата</value></data>
-  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>Карта</value></data>
+  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>Банковская карта</value></data>
   <data name="OwnChannel.Store.Payment.Cash" xml:space="preserve"><value>Наличные</value></data>
   <data name="OwnChannel.Store.Payment.Hint" xml:space="preserve"><value>Оплата при получении заказа.</value></data>
+  <data name="OwnChannel.Store.Payment.MealCard" xml:space="preserve"><value>Карта на питание</value></data>
+  <data name="OwnChannel.Store.Payment.MealCard.Which" xml:space="preserve"><value>Какая карта на питание?</value></data>
+  <data name="OwnChannel.Store.CashGiven" xml:space="preserve"><value>С какой суммы нужна сдача?</value></data>
+  <data name="OwnChannel.Store.CashGiven.Hint" xml:space="preserve"><value>Необязательно. Так сдача будет готова.</value></data>
+  <data name="OwnChannel.Store.CashGiven.Yours" xml:space="preserve"><value>Вы дадите</value></data>
+  <data name="OwnChannel.Store.Change" xml:space="preserve"><value>Ваша сдача</value></data>
   <data name="OwnChannel.Store.Phone" xml:space="preserve"><value>Телефон</value></data>
   <data name="OwnChannel.Store.PickupAddress" xml:space="preserve"><value>Адрес самовывоза</value></data>
   <data name="OwnChannel.Store.Privacy" xml:space="preserve"><value>Ваше имя, телефон и адрес, если он указан, передаются ресторану для заказа.</value></data>
@@ -6564,7 +6574,9 @@
   <data name="OwnChannel.Payment.Title" xml:space="preserve"><value>Оплата при получении</value></data>
   <data name="OwnChannel.Payment.Description" xml:space="preserve"><value>Вы принимаете оплату при передаче заказа.</value></data>
   <data name="OwnChannel.Payment.Cash" xml:space="preserve"><value>Наличные</value></data>
-  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>Карта</value></data>
+  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>Банковская карта</value></data>
+  <data name="OwnChannel.Payment.MealCards" xml:space="preserve"><value>Карты на питание</value></data>
+  <data name="OwnChannel.Payment.MealCardsHint" xml:space="preserve"><value>Отметьте карты, которые вы принимаете. Клиенты смогут выбрать только их.</value></data>
   <data name="OwnChannel.Contact.Title" xml:space="preserve"><value>Контакты</value></data>
   <data name="OwnChannel.Contact.Phone" xml:space="preserve"><value>Телефон</value></data>
   <data name="OwnChannel.Contact.PhoneHint" xml:space="preserve"><value>По этому номеру клиент звонит насчёт заказа.</value></data>

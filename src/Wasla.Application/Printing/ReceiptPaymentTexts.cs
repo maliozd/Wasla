@@ -45,6 +45,20 @@ public static class ReceiptPaymentTexts
             [ReceiptLanguageCodes.Russian] = ("Наличные при получении", "Карта при получении", "Банковская карта")
         };
 
+    /// <summary>
+    /// By language, the lines under cash whose customer said what they will hand over (WAS-410). A Print Bridge from before
+    /// WAS-354 cuts the payment text after 32 characters; the words in front of the amount are long enough that it then
+    /// prints no amount instead of half of one.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, (string Given, string Change)> Cash =
+        new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+        {
+            [ReceiptLanguageCodes.Turkish] = ("Müşterinin vereceği: {0}", "Para üstü: {0}"),
+            [ReceiptLanguageCodes.English] = ("The customer gives: {0}", "Change: {0}"),
+            [ReceiptLanguageCodes.Arabic] = ("المبلغ الذي سيدفعه: {0}", "الباقي له: {0}"),
+            [ReceiptLanguageCodes.Russian] = ("Клиент заплатит: {0}", "Сдача: {0}")
+        };
+
     /// <summary>By language; <c>OnlineBrand</c> when the platform named the meal card that paid online.</summary>
     private static readonly IReadOnlyDictionary<string, (string Cash, string CreditCard, string Online, string OnlineBrand)> OtherMethods =
         new Dictionary<string, (string, string, string, string)>(StringComparer.Ordinal)
@@ -56,12 +70,24 @@ public static class ReceiptPaymentTexts
         };
 
     /// <summary>The payload's <c>paymentMethod</c>; null when the method is unknown, so the receipt has no payment line.</summary>
-    public static string? For(Order order, string? language) => For(
-        order.PaymentMethod,
-        order.MealCardBrand,
-        order.MealCardForm,
-        language,
-        OrderPaymentWordings.For(order.PaymentMethod, order.PaymentStatus, order.FulfillmentMode));
+    public static string? For(Order order, string? language)
+    {
+        var method = For(
+            order.PaymentMethod,
+            order.MealCardBrand,
+            order.MealCardForm,
+            language,
+            OrderPaymentWordings.For(order.PaymentMethod, order.PaymentStatus, order.FulfillmentMode));
+        decimal? total = order.ItemRemovalState == OrderItemRemovalState.AmountsUnknown ? null : order.TotalAmount;
+        if (CashHandover.For(order.PaymentMethod, order.PaymentStatus, order.CashGiven, total) is not { } cash)
+            return method;
+
+        var texts = Cash[ReceiptLanguageCodes.Normalize(language)];
+        return string.Join('\n', method, WithAmount(texts.Given, cash.Given), WithAmount(texts.Change, cash.Change));
+
+        string WithAmount(string text, decimal amount) =>
+            string.Format(System.Globalization.CultureInfo.InvariantCulture, text, ReceiptAmounts.InLira(language, amount));
+    }
 
     public static string? For(
         PaymentMethod method,

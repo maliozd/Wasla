@@ -127,6 +127,8 @@ internal static class OwnChannelTestKit
         key ?? Guid.NewGuid().ToString("N"),
         OrderFulfillmentMode.CustomerPickup,
         PaymentMethod.Cash,
+        MealCard: null,
+        CashGiven: null,
         "Deneme Müşteri",
         "0532 000 00 01",
         Area: null,

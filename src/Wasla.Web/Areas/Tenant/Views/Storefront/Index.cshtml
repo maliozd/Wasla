@@ -1,6 +1,7 @@
 @using Wasla.Application.Abstractions.OwnChannel
 @using Wasla.Web.Models.OwnChannel
 @using System.Text.Json
+@using Wasla.Application.Orders
 @using Wasla.Application.OwnChannel
 @model StorefrontPageModel
 @{
@@ -10,7 +11,8 @@
     ViewData["Wide"] = true;
     var settings = Model.Page.Settings;
     var onlyMode = settings.OffersPickup != settings.OffersDelivery;
-    var onlyPayment = settings.AcceptsCash != settings.AcceptsCard;
+    var takesMealCards = settings.MealCards.Count > 0;
+    var onlyPayment = new[] { settings.AcceptsCash, settings.AcceptsCard, takesMealCards }.Count(way => way) == 1;
     string T(string key) => L["OwnChannel.Store." + key].Value;
     // The restaurant's own look at the page (WAS-410): the panel serves its photos and refuses its order.
     string PhotoUrl(StorefrontPhoto photo, bool large) => Model.IsPreview
@@ -24,7 +26,7 @@
         ["send"] = T("Send"), ["sending"] = T("Sending"), ["sendAgain"] = T("SendAgain"),
         ["noAnswer"] = T("NoAnswer"), ["pageOld"] = T("PageOld"), ["tooOften"] = T("TooOften")
     };
-    foreach (var field in new[] { StorefrontField.Mode, StorefrontField.Payment, StorefrontField.CustomerName, StorefrontField.CustomerPhone, StorefrontField.Area, StorefrontField.Address })
+    foreach (var field in new[] { StorefrontField.Mode, StorefrontField.Payment, StorefrontField.CustomerName, StorefrontField.CustomerPhone, StorefrontField.Area, StorefrontField.Address, StorefrontField.MealCard })
     {
         texts["field" + field] = T("Error.Field." + field);
     }
@@ -202,10 +204,31 @@
                         @if (settings.AcceptsCash)
                         {
                             <label class="sf-choice"><input type="radio" name="Payment" value="@StorefrontOrderInput.Cash" checked="@onlyPayment" /><span class="sf-choice__name">@T("Payment.Cash")</span></label>
+                            <div class="sf-choice__more" data-pays="@StorefrontOrderInput.Cash" hidden>
+                                <label class="sf-field">
+                                    <span>@T("CashGiven")</span>
+                                    <input type="text" name="CashGiven" inputmode="decimal" maxlength="9" autocomplete="off" aria-describedby="errorCashGiven hintCashGiven" />
+                                </label>
+                                <p class="sf-error" role="alert" id="errorCashGiven" data-error-for="CashGiven" hidden></p>
+                                <p class="sf-hint" id="hintCashGiven">@T("CashGiven.Hint")</p>
+                            </div>
                         }
                         @if (settings.AcceptsCard)
                         {
                             <label class="sf-choice"><input type="radio" name="Payment" value="@StorefrontOrderInput.Card" checked="@onlyPayment" /><span class="sf-choice__name">@T("Payment.Card")</span></label>
+                        }
+                        @if (takesMealCards)
+                        {
+                            <label class="sf-choice"><input type="radio" name="Payment" value="@StorefrontOrderInput.MealCard" checked="@onlyPayment" /><span class="sf-choice__name">@T("Payment.MealCard")</span></label>
+                            <div class="sf-choice__more" data-pays="@StorefrontOrderInput.MealCard" hidden>
+                                <div class="sf-brands" role="radiogroup" aria-label="@T("Payment.MealCard.Which")" aria-describedby="errorMealCard">
+                                    @foreach (var brand in settings.MealCards)
+                                    {
+                                        <label class="sf-brand"><input type="radio" name="MealCard" value="@MealCardNames.Get(brand)" checked="@(settings.MealCards.Count == 1)" /><partial name="_MealCardLogo" model="brand" /></label>
+                                    }
+                                </div>
+                                <p class="sf-error" role="alert" id="errorMealCard" data-error-for="MealCard" hidden></p>
+                            </div>
                         }
                     </div>
                     <p class="sf-error" role="alert" data-error-for="Payment" hidden></p>
