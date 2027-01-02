@@ -98,6 +98,37 @@ public sealed class ReportMailRunTests : IDisposable
         Assert.Equal(2, (await MailsAsync()).Count);
     }
 
+    /// <summary>
+    /// WAS-430: a business whose package has no reports gets no email, and one that waits is withdrawn. The choice stays
+    /// saved, so the next period's email comes after the change back and no old one is sent late.
+    /// </summary>
+    [Fact]
+    public async Task APackageWithoutReports_SendsNothing_AndTheEmailsComeAgainAfterTheChangeBack()
+    {
+        var user = User("ayse");
+        await SeedAsync((user, Settings(user, Due.AddDays(-3))));
+        _sender.Failure = () => new SocketException();
+        await RunAsync();
+        Assert.Equal(ReportMailStatus.Waiting, Assert.Single(await MailsAsync()).Status);
+        _sender.Failure = null;
+        var packages = new Plans.FixedPackageGate(TenantPackage.Starter);
+
+        foreach (var at in new[] { Due.AddMinutes(5), Due.AddDays(1) })
+        {
+            _clock.Now = at;
+            Assert.Equal(0, await Run(_databases, _clock, _sender, _reports, packages).RunAsync(Tenant, Ct));
+        }
+
+        Assert.Empty(_sender.Sent);
+        Assert.Equal(ReportMailStatus.Withdrawn, Assert.Single(await MailsAsync()).Status);
+
+        packages.Package = TenantPackage.Pro;
+        _clock.Now = Due.AddDays(2);
+        await Run(_databases, _clock, _sender, _reports, packages).RunAsync(Tenant, Ct);
+
+        Assert.Equal("ayse@example.test", Assert.Single(_sender.Sent).ToEmail);
+    }
+
     /// <summary>The right is read when the email goes out, not when it was noted: a retry of someone who lost it is dropped.</summary>
     [Theory]
     [InlineData("role")]

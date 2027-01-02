@@ -69,6 +69,25 @@ public sealed class TenantOperationalModeTests : IDisposable
         Assert.Equal(TenantOperationalMode.Live, (await db.TenantOperationalSettings.SingleAsync(Ct)).OperationalMode);
     }
 
+    /// <summary>WAS-430: what the screens show as switched on is what really runs, so a package without automatic approval shows it off.</summary>
+    [Fact]
+    public async Task AutomaticApprovalOutsideThePackage_IsShownOff_AndTheReceiptsStay()
+    {
+        await using (var db = await _tenants.CreateAsync(_tenantA, Ct))
+        {
+            await TenantOperationalModes.EnsureNewTenantSettingsAsync(db, DateTime.UtcNow, Ct);
+            await db.TenantOperationalSettings.ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.AutoApproveNewOrders, true)
+                .SetProperty(x => x.AutoPrintReceiptOnAutoApprove, true), Ct);
+        }
+
+        var starter = await new TenantOperationalModeService(_tenants, new Plans.FixedPackageGate(TenantPackage.Starter)).GetAutomationStatusAsync(_tenantA, Ct);
+        var pro = await new TenantOperationalModeService(_tenants, new Plans.FixedPackageGate()).GetAutomationStatusAsync(_tenantA, Ct);
+
+        Assert.Equal((AutomationState.Off, AutomationState.Active), (starter.AutoApprove, starter.AutoReceipt));
+        Assert.Equal((AutomationState.Active, AutomationState.Active), (pro.AutoApprove, pro.AutoReceipt));
+    }
+
     [Fact]
     public async Task ANewlyProvisionedTenant_StartsLive_WithBothAutomationsOff()
     {
@@ -76,7 +95,7 @@ public sealed class TenantOperationalModeTests : IDisposable
         await using (var db = await _tenants.CreateAsync(_tenantA, Ct))
             Assert.True(await TenantOperationalModes.EnsureNewTenantSettingsAsync(db, now, Ct));
 
-        var status = await new TenantOperationalModeService(_tenants).GetAutomationStatusAsync(_tenantA, Ct);
+        var status = await new TenantOperationalModeService(_tenants, new Plans.FixedPackageGate()).GetAutomationStatusAsync(_tenantA, Ct);
         Assert.Equal((AutomationState.Off, AutomationState.Off), (status.AutoApprove, status.AutoReceipt));
         await using var check = await _tenants.CreateAsync(_tenantA, Ct);
         var settings = await check.TenantOperationalSettings.SingleAsync(Ct);

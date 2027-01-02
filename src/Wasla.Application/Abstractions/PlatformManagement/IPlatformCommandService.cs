@@ -92,8 +92,9 @@ public static class PlatformCommandRequestLimits
 public enum PlatformCommandAnswer
 {
     /// <summary>
-    /// The tenant is not an active Wasla Orders tenant. The default value, so an unset
-    /// answer refuses. Web answers it as not found.
+    /// The tenant is not an active Wasla Orders tenant, or its package does not include branch and menu management. The
+    /// default value, so an unset answer refuses. Web answers it as not found; its entry has already told a Starter
+    /// business about the package.
     /// </summary>
     NotAvailable = 0,
 

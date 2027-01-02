@@ -2,15 +2,19 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Application.Abstractions.Tenant;
+using Wasla.Web.Areas.Tenant.Controllers;
+using Wasla.Web.Models.Plans;
+using Wasla.Web.Plans;
 
 namespace Wasla.Web.Security;
 
 /// <summary>
 /// The server-side tenant check of every platform branch and menu management entry point (WAS-268): the request's
-/// tenant must be active and assigned to Wasla Orders (<see cref="IPlatformManagementGate.CheckTenantAsync"/>), read
-/// again even while tenant resolution still has the tenant in its cache. Otherwise it answers 404 without a body, as for
-/// a page that does not exist, so a missing tenant, an inactive one and one that is not on Orders get the same answer and
-/// nothing runs.
+/// tenant must be active and assigned to Wasla Orders, and its package must include it
+/// (<see cref="IPlatformManagementGate.CheckUseAsync"/>), read again even while tenant resolution still has the tenant in its
+/// cache. Without the assignment it answers 404 without a body, as for a page that does not exist, so a missing tenant, an
+/// inactive one and one that is not on Orders get the same answer. A business whose package does not include it gets
+/// <see cref="PackageAnswer"/>. Either way nothing runs.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -34,7 +38,14 @@ public sealed class PlatformManagementRequiredAttribute : Attribute, IAsyncResou
         var access = tenant is null
             ? PlatformManagementTenantAccess.NotOrdersTenant
             : await services.GetRequiredService<IPlatformManagementGate>()
-                .CheckTenantAsync(tenant.Id, context.HttpContext.RequestAborted);
+                .CheckUseAsync(tenant.Id, context.HttpContext.RequestAborted);
+
+        if (access == PlatformManagementTenantAccess.NotInPackage)
+        {
+            var isMenu = PlatformMenuController.IsMenuPage(context.HttpContext.Request.Path.Value ?? "");
+            context.Result = await PackageAnswer.NotIncludedAsync(context, isMenu ? PackagePage.Menu : PackagePage.StoreStatus);
+            return;
+        }
 
         if (access != PlatformManagementTenantAccess.Allowed)
         {

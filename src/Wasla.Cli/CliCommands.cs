@@ -1712,10 +1712,11 @@ internal static class CliCommands
     }
 
     /// <summary>
-    /// Membership for a tenant created by an operator rather than paid signup: no trial, default plan.
+    /// Membership for a tenant created by an operator rather than paid signup: no trial, and the package a new tenant row
+    /// starts with (<see cref="Tenant.Package"/>).
     /// </summary>
     internal static TenantMembershipSeed CliMembershipSeed(string? ownerEmail, TenantContactUpdate contact) => new(
-        PlanCode: WaslaPlanCodes.Starter,
+        PlanCode: WaslaPlanCodes.Pro,
         BillingPeriod: "Monthly",
         Status: MembershipStatus.Active,
         TrialEndsAt: null,

@@ -103,7 +103,7 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
 - **Policy.** `CanManagePlatformStoreAndMenu` admits Owner and Manager (owner decision 2026-11-29). Kitchen, Cashier and Viewer are refused.
   - It is not `ManagePlatformConnections`. That policy stays Owner-only, means connection and credential management, and no controller uses it.
   - Platform connections and their credentials keep `CanManageTenantSettings`.
-- **Every restaurant.** Every active tenant assigned to Wasla Orders may use it (owner decision 2026-12-23); no setting or list narrows it.
+- **The package decides.** An active tenant assigned to Wasla Orders may use it when its package is Pro or Enterprise (owner decision 2027-01-02, [billing.md](../architecture/billing.md#plans-and-packaging)); no other setting or list narrows it.
 - **Server-side check.** `IPlatformManagementGate.CheckTenantAsync` reads CentralDb again and requires the tenant to be active and assigned to Orders (`ITenantProductReader.IsActiveOrdersTenantAsync`, the rule of the Worker's tenant list). A tenant that is missing, inactive, on POS or between the products is refused, also while tenant resolution still holds it in its cache.
 - **Web entry points** carry three attributes:
   - `[Authorize(Policy = CanManagePlatformStoreAndMenu)]` in the tenant area;
@@ -114,6 +114,7 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
   2. A role outside the policy: the access-denied page.
   3. A write without a valid antiforgery token: 400.
   4. A tenant that is inactive or not on Orders: 404 without a body. The action, its service and the provider are not reached.
+  5. A package that does not include it: 403, with the page about the package for a page address and without a body for a write. Nothing else is reached either.
 - **Not covered here.** The tenant check does not check the platform connection or the platform's capability. The Application service (C4, WAS-269) checks that the connection is this tenant's and active, and answers another tenant's connection or product as "not found".
 - **Worker.** A Worker round visits every active Orders tenant (`IPlatformManagementGate.ListTenantsAsync`, read from CentralDb every round) and checks each with `CheckTenantAsync` before any provider call, so a tenant deactivated or moved off Orders after the list was read is skipped (C5, WAS-272).
 - **Web only in M1.** No Api endpoint exists. A later one uses the same Application service and policy.
@@ -122,7 +123,7 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
   - `PlatformManagementEndpointContractTests` reads every endpoint Web maps. A platform management endpoint must be in the tenant area, admit exactly this policy, carry the tenant check and validate antiforgery on writes. Every real one must also be in the HTTP matrix.
   - `PlatformManagementWebAccessTests` runs that matrix through the real tenant pipeline: every role, another tenant's session, and a tenant that has left Orders or has been deactivated. Every case runs on each listed entry point.
   - The matrix runs on a test-only probe endpoint and on every entry point listed in `PlatformManagementWebAccessTests.RealEntries`: the entry page, the branch card read and the branch status write of A2 (WAS-273), the menu read and the product status write of B2 (WAS-274), the two checks the screens make while a command is under way (WAS-280), and the product price write and its check (WAS-295), against one seeded Trendyol GO connection.
-- **Navigation.** The sidebar links (`TenantNavigationPermissions.CanManagePlatformStoreAndMenu`) need the policy in a resolved tenant. Drawing them reads no database; hiding them is not the check.
+- **Navigation.** The sidebar links (`TenantNavigationPermissions.CanManagePlatformStoreAndMenu`) need the policy in a resolved tenant. They stay visible for a business with Starter, with a small "Pro" mark (the package is read from CentralDb for it). Neither hiding nor the mark is the check.
 
 ## Sidebar navigation
 

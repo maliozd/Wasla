@@ -558,7 +558,7 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
         };
 
         var ok = Assert.IsType<OkObjectResult>(await controller.LiveData(
-            new TenantOperationalModeService(_tenants),
+            new TenantOperationalModeService(_tenants, new Plans.FixedPackageGate()),
             new FakePlatformConnections(),
             new FakeYemeksepetiOrderIntake(),
             printStatus ?? new LiveScreenPrintStatusReader(_tenants, _devices, _cache, NullLogger<LiveScreenPrintStatusReader>.Instance),

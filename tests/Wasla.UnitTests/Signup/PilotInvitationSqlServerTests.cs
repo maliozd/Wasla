@@ -84,7 +84,7 @@ public sealed class PilotInvitationSqlServerTests : IClassFixture<SqlServerSignu
             await db.Database.OpenConnectionAsync(Ct);
             start.SignalAndWait(TimeSpan.FromSeconds(60), Ct);
             return await Invitations(db).CreateAsync(new PilotInvitationRequest(
-                "same-burger", "Same Burger", "Same Owner", "Sakarya", "Akyazı", null, null, null, null, "Pro",
+                "same-burger", "Same Burger", "Same Owner", "Sakarya", "Akyazı", null, null, null, null,
                 TimeSpan.FromDays(7)), Ct);
         }, Ct)));
 
@@ -166,7 +166,7 @@ public sealed class PilotInvitationSqlServerTests : IClassFixture<SqlServerSignu
 
         var district = await db.Districts.SingleAsync(d => d.CityId == city.Id, Ct);
         var created = await Invitations(db).CreateAsync(new PilotInvitationRequest(
-            slug, "Race Burger", "Race Owner", "Sakarya", "Akyazı", "İnönü", "Ada Caddesi", null, null, "Starter",
+            slug, "Race Burger", "Race Owner", "Sakarya", "Akyazı", "İnönü", "Ada Caddesi", null, null,
             TimeSpan.FromDays(7)), Ct);
         Assert.True(created.Succeeded, created.Message);
         return (created, city.Id, district.Id);

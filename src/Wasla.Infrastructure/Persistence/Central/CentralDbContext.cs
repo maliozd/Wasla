@@ -28,6 +28,7 @@ using YemeksepetiRestaurantLink = Wasla.Domain.Entities.Central.YemeksepetiResta
 using YemeksepetiUnroutedOrder = Wasla.Domain.Entities.Central.YemeksepetiUnroutedOrder;
 using StoreChangeRequest = Wasla.Domain.Entities.Central.StoreChangeRequest;
 using CourierPackageChange = Wasla.Domain.Entities.Central.CourierPackageChange;
+using TenantPackageChange = Wasla.Domain.Entities.Central.TenantPackageChange;
 using CourierPhone = Wasla.Domain.Entities.Central.CourierPhone;
 using OwnChannelRequest = Wasla.Domain.Entities.Central.OwnChannelRequest;
 using OwnChannelRightChange = Wasla.Domain.Entities.Central.OwnChannelRightChange;
@@ -74,6 +75,7 @@ public class CentralDbContext : DbContext
     public DbSet<YemeksepetiRestaurantLink> YemeksepetiRestaurantLinks => Set<YemeksepetiRestaurantLink>();
     public DbSet<YemeksepetiUnroutedOrder> YemeksepetiUnroutedOrders => Set<YemeksepetiUnroutedOrder>();
     public DbSet<StoreChangeRequest> StoreChangeRequests => Set<StoreChangeRequest>();
+    public DbSet<TenantPackageChange> TenantPackageChanges => Set<TenantPackageChange>();
     public DbSet<CourierPackageChange> CourierPackageChanges => Set<CourierPackageChange>();
     public DbSet<OwnChannelRightChange> OwnChannelRightChanges => Set<OwnChannelRightChange>();
     public DbSet<OwnChannelRequest> OwnChannelRequests => Set<OwnChannelRequest>();
@@ -113,6 +115,7 @@ public class CentralDbContext : DbContext
         modelBuilder.ApplyConfiguration(new YemeksepetiRestaurantLinkConfiguration());
         modelBuilder.ApplyConfiguration(new YemeksepetiUnroutedOrderConfiguration());
         modelBuilder.ApplyConfiguration(new StoreChangeRequestConfiguration());
+        modelBuilder.ApplyConfiguration(new TenantPackageChangeConfiguration());
         modelBuilder.ApplyConfiguration(new CourierPackageChangeConfiguration());
         modelBuilder.ApplyConfiguration(new OwnChannelRightChangeConfiguration());
         modelBuilder.ApplyConfiguration(new OwnChannelRequestConfiguration());

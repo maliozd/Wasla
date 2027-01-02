@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Orders;
+using Wasla.Application.Abstractions.Plans;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 
@@ -9,8 +10,9 @@ namespace Wasla.Infrastructure.Services;
 /// <summary>
 /// Runs an order's pending automatic approval (WAS-178). Whether it is pending was decided when the order was stored and
 /// written with it (<c>Order.AutoApproveState</c>), so the same call serves the new order right after its insert and
-/// the Worker's recovery after a stopped process. The settings are read again before the provider call: a tenant that
-/// is no longer Live, or Auto Approve turned off, ends a pending approval without a call.
+/// the Worker's recovery after a stopped process. The settings are read again before the provider call, and the business's
+/// package is asked (<see cref="IPackageGate"/>): Auto Approve turned off, or a package without it, ends a pending approval
+/// without a call, and the order stays New for the operator. Every order comes this way, from Worker, Api and Web.
 /// </summary>
 public sealed class OrderAutoApproveService : IOrderAutoApproveService
 {
@@ -20,17 +22,20 @@ public sealed class OrderAutoApproveService : IOrderAutoApproveService
     private readonly ITenantDbContextFactory _dbFactory;
     private readonly IOrderActionService _orderActions;
     private readonly IOrderReceiptCreationService _receiptCreation;
+    private readonly IPackageGate _packages;
     private readonly ILogger<OrderAutoApproveService> _logger;
 
     public OrderAutoApproveService(
         ITenantDbContextFactory dbFactory,
         IOrderActionService orderActions,
         IOrderReceiptCreationService receiptCreation,
+        IPackageGate packages,
         ILogger<OrderAutoApproveService> logger)
     {
         _dbFactory = dbFactory;
         _orderActions = orderActions;
         _receiptCreation = receiptCreation;
+        _packages = packages;
         _logger = logger;
     }
 
@@ -66,6 +71,17 @@ public sealed class OrderAutoApproveService : IOrderAutoApproveService
         {
             _logger.LogDebug(
                 "AutoApprove disabled, skipping. TenantId={TenantId}, OrderId={OrderId}",
+                tenantId,
+                orderId);
+            await EndPendingApprovalAsync(db, orderId, ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (pending == OrderAutoApproveState.Due
+            && !await _packages.IncludesAsync(tenantId, PackageFeature.AutomaticApproval, ct).ConfigureAwait(false))
+        {
+            _logger.LogInformation(
+                "AutoApprove is on but not in the package; the order waits for a person. TenantId={TenantId}, OrderId={OrderId}",
                 tenantId,
                 orderId);
             await EndPendingApprovalAsync(db, orderId, ct).ConfigureAwait(false);

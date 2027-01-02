@@ -158,6 +158,21 @@ public sealed class PlatformCommandWorkerTests : IAsyncDisposable
         Assert.Equal(1, _menu.Reads);
     }
 
+    /// <summary>WAS-430: a command sent before the business went to Starter is followed to its end.</summary>
+    [Fact]
+    public async Task AnUnknownCommand_IsStillFollowedToItsEnd_WhenThePackageNoLongerIncludesManagement()
+    {
+        var command = SeedUnknown(Start);
+        _menu.AddProduct("STORE-1", "P-1", PlatformSaleStatus.Passive);
+        _clock.UtcNow = Start.AddSeconds(15);
+        await using var process = NewProcess(package: TenantPackage.Starter);
+
+        await process.RunRoundAsync(Ct);
+
+        Assert.Equal((1, 0), (_menu.Reads, _menu.Writes));
+        Assert.Equal(PlatformCommandStatus.Verified, Read(command.Id).Status);
+    }
+
     [Fact]
     public async Task AnUnknownCommandWhoseWindowEnds_StaysUnknown_AndIsNoLongerRead()
     {
@@ -780,8 +795,8 @@ public sealed class PlatformCommandWorkerTests : IAsyncDisposable
 
     // ---- Helpers ------------------------------------------------------------------------------------------------------
 
-    private WorkerProcess NewProcess(Guid[]? orders = null, Guid[]? listed = null) =>
-        WorkerProcess.Create(_databases, Gate(orders ?? [Tenant], listed), _clock, [_store], [_menu]);
+    private WorkerProcess NewProcess(Guid[]? orders = null, Guid[]? listed = null, TenantPackage package = TenantPackage.Pro) =>
+        WorkerProcess.Create(_databases, Gate(orders ?? [Tenant], listed, new Plans.FixedPackageGate(package)), _clock, [_store], [_menu]);
 
     private static async Task WaitForAsync(Func<bool> condition)
     {

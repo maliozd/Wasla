@@ -131,7 +131,7 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
 
         // No plan choice, no SMS.
         // The invitation opens only the routes its form needs: no plan, no SMS, no address availability check.
-        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/plan", new { planCode = "ProPlus", billingPeriod = "Yearly" })).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(browser, antiforgery, HttpMethod.Put, "/signup/draft/plan", new { planCode = "Starter", billingPeriod = "Yearly" })).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(browser, antiforgery, HttpMethod.Post, "/signup/draft/phone/send", null)).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(browser, antiforgery, HttpMethod.Post, "/signup/draft/phone/verify", new { code = "123456" })).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/signup/draft/phone", MarketingHost)).Status);
@@ -452,7 +452,7 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
         await using var db = _storage.Central.CreateContext();
         var created = await PilotInvitationTestServices.Invitations(db).CreateAsync(new PilotInvitationRequest(
             "hardal-burger", "Hardal Burger", "Sedat Can ÖZSOY", "Sakarya", "Akyazı", "İnönü", "Ada Caddesi", "54400",
-            "Kuzuluk Durağı, 7031. Sk. karşısı", "Starter", TimeSpan.FromDays(7)), TestContext.Current.CancellationToken);
+            "Kuzuluk Durağı, 7031. Sk. karşısı", TimeSpan.FromDays(7)), TestContext.Current.CancellationToken);
         Assert.True(created.Succeeded, created.Message);
         return created.Token!;
     }

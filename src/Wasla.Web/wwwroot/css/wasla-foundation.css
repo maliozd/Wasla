@@ -959,6 +959,7 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
     hidden (Bootstrap's visually-hidden technique), never display:none, which would leave the control unnamed (WAS-132).
   */
   body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .app-sidebar .nav-text,
+  body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .app-sidebar .wasla-package-mark,
   body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-action-label,
   body.wasla-tenant.wasla-app.wasla-tenant-shell.sidebar-collapsed .wasla-sidebar-group__label {
     position: absolute !important;
@@ -3890,6 +3891,98 @@ html[dir="rtl"] .wasla-ys-step[data-ys-step-state="Current"] {
   color: var(--wasla-text-secondary);
   font-size: 0.8125rem;
   line-height: 1.1875rem;
+}
+
+/* What the business's package does not include (WAS-430): a quiet mark beside the name, one plain card in place of the page,
+   and the same offer in a settings row. Nothing else on a screen asks for the package. */
+.wasla-package-mark {
+  display: inline-block;
+  flex: 0 0 auto;
+  padding: 0.0625rem 0.4375rem;
+  border: 1px solid var(--wasla-border);
+  border-radius: 0.625rem;
+  background: var(--wasla-surface-muted);
+  color: var(--wasla-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.0625rem;
+  white-space: nowrap;
+}
+
+.nav-link .wasla-package-mark {
+  margin-inline-start: auto;
+}
+
+.wasla-package-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.wasla-package-card {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 44rem;
+  padding: 1.5rem;
+}
+
+.wasla-package-card__text,
+.wasla-package-card__now {
+  margin: 0;
+  color: var(--wasla-text);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.wasla-package-card__now {
+  color: var(--wasla-text-secondary);
+}
+
+.wasla-package-offer {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--wasla-text);
+  font-size: 0.8125rem;
+  line-height: 1.1875rem;
+}
+
+.wasla-package-card .wasla-package-offer {
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--wasla-border);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.wasla-package-offer__line {
+  margin: 0;
+}
+
+.wasla-package-offer__price {
+  font-weight: 500;
+}
+
+.wasla-package-offer a {
+  color: inherit;
+}
+
+.wasla-settings-row .wasla-package-offer {
+  padding-top: 0.5rem;
+}
+
+/* A saved "on" that has no effect now: the one sentence of this row that must be read, so larger than the other notes. */
+.wasla-settings-pending.wasla-package-stopped {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  max-width: 44rem;
+  padding-top: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.wasla-package-stopped .bi {
+  line-height: 1.25rem;
 }
 
 .wasla-settings-row__hint,

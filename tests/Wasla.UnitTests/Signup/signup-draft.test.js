@@ -38,7 +38,7 @@ test("a verified phone without a saved owner section does not complete the phone
 });
 
 test("?plan= preselects only a self-service plan and only when the draft has none", () => {
-    const self = ["Starter", "Pro", "ProPlus"];
+    const self = ["Starter", "Pro"];
 
     assert.equal(draft.initialPlan(fixture.none, "Pro", self), "Pro");
     assert.equal(draft.initialPlan(fixture.none, "Enterprise", self), null);

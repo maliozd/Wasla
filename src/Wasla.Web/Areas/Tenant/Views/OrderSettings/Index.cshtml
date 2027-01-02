@@ -40,6 +40,23 @@
         <div class="wasla-settings-panel">
             @await Html.PartialAsync("_OrderIntakeRow", new Wasla.Web.Models.Settings.OrderIntakeRowModel(ShowTitle: true, OfferStoreStatus: true))
 
+            @if (Model.AutoApprovalOffer is { } offer)
+            {
+            @* Not in the business's package: no switch. A business that had it on is told that it has stopped. *@
+            <div class="wasla-settings-row" data-package-row="AutoApproval">
+                <div class="wasla-settings-row__text">
+                    <h3 class="wasla-settings-row__title wasla-package-title">@L["Settings.AutoApproval.Title"] <partial name="_PackageMark" /></h3>
+                    <p class="wasla-settings-row__description">@L["Package.AutoApproval.Text"]</p>
+                    @if (Model.AutoApproveEnabled)
+                    {
+                        <p class="wasla-settings-pending wasla-package-stopped" data-package-stopped><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>@L["Package.AutoApproval.Stopped"]</span></p>
+                    }
+                    <partial name="_PackageOffer" model="offer" />
+                </div>
+            </div>
+            }
+            else
+            {
             <div class="wasla-settings-row" data-settings-row>
                 <div class="wasla-settings-row__text">
                     <h3 class="wasla-settings-row__title" id="autoApproveTitle">@L["Settings.AutoApproval.Title"]</h3>
@@ -61,6 +78,8 @@
                     </div>
                 </div>
             </div>
+
+            }
 
             @* Sent to Trendyol GO with every accept (WAS-356), so only a business connected to it has the row. *@
             @if (Model.TrendyolGoPreparationMinutes is { } preparationMinutes)

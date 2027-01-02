@@ -8,8 +8,8 @@ public sealed class HelpPageViewModel
     public required TenantNavigationPermissions Permissions { get; init; }
 
     /// <summary>
-    /// Store status is open to this user now: the <c>CanManagePlatformStoreAndMenu</c> policy and the tenant check of that
-    /// page (<c>IPlatformManagementGate</c>).
+    /// Store status is open to this user now: the <c>CanManagePlatformStoreAndMenu</c> policy and the tenant and package
+    /// check of that page (<c>IPlatformManagementGate</c>).
     /// </summary>
     public bool CanOpenStoreStatus { get; init; }
 

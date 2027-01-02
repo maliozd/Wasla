@@ -201,6 +201,8 @@ Errors (`OrderReportFilterError`): `UnknownPreset`, `StartDateInvalid`, `EndDate
 
 ## Where it is used
 
+**Package (WAS-430).** Reports are part of Pro and Enterprise. The report pages, the export, the report by email and `GET /api/dashboard/report` answer 403 for a business with Starter ([../architecture/billing.md](../architecture/billing.md#current-behavior)). Today's figures on the Panel, `summary` and `today` are in every package.
+
 | Surface | Uses | Notes |
 | --- | --- | --- |
 | Web Panel (`/dashboard`, `CanViewReports`) | `today` through `IOrderHoursReportService` (the report and its hours from one read) and `IProductReportService` | See [The Panel](#the-panel) |
@@ -314,7 +316,7 @@ A user can get the order report by email (WAS-215, owner's decision of 2026-12-2
 - **Look:** templates `Report` and `ReportNoOrders` with the pictures described in [../operations/email.md](../operations/email.md#pictures).
 - **A period without orders** still brings a short email that says so, without a file, so that silence always means a fault.
 - **Language and sender:** the user's email language, from the information sender ([../operations/email.md](../operations/email.md#sender-profiles)).
-- **Who gets it** is read again when the email goes out: an active user whose role may see reports, whose emails are on, of an active tenant assigned to Orders. Anyone else gets nothing more, a waiting retry included (`Withdrawn`).
+- **Who gets it** is read again when the email goes out: an active user whose role may see reports, whose emails are on, of an active tenant assigned to Orders whose package includes reports. Anyone else gets nothing more, a waiting retry included (`Withdrawn`). The choice stays saved, so the emails come again once the package includes reports.
 - **Switching on after 08:00**, or changing the frequency, starts with the next time it is due.
 
 **Sending.** `ReportMailWorker` runs in **Wasla.Web**, not in the Worker, because Web has the report's texts and file writers. Every minute it runs `ReportMailRun` for each tenant; one tenant's failure does not stop the next. It does nothing unless `Email:Provider` is `Smtp`; the page then says that sending is off.

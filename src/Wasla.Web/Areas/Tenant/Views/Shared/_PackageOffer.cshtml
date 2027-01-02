@@ -1,0 +1,20 @@
+@model Wasla.Web.Models.Plans.PackageOfferModel
+@using Wasla.Web.Formatting
+@* That it is part of Pro, what Pro costs, and whom to ask: the Wasla team for the Owner, the Owner for everybody else. *@
+<div class="wasla-package-offer">
+    <p class="wasla-package-offer__line">
+        <span>@L["Package.InPro"]</span>
+        @if (Model.Price is { } price)
+        {
+            <span class="wasla-package-offer__price" data-package-price><bdi>@PlanPriceText.PerPeriod(price, PlanPriceText.Monthly, L)</bdi>, @PlanPriceText.Vat(price, L)</span>
+        }
+    </p>
+    @if (Model.MayDecide)
+    {
+        <p class="wasla-package-offer__line" data-package-contact>@L["Package.Contact"] <a href="mailto:@Model.SupportEmail"><bdi dir="ltr">@Model.SupportEmail</bdi></a></p>
+    }
+    else
+    {
+        <p class="wasla-package-offer__line" data-package-ask-owner>@L["Package.AskOwner"]</p>
+    }
+</div>

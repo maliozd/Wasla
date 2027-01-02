@@ -2316,37 +2316,28 @@
   <data name="Pricing.ContactSales" xml:space="preserve"><value>تسعير مخصص</value></data>
   <data name="Pricing.Cta.StartStarter" xml:space="preserve"><value>ابدأ مع Starter</value></data>
   <data name="Pricing.Cta.StartPro" xml:space="preserve"><value>ابدأ مع Pro</value></data>
-  <data name="Pricing.Cta.StartProPlus" xml:space="preserve"><value>ابدأ مع Pro+</value></data>
   <data name="Pricing.Cta.RequestOffer" xml:space="preserve"><value>اطلب عرضًا</value></data>
   <data name="Pricing.BillingNote" xml:space="preserve"><value>الأسعار إرشادية. الفوترة الفعلية غير مفعّلة بعد.</value></data>
   <data name="Pricing.CancelNoteYearly" xml:space="preserve"><value>تُحصَّل الرسوم السنوية مقدمًا. إذا ألغيت يستمر وصولك حتى نهاية فترة 12 شهرًا التي دفعتها. ولا يُردّ مبلغ عن الأشهر المتبقية.</value></data>
   <data name="Pricing.CancelNoteMonthly" xml:space="preserve"><value>إذا ألغيت يستمر وصولك حتى نهاية الفترة الشهرية التي دفعتها. ولا يُردّ مبلغ عن الأيام المتبقية.</value></data>
   <data name="Pricing.CancelNoteRefundCases" xml:space="preserve"><value>الحالات التي يُردّ فيها المبلغ</value></data>
   <data name="Pricing.Plan.Starter.Name" xml:space="preserve"><value>Starter</value></data>
-  <data name="Pricing.Plan.Starter.Description" xml:space="preserve"><value>للمطاعم الصغيرة والإعداد لأول مرة</value></data>
-  <data name="Pricing.Plan.Starter.Feature1" xml:space="preserve"><value>لوحة طلبات أساسية</value></data>
-  <data name="Pricing.Plan.Starter.Feature2" xml:space="preserve"><value>ربط المنصات المدعومة</value></data>
-  <data name="Pricing.Plan.Starter.Feature3" xml:space="preserve"><value>إعدادات إيصال أساسية</value></data>
+  <data name="Pricing.Plan.Starter.Description" xml:space="preserve"><value>لمن يريد جمع طلباته في شاشة واحدة</value></data>
+  <data name="Pricing.Plan.Starter.Feature1" xml:space="preserve"><value>كل الطلبات في شاشة واحدة</value></data>
+  <data name="Pricing.Plan.Starter.Feature2" xml:space="preserve"><value>الشاشة المباشرة مع تنبيه صوتي</value></data>
+  <data name="Pricing.Plan.Starter.Feature3" xml:space="preserve"><value>طباعة الإيصالات</value></data>
   <data name="Pricing.Plan.Starter.Feature4" xml:space="preserve"><value>سجل الطلبات</value></data>
   <data name="Pricing.Plan.Pro.Name" xml:space="preserve"><value>Pro</value></data>
-  <data name="Pricing.Plan.Pro.Description" xml:space="preserve"><value>للمطاعم النشطة</value></data>
+  <data name="Pricing.Plan.Pro.Description" xml:space="preserve"><value>لمن يريد أيضًا إدارة قائمته ومتجره وتقاريره من Wasla</value></data>
   <data name="Pricing.Plan.Pro.Feature1" xml:space="preserve"><value>كل ما في Starter</value></data>
-  <data name="Pricing.Plan.Pro.Feature2" xml:space="preserve"><value>مزامنة تلقائية للطلبات</value></data>
-  <data name="Pricing.Plan.Pro.Feature3" xml:space="preserve"><value>دعم الموافقة التلقائية حيثما متاح</value></data>
-  <data name="Pricing.Plan.Pro.Feature4" xml:space="preserve"><value>شاشة مطبخ مباشرة</value></data>
-  <data name="Pricing.Plan.Pro.Feature5" xml:space="preserve"><value>سجل الطلبات والتقارير</value></data>
-  <data name="Pricing.Plan.ProPlus.Name" xml:space="preserve"><value>Pro+</value></data>
-  <data name="Pricing.Plan.ProPlus.Description" xml:space="preserve"><value>للمطاعم المزدحمة أو العمليات الأكبر</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature1" xml:space="preserve"><value>كل ما في Pro</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature2" xml:space="preserve"><value>مناسب لمحطات متعددة</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature3" xml:space="preserve"><value>دعم إعداد ذو أولوية</value></data>
+  <data name="Pricing.Plan.Pro.Feature2" xml:space="preserve"><value>الموافقة التلقائية</value></data>
+  <data name="Pricing.Plan.Pro.Feature3" xml:space="preserve"><value>التقارير: على الشاشة وبصيغتي Excel وPDF وعبر البريد الإلكتروني</value></data>
+  <data name="Pricing.Plan.Pro.Feature4" xml:space="preserve"><value>إدارة القائمة والمنتجات على المنصة</value></data>
+  <data name="Pricing.Plan.Pro.Feature5" xml:space="preserve"><value>فتح المتجر وإغلاقه من Wasla</value></data>
   <data name="Pricing.Plan.Enterprise.Name" xml:space="preserve"><value>Enterprise</value></data>
-  <data name="Pricing.Plan.Enterprise.Description" xml:space="preserve"><value>للسلاسل والشركات ذات المتطلبات المخصصة</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature1" xml:space="preserve"><value>كل ما في Pro+</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature2" xml:space="preserve"><value>دعم فروع متعددة</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature3" xml:space="preserve"><value>تكاملات مخصصة</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature4" xml:space="preserve"><value>إعداد ودعم مخصص</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature5" xml:space="preserve"><value>اتفاق وحدود مخصصة</value></data>
+  <data name="Pricing.Plan.Enterprise.Description" xml:space="preserve"><value>للأنشطة التجارية التي لديها أكثر من فرع. راسلنا.</value></data>
+  <data name="Pricing.Plan.Enterprise.Feature1" xml:space="preserve"><value>كل ما في Pro</value></data>
+  <data name="Pricing.Extras" xml:space="preserve"><value>يمكن إضافتها إلى أي باقة: طلبات الويب، {0} شهريًا شاملة ضريبة القيمة المضافة.</value></data>
   <data name="Signup.Title" xml:space="preserve"><value>إنشاء حساب Wasla</value></data>
   <data name="Signup.StepPlan" xml:space="preserve"><value>الخطة</value></data>
   <data name="Signup.SelectedPlanPackageLabel" xml:space="preserve"><value>باقة {0}</value></data>
@@ -2458,8 +2449,8 @@
   <data name="Checkout.StatusExpired" xml:space="preserve"><value>انتهت صلاحية هذا التسجيل. يرجى التسجيل مرة أخرى.</value></data>
   <data name="Signup.SlugUnavailable" xml:space="preserve"><value>هذا النطاق الفرعي مستخدم بالفعل.</value></data>
   <data name="Signup.ProvisioningFailed" xml:space="preserve"><value>تعذر إنشاء الحساب. حاول مرة أخرى أو تواصل مع الدعم.</value></data>
-  <data name="Signup.EnterpriseNoticeTitle" xml:space="preserve"><value>اطلب عرضًا لخطة Enterprise</value></data>
-  <data name="Signup.EnterpriseNoticeBody" xml:space="preserve"><value>تُقدَّم خطة Enterprise بحدود واتفاق مخصص. تواصل معنا لطلب عرض بدلًا من نموذج التسجيل الذاتي.</value></data>
+  <data name="Signup.EnterpriseNoticeTitle" xml:space="preserve"><value>راسلنا بخصوص Enterprise</value></data>
+  <data name="Signup.EnterpriseNoticeBody" xml:space="preserve"><value>باقة Enterprise للأنشطة التجارية التي لديها أكثر من فرع. لا يمكن شراؤها عبر هذا النموذج؛ راسلنا لنُعدّ العرض معًا.</value></data>
   <data name="Signup.EnterpriseContactOnly" xml:space="preserve"><value>يرجى التواصل معنا لخطة Enterprise.</value></data>
   <data name="Validation.BusinessNameRequired" xml:space="preserve"><value>اسم النشاط التجاري مطلوب.</value></data>
   <data name="Validation.BusinessTypeInvalid" xml:space="preserve"><value>نوع العمل المحدد غير صالح.</value></data>
@@ -2994,8 +2985,7 @@
   <data name="Admin.Ops.List.SearchPlaceholder" xml:space="preserve"><value>الاسم أو المعرّف المختصر أو النطاق</value></data>
   <data name="Admin.Ops.List.MigrationRecord" xml:space="preserve"><value>سجل الترحيل</value></data>
   <data name="Admin.Ops.List.AnyMigrationRecord" xml:space="preserve"><value>أي سجل</value></data>
-  <data name="Admin.Ops.List.AnyPlan" xml:space="preserve"><value>كل الخطط</value></data>
-  <data name="Admin.Ops.List.NoPlan" xml:space="preserve"><value>بلا عضوية</value></data>
+  <data name="Admin.Ops.List.AnyPlan" xml:space="preserve"><value>كل الباقات</value></data>
   <data name="Admin.Ops.List.PageSize" xml:space="preserve"><value>لكل صفحة</value></data>
   <data name="Admin.Ops.List.ClearFilters" xml:space="preserve"><value>مسح عوامل التصفية</value></data>
   <data name="Admin.Ops.List.NoMatches" xml:space="preserve"><value>لا توجد أنشطة تجارية تطابق عوامل التصفية هذه.</value></data>
@@ -3664,8 +3654,8 @@
   <data name="Signup.Flow.PlanTitle" xml:space="preserve"><value>بأي خطة تريد أن تبدأ؟</value></data>
   <data name="Signup.Flow.PlanLead" xml:space="preserve"><value>اختر خطتك وفترة الفوترة. يمكنك تغيير اختيارك إلى أن تُكمل التسجيل.</value></data>
   <data name="Signup.Flow.PlanPriceMeta" xml:space="preserve"><value>{0} · {1}</value></data>
-  <data name="Signup.Flow.EnterpriseQuestion" xml:space="preserve"><value>هل تحتاج إلى عدة فروع أو إلى تكامل مخصص؟</value></data>
-  <data name="Signup.Flow.EnterpriseLink" xml:space="preserve"><value>اطلب عرض سعر لخطة Enterprise</value></data>
+  <data name="Signup.Flow.EnterpriseQuestion" xml:space="preserve"><value>هل لديك أكثر من فرع؟</value></data>
+  <data name="Signup.Flow.EnterpriseLink" xml:space="preserve"><value>راسلنا بخصوص Enterprise</value></data>
   <data name="Signup.Flow.ToRestaurant" xml:space="preserve"><value>المتابعة إلى بيانات النشاط التجاري</value></data>
   <data name="Signup.Flow.RestaurantTitle" xml:space="preserve"><value>نشاطك التجاري</value></data>
   <data name="Signup.Flow.RestaurantLead" xml:space="preserve"><value>لننشئ عنوان لوحة التحكم الخاصة بك ونعرف كيف نتواصل مع نشاطك التجاري. ستُعِدّ الربط مع المنصات من لوحة التحكم بعد الدفع.</value></data>
@@ -3799,6 +3789,17 @@
   <data name="Signup.Review.ReverifyNote" xml:space="preserve"><value>إذا غيّرت رقم الجوال، فعليك التحقق من الرقم الجديد برسالة نصية مرة أخرى.</value></data>
   <data name="Signup.Pay.SupportLine" xml:space="preserve"><value>للاستفسارات حول اشتراكك أو لإلغائه، راسلنا على {0}.</value></data>
   <data name="Layout.Reports" xml:space="preserve"><value>التقارير</value></data>
+  <data name="Package.AutoApproval.Refused" xml:space="preserve"><value>الموافقة التلقائية متاحة ضمن باقة Pro.</value></data>
+  <data name="Package.AutoApproval.Stopped" xml:space="preserve"><value>توقفت الموافقة التلقائية. عليك الموافقة على الطلبات الجديدة بنفسك. قد تلغي المنصة بعد فترة الطلب الذي لم يوافق عليه أحد، وYemeksepeti تلغيه.</value></data>
+  <data name="Package.AutoApproval.Text" xml:space="preserve"><value>يوافق Wasla على الطلبات المناسبة نيابةً عنك.</value></data>
+  <data name="Package.Menu.Now" xml:space="preserve"><value>يمكنك حاليًا تعديل قائمتك من لوحة المنصة نفسها.</value></data>
+  <data name="Package.Menu.Text" xml:space="preserve"><value>ترى قائمتك على المنصة داخل Wasla، وتوقف بيع المنتجات وتغيّر الأسعار.</value></data>
+  <data name="Package.StoreStatus.Now" xml:space="preserve"><value>يمكنك حاليًا فتح متجرك وإغلاقه من لوحة المنصة نفسها.</value></data>
+  <data name="Package.StoreStatus.Text" xml:space="preserve"><value>تفتح متجرك على المنصة وتغلقه من Wasla.</value></data>
+  <data name="Package.Reports.Text" xml:space="preserve"><value>تعرض مبيعاتك والمنتجات الأكثر مبيعًا والمنصات يومًا بيوم. يمكنك تنزيلها بصيغة Excel أو PDF أو استلامها عبر البريد الإلكتروني.</value></data>
+  <data name="Package.AskOwner" xml:space="preserve"><value>صاحب النشاط التجاري هو من يقرر الباقة، اسأله.</value></data>
+  <data name="Package.Contact" xml:space="preserve"><value>للانتقال إلى Pro راسلنا:</value></data>
+  <data name="Package.InPro" xml:space="preserve"><value>متاحة ضمن باقة Pro.</value></data>
   <data name="Reports.Title" xml:space="preserve"><value>التقارير</value></data>
   <data name="Reports.Subtitle" xml:space="preserve"><value>ملخص طلباتك للفترة المحددة</value></data>
   <data name="Reports.FiltersLabel" xml:space="preserve"><value>عوامل تصفية التقرير</value></data>
@@ -6696,6 +6697,23 @@
   <data name="Admin.CourierPackage.Closed.Text" xml:space="preserve"><value>لا يرى النشاط التجاري أي شيء عن المندوبين.</value></data>
   <data name="Admin.CourierPackage.Basic.Text" xml:space="preserve"><value>إضافة المندوبين وإسناد الطلبات إليهم.</value></data>
   <data name="Admin.CourierPackage.WithLocation.Text" xml:space="preserve"><value>كل ما في باقة المندوب، مع الموقع المباشر وتقرير التوصيل.</value></data>
+  <data name="Admin.Package.SavedOnly" xml:space="preserve"><value>محفوظة كمفعّلة، وليست ضمن الباقة</value></data>
+  <data name="Admin.Package.StarterConfirm.AutoApproveOn" xml:space="preserve"><value>الموافقة التلقائية مفعّلة الآن لهذا النشاط التجاري.</value></data>
+  <data name="Admin.Package.StarterConfirm.Orders" xml:space="preserve"><value>بعد ذلك يوافق النشاط التجاري على كل طلب بنفسه. تلغي Yemeksepeti بعد فترة الطلب الذي لم يوافق عليه أحد. أخبر النشاط التجاري أولًا.</value></data>
+  <data name="Admin.Package.StarterConfirm.Effect" xml:space="preserve"><value>تتوقف فورًا الموافقة التلقائية والتقارير ورسائل التقارير وإدارة القائمة والمتجر. لا تُحذف الإعدادات، وتعود للعمل عند الرجوع إلى Pro.</value></data>
+  <data name="Admin.Package.StarterConfirm.Title" xml:space="preserve"><value>هل تريد نقل {0} إلى باقة Starter؟</value></data>
+  <data name="Admin.Package.Saved" xml:space="preserve"><value>تم حفظ الباقة: {0}.</value></data>
+  <data name="Admin.Package.Set" xml:space="preserve"><value>اجعلها {0}</value></data>
+  <data name="Admin.Package.NotOrders" xml:space="preserve"><value>لا تتغير الباقة إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
+  <data name="Admin.Package.Note" xml:space="preserve"><value>يسري التغيير فورًا. لا يتغير السعر من هنا.</value></data>
+  <data name="Admin.Package.Changed" xml:space="preserve"><value>آخر تغيير: {1} بدلًا من {0}</value></data>
+  <data name="Admin.Package.Enterprise.Text" xml:space="preserve"><value>كل ما في Pro. لاتفاق مع نشاط تجاري لديه أكثر من فرع.</value></data>
+  <data name="Admin.Package.Enterprise" xml:space="preserve"><value>Enterprise</value></data>
+  <data name="Admin.Package.Pro.Text" xml:space="preserve"><value>كل ما في Starter، مع الموافقة التلقائية والتقارير وإدارة القائمة والمتجر.</value></data>
+  <data name="Admin.Package.Pro" xml:space="preserve"><value>Pro</value></data>
+  <data name="Admin.Package.Starter.Text" xml:space="preserve"><value>الطلبات والشاشة المباشرة وطباعة الإيصالات وسجل الطلبات.</value></data>
+  <data name="Admin.Package.Starter" xml:space="preserve"><value>Starter</value></data>
+  <data name="Admin.Package.Title" xml:space="preserve"><value>الباقة</value></data>
   <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>يسري التغيير فورًا. عند الإغلاق يتوقف تطبيق المندوبين عن العمل، وتبقى بياناتهم وسجلاتهم محفوظة وتعود عند إعادة الفتح. يُنهي النشاط التجاري الطلبات التي في الطريق من شاشات الطلبات.</value></data>
   <data name="Admin.CourierPackage.NotOrders" xml:space="preserve"><value>لا تُفتح باقة المندوبين إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
   <data name="Orders.Refund.Title" xml:space="preserve"><value>طلب استرداد</value></data>

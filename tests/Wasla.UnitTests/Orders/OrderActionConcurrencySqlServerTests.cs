@@ -232,6 +232,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
                 _database.Instance("worker"),
                 Instance("worker"),
                 receipts,
+                new Plans.FixedPackageGate(),
                 NullLogger<OrderAutoApproveService>.Instance);
             var operatorRejects = round % 2 == 1;
 

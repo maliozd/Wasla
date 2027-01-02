@@ -23,7 +23,6 @@ internal static class PilotInvitationTestServices
         new PendingRegistrationService(db, new WaslaPlanCatalog(), new SignupReferenceDataService(db),
             Options.Create(onboarding ?? new TenantOnboardingOptions()), NullLogger<PendingRegistrationService>.Instance),
         new SignupReferenceDataService(db),
-        new WaslaPlanCatalog(),
         Options.Create(onboarding ?? new TenantOnboardingOptions()),
         Options.Create(signup ?? new SignupOptions()),
         clock ?? TimeProvider.System,

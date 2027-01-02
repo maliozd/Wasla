@@ -121,12 +121,12 @@ A free pilot restaurant gets an invitation instead of an operator-created owner 
 
 Before the first link is shared, the server runs the release's `wasla-http.conf` and `wasla-https.conf` (installed over `/etc/nginx/sites-available/wasla-http` and `wasla-https` in the release window, with `sudo nginx -t` and a reload). They write the invitation link (`/signup/invite?token=…`) and the one-time sign-in link (`/auth/welcome?token=…`) to the access logs without their query; an older site file logs both tokens. Check after the reload: `grep -c "token=" /var/log/nginx/wasla.access.log /var/log/nginx/access.log` finds no line written since.
 
-1. Create the invitation (CentralDb only; nothing is created when the address is in use). `--plan` has no default:
+1. Create the invitation (CentralDb only; nothing is created when the address is in use). The pilot gets the Pro package:
 
    ```bash
    sudo wasla-cli -- create-pilot-invitation --slug <slug> --business-name "<name>" --owner-name "<owner>" \
      --city <city> --district <district> --neighborhood "<neighbourhood>" --street-address "<street>" \
-     --postal-code <code> --address-note "<note>" --plan <Starter|Pro|ProPlus> --valid-days 7
+     --postal-code <code> --address-note "<note>" --valid-days 7
    ```
 
    Keep the printed `RegistrationId` and link; the link is shown only now and works until it is used or expires.
