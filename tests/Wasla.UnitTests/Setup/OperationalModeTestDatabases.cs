@@ -172,5 +172,7 @@ internal sealed class OperationalModeTestClock : TimeProvider
 
     public DateTime UtcNow => Now.UtcDateTime;
 
+    public void Advance(TimeSpan time) => Now += time;
+
     public override DateTimeOffset GetUtcNow() => Now;
 }

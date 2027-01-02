@@ -39,7 +39,8 @@
 
       nonbrowser-1  not Category=Browser, namespaces Auth, Signup, Routing, Printing, Contact   fast and full scope
       nonbrowser-2  not Category=Browser, namespaces Platform, PlatformManagement                fast and full scope
-      nonbrowser-3  not Category=Browser, every other namespace                                  fast and full scope
+      nonbrowser-3  not Category=Browser, namespaces Orders, Web                                 fast and full scope
+      nonbrowser-4  not Category=Browser, every other namespace                                  fast and full scope
       browser-1     Category=Browser, Web classes whose names start with O                       full scope only
       browser-2     Category=Browser, Web classes whose names start with L or P                  full scope only
       browser-3     Category=Browser, every other class: the other Web classes, other namespaces full scope only
@@ -440,6 +441,7 @@ function New-Shard {
 $firstNonBrowserNamespaces = @('Wasla.UnitTests.Auth.', 'Wasla.UnitTests.Signup.', 'Wasla.UnitTests.Routing.', 'Wasla.UnitTests.Printing.', 'Wasla.UnitTests.Contact.')
 $secondNonBrowserNamespaces = @('Wasla.UnitTests.Platform.', 'Wasla.UnitTests.PlatformManagement.')
 $web = 'Wasla.UnitTests.Web.'
+$thirdNonBrowserNamespaces = @('Wasla.UnitTests.Orders.', $web)
 $firstWebBrowserClasses = @("${web}O")
 $secondWebBrowserClasses = @("${web}L", "${web}P")
 $browserThreads = 2
@@ -447,7 +449,8 @@ $browserThreads = 2
 $unitShards = New-Object System.Collections.Generic.List[object]
 $unitShards.Add((New-Shard -Id 'nonbrowser-1' -Title 'Auth, Signup, Routing, Printing, Contact' -ExcludeTraits $browser -Prefixes $firstNonBrowserNamespaces))
 $unitShards.Add((New-Shard -Id 'nonbrowser-2' -Title 'Platform, PlatformManagement' -ExcludeTraits $browser -Prefixes $secondNonBrowserNamespaces))
-$unitShards.Add((New-Shard -Id 'nonbrowser-3' -Title 'every other namespace' -ExcludeTraits $browser -ExceptPrefixes ($firstNonBrowserNamespaces + $secondNonBrowserNamespaces)))
+$unitShards.Add((New-Shard -Id 'nonbrowser-3' -Title 'Orders, Web' -ExcludeTraits $browser -Prefixes $thirdNonBrowserNamespaces))
+$unitShards.Add((New-Shard -Id 'nonbrowser-4' -Title 'every other namespace' -ExcludeTraits $browser -ExceptPrefixes ($firstNonBrowserNamespaces + $secondNonBrowserNamespaces + $thirdNonBrowserNamespaces)))
 if (-not $fast) {
     $unitShards.Add((New-Shard -Id 'browser-1' -Title 'browser tests, Web classes O' -RequireTraits $browser -Prefixes $firstWebBrowserClasses -MaxParallelThreads $browserThreads))
     $unitShards.Add((New-Shard -Id 'browser-2' -Title 'browser tests, Web classes L, P' -RequireTraits $browser -Prefixes $secondWebBrowserClasses -MaxParallelThreads $browserThreads))

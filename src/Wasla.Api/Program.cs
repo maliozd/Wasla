@@ -1,4 +1,5 @@
 ﻿using Wasla.Api;
+using Wasla.Api.Couriers;
 using Wasla.Api.Security;
 using Wasla.Api.Tenant;
 using Wasla.Application.Abstractions.Orders.Services;
@@ -47,6 +48,8 @@ builder.Services.AddWaslaInfrastructure(builder.Configuration);
 // Trendyol GO Meal webhook of every restaurant (WAS-175): off unless TrendyolGoMealWebhook:Enabled is true.
 builder.Services.AddTrendyolGoMealWebhook(builder.Configuration);
 builder.Services.AddYemeksepetiDirect(builder.Configuration);
+// The couriers' phone app (WAS-428): its hosts and its lowest version.
+builder.Services.AddWaslaCourierApp(builder.Configuration);
 // Same host-domain startup policy as Wasla.Web (WAS-66).
 builder.Services.AddWaslaHostDomains(builder.Configuration, builder.Environment);
 
@@ -111,7 +114,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// Tenant resolution → Print Bridge device auth → tenant cookie (revalidated per request) → role policies.
+// Tenant resolution → courier app (host, version, phone) → Print Bridge device auth → tenant cookie (revalidated per request) → role policies.
 app.UseWaslaApiRequestPipeline();
 app.MapWaslaApiEndpoints();
 

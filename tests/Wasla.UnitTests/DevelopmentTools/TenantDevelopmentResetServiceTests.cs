@@ -62,6 +62,7 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
                 Status = DeliveryStatus.OnTheWay
             };
             before.AddRange(courier, trip, delivery, new DeliveryEvent { DeliveryId = delivery.Id, Kind = DeliveryEventKind.Departed, ActorKind = DeliveryActorKind.Courier });
+            before.Add(new CourierOperation { CourierId = courier.Id, OperationId = Guid.NewGuid(), DeliveryId = delivery.Id, State = CourierOperationState.Finished });
             before.Add(new OrderRefundRequest { Platform = FoodPlatform.TrendyolYemek, ExternalRequestId = "refund-1", OrderId = delivery.OrderId, Items = [new OrderRefundItem { ExternalItemId = "piece-1" }] });
             await before.SaveChangesAsync(CancellationToken.None);
         }
@@ -79,6 +80,7 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         await using var db = await _tenants.CreateAsync(_tenantA, CancellationToken.None);
         var ct = TestContext.Current.CancellationToken;
         Assert.Equal(0, await db.Orders.CountAsync(ct));
+        Assert.Equal(0, await db.CourierOperations.CountAsync(ct));
         Assert.Equal(0, await db.Couriers.CountAsync(ct));
         Assert.Equal(0, await db.DeliveryTrips.CountAsync(ct));
         Assert.Equal((0, 0), (await db.OrderRefundRequests.CountAsync(ct), await db.OrderRefundItems.CountAsync(ct)));
