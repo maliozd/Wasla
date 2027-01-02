@@ -543,9 +543,11 @@ public sealed class ShellUpdatesTests : IDisposable
             var view = View();
 
             Assert.Equal((ShellUpdateStages.Downloading, 40), (view.Stage, view.DownloadPercent));
-            Assert.Equal((0.4).ToString("P0", System.Globalization.CultureInfo.GetCultureInfo(culture)), view.Progress);
+            Assert.Equal((0.4).ToString("P0", Wasla.Application.Printing.LatinNumbers.For(System.Globalization.CultureInfo.GetCultureInfo(culture))), view.Progress);
             if (culture == SupportedCultures.English)
                 Assert.Equal("40%", view.Progress);
+            if (culture == SupportedCultures.Arabic)
+                Assert.Equal("40\u200E%\u200E", view.Progress);
             Assert.Equal((_localizer.GetString("Shell.Update.Downloading.Title", FakeUpdates.Newer), _localizer["Shell.Update.PrintingContinues"]), (view.Title, view.Detail));
             Assert.Equal(new ShellUpdateActionsView(false, false, true), view.Actions);
         }

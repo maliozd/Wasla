@@ -1751,7 +1751,7 @@
     <value>Предварительный просмотр</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleOrder" xml:space="preserve">
-    <value>TY-45821</value>
+    <value>11900000001</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleCustomer" xml:space="preserve">
     <value>Джейн Доу</value>
@@ -6320,6 +6320,10 @@
   <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Чтобы отклонить запрос, напишите комментарий для заведения.</value></data>
   <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>Комментарий может содержать не более 500 символов.</value></data>
   <data name="Orders.PlatformCodes" xml:space="preserve"><value>Код платформы</value></data>
+  <data name="Orders.PreparationMinutesOutOfRange" xml:space="preserve"><value>Время приготовления должно быть от 5 до 120 минут.</value></data>
+  <data name="Settings.PreparationTime.Title" xml:space="preserve"><value>Среднее время приготовления</value></data>
+  <data name="Settings.PreparationTime.Description" xml:space="preserve"><value>Сколько минут в среднем нужно вашей кухне на один заказ. При утверждении заказа это время передаётся только платформе {0}.</value></data>
+  <data name="Settings.PreparationTime.Minutes" xml:space="preserve"><value>{0} мин.</value></data>
   <data name="Orders.OrderNumberingInvalid" xml:space="preserve"><value>Недопустимый вариант номера заказа.</value></data>
   <data name="Settings.OrderNumbering.Title" xml:space="preserve"><value>Номер заказа</value></data>
   <data name="Settings.OrderNumbering.Description" xml:space="preserve"><value>Wasla присваивает каждому новому заказу ваш собственный номер. Номер заказа на платформе и короткий код показаны под ним.</value></data>
@@ -6637,6 +6641,7 @@
   <data name="OwnChannel.Import.Copy.Empty" xml:space="preserve"><value>В вашем меню на Trendyol Go by Uber Eats нет товаров.</value></data>
   <data name="OwnChannel.Import.Copy.TooLarge" xml:space="preserve"><value>Ваше меню на Trendyol Go by Uber Eats слишком велико, чтобы скопировать его сразу. Загрузите его из Excel или введите вручную.</value></data>
   <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>Список больше не открыт, в меню ничего не добавлено. Начните заново.</value></data>
+  <data name="OwnChannel.Import.Restoring" xml:space="preserve"><value>Открываем ваш список снова…</value></data>
   <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>Сейчас в ваше меню добавляется другой список. Подтвердите ещё раз чуть позже.</value></data>
   <data name="OwnChannel.Import.Added" xml:space="preserve"><value>Добавлено в меню товаров: {0}.</value></data>
   <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>Добавлено в меню товаров: {0}. Убрано из списка и не добавлено: {1}.</value></data>
@@ -7293,7 +7298,7 @@
   <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Не даёт прозвучавшему оповещению звучать снова, а закрытому вами уведомлению — открываться снова.</value></data>
   <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Удаляется при закрытии вкладки.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Последнее состояние страницы</value></data>
-  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>При обновлении страницы открывает тот же заказ, а в отчётах — тот же период.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>При обновлении страницы открывает тот же заказ, а в отчётах — тот же период. При переносе меню хранит ваши исправления, пока вы не подтвердите или не отмените перенос.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Удаляется при закрытии вкладки.</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Настройка принтера</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Позволяет продолжить незаконченную настройку принтера с того же места.</value></data>

@@ -279,7 +279,7 @@ public sealed class DashboardPresenterTests
     private static T In<T>(string culture, Func<T> build)
     {
         var before = CultureInfo.CurrentCulture;
-        CultureInfo.CurrentCulture = Wasla.Application.Printing.GregorianCulture.For(CultureInfo.GetCultureInfo(culture));
+        CultureInfo.CurrentCulture = PageCulture.Of(culture);
         try
         {
             return build();

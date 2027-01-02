@@ -66,7 +66,8 @@
 
   function updateLastUpdatedTimestamps() {
     try {
-      const text = new Date().toLocaleTimeString();
+      // In the browser's own language, with Latin digits like the rest of the page.
+      const text = new Date().toLocaleTimeString(undefined, { numberingSystem: "latn" });
       ["ordersLastUpdated", "ordersLiveDisplayLastUpdated"].forEach(function (id) {
         const el = document.getElementById(id);
         if (el) el.textContent = text;

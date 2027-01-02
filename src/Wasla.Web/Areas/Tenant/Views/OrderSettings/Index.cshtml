@@ -62,6 +62,31 @@
                 </div>
             </div>
 
+            @* Sent to Trendyol GO with every accept (WAS-356), so only a business connected to it has the row. *@
+            @if (Model.TrendyolGoPreparationMinutes is { } preparationMinutes)
+            {
+                <div class="wasla-settings-row" data-settings-row>
+                    <div class="wasla-settings-row__text">
+                        <h3 class="wasla-settings-row__title" id="preparationMinutesTitle">@L["Settings.PreparationTime.Title"]</h3>
+                        <p class="wasla-settings-row__description" id="preparationMinutesDescription">@L["Settings.PreparationTime.Description", L["Orders.PlatformTrendyolGo"].Value]</p>
+                    </div>
+                    <div class="wasla-settings-row__control">
+                        <span class="wasla-settings-row__feedback" role="status" hidden data-settings-feedback
+                              data-label-saving="@L["Orders.ActionPreference.Saving"]"
+                              data-label-saved="@L["Common.Saved"]"
+                              data-label-failed="@L["Orders.ActionPreference.SaveFailed"]"
+                              data-label-unknown="@L["Settings.SaveUnknown"]"></span>
+                        <select id="preparationMinutesSelect" class="form-select wasla-settings-select" autocomplete="off"
+                                aria-labelledby="preparationMinutesTitle" aria-describedby="preparationMinutesDescription">
+                            @foreach (var minutes in Model.PreparationMinuteChoices)
+                            {
+                                <option value="@minutes" selected="@(minutes == preparationMinutes)">@L["Settings.PreparationTime.Minutes", minutes]</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            }
+
             @* The restaurant's own order numbers (WAS-358). A change waits for the next 05:00: the note says so before a
                choice, and the pending line names the time while a changed choice waits. *@
             <div class="wasla-settings-row wasla-settings-row--stacked" data-settings-row data-order-numbering>
@@ -220,6 +245,7 @@
                 ["settingsLoadFailed"] = L["Settings.LoadFailed"].Value,
                 ["settingsSaving"] = L["Settings.Saving"].Value,
                 ["receiptPrintCopyCountOutOfRange"] = L["Orders.ReceiptPrintCopyCountOutOfRange"].Value,
+                ["preparationMinutes"] = L["Settings.PreparationTime.Minutes"].Value,
                 ["autoReceiptCurrent"] = L["Settings.AutomaticReceipt.Current"].Value,
                 ["receiptTimingOnAccepted"] = L["Settings.ReceiptCreation.OnAccepted"].Value,
                 ["receiptTimingManual"] = L["Settings.ReceiptCreation.Manual"].Value,

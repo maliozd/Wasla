@@ -89,7 +89,7 @@
       // Gregorian in every language: ar-SA would otherwise default to the Umm al-Qura calendar.
       var options = { timeZone: cfg.timeZoneId || "Europe/Istanbul", calendar: "gregory", dateStyle: "short", timeStyle: "medium" };
       try {
-        dateTimeFormat = new Intl.DateTimeFormat(displayCulture(), options);
+        dateTimeFormat = new Intl.DateTimeFormat(window.WaslaLocale.withLatinDigits(displayCulture()), options);
       } catch (_) {
         try {
           dateTimeFormat = new Intl.DateTimeFormat("tr-TR", options);

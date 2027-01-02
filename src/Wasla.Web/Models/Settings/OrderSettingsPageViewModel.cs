@@ -1,5 +1,6 @@
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Setup;
+using Wasla.Application.Orders;
 using Wasla.Domain.Enums;
 
 namespace Wasla.Web.Models.Settings;
@@ -28,7 +29,21 @@ public sealed class OrderSettingsPageViewModel
     /// <summary>When a changed numbering starts to apply, as a sentence; null while no change is waiting.</summary>
     public string? OrderNumberingPending { get; init; }
 
-    public static OrderSettingsPageViewModel From(TenantOrderSettingsResult settings, string? orderNumberingPending, bool canManageReceiptSettings)
+    /// <summary>
+    /// The minutes sent to Trendyol GO with every accept (WAS-356), the default included; null without a Trendyol GO
+    /// connection, and then the page has no row for it.
+    /// </summary>
+    public int? TrendyolGoPreparationMinutes { get; init; }
+
+    /// <summary>The list offers steps of five minutes, and the value in use when it is another one.</summary>
+    public IEnumerable<int> PreparationMinuteChoices =>
+        Enumerable.Range(TrendyolGoPreparationTime.MinMinutes, TrendyolGoPreparationTime.MaxMinutes - TrendyolGoPreparationTime.MinMinutes + 1)
+            .Where(minutes => minutes % 5 == 0)
+            .Union(TrendyolGoPreparationMinutes is { } current ? [current] : [])
+            .Order();
+
+    public static OrderSettingsPageViewModel From(
+        TenantOrderSettingsResult settings, string? orderNumberingPending, bool canManageReceiptSettings, bool hasTrendyolGo)
     {
         return new()
         {
@@ -36,7 +51,8 @@ public sealed class OrderSettingsPageViewModel
             AutoReceiptOnAccepted = settings.AutoPrintReceiptOnAutoApprove,
             OrderNumbering = settings.OrderNumbering,
             OrderNumberingPending = orderNumberingPending,
-            CanManageReceiptSettings = canManageReceiptSettings
+            CanManageReceiptSettings = canManageReceiptSettings,
+            TrendyolGoPreparationMinutes = hasTrendyolGo ? settings.TrendyolGoPreparationMinutes : null
         };
     }
 }

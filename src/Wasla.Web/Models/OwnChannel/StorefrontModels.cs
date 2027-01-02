@@ -1,4 +1,3 @@
-using System.Globalization;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.OwnChannel;
 using Wasla.Domain.Enums;
@@ -28,9 +27,6 @@ public sealed record StorefrontPageModel(StorefrontHeaderModel Header, Storefron
         minimumDeliveryAmount = Page.Settings.MinimumDeliveryAmount,
         maxLines = OwnChannelLimits.OrderLines,
         maxQuantity = OwnChannelLimits.QuantityPerLine,
-        // The browser's Arabic separators differ from the ones in the amounts the page already shows.
-        decimalSeparator = CultureInfo.CurrentCulture.NumberFormat.CurrencyDecimalSeparator,
-        groupSeparator = CultureInfo.CurrentCulture.NumberFormat.CurrencyGroupSeparator,
         products = Page.Menu.SelectMany(c => c.Products).Where(p => !p.IsSoldOut).Select(p => new
         {
             id = p.Id,

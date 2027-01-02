@@ -211,7 +211,7 @@ public sealed class PrintBridgeDevicesSnapshotTests
         Assert.Contains("devicesPollIntervalMs: 15000", view);
         Assert.Contains("devicesUrl: \"/print-bridge/devices/list\"", view);
 
-        Assert.Contains("new Intl.DateTimeFormat(displayCulture(), options)", script);
+        Assert.Contains("new Intl.DateTimeFormat(window.WaslaLocale.withLatinDigits(displayCulture()), options)", script);
         Assert.Contains("cfg.refreshDevices = requestDevicesRefresh;", script);
         Assert.Contains("data.connectedThresholdSeconds", script);
         Assert.Contains("data.serverTimeUtc", script);

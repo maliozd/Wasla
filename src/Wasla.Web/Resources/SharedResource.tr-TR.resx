@@ -1751,7 +1751,7 @@
     <value>Önizleme</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleOrder" xml:space="preserve">
-    <value>TY-45821</value>
+    <value>11900000001</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleCustomer" xml:space="preserve">
     <value>Ayşe Yılmaz</value>
@@ -5944,6 +5944,10 @@
   <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Reddetmek için işletmeye bir not yazın.</value></data>
   <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>Not en fazla 500 karakter olabilir.</value></data>
   <data name="Orders.PlatformCodes" xml:space="preserve"><value>Platform kodu</value></data>
+  <data name="Orders.PreparationMinutesOutOfRange" xml:space="preserve"><value>Hazırlama süresi 5 ile 120 dakika arasında olmalıdır.</value></data>
+  <data name="Settings.PreparationTime.Title" xml:space="preserve"><value>Ortalama hazırlama süresi</value></data>
+  <data name="Settings.PreparationTime.Description" xml:space="preserve"><value>Mutfağınızın bir siparişi ortalama kaç dakikada hazırladığı. Sipariş onaylanınca bu süre yalnızca {0} platformuna bildirilir.</value></data>
+  <data name="Settings.PreparationTime.Minutes" xml:space="preserve"><value>{0} dakika</value></data>
   <data name="Orders.OrderNumberingInvalid" xml:space="preserve"><value>Sipariş numarası seçeneği geçersiz.</value></data>
   <data name="Settings.OrderNumbering.Title" xml:space="preserve"><value>Sipariş numarası</value></data>
   <data name="Settings.OrderNumbering.Description" xml:space="preserve"><value>Wasla gelen her siparişe sizin numaranızı verir. Platformun sipariş numarası ve kısa kodu bu numaranın altında görünür.</value></data>
@@ -6261,6 +6265,7 @@
   <data name="OwnChannel.Import.Copy.Empty" xml:space="preserve"><value>Trendyol Go by Uber Eats menünüzde ürün yok.</value></data>
   <data name="OwnChannel.Import.Copy.TooLarge" xml:space="preserve"><value>Trendyol Go by Uber Eats menünüz tek seferde kopyalanamayacak kadar büyük. Excel'den yükleyin ya da tek tek girin.</value></data>
   <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>Liste artık açık değil ve menünüze hiçbir şey eklenmedi. Yeniden başlayın.</value></data>
+  <data name="OwnChannel.Import.Restoring" xml:space="preserve"><value>Listeniz yeniden açılıyor…</value></data>
   <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>Menünüze şu anda başka bir liste ekleniyor. Biraz sonra yeniden onaylayın.</value></data>
   <data name="OwnChannel.Import.Added" xml:space="preserve"><value>{0} ürün menünüze eklendi.</value></data>
   <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>{0} ürün menünüze eklendi. Çıkarılan {1} ürün eklenmedi.</value></data>
@@ -6917,7 +6922,7 @@
   <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Çalan bir uyarının yeniden çalmasını, kapattığınız bir bildirimin yeniden açılmasını önler.</value></data>
   <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Sekme kapanınca silinir.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Sayfanın son durumu</value></data>
-  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Sayfa yenilendiğinde aynı siparişi, raporlarda aynı tarih aralığını açar.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Sayfa yenilendiğinde aynı siparişi, raporlarda aynı tarih aralığını açar. Menünüzü aktarırken yaptığınız düzeltmeleri, siz onaylayana veya vazgeçene kadar saklar.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Sekme kapanınca silinir.</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Yazıcı kurulumu</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Yarım kalan yazıcı kurulumunun kaldığı yerden sürmesini sağlar.</value></data>

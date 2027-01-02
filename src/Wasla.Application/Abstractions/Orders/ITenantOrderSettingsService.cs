@@ -1,4 +1,5 @@
-﻿using Wasla.Domain.Enums;
+﻿using Wasla.Application.Orders;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Application.Abstractions.Orders;
 
@@ -13,6 +14,9 @@ public sealed record TenantOrderSettingsResult(
 
     /// <summary>When <see cref="OrderNumbering"/> starts to apply, while the change is still waiting; otherwise null.</summary>
     public DateTime? OrderNumberingChangesAtUtc { get; init; }
+
+    /// <summary>The minutes sent to Trendyol GO with every accept (WAS-356): the chosen ones, otherwise the default.</summary>
+    public int TrendyolGoPreparationMinutes { get; init; } = TrendyolGoPreparationTime.DefaultMinutes;
 }
 
 /// <summary>
@@ -22,7 +26,8 @@ public sealed record TenantOrderSettingsResult(
 public sealed record UpdateTenantOrderSettingsCommand(
     bool? AutoApproveNewOrders = null,
     bool? AutoPrintReceiptOnAutoApprove = null,
-    int? ReceiptPrintCopyCount = null);
+    int? ReceiptPrintCopyCount = null,
+    int? TrendyolGoPreparationMinutes = null);
 
 public interface ITenantOrderSettingsService
 {

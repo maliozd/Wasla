@@ -4,11 +4,11 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Reports;
-using Wasla.Application.Printing;
 using Wasla.Application.Reports;
 using Wasla.Application.Time;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Services;
+using Wasla.UnitTests.Web;
 using Wasla.Web;
 using Wasla.Web.Reports.Export;
 
@@ -163,7 +163,7 @@ internal static class ReportExportFixtures
     }
 }
 
-/// <summary>Sets the request culture of a Web request (Gregorian in every language) for the current flow.</summary>
+/// <summary>Sets the request culture of a Web request for the current flow.</summary>
 internal sealed class CultureScope : IDisposable
 {
     private readonly CultureInfo _culture = CultureInfo.CurrentCulture;
@@ -171,7 +171,7 @@ internal sealed class CultureScope : IDisposable
 
     public CultureScope(string name)
     {
-        var culture = GregorianCulture.For(new CultureInfo(name));
+        var culture = PageCulture.Of(name);
         CultureInfo.CurrentCulture = culture;
         CultureInfo.CurrentUICulture = culture;
     }

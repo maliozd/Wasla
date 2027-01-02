@@ -1,0 +1,29 @@
+@using Wasla.Web.OwnChannel.MenuImport
+@{
+    ViewData["Title"] = L["OwnChannel.Import.ReviewTitle"];
+    var lost = Url.Action("RestoreReview", new { lost = true });
+}
+<link rel="stylesheet" href="~/css/wasla-own-channel.css" asp-append-version="true" />
+
+@* The review page after a reload, a change of language, Back or Forward: menu-import-kept.js posts what this tab kept, and the list
+   takes this page's place. *@
+<div class="wasla-own-channel wasla-settings-page">
+    <a class="wasla-btn wasla-settings-link wasla-pc-back" href="@Url.Action("Index", "OwnChannelMenu", new { area = "Tenant" })">
+        <i class="bi bi-chevron-left wasla-pc-back__icon" aria-hidden="true"></i><span>@L["OwnChannel.Menu.Title"]</span>
+    </a>
+    <header class="wasla-page-header">
+        <div class="wasla-page-header__main">
+            <h1 class="wasla-page-header__title">@L["OwnChannel.Import.ReviewTitle"]</h1>
+            <p class="wasla-page-header__description" role="status">@L["OwnChannel.Import.Restoring"]</p>
+        </div>
+    </header>
+    <form method="post" action="@Url.Action("Review")" data-import-restore data-lost="@lost">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="@MenuImportForm.Action" value="@MenuImportForm.Restore" />
+    </form>
+    <noscript><meta http-equiv="refresh" content="0;url=@lost" /></noscript>
+</div>
+
+@section Scripts {
+    <script src="~/js/own-channel/menu-import-kept.js" asp-append-version="true"></script>
+}

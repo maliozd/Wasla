@@ -231,6 +231,7 @@
 @section Scripts {
     <script type="application/json" id="storefrontMenu">@Html.Raw(JsonSerializer.Serialize(Model.ScriptData(PhotoUrl)))</script>
     <script type="application/json" id="storefrontTexts">@Html.Raw(JsonSerializer.Serialize(texts))</script>
+    <script src="~/js/wasla-locale.js" asp-append-version="true"></script>
     <script src="~/js/signup/signup-phone-format.js" asp-append-version="true"></script>
     <script src="~/js/storefront/storefront-cart.js" asp-append-version="true"></script>
     <script src="~/js/storefront/storefront-page.js" asp-append-version="true"></script>

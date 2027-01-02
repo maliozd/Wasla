@@ -1751,7 +1751,7 @@
     <value>Preview</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleOrder" xml:space="preserve">
-    <value>TY-45821</value>
+    <value>11900000001</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleCustomer" xml:space="preserve">
     <value>Jane Doe</value>
@@ -5944,6 +5944,10 @@
   <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Write a note to the business to turn the request down.</value></data>
   <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>The note can be at most 500 characters.</value></data>
   <data name="Orders.PlatformCodes" xml:space="preserve"><value>Platform code</value></data>
+  <data name="Orders.PreparationMinutesOutOfRange" xml:space="preserve"><value>The preparation time must be between 5 and 120 minutes.</value></data>
+  <data name="Settings.PreparationTime.Title" xml:space="preserve"><value>Average preparation time</value></data>
+  <data name="Settings.PreparationTime.Description" xml:space="preserve"><value>How many minutes your kitchen needs for an order on average. When an order is approved, this time is sent to {0} only.</value></data>
+  <data name="Settings.PreparationTime.Minutes" xml:space="preserve"><value>{0} minutes</value></data>
   <data name="Orders.OrderNumberingInvalid" xml:space="preserve"><value>The order number option is not valid.</value></data>
   <data name="Settings.OrderNumbering.Title" xml:space="preserve"><value>Order number</value></data>
   <data name="Settings.OrderNumbering.Description" xml:space="preserve"><value>Wasla gives every new order your own number. The platform's order number and short code appear below it.</value></data>
@@ -6261,6 +6265,7 @@
   <data name="OwnChannel.Import.Copy.Empty" xml:space="preserve"><value>Your Trendyol Go by Uber Eats menu has no products.</value></data>
   <data name="OwnChannel.Import.Copy.TooLarge" xml:space="preserve"><value>Your Trendyol Go by Uber Eats menu is too large to copy at once. Upload it from Excel or type it in.</value></data>
   <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>The list is no longer open and nothing was added to your menu. Start again.</value></data>
+  <data name="OwnChannel.Import.Restoring" xml:space="preserve"><value>Opening your list again…</value></data>
   <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>Another list is being added to your menu right now. Approve again in a moment.</value></data>
   <data name="OwnChannel.Import.Added" xml:space="preserve"><value>{0} products were added to your menu.</value></data>
   <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>{0} products were added to your menu. {1} products were left out of the list and not added.</value></data>
@@ -6917,7 +6922,7 @@
   <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Stops an alert that has rung from ringing again and a notice you closed from opening again.</value></data>
   <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Deleted when the tab closes.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Last state of the page</value></data>
-  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Opens the same order when the page is reloaded, and the same date range in the reports.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Opens the same order when the page is reloaded, and the same date range in the reports. While you copy or upload your menu, it keeps your corrections until you approve or cancel.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Deleted when the tab closes.</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Printer setup</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Lets an unfinished printer setup continue from where it stopped.</value></data>

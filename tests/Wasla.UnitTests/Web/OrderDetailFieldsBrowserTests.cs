@@ -289,12 +289,12 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
         })()
         """, ct);
 
-    /// <summary>One row before the VAT, with its amount as a minus, in the language's own digits and signs.</summary>
+    /// <summary>One row before the VAT, with its amount as a minus, in the language's own separators and signs.</summary>
     private static void AssertDiscount(JsonElement fields, string context)
     {
         var discount = fields.GetProperty("discount");
         Assert.True(discount.ValueKind == JsonValueKind.Object, $"{context}: not one discount row and one VAT row.");
-        Assert.Matches(@"^\D*[-\u2212]\D*(30|\u0663\u0660)[.,\u066B](00|\u0660\u0660)\D*$", discount.GetProperty("text").GetString()!);
+        Assert.Matches(@"^\D*[-\u2212]\D*30[.,]00\D*$", discount.GetProperty("text").GetString()!);
         Assert.NotEmpty(discount.GetProperty("label").GetString()!);
         Assert.True(discount.GetProperty("beforeVat").GetBoolean(), $"{context}: the discount is not before the VAT.");
         Assert.True(discount.GetProperty("fits").GetBoolean(), $"{context}: the discount row is cut.");

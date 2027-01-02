@@ -35,7 +35,7 @@ public sealed partial class OrderDataPresentationTests
 
         foreach (var name in Cultures)
         {
-            var culture = CultureInfo.GetCultureInfo(name);
+            var culture = PageCulture.Of(name);
             using var client = await SignedInClientAsync(host, name, ct);
 
             var dashboard = await PageAsync(client, host, "/dashboard", ct);
@@ -64,7 +64,7 @@ public sealed partial class OrderDataPresentationTests
     [InlineData("ru-RU")]
     public void FormatMoney_IsLira_WithTheCultureNumberFormat(string name)
     {
-        var culture = CultureInfo.GetCultureInfo(name);
+        var culture = PageCulture.Of(name);
 
         var formatted = OrderUiHelper.FormatMoney(1234.5m, culture);
 
@@ -93,7 +93,7 @@ public sealed partial class OrderDataPresentationTests
         Assert.Equal("₺1.234,50", OrderUiHelper.FormatMoney(1234.5m, CultureInfo.GetCultureInfo("tr-TR")));
         Assert.Equal("₺1,234.50", OrderUiHelper.FormatMoney(1234.5m, CultureInfo.GetCultureInfo("en-US")));
         Assert.EndsWith(" ₺", OrderUiHelper.FormatMoney(1234.5m, CultureInfo.GetCultureInfo("ru-RU")), StringComparison.Ordinal);
-        Assert.EndsWith(" ₺", OrderUiHelper.FormatMoney(1234.5m, CultureInfo.GetCultureInfo("ar-SA")), StringComparison.Ordinal);
+        Assert.Equal("1,234.50 ₺", OrderUiHelper.FormatMoney(1234.5m, PageCulture.Of("ar-SA")));
     }
 
     /// <summary>One currency for the server and the Live Screen's browser formatter.</summary>

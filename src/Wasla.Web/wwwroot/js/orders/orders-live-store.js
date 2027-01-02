@@ -5,7 +5,8 @@
 
   const api = factory(
     (root && root.WaslaNewOrderTones) || (typeof require === "function" ? require("./orders-new-order-tones.js") : null),
-    (root && root.WaslaLiveList) || (typeof require === "function" ? require("./orders-live-list.js") : null));
+    (root && root.WaslaLiveList) || (typeof require === "function" ? require("./orders-live-list.js") : null),
+    (root && root.WaslaLocale) || (typeof require === "function" ? require("../wasla-locale.js") : null));
   api.attachBrowser = attachBrowser;
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
@@ -17,7 +18,7 @@
   O.applyDetailCurrency = api.applyDetailCurrency;
   const browser = attachBrowser(O, root, api);
   O.liveStore = browser;
-})(typeof window !== "undefined" ? window : globalThis, function (tones, list) {
+})(typeof window !== "undefined" ? window : globalThis, function (tones, list, locales) {
   "use strict";
 
   const ACTIVE_STATUSES = {
@@ -150,7 +151,7 @@
   const liveMoneyFormats = new Map();
 
   function liveMoneyFormat(culture) {
-    const locale = culture || "tr-TR";
+    const locale = locales.withLatinDigits(culture);
     let format = liveMoneyFormats.get(locale);
     if (!format) {
       format = new Intl.NumberFormat(locale, {
@@ -173,9 +174,9 @@
 
   const liveCountFormats = new Map();
 
-  /** A count in the culture's digits and grouping: 1.250 in Turkish, 1,250 in English, ١٬٢٥٠ in Arabic. */
+  /** A count with the culture's grouping: 1.250 in Turkish, 1,250 in English and Arabic. */
   function formatCount(value, culture) {
-    const locale = culture || "tr-TR";
+    const locale = locales.withLatinDigits(culture);
     try {
       let format = liveCountFormats.get(locale);
       if (!format) {
@@ -602,6 +603,7 @@
     preOrderSignature: preOrderSignature,
     formatAmount: formatAmount,
     formatCount: formatCount,
+    withLatinDigits: locales.withLatinDigits,
     applyDetailCurrency: applyDetailCurrency,
     elapsedMinutes: elapsedMinutes,
     orderTimeUtc: orderTimeUtc,
@@ -737,10 +739,11 @@ function attachBrowser(O, global, api) {
   function ensureDateFormatters() {
     if (timeFormat) return;
     const zone = timeZone();
+    const locale = api.withLatinDigits(culture());
     // Gregorian in every language: ar-SA would otherwise default to the Umm al-Qura calendar.
-    timeFormat = new Intl.DateTimeFormat(culture(), { timeZone: zone, calendar: "gregory", timeStyle: "short" });
-    dateTimeFormat = new Intl.DateTimeFormat(culture(), { timeZone: zone, calendar: "gregory", dateStyle: "short", timeStyle: "short" });
-    shortDayFormat = new Intl.DateTimeFormat(culture(), { timeZone: zone, calendar: "gregory", day: "numeric", month: "short" });
+    timeFormat = new Intl.DateTimeFormat(locale, { timeZone: zone, calendar: "gregory", timeStyle: "short" });
+    dateTimeFormat = new Intl.DateTimeFormat(locale, { timeZone: zone, calendar: "gregory", dateStyle: "short", timeStyle: "short" });
+    shortDayFormat = new Intl.DateTimeFormat(locale, { timeZone: zone, calendar: "gregory", day: "numeric", month: "short" });
     dayFormat = new Intl.DateTimeFormat("en-CA", {
       timeZone: zone,
       year: "numeric",
@@ -824,9 +827,9 @@ function attachBrowser(O, global, api) {
     const el = document.getElementById("ordersLiveDisplayLastUpdated");
     if (!el) return;
     try {
-      el.textContent = new Date().toLocaleTimeString(culture());
+      el.textContent = new Date().toLocaleTimeString(api.withLatinDigits(culture()));
     } catch (e) {
-      el.textContent = new Date().toLocaleTimeString();
+      el.textContent = new Date().toLocaleTimeString(undefined, { numberingSystem: "latn" });
     }
   }
 

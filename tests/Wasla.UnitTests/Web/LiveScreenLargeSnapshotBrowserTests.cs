@@ -120,7 +120,7 @@ public sealed class LiveScreenLargeSnapshotBrowserTests : IClassFixture<LiveScre
 
         // The header's active count is every active order, in the page culture's digits and grouping.
         var activeText = await browser.EvaluateAsync<string>(
-            $"new Intl.NumberFormat(document.documentElement.lang).format({LargeActiveOrderSeed.ActiveOrders})", ct);
+            $"new Intl.NumberFormat(document.documentElement.lang + '-u-nu-latn').format({LargeActiveOrderSeed.ActiveOrders})", ct);
         Assert.Equal(activeText, page.GetProperty("active").GetString());
         Assert.Equal(NewColumn.ToString(CultureInfo.InvariantCulture), page.GetProperty("newCount").GetString());
         Assert.Equal(PageSize, page.GetProperty("newRendered").GetInt32());
@@ -135,7 +135,7 @@ public sealed class LiveScreenLargeSnapshotBrowserTests : IClassFixture<LiveScre
         Assert.Equal("BUTTON", page.GetProperty("buttonTag").GetString());
         Assert.True(page.GetProperty("describedBy").GetBoolean(), "the Show more button is described by the 'showing x of y' line");
         var formatted = await browser.EvaluateAsync<JsonElement>(
-            $"({{ shown: new Intl.NumberFormat(document.documentElement.lang).format({PageSize}), total: new Intl.NumberFormat(document.documentElement.lang).format({NewColumn}) }})", ct);
+            $"({{ shown: new Intl.NumberFormat(document.documentElement.lang + '-u-nu-latn').format({PageSize}), total: new Intl.NumberFormat(document.documentElement.lang + '-u-nu-latn').format({NewColumn}) }})", ct);
         Assert.Equal(Resource(culture, "Orders.LiveScreen.GroupShowing")
                 .Replace("{0}", formatted.GetProperty("shown").GetString(), StringComparison.Ordinal)
                 .Replace("{1}", formatted.GetProperty("total").GetString(), StringComparison.Ordinal),
