@@ -105,6 +105,106 @@ void main() {
     });
   });
 
+  group('how long ago a press was, after a restart of the phone,', () {
+    // Pressed five minutes before the phone is on again and sends.
+    Future<Map<String, Object?>> sentAfter(Future<void> Function() restart) async {
+      final number = await deliver();
+      await restart();
+      server.time = server.time.add(const Duration(minutes: 5));
+      sync = await startApp(process: 2);
+      expect((await sync.run()).end, SyncEnd.done);
+      expect(server.counted.keys, [number]);
+      return server.counted[number]!;
+    }
+
+    test('does not come from the phone\'s clock, however wrong it is', () async {
+      phone.setWallClock(const Duration(days: -400));
+      await sync.run();
+      final sent = await sentAfter(() async {
+        phone
+          ..restart()
+          ..setWallClock(const Duration(days: 900));
+      });
+      expect(sent['pressedSecondsAgo'], 5 * 60);
+    });
+
+    test('is right after two restarts, also when the app ran between them', () async {
+      await sync.run();
+      final address = server.forced;
+      final sent = await sentAfter(() async {
+        phone.restart();
+        sync = await startApp(process: 3);
+        address[''] = (502, '');
+        expect((await sync.run()).end, SyncEnd.again);
+        address.clear();
+        phone.restart();
+      });
+      expect(sent['pressedSecondsAgo'], 5 * 60);
+    });
+
+    test('is left out when the server\'s time was not known at the press', () async {
+      final sent = await sentAfter(() async => phone.restart());
+      expect(sent, isNot(contains('pressedSecondsAgo')));
+    });
+
+    test('is left out when no time comes after the restart, and the step does not wait for it', () async {
+      await sync.run();
+      server.forced['GET /packages'] = (500, '');
+      final number = await deliver();
+      phone.restart();
+      sync = await startApp(process: 2);
+
+      await sync.run();
+
+      expect(server.counted.keys, [number]);
+      expect(server.counted[number], isNot(contains('pressedSecondsAgo')));
+    });
+
+    test('is left out when that question gets no answer at all, and the step goes out', () async {
+      await sync.run();
+      final number = await deliver();
+      phone.restart();
+      sync = await startApp(process: 2);
+      server.mishaps.add(Mishap.requestLost);
+
+      await sync.run();
+
+      expect(server.counted.keys, [number]);
+      expect(server.counted[number], isNot(contains('pressedSecondsAgo')));
+    });
+
+    test('waits when the server asks for a pause', () async {
+      await sync.run();
+      await deliver();
+      phone.restart();
+      sync = await startApp(process: 2);
+      server.forced['GET /packages'] = (429, '');
+      server.headers['Retry-After'] = '20';
+
+      expect((await sync.run()).after, const Duration(seconds: 20));
+      expect(server.counted, isEmpty);
+    });
+
+    test('is left out when it would be less than nothing', () async {
+      await sync.run();
+      final number = await deliver();
+      phone.restart();
+      server.time = server.time.subtract(const Duration(hours: 1));
+      sync = await startApp(process: 2);
+
+      expect((await sync.run()).end, SyncEnd.done);
+
+      expect(server.counted[number], isNot(contains('pressedSecondsAgo')));
+    });
+
+    test('is left out when the phone does not say which start this is', () async {
+      await sync.run();
+      phone.tellsBoot = false;
+      final sent = await sentAfter(() async => phone.restart());
+      expect(sent, isNot(contains('pressedSecondsAgo')));
+    });
+  });
+
   test('steps are sent in the order of the presses, and the packages are read after each', () async {
     await sync.journal.leave(['a', 'b'], pressed: phone.now);
     await deliver('b');

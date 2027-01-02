@@ -38,7 +38,9 @@ An app or phone that stops anywhere finds the step waiting or finished, never ha
 
 ### How long ago
 
-`pressedSecondsAgo` comes from the running counter and the number of the phone's start (`BOOT_COUNT`; on iOS the kernel's `bootsessionuuid`). After a restart the counter says nothing. The app then works it out from the server's own time, when it knew that before the press and after the restart: every answer with a `serverTime` that came within three seconds sets it (ten for the first one). Without it the field is left out. The phone's ordinary clock is never used.
+`pressedSecondsAgo` comes from the running counter and the number of the phone's start (`BOOT_COUNT`; on iOS the kernel's `bootsessionuuid`). After a restart the counter says nothing. The app then works it out from the server's own time, when it knew that before the press and after the restart: every answer with a `serverTime` that came within three seconds sets it (ten for the first one). The phone's ordinary clock is never used.
+
+After a restart the app reads the packages once before the first such report, for that time. The step does not wait for it: without an answer it goes out without the field, unless the server turned the phone away or asked for a pause. The field is also left out when one of the two times is missing, when the phone does not say which start it is, or when the result is less than zero. Whether iOS tells its starts apart as expected has to be seen on a real iPhone (WAS-434).
 
 ### Two at the file
 

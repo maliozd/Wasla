@@ -100,13 +100,16 @@ class Sync {
     }
 
     var fresh = false;
+    var askedForTime = false;
     for (var step = await journal.next(); step != null; step = await journal.next()) {
       // A press from before a restart of the phone: only the server's time can still say how long ago it was.
       final now = await clock();
-      if (!fresh && step.isReport && step.secondsAgo(now, await journal.anchor()) == null && now.boot != null) {
-        final read = await _read(token);
-        if (read != null) return read;
-        fresh = true;
+      if (!askedForTime && step.canTellAfterRestart(now) && step.secondsAgo(now, await journal.anchor()) == null) {
+        askedForTime = true;
+        final read = await _readForTime(token);
+        // Without the time the step goes out all the same, unless the server turned the phone away or asked for a pause.
+        if (read != null && (read.end == SyncEnd.blocked || read.after != null)) return read;
+        fresh = read == null;
       }
 
       final answer = await _sendStep(step, token);
@@ -152,6 +155,14 @@ class Sync {
       report: step.isReport,
       beforeFirstByte: () => journal.sending(step),
     );
+  }
+
+  Future<SyncResult?> _readForTime(String token) async {
+    try {
+      return await _read(token);
+    } on NoAnswer {
+      return const SyncResult(SyncEnd.again);
+    }
   }
 
   /// Null when the packages were read and stored, otherwise why the round ends here.

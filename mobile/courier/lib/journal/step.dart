@@ -65,6 +65,10 @@ class Step {
     if (isReport) 'pressedSecondsAgo': ?pressedSecondsAgo,
   };
 
+  /// A report whose moment the server's time may still tell: the other half is the time at which the phone now runs.
+  bool canTellAfterRestart(ClockReading now) => isReport && pressedServerMs != null && now.boot != null;
+
+  /// How long ago the press was, or null when that is not certain.
   double? secondsAgo(ClockReading now, ServerAnchor? anchor) {
     final sinceRestart = now.since(elapsedMs: pressedElapsedMs, boot: pressedBoot);
     if (sinceRestart != null) return sinceRestart / 1000;
@@ -74,6 +78,8 @@ class Step {
     final serverNow = anchor?.serverMsAt(now);
     if (pressed == null || serverNow == null) return null;
     final ago = serverNow - pressed;
+    // Something is wrong with one of the two. The server then takes the moment the step arrives.
+    if (ago < 0) return null;
     // The press was before the restart, so it is at least as old as that.
     return (ago < now.elapsedMs ? now.elapsedMs : ago) / 1000;
   }
