@@ -39,6 +39,13 @@ internal static class PrintBridgeDeviceRowReads
             .Select(d => d.Id)
             .FirstOrDefaultAsync(ct);
 
+    /// <summary>
+    /// Every device's token hash, from <c>IX_PrintBridgeDevices_TokenHash</c> alone (WAS-299). Without a filter on purpose:
+    /// one on another column would need the rows.
+    /// </summary>
+    public static Task<List<string>> TokenHashesAsync(CentralDbContext centralDb, CancellationToken ct) =>
+        centralDb.PrintBridgeDevices.AsNoTracking().Select(d => d.TokenHash).ToListAsync(ct);
+
     /// <summary>The ids of a tenant's devices that are not removed, from <c>IX_PrintBridgeDevices_TenantId_RemovedAtUtc</c> alone.</summary>
     public static Task<List<Guid>> ManageableIdsAsync(CentralDbContext centralDb, Guid tenantId, CancellationToken ct) =>
         centralDb.PrintBridgeDevices

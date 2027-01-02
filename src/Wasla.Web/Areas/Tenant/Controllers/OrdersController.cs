@@ -161,7 +161,8 @@ public sealed class OrdersController : BaseController
             receiptCreationTiming = ReceiptCreationTimingCodes.FromAutoPrintReceiptSetting(r.AutoPrintReceiptOnAutoApprove),
             receiptPrintCopyCount = r.ReceiptPrintCopyCount,
             orderNumbering = r.OrderNumbering.ToString(),
-            orderNumberingPending = OrderNumberingText.Pending(r, _localizer)
+            orderNumberingPending = OrderNumberingText.Pending(r, _localizer),
+            trendyolGoPreparationMinutes = r.TrendyolGoPreparationMinutes
         };
 
     /// <summary>
@@ -175,6 +176,7 @@ public sealed class OrdersController : BaseController
         [FromForm] bool? autoApproveNewOrders,
         [FromForm] bool? autoPrintReceiptOnAutoApprove,
         [FromForm] int? receiptPrintCopyCount,
+        [FromForm] int? trendyolGoPreparationMinutes,
         CancellationToken ct = default)
     {
         var tenant = _currentTenant.CurrentTenant;
@@ -182,7 +184,8 @@ public sealed class OrdersController : BaseController
 
         // A value that could not be read, or a form that names no setting, would otherwise be answered as saved.
         if (!ModelState.IsValid
-            || (autoApproveNewOrders is null && autoPrintReceiptOnAutoApprove is null && receiptPrintCopyCount is null))
+            || (autoApproveNewOrders is null && autoPrintReceiptOnAutoApprove is null && receiptPrintCopyCount is null
+                && trendyolGoPreparationMinutes is null))
         {
             return BadRequest(new { message = _localizer["Orders.OrderSettingsUpdateFailed"].Value });
         }
@@ -190,7 +193,8 @@ public sealed class OrdersController : BaseController
         var command = new UpdateTenantOrderSettingsCommand(
             autoApproveNewOrders,
             autoPrintReceiptOnAutoApprove,
-            receiptPrintCopyCount);
+            receiptPrintCopyCount,
+            trendyolGoPreparationMinutes);
 
         var validation = await _orderSettingsValidator.ValidateAsync(command, ct);
         if (!validation.IsValid)

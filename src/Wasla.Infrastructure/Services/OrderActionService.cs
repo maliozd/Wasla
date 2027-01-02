@@ -22,9 +22,6 @@ namespace Wasla.Infrastructure.Services;
 
 public sealed partial class OrderActionService : IOrderActionService, IDeliveryOrderSteps
 {
-    /// <summary>The preparation time every accept states, in minutes (WAS-356 decides another value).</summary>
-    internal const int PreparationMinutes = 0;
-
     private readonly ITenantDbContextFactory _dbFactory;
     private readonly ILogger<OrderActionService> _logger;
     private readonly IEnumerable<IFoodPlatformClient> _clients;
@@ -159,6 +156,9 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
 
         var providerConnection = connection!.ToProviderContext(_secretManager, _yemeksepetiPlugin);
 
+        // Read before anything is written or sent, so a read that fails leaves the order as it is.
+        var preparationMinutes = target == OrderStatus.Preparing ? await PreparationMinutesAsync(db, order.Platform, ct) : 0;
+
         // WAS-178: the operator decides this order now, so a pending automatic approval ends before the provider call,
         // under the same claim, whatever the call's outcome. A failed accept or reject is then never followed by an
         // automatic accept. A failed write throws here, before any provider call. The pending first receipt stays.
@@ -172,7 +172,7 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         {
             if (target == OrderStatus.Preparing)
             {
-                await client!.AcceptOrderAsync(providerConnection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), PreparationMinutes, CancellationToken.None);
+                await client!.AcceptOrderAsync(providerConnection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), preparationMinutes, CancellationToken.None);
             }
             else
             {
@@ -267,6 +267,9 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
 
         var providerConnection = connection!.ToProviderContext(_secretManager, _yemeksepetiPlugin);
 
+        // Read while the order is still Due: a read that fails is then safe to run again.
+        var preparationMinutes = await PreparationMinutesAsync(db, order.Platform, ct);
+
         // Recorded before the call and committed on its own. A stop from here on leaves Calling, never Due, so nothing
         // calls the provider again for this order. A stop before it leaves Due, which is safe to run again.
         var startedAtUtc = DateTime.UtcNow;
@@ -281,7 +284,7 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         // From here the approval owns the call and the write that records its result, as an operator's action does.
         try
         {
-            await client!.AcceptOrderAsync(providerConnection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), PreparationMinutes, CancellationToken.None);
+            await client!.AcceptOrderAsync(providerConnection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), preparationMinutes, CancellationToken.None);
         }
         catch (Exception ex) when (OrderAutoApprovePolicy.CertainlyNotSent(ex))
         {
@@ -311,6 +314,19 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         await PublishChangedAsync(tenantId, orderId, version);
         return new OrderActionResult(true, "Orders.ApproveSuccess");
     }
+
+    /// <summary>
+    /// The preparation time an accept states, in minutes (WAS-356): the restaurant's setting for Trendyol GO, its default
+    /// while none was chosen. Every other platform gets 0, "none stated": Yemeksepeti's client then works out its own
+    /// acceptance time.
+    /// </summary>
+    private static async Task<int> PreparationMinutesAsync(TenantDbContext db, FoodPlatform platform, CancellationToken ct) =>
+        platform != FoodPlatform.TrendyolYemek
+            ? 0
+            : await db.TenantOperationalSettings.AsNoTracking()
+                .Where(s => s.Id == TenantOperationalModes.SettingsId)
+                .Select(s => s.TrendyolGoPreparationMinutes)
+                .FirstOrDefaultAsync(ct) ?? TrendyolGoPreparationTime.DefaultMinutes;
 
     /// <summary>
     /// The tenant's one connection for the order's platform (IX_PlatformConnections_Platform) and its client, or the

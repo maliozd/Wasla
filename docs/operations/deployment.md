@@ -274,6 +274,7 @@ Wasla__Contact__RecipientEmail               # Web, required: where contact form
 TrustedProxies__KnownProxies__0              # Web and API behind a reverse proxy
 AuthenticationRateLimiting__TenantLogin__PermitLimit   # optional; see authentication.md
 AuthenticationRateLimiting__TenantLogin__FailureLimit  # optional; see authentication.md
+AuthenticationRateLimiting__PrintBridgeDevice__FailureLimit  # optional, Web and API, default 30 per 5 minutes: wrong device tokens per network
 AuthenticationBackoff__FreeFailures                    # optional, Web and API: the account cooldown; see authentication.md#account-backoff
 Wasla__TenantOnboarding__MaxActivePendingRegistrationsPerOwnerEmail   # optional, default 3; see tenancy.md
 Wasla__TenantOnboarding__PublicSignupEnabled # Web reads it: false in production until billing exists (default true); the Linux VDS preflight requires false for every process; see tenancy.md

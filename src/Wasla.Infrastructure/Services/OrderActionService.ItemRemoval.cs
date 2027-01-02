@@ -502,13 +502,13 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
         }
     }
 
-    /// <summary>The preparation time the restaurant accepted the order with; without one, that of every accept.</summary>
+    /// <summary>The preparation time the restaurant accepted the order with; without one, that of every accept now.</summary>
     private static async Task<int> RepeatedPreparationMinutesAsync(TenantDbContext db, Order order, CancellationToken ct) =>
         await db.OrderPreviousPackages.AsNoTracking()
             .Where(p => p.OrderId == order.Id && p.PreparationMinutes != null)
             .OrderByDescending(p => p.ReplacedAt)
             .Select(p => p.PreparationMinutes)
-            .FirstOrDefaultAsync(ct) ?? PreparationMinutes;
+            .FirstOrDefaultAsync(ct) ?? await PreparationMinutesAsync(db, order.Platform, ct);
 
     /// <summary>
     /// Writes <paramref name="changes"/> on the order while it still matches <paramref name="expected"/>, raises its

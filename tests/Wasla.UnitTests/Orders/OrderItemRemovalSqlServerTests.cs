@@ -155,7 +155,7 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
 
         Assert.Equal((true, OrderItemRemovals.AcceptedKey), (result.Succeeded, result.MessageKey));
         Assert.Single(store.CancelRequests);
-        Assert.Equal([$"picked {package}--2 0"], store.Steps);
+        Assert.Equal([$"picked {package}--2 20"], store.Steps);
         await using var after = database.Open();
         var order = await after.Orders.AsNoTracking().SingleAsync(o => o.ExternalOrderCode == package, Ct);
         Assert.Equal((orderId, package + "--2", OrderStatus.Preparing), (order.Id, order.ExternalOrderId, order.InternalStatus));
@@ -316,7 +316,7 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
             Assert.Equal((package + "--2", OrderStatus.Preparing, 270m), (order.ExternalOrderId, order.InternalStatus, order.TotalAmount));
             Assert.Equal("Lahmacun", Assert.Single(order.Items).ProductName);
             Assert.Equal(package, (await after.OrderPreviousPackages.SingleAsync(p => p.OrderId == order.Id, Ct)).ExternalOrderId);
-            Assert.Equal([$"picked {package}--2 0"], store.Steps);
+            Assert.Equal([$"picked {package}--2 20"], store.Steps);
             Assert.Null(order.PackageStepDue);
         }
     }
