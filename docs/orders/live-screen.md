@@ -447,6 +447,17 @@ Measured on 2027-01-01 with a sound played without a click: Chrome 159 and Firef
 6. Do not put Notification Settings back on the Orders header; operational attention stays Live Screen / settings routes.
 7. **Bounded columns** — a column renders one page of orders at a time; the counts and "Show more" keep every active order visible and reachable. Do not render thousands of cards at once (WAS-5).
 
+### Tests of the whole page (WAS-372)
+
+`tests/Wasla.UnitTests/Orders/live-screen-page.js` runs all scripts that `LiveDisplay.cshtml` names, in its order, on a small made-up page with its own clock and server, without a browser. Its tests do what a person and the server do and look at the page. They name no file and no function of the Live Screen, so they stay as they are while the code moves to other files; a script added to the page is part of them by itself.
+
+- `live-screen-page-orders.test.js`: after any change between two reads the page reads like one opened on the last read; how few orders move and how little is written; paging; the empty states.
+- `live-screen-page-presses.test.js`: a press reaches the order it stands on; focus, open dialogs and the open order of Focus while orders change; late and failed details.
+- `live-screen-page-reading.test.js`: the turns of the reads, late and wrong answers, a lost session, the announcements.
+- `live-screen-page.drawn.txt`: what each view draws for one of everything, in words. A change that only moves code leaves it as it is. After a change that is meant to be seen, write it again with `WASLA_WRITE_DRAWN=1` and read the difference.
+
+The made-up page knows no styles: how something looks is for pictures and the browser tests.
+
 ---
 
 ## Future
