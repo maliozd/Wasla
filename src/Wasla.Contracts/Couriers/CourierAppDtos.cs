@@ -47,7 +47,9 @@ public sealed record CourierPackageDto(
     CourierPackageEndDto? End,
     CourierCustomerDto? Customer);
 
-public sealed record CourierPaymentDto(bool ToCollect, string Method, decimal Amount, string? MealCard, string? MealCardForm);
+public sealed record CourierPaymentDto(bool ToCollect, string Method, decimal? Amount, string? MealCard, string? MealCardForm, CourierCashDto? Cash);
+
+public sealed record CourierCashDto(decimal Given, decimal Change);
 
 public sealed record CourierReportDto(Guid OperationId, string Kind, string? Recipient, string? Reason, DateTime ReportedAt, DateTime UndoUntil);
 

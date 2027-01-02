@@ -1,3 +1,4 @@
+using Wasla.Application.Orders;
 using Wasla.Domain.Enums;
 
 namespace Wasla.Application.Abstractions.Couriers;
@@ -56,8 +57,13 @@ public sealed record CarriedPackage(
     CourierCustomer? Customer);
 
 /// <param name="ToCollect">The courier takes <paramref name="Amount"/> at the door.</param>
-/// <param name="Amount">The order's total in Turkish lira.</param>
-public sealed record CourierPayment(bool ToCollect, PaymentMethod Method, decimal Amount, MealCardBrand? MealCardBrand, MealCardForm? MealCardForm);
+/// <param name="Amount">
+/// The order's total in Turkish lira, as on the receipt. Null when the platform took products out without saying what the
+/// order costs now (WAS-375).
+/// </param>
+/// <param name="Cash">What the customer said they will hand over, and the change to bring (WAS-410). Only while the courier holds the package.</param>
+public sealed record CourierPayment(
+    bool ToCollect, PaymentMethod Method, decimal? Amount, MealCardBrand? MealCardBrand, MealCardForm? MealCardForm, CashHandover? Cash);
 
 /// <param name="Recipient">For a handover. Null when the courier did not say, and for a package that was not handed over.</param>
 /// <param name="Reason">For a package that could not be handed over.</param>

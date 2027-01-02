@@ -747,7 +747,7 @@ public sealed class CourierStepServiceTests : IDisposable
         var held = (await PackageAsync(courier, package))!;
         Assert.Equal(("149", 6, FoodPlatform.Yemeksepeti), (held.Number, held.ItemCount, held.Platform));
         Assert.Equal(["s9kt-2231-abcd"], held.PlatformCodes);
-        Assert.Equal(new CourierPayment(true, PaymentMethod.Cash, 340m, null, null), held.Payment);
+        Assert.Equal(new CourierPayment(true, PaymentMethod.Cash, 340m, null, null, null), held.Payment);
         Assert.Equal(("Deniz Ö.", "0850 000 00 00", "418", "Zili çalmayın"), (held.Customer!.Name, held.Customer.Phone, held.Customer.CallCode, held.Customer.Note));
         var address = held.Customer.Address;
         Assert.Equal(("Deneme Sokağı 1", "Deneme Sokağı", "12", "Kurgu Mahallesi"), (address.Text, address.Street, address.HouseNumber, address.Area));
@@ -770,6 +770,64 @@ public sealed class CourierStepServiceTests : IDisposable
         Assert.Equal(340m, ended.Payment.Amount);
         Assert.Null(ended.Customer);
         Assert.Null(ended.Report);
+    }
+
+    /// <summary>The restaurant's own order page: the customer said what they will hand over, and the courier brings the change.</summary>
+    [Theory]
+    [InlineData(PaymentMethod.Cash, 400, OrderItemRemovalState.Accepted, 340, 60)]
+    [InlineData(PaymentMethod.Cash, 340, null, 340, 0)]
+    [InlineData(PaymentMethod.Cash, 300, null, 340, null)]
+    [InlineData(PaymentMethod.Cash, null, null, 340, null)]
+    [InlineData(PaymentMethod.CreditCard, 400, null, 340, null)]
+    // The platform took products out and did not say what the order costs now: the receipt has no total either.
+    [InlineData(PaymentMethod.Cash, 400, OrderItemRemovalState.AmountsUnknown, null, null)]
+    public async Task ThePayment_NamesTheTotalOfTheReceipt_AndTheChangeToBring(
+        PaymentMethod method, int? given, OrderItemRemovalState? removal, int? amount, int? change)
+    {
+        var courier = await _kit.CourierAsync();
+        var orderId = await _kit.OrderAsync(FoodPlatform.OwnChannel);
+        await ChangeOrderAsync(orderId, o =>
+        {
+            (o.PaymentMethod, o.PaymentStatus, o.TotalAmount) = (method, PaymentStatus.Pending, 340m);
+            (o.CashGiven, o.ItemRemovalState) = (given, removal);
+        });
+        var package = await _kit.AssignAsync(courier, orderId);
+
+        var held = (await PackageAsync(courier, package))!.Payment;
+
+        Assert.Equal(new CourierPayment(true, method, amount, null, null, change is { } coins ? new CashHandover(given!.Value, coins) : null), held);
+    }
+
+    /// <summary>A meal card of the restaurant's own page has a brand, and nobody asked for card or code.</summary>
+    [Fact]
+    public async Task AMealCardOfTheOwnPage_IsNamed()
+    {
+        var courier = await _kit.CourierAsync();
+        var orderId = await _kit.OrderAsync(FoodPlatform.OwnChannel);
+        await ChangeOrderAsync(orderId, o =>
+        {
+            (o.PaymentMethod, o.PaymentStatus, o.MealCardBrand) = (PaymentMethod.MealCard, PaymentStatus.Pending, MealCardBrand.Multinet);
+            o.TotalAmount = 340m;
+        });
+
+        var payment = (await PackageAsync(courier, await _kit.AssignAsync(courier, orderId)))!.Payment;
+
+        Assert.Equal(new CourierPayment(true, PaymentMethod.MealCard, 340m, MealCardBrand.Multinet, null, null), payment);
+    }
+
+    /// <summary>What the customer said about their money goes with their name and address.</summary>
+    [Fact]
+    public async Task TheCashOfTheCustomer_IsNotShown_AfterTheEnd()
+    {
+        var courier = await _kit.CourierAsync();
+        var orderId = await _kit.OrderAsync(FoodPlatform.OwnChannel);
+        await ChangeOrderAsync(orderId, o => (o.PaymentMethod, o.PaymentStatus, o.TotalAmount, o.CashGiven) = (PaymentMethod.Cash, PaymentStatus.Pending, 340m, 400m));
+        var package = await _kit.AssignAsync(courier, orderId);
+        Assert.NotNull((await PackageAsync(courier, package))!.Payment.Cash);
+
+        await _kit.Steps().RefuseAsync(_kit.Step(courier), package, DeliveryRefusalReason.OnAnotherDelivery, Ct);
+
+        Assert.Equal(new CourierPayment(true, PaymentMethod.Cash, 340m, null, null, null), (await PackageAsync(courier, package))!.Payment);
     }
 
     /// <summary>Trendyol Go sends one text. It is passed on as it is and never split.</summary>

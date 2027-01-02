@@ -167,7 +167,8 @@ internal static class CourierAppCodes
             Of(package.Payment.Method),
             package.Payment.Amount,
             package.Payment.MealCardBrand is { } brand ? Of(brand) : null,
-            package.Payment.MealCardForm is { } form ? Of(form) : null),
+            package.Payment.MealCardForm is { } form ? Of(form) : null,
+            package.Payment.Cash is { } cash ? new CourierCashDto(cash.Given, cash.Change) : null),
         package.Report is { } report
             ? new CourierReportDto(
                 report.OperationId,

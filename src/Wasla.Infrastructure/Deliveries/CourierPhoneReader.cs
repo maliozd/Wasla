@@ -80,7 +80,7 @@ internal sealed class CourierPhoneReader(CentralDbContext central, ITenantDbCont
                     order.Platform,
                     order.OrderedAt,
                     order.ExpectedDeliveryAt,
-                    order.TotalAmount,
+                    TotalAmount = order.ItemRemovalState == OrderItemRemovalState.AmountsUnknown ? (decimal?)null : order.TotalAmount,
                     order.PaymentMethod,
                     order.PaymentStatus,
                     order.MealCardBrand,
@@ -94,6 +94,7 @@ internal sealed class CourierPhoneReader(CentralDbContext central, ITenantDbCont
                             order.CustomerPhone,
                             order.CustomerCallCode,
                             order.CustomerNote,
+                            order.CashGiven,
                             order.CustomerAddress,
                             order.CustomerAddressStreet,
                             order.CustomerAddressHouseNumber,
@@ -146,7 +147,8 @@ internal sealed class CourierPhoneReader(CentralDbContext central, ITenantDbCont
                 delivery.DepartedAt,
                 held && delivery.PlatformRefusedAt is not null,
                 new CourierPayment(
-                    OrderPaymentWordings.IsToCollect(r.PaymentMethod, r.PaymentStatus), r.PaymentMethod, r.TotalAmount, r.MealCardBrand, r.MealCardForm),
+                    OrderPaymentWordings.IsToCollect(r.PaymentMethod, r.PaymentStatus), r.PaymentMethod, r.TotalAmount, r.MealCardBrand, r.MealCardForm,
+                    CashHandover.For(r.PaymentMethod, r.PaymentStatus, r.Customer?.CashGiven, r.TotalAmount)),
                 held && r.Report is { } report
                     ? new CourierReport(
                         report.OperationId, report.Kind == CourierOperationKind.Deliver, report.Recipient, report.UndeliveredReason, report.ReportedAt, report.UndoUntil!.Value)

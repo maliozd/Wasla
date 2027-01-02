@@ -136,12 +136,16 @@ Everything the courier's screens need: what was given, what is on the road, and 
 | `orderedAt`, `expectedAt` | `expectedAt` is null when the platform promised no time |
 | `assignedAt`, `leftAt` | `state` says whether it left, not `leftAt`. That is null before it leaves, and also on the way when nobody recorded the moment: the platform reported the departure |
 | `departureRefused` | The platform refused the departure. The package stays `given`: try again, or refuse it with `platform_refused` |
-| `payment` | `toCollect`, `method` (`cash`, `card`, `online`, `meal_card`, `unknown`), `amount`, `mealCard`, `mealCardForm` (`card`, `code`, `mobile`) |
+| `payment` | `toCollect`, `method` (`cash`, `card`, `online`, `meal_card`, `unknown`), `amount`, `mealCard`, `mealCardForm` (`card`, `code`, `mobile`), `cash`; see below |
 | `report` | A report at the door that can still be taken back, or is about to be recorded: `operationId`, `kind` (`delivered`, `undelivered`), `recipient`, `reason`, `reportedAt` ([when the courier pressed](#when-the-courier-pressed)), `undoUntil`. Otherwise null |
 | `end` | Null while the courier holds it. Afterwards `at` (for a report of the courier's: when they pressed), `by` (`courier`, `restaurant`, `platform`, `wasla`), `recipient`, `reason` |
 | `customer` | Only while the courier holds it (`given`, `on_the_way`), otherwise null |
 
-`mealCard` is `pluxee`, `multinet`, `edenred`, `setcard`, `metropol_card`, `tokenflex`, `paye`, `i_wallet` or null. `amount` is the order's total. On Trendyol Go the delivery fee may not be part of it ([food-platforms.md](../integrations/food-platforms.md)).
+**The payment:**
+
+- **`amount`** is the order's total, as on the receipt. On Trendyol Go the delivery fee may not be part of it ([food-platforms.md](../integrations/food-platforms.md)). It is null when the platform took products out of the order and did not say what it costs now. The receipt has no total then either, and the app tells the courier to ask the restaurant.
+- **`mealCard`** is `pluxee`, `multinet`, `edenred`, `setcard`, `metropol_card`, `tokenflex`, `paye`, `i_wallet` or null. `mealCardForm` is null when nobody said whether it is a card or a code, as always on `own_channel`.
+- **`cash`** is what the customer said they will hand over and the change to bring, `{ "given": 400.00, "change": 60.00 }`. Only the restaurant's own order page asks for it ([own-channel.md](own-channel.md#payment-on-receipt-was-410)). It is null when the customer did not say, when the total became more than they said, or when it is not known, and always once the courier no longer holds the package. Wasla works the change out; the app does not.
 
 **The customer:** `name` (the first name and one letter, "Deniz A."), `phone`, `callCode` (typed after the phone number, when the platform hides the real one), `note`, and `address`:
 
@@ -151,7 +155,7 @@ Everything the courier's screens need: what was given, what is on the road, and 
 
 **The courier holds it** from the moment it is given, not from the moment it leaves. They see the phone and the address before they leave, and also of a package they then refuse.
 
-**After the end** there is no name, phone, note, address or location, on any call. The app deletes what it stored of them as soon as a package is no longer `given` or `on_the_way`, or no longer in the list.
+**After the end** there is no name, phone, note, address, location or `cash`, on any call. The app deletes what it stored of them as soon as a package is no longer `given` or `on_the_way`, or no longer in the list.
 
 ### `GET /packages/{id}`
 
@@ -305,7 +309,7 @@ Invented data. Every request also sends `X-Courier-App-Version: 1.0.0`, and from
          "assignedAt": "2027-01-02T16:58:40Z",
          "leftAt": null,
          "departureRefused": false,
-         "payment": { "toCollect": true, "method": "cash", "amount": 340.00, "mealCard": null, "mealCardForm": null },
+         "payment": { "toCollect": true, "method": "cash", "amount": 340.00, "mealCard": null, "mealCardForm": null, "cash": null },
          "report": null,
          "end": null,
          "customer": {
