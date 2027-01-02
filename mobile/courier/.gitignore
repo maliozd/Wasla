@@ -53,3 +53,6 @@ app.*.map.json
 *.p8
 *.mobileprovision
 key.properties
+
+# Written from the .arb files by `flutter gen-l10n`, which every build runs.
+/lib/l10n/*.dart

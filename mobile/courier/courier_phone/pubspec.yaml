@@ -1,0 +1,21 @@
+name: courier_phone
+description: "The parts of the courier app that only the phone itself can answer (Kotlin and Swift)."
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.5
+  flutter: '>=3.47.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: tr.wasla.courier_phone
+        pluginClass: CourierPhonePlugin
+      ios:
+        pluginClass: CourierPhonePlugin
