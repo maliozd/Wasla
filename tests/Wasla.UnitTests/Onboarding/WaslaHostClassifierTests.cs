@@ -173,6 +173,66 @@ public sealed class WaslaHostClassifierTests
         Assert.Equal("sushim", result.Slug);
     }
 
+    // --- Order page hosts (WAS-429) -----------------------------------------------------------------
+
+    [Theory]
+    [InlineData("sushim.wasla.tr", "sushim")]
+    [InlineData("SUSHIM.Wasla.TR.", "sushim")]
+    [InlineData("pide_42.wasla.tr", "pide_42")]
+    public void OneSlugLabelUnderTheOrderPageDomain_IsThatRestaurantsOrderPage(string host, string slug)
+    {
+        var result = WaslaHostClassifier.Classify(host, Marketing, Application, allowLocalHosts: false, orderPageBaseDomain: " .Wasla.TR ");
+
+        Assert.Equal((WaslaHostKind.OrderPage, slug), (result.Kind, result.Slug));
+        // A caller that serves no order pages (Wasla.Api, Print Bridge) never takes the name for anything.
+        Assert.Equal(WaslaHostKind.Invalid, WaslaHostClassifier.Classify(host, Marketing, Application, allowLocalHosts: false).Kind);
+    }
+
+    [Theory]
+    // Extra and empty labels, invalid names, look-alike domains.
+    [InlineData("a.sushim.wasla.tr")]
+    [InlineData("sushim..wasla.tr")]
+    [InlineData(".wasla.tr")]
+    [InlineData("-sushim.wasla.tr")]
+    [InlineData("_dmarc.wasla.tr")]
+    [InlineData("şişli.wasla.tr")]
+    [InlineData("sushim.wasla.tr.evil.example")]
+    [InlineData("sushim.evilwasla.tr")]
+    [InlineData("sushimwasla.tr")]
+    // Names of Wasla's own hosts, of mail and DNS, and names that would read as Wasla.
+    [InlineData("admin.wasla.tr")]
+    [InlineData("API.wasla.tr")]
+    [InlineData("mail.wasla.tr")]
+    [InlineData("autodiscover.wasla.tr")]
+    [InlineData("ns1.wasla.tr")]
+    [InlineData("panel.wasla.tr")]
+    [InlineData("odeme.wasla.tr")]
+    public void EveryOtherNameUnderTheOrderPageDomain_IsInvalid(string host)
+    {
+        var result = WaslaHostClassifier.Classify(host, Marketing, Application, allowLocalHosts: false, orderPageBaseDomain: Marketing);
+
+        Assert.Equal((WaslaHostKind.Invalid, null), (result.Kind, result.Slug));
+    }
+
+    [Theory]
+    [InlineData("wasla.tr", WaslaHostKind.Public)]
+    [InlineData("www.wasla.tr", WaslaHostKind.Public)]
+    [InlineData("app.wasla.tr", WaslaHostKind.Application)]
+    [InlineData("sushim.app.wasla.tr", WaslaHostKind.Tenant)]
+    public void TheOrderPageDomain_ChangesNoOtherRole(string host, WaslaHostKind kind) =>
+        Assert.Equal(kind, WaslaHostClassifier.Classify(host, Marketing, Application, allowLocalHosts: false, orderPageBaseDomain: Marketing).Kind);
+
+    /// <summary>A restaurant that already has a name only new restaurants are refused keeps its panel.</summary>
+    [Theory]
+    [InlineData("mail")]
+    [InlineData("test")]
+    [InlineData("destek")]
+    public void ARootName_IsRefusedToNewRestaurants_ButStaysATenantAddress(string slug)
+    {
+        Assert.True(RegistrationNameNormalizer.IsReservedRootName(slug));
+        Assert.Equal(WaslaHostKind.Tenant, WaslaHostClassifier.Classify($"{slug}.app.wasla.tr", Marketing, Application, allowLocalHosts: false).Kind);
+    }
+
     [Theory]
     [InlineData("app")]
     [InlineData("www")]
@@ -182,5 +242,6 @@ public sealed class WaslaHostClassifierTests
     public void TheApplicationAndInfrastructureNames_AreReservedSlugs(string slug)
     {
         Assert.True(RegistrationNameNormalizer.IsReservedSlug(slug));
+        Assert.True(RegistrationNameNormalizer.IsReservedRootName(slug));
     }
 }

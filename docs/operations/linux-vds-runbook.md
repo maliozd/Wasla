@@ -27,10 +27,11 @@ Run exactly one Web and one Worker ([realtime-scale-out.md](../architecture/real
 | `www.wasla.tr` | Nginx, permanent redirect to `https://wasla.tr` |
 | `app.wasla.tr` | Web, application entry |
 | `{slug}.app.wasla.tr` | Web, the tenant whose stored `PrimaryDomain` it is. Web answers every other name under `app.wasla.tr` with tenant-not-found |
+| `{slug}.wasla.tr` | Web, only the order page of that restaurant, once the [order page site](#order-page-site) is enabled |
 | `api.wasla.tr` | Nginx, provider webhooks and the couriers' phone app on Wasla.Api, once enabled |
 | Any other name | Nginx catch-all, connection closed |
 
-DNS: `A` records for `wasla.tr`, `www.wasla.tr`, `app.wasla.tr` and `*.app.wasla.tr` pointing to the server, and for `api.wasla.tr` once the [webhook site](#provider-webhook-site) is used. Leave the domain's mail and verification records alone.
+DNS: `A` records for `wasla.tr`, `www.wasla.tr`, `app.wasla.tr` and `*.app.wasla.tr` pointing to the server, and for `api.wasla.tr` once the [webhook site](#provider-webhook-site) is used, and for `*.wasla.tr` once the [order page site](#order-page-site) is. Leave the domain's mail and verification records alone.
 
 ## Paths
 
@@ -52,6 +53,7 @@ DNS: `A` records for `wasla.tr`, `www.wasla.tr`, `app.wasla.tr` and `*.app.wasla
 | `/var/log/wasla/{web,api,worker}` | `wasla:wasla 0750` | Working directories; Api and Worker write `logs/wasla-*-<date>.log` here |
 | `/var/opt/mssql/backup/wasla-prod/` | `mssql:mssql 0750` | Local backups |
 | `/etc/letsencrypt/live/wasla.tr/` | certbot | TLS certificate and key |
+| `/etc/letsencrypt/live/order-pages.wasla.tr/` | certbot | TLS certificate and key of the [order pages](#order-page-site), once used |
 
 systemd reads the environment files as root and starts the processes as `wasla`, so the account cannot read the files themselves. `sudo wasla-cli` parses them (it never sources them) and runs the CLI as `wasla`. Values are written `KEY="value"` without `$`, backquote, `"` or `\`.
 
@@ -107,7 +109,7 @@ The preflight names keys only. `deploy/linux/bin/wasla-preflight.test.js` covers
 Signup cannot provision while no payment can be taken, so tenants are added with the CLI:
 
 1. Grant: `GRANT CREATE ANY DATABASE TO waslaprod_tenant;`
-2. `sudo wasla-cli --tenant-sql-auth --prompt --admin-password "Owner password" -- add-tenant --name "<name>" --slug <slug> --domain <slug>.app.wasla.tr --admin-email <email> --admin-name "<name>" --sql-server 127.0.0.1,1433`. Use a lowercase slug that starts with a letter or digit and is not reserved (`admin`, `api`, `app`, `docs`, `help`, `partners`, `pos`, `status`, `www`): the CLI checks only the character set. Optionally add `--business-phone`, `--city`, `--country`.
+2. `sudo wasla-cli --tenant-sql-auth --prompt --admin-password "Owner password" -- add-tenant --name "<name>" --slug <slug> --domain <slug>.app.wasla.tr --admin-email <email> --admin-name "<name>" --sql-server 127.0.0.1,1433`. Use a lowercase slug that starts with a letter or digit and is not reserved (`admin`, `api`, `app`, `docs`, `help`, `partners`, `pos`, `status`, `www`), nor one of the names signup refuses for the order pages, such as `mail`, `panel` or `odeme` ([reserved root names](../architecture/tenancy.md#host-contract-was-66)): the CLI checks only the character set. Optionally add `--business-phone`, `--city`, `--country`.
 3. Revoke: `REVOKE CREATE ANY DATABASE FROM waslaprod_tenant;`
 4. In the new tenant database: `CREATE USER waslaprod_backup FOR LOGIN waslaprod_backup; ALTER ROLE db_backupoperator ADD MEMBER waslaprod_backup;` Without it the nightly backup fails, by design.
 5. Add `<slug>.app.wasla.tr` to the certificate (below).
@@ -207,6 +209,34 @@ sudo certbot certonly --webroot -w /var/www/letsencrypt --cert-name wasla.tr -d 
 ```
 
 Renewal runs from the certbot timer and reloads Nginx. Unknown tenant names under `app.wasla.tr` are not on the certificate, so browsers show a certificate error instead of the tenant-not-found page. Moving DNS to a provider with an API and a `*.app.wasla.tr` wildcard removes the per-tenant step.
+
+## Order page site
+
+Optional (WAS-429). It moves the restaurants' order pages from `https://{slug}.app.wasla.tr/order` to `https://{slug}.wasla.tr`. Without it, and without the setting in step 4, nothing changes. Do the steps in this order: once the setting is on, every old link leads to the new name, so the name must already answer with a valid certificate.
+
+1. **DNS.** Add an `A` record `*.wasla.tr` to the server. It answers only for names without a record of their own: `wasla.tr`, `www`, `app`, `*.app`, `api` and the mail and verification records keep theirs. Check `mail.wasla.tr` and the MX record before and after.
+2. **HTTP site.** Install `deploy/linux/nginx/wasla-order-pages-http.conf` as `/etc/nginx/sites-available/wasla-order-pages-http`, enable it, run `sudo nginx -t` and reload. Check that `http://wasla.tr`, `http://app.wasla.tr`, a tenant host and `http://api.wasla.tr` still answer as before.
+3. **Certificate**, separate from the panel's:
+   - With a DNS provider that has an API for certbot, one wildcard for every restaurant:
+
+     ```bash
+     sudo certbot certonly --dns-<provider> --cert-name order-pages.wasla.tr -d "*.wasla.tr" --deploy-hook "systemctl reload nginx"
+     ```
+
+     A wildcard covers one label, so it includes neither `wasla.tr` nor `*.app.wasla.tr`, which stay on the panel's certificate. A wildcard issued with a hand-made TXT record (`--manual`) does not renew by itself; do not use it.
+   - Without one, as on today's server, name each restaurant that has a page. A new restaurant is added with the full list before its page is published:
+
+     ```bash
+     sudo certbot certonly --webroot -w /var/www/letsencrypt --cert-name order-pages.wasla.tr -d <slug>.wasla.tr --deploy-hook "systemctl reload nginx"
+     ```
+
+     A restaurant that is missing here gets a certificate error on its page **and** on its old link, because the setting of step 4 is for all of them.
+
+   Then `sudo certbot renew --cert-name order-pages.wasla.tr --dry-run`, install `deploy/linux/nginx/wasla-order-pages-https.conf` in the same way, `sudo nginx -t`, reload. `https://<slug>.wasla.tr` now answers with tenant-not-found and a valid certificate.
+4. **Setting.** In `/etc/wasla/wasla.env` add `Wasla__TenantOnboarding__OrderPageBaseDomain="wasla.tr"` and restart Web. Api reads the same file and only checks the value.
+5. **Check.** `https://<slug>.wasla.tr` shows the order page; `https://<slug>.app.wasla.tr/order` leads there; `https://<slug>.wasla.tr/auth/login` and `/admin` are 404; the panel still opens at `https://<slug>.app.wasla.tr`; `https://nobody.wasla.tr` leads to tenant-not-found (or a certificate error without the wildcard); the setup page and its QR code show the new address.
+
+**Going back.** Remove the line and restart Web: the pages are at `/order` again. Addresses and QR codes restaurants shared in the meantime then lead nowhere, so this is only for the first hours.
 
 ## Provider webhook site
 

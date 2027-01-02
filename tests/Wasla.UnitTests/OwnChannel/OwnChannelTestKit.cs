@@ -168,7 +168,8 @@ internal sealed class RecordedMail : IEmailSender
 
     public OwnChannelMail Channel()
     {
-        var renderer = new EmailTemplateRenderer(Options.Create(new TenantOnboardingOptions { ApplicationBaseDomain = "app.wasla.test" }));
+        var onboarding = Options.Create(new TenantOnboardingOptions { ApplicationBaseDomain = "app.wasla.test" });
+        var renderer = new EmailTemplateRenderer(onboarding);
         var options = Options.Create(new EmailOptions
         {
             Senders = new EmailSendersOptions
@@ -178,7 +179,7 @@ internal sealed class RecordedMail : IEmailSender
             }
         });
         return new OwnChannelMail(
-            new OwnChannelEmailFactory(renderer, new StoreChangeRequestEmailFactory(renderer, options), options), this, NullLogger<OwnChannelMail>.Instance);
+            new OwnChannelEmailFactory(renderer, new StoreChangeRequestEmailFactory(renderer, options), options, onboarding), this, NullLogger<OwnChannelMail>.Instance);
     }
 }
 

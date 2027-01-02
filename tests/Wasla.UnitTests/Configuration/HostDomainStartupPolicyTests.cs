@@ -56,10 +56,20 @@ public sealed class HostDomainStartupPolicyTests
         Assert.Throws<InvalidOperationException>(() => Register(Environments.Production, marketing, application));
     }
 
+    /// <summary>The order page domain is optional (WAS-429), but a name nobody can open is refused as well.</summary>
+    [Fact]
+    public void Production_WithADevelopmentOnlyOrderPageDomain_RefusesToStart()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Register(Environments.Production, "wasla.tr", "app.wasla.tr", "wasla.local"));
+
+        Assert.Contains("OrderPageBaseDomain is 'wasla.local', a Development-only name", error.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [MemberData(nameof(NonDevelopmentEnvironments))]
     public void OutsideDevelopment_WithPublicDomains_Starts(string environment)
     {
+        Register(environment, "wasla.tr", "app.wasla.tr", "wasla.tr");
         Register(environment, "wasla.tr", "app.wasla.tr");
         Register(environment, "staging.wasla.tr", "app.staging.wasla.tr");
     }
@@ -143,13 +153,15 @@ public sealed class HostDomainStartupPolicyTests
 
     // --- Helpers --------------------------------------------------------------------------------------
 
-    private static void Register(string environment, string? marketing = null, string? application = null)
+    private static void Register(string environment, string? marketing = null, string? application = null, string? orderPages = null)
     {
         var values = new Dictionary<string, string?>();
         if (marketing is not null)
             values["Wasla:TenantOnboarding:MarketingBaseDomain"] = marketing;
         if (application is not null)
             values["Wasla:TenantOnboarding:ApplicationBaseDomain"] = application;
+        if (orderPages is not null)
+            values["Wasla:TenantOnboarding:OrderPageBaseDomain"] = orderPages;
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
 
         new ServiceCollection().AddWaslaHostDomains(configuration, new TestHostEnvironment(environment));

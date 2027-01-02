@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.OwnChannel;
+using Wasla.Infrastructure.Options;
 using Wasla.Web.Controllers;
 using Wasla.Web.Couriers;
 using Wasla.Web.Models.OwnChannel;
@@ -29,6 +31,7 @@ public sealed class OwnChannelController(
     IOwnChannelPublishingService publishing,
     IAuthorizationService authorization,
     IWebHostEnvironment environment,
+    IOptions<TenantOnboardingOptions> onboarding,
     IStringLocalizer<SharedResource> localizer) : BaseController
 {
     [HttpGet("")]
@@ -89,7 +92,7 @@ public sealed class OwnChannelController(
 
     private ResolvedTenantDto Tenant => currentTenant.CurrentTenant!;
 
-    private string OrderPageUrl() => TenantWelcomeUrlBuilder.BuildTenantAddressUrl(Request, environment, Tenant.PrimaryDomain) + OwnChannelOrderPage.Path;
+    private string OrderPageUrl() => TenantWelcomeUrlBuilder.BuildOrderPageUrl(Request, environment, onboarding.Value.OrderPageOf(Tenant.PrimaryDomain));
 
     private async Task<OwnChannelPageViewModel> PageAsync(OwnChannelSettingsView current, OwnChannelSettingsForm form, CancellationToken ct)
     {

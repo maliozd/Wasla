@@ -4782,6 +4782,7 @@
   <data name="OwnChannel.Store.Choose.UpTo" xml:space="preserve"><value>Не более {max}</value></data>
   <data name="OwnChannel.Store.Closed.Text" xml:space="preserve"><value>Чтобы сделать заказ, свяжитесь с рестораном напрямую.</value></data>
   <data name="OwnChannel.Store.Closed.Title" xml:space="preserve"><value>Сейчас на этой странице заказы не принимаются</value></data>
+  <data name="OwnChannel.Store.NotFound.Title" xml:space="preserve"><value>По этому адресу нет страницы</value></data>
   <data name="OwnChannel.Store.CustomerName" xml:space="preserve"><value>Имя и фамилия</value></data>
   <data name="OwnChannel.Store.CustomerPhone" xml:space="preserve"><value>Мобильный телефон</value></data>
   <data name="OwnChannel.Store.CustomerPhone.Hint" xml:space="preserve"><value>При необходимости ресторан позвонит по этому номеру.</value></data>

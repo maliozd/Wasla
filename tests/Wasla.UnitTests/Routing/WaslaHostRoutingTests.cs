@@ -514,6 +514,8 @@ public sealed partial class WaslaHostRoutingTests : IClassFixture<WaslaHostRouti
     [InlineData("www")]
     [InlineData("api")]
     [InlineData("docs")]
+    [InlineData("mail")]
+    [InlineData("odeme")]
     public async Task Signup_RefusesReservedNames_AsUnavailableAddresses(string slug)
     {
         using var client = new SignupDraftClient(_host.Web, Marketing);

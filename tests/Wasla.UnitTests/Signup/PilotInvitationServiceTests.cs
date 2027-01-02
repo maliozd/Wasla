@@ -118,6 +118,7 @@ public sealed class PilotInvitationServiceTests : IDisposable
 
     [Theory]
     [InlineData("admin", "Starter", "Sakarya")]
+    [InlineData("mail", "Starter", "Sakarya")]
     [InlineData("Hardal Burger!", "Starter", "Sakarya")]
     [InlineData("hardal-burger", "Enterprise", "Sakarya")]
     [InlineData("hardal-burger", "Gold", "Sakarya")]

@@ -12,7 +12,7 @@ HTTPS / mkcert details stay in [../local-https.md](../local-https.md) (do not du
 
 - .NET 8 SDK (projects target `net8.0`)
 - SQL Server or LocalDB (default committed CentralDb connection uses LocalDB)
-- Ability to edit the Windows hosts file for `wasla.local`, `app.wasla.local` and each `{slug}.app.wasla.local` you use (the repository never edits it)
+- Ability to edit the Windows hosts file for `wasla.local`, `app.wasla.local` and each `{slug}.app.wasla.local` (and `{slug}.wasla.local` for its order page) you use (the repository never edits it)
 - For HTTPS on custom hosts: mkcert — follow [../local-https.md](../local-https.md)
 
 ## ENCRYPTION_MASTER_KEY
@@ -39,10 +39,11 @@ Development hosts follow the production shape (WAS-66, [../architecture/tenancy.
 | Marketing site, signup, checkout | `localhost`, `wasla.local`, `www.wasla.local` | `wasla.tr` |
 | Application entry (asks for the tenant address) | `app.wasla.local` | `app.wasla.tr` |
 | Tenant | `{slug}.app.wasla.local` (example: `sushim.app.wasla.local`) | `{slug}.app.wasla.tr` |
+| A restaurant's order page | `{slug}.wasla.local` (example: `sushim.wasla.local`) | `{slug}.wasla.tr` |
 
-Map the hosts you use in the hosts file to `127.0.0.1`; there is no wildcard, so add one line per tenant slug. Web launch profiles bind HTTP `5200` and HTTPS `7200` (see `Wasla.Web` launchSettings). Prefer the HTTPS tenant URL when using mkcert. In Development, links between hosts keep the request's port, for example `http://app.wasla.local:5200/auth/login`. On `localhost` the marketing pages link sign-in to `localhost` as well, so the marketing site works without any hosts entry. `localhost` and IP addresses are accepted only in Development; in any other environment Web and Api treat them as invalid hosts (health probes excepted). Tenant API calls need the tenant host (`{slug}.app.wasla.local`) in Development too.
+Map the hosts you use in the hosts file to `127.0.0.1`; there is no wildcard, so add one line per tenant slug, and `{slug}.wasla.local` when you open its order page: `/order` on the tenant host leads there. Web launch profiles bind HTTP `5200` and HTTPS `7200` (see `Wasla.Web` launchSettings). Prefer the HTTPS tenant URL when using mkcert. In Development, links between hosts keep the request's port, for example `http://app.wasla.local:5200/auth/login`. On `localhost` the marketing pages link sign-in to `localhost` as well, so the marketing site works without any hosts entry. `localhost` and IP addresses are accepted only in Development; in any other environment Web and Api treat them as invalid hosts (health probes excepted). Tenant API calls need the tenant host (`{slug}.app.wasla.local`) in Development too.
 
-Domains in Web and Api `appsettings.Development.json`: `Wasla:TenantOnboarding:MarketingBaseDomain` = `wasla.local` and `Wasla:TenantOnboarding:ApplicationBaseDomain` = `app.wasla.local`. The base `appsettings.json` names none; running Web or Api in any other environment without both set to public host names stops at startup.
+Domains in Web and Api `appsettings.Development.json`: `Wasla:TenantOnboarding:MarketingBaseDomain` = `wasla.local` and `Wasla:TenantOnboarding:ApplicationBaseDomain` = `app.wasla.local`; Web also sets `OrderPageBaseDomain` = `wasla.local`. The base `appsettings.json` names none; running Web or Api in any other environment without both set to public host names stops at startup.
 
 Tenants created before WAS-66 have `{slug}.wasla.local` as their stored primary domain, which is no longer a tenant host. Change it to `{slug}.app.wasla.local` in your own development CentralDb (`Tenants.PrimaryDomain`, and `PendingRegistrations.PrimaryDomain` for registrations still in progress), or provision the tenant again.
 
