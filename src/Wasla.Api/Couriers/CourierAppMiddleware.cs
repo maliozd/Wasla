@@ -19,6 +19,11 @@ public sealed class CourierAppEndpointAttribute : Attribute
 /// the host, the path or the body does. It is read again on every request, so a removed courier, a cut phone, a closed
 /// package and a tenant that is not active or not on Orders are refused on their next one, all with one answer.
 /// </summary>
+/// <remarks>
+/// It stands before every address of Wasla.Api, printing and incoming platform orders included, so it asks for the courier
+/// services only once the path is known to be the couriers': one of them that cannot be made, for example because the
+/// master key is missing, fails nobody else's request.
+/// </remarks>
 public sealed class CourierAppMiddleware(RequestDelegate next)
 {
     public const string Prefix = "/courier";
@@ -41,7 +46,7 @@ public sealed class CourierAppMiddleware(RequestDelegate next)
         return header.StartsWith(Bearer, StringComparison.OrdinalIgnoreCase) ? header[Bearer.Length..].Trim() : null;
     }
 
-    public async Task InvokeAsync(HttpContext context, IOptionsMonitor<CourierAppOptions> options, CourierPhoneAttempts attempts)
+    public async Task InvokeAsync(HttpContext context)
     {
         if (!context.Request.Path.StartsWithSegments(Prefix, StringComparison.OrdinalIgnoreCase))
         {
@@ -50,7 +55,7 @@ public sealed class CourierAppMiddleware(RequestDelegate next)
         }
 
         context.Response.Headers.CacheControl = "no-store";
-        var app = options.CurrentValue;
+        var app = context.RequestServices.GetRequiredService<IOptionsMonitor<CourierAppOptions>>().CurrentValue;
         if (!app.Serves(context.Request.Host.Host) || context.GetEndpoint()?.Metadata.GetMetadata<CourierAppEndpointAttribute>() is not { } endpoint)
         {
             await AnswerAsync(context, StatusCodes.Status404NotFound, new { error = CourierAppCodes.NotFound });
@@ -72,10 +77,8 @@ public sealed class CourierAppMiddleware(RequestDelegate next)
 
         if (!endpoint.WithoutPhone)
         {
-            // Asked for here and not as a parameter of this method: it needs the master key, and every other address of
-            // Wasla.Api answers without one.
-            var access = context.RequestServices.GetRequiredService<ICourierPhoneAccess>();
-            var found = await attempts.FindAsync(context, Token(context), access);
+            var attempts = context.RequestServices.GetRequiredService<CourierPhoneAttempts>();
+            var found = await attempts.FindAsync(context, Token(context), context.RequestServices.GetRequiredService<ICourierPhoneAccess>());
             if (found.Answered)
                 return;
             if (found.Courier is not { } courier)

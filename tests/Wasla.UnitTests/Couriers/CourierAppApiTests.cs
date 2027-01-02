@@ -278,16 +278,53 @@ public sealed class CourierAppApiTests : IAsyncLifetime
         Task<HttpResponseMessage> PostAsync(Guid package, string step, object body) => SendAsync(HttpMethod.Post, $"/packages/{package}/{step}", token, body);
     }
 
-    /// <summary>The couriers' codes need the master key. The health checks, and every other address, answer without it.</summary>
-    [Fact]
-    public async Task TheRestOfTheApi_DoesNotNeedTheCouriersKey()
+    /// <summary>
+    /// An Api that has none of the courier services, or cannot make them because the master key is missing, answers every
+    /// other address as before: printing, incoming platform orders, sign-in and the health checks. Only the couriers' own
+    /// address fails.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WithoutTheCourierServices_TheRestOfTheApiAnswersAsBefore(bool onlyTheKeyIsMissing)
     {
-        _web = await TenantSessionWebHost.StartAsync(_keys);
-        _api = await TenantSessionApiHost.StartAsync(
-            _web, _keys, configureServices: services => services.Replace(ServiceDescriptor.Singleton<CourierCodes>(_ => throw new InvalidOperationException("no key"))));
-        using var client = _api.Client(AppHost);
+        await StartAsync();
+        await using var without = await TenantSessionApiHost.StartAsync(_web, _keys, new Dictionary<string, string?> { ["CourierApp:Hosts:0"] = AppHost }, services =>
+        {
+            if (onlyTheKeyIsMissing)
+            {
+                services.Replace(ServiceDescriptor.Singleton<CourierCodes>(_ => throw new InvalidOperationException("no key")));
+                return;
+            }
 
-        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(HttpMethod.Get, "/health/live", null, [])).StatusCode);
+            foreach (var service in services.Where(s => s.ServiceType.Name.Contains("Courier", StringComparison.Ordinal)).ToList())
+                services.Remove(service);
+        });
+
+        foreach (var (method, host, path) in new[]
+                 {
+                     (HttpMethod.Get, AppHost, "/health/live"),
+                     (HttpMethod.Get, TenantSessionWebHost.AlphaHost, "/api/print-bridge/health"),
+                     (HttpMethod.Get, TenantSessionWebHost.AlphaHost, "/api/orders"),
+                     (HttpMethod.Post, TenantSessionWebHost.AlphaHost, "/api/auth/validate"),
+                     (HttpMethod.Post, AppHost, "/webhooks/trendyol-go/meal/created"),
+                     (HttpMethod.Post, AppHost, "/webhooks/yemeksepeti/order/remote-1"),
+                     (HttpMethod.Get, AppHost, "/no-such-address")
+                 })
+        {
+            var expected = await StatusAsync(_api, method, host, path);
+            Assert.NotEqual(HttpStatusCode.InternalServerError, expected);
+            Assert.Equal((path, expected), (path, await StatusAsync(without, method, host, path)));
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(_api, HttpMethod.Get, AppHost, Base + "/packages"));
+        Assert.Equal(HttpStatusCode.InternalServerError, await StatusAsync(without, HttpMethod.Get, AppHost, Base + "/packages"));
+
+        static async Task<HttpStatusCode> StatusAsync(TenantSessionApiHost api, HttpMethod method, string host, string path)
+        {
+            using var client = api.Client(host);
+            return (await client.SendAsync(method, path, method == HttpMethod.Post ? JsonContent.Create(new { }) : null, [new(VersionHeader, "1.0.0")])).StatusCode;
+        }
     }
 
     // ---- The address and the version ---------------------------------------------------------------------------------------
