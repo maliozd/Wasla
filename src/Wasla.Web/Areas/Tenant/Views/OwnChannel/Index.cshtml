@@ -1,4 +1,5 @@
 @model Wasla.Web.Models.OwnChannel.OwnChannelSetupViewModel
+@using System.Security.Claims
 @using System.Text.Json
 @using Wasla.Web.Areas.Tenant.Controllers
 @using Wasla.Web.Models.OwnChannel
@@ -34,7 +35,7 @@
     it, with what is typed right now. Every state has an address and every press is a link or a form, so the left side works
     without setup.js; the script only keeps the rest of the page where it is, follows the typing and remembers what is not saved.
 *@
-<div class="wasla-own-channel wasla-settings-page wasla-setup" data-setup="@Url.Action("Index", "OwnChannel")" data-preview-url="@Url.Action("Index", "OwnChannelPreview")">
+<div class="wasla-own-channel wasla-settings-page wasla-setup" data-setup="@Url.Action("Index", "OwnChannel")" data-user="@User.FindFirstValue(ClaimTypes.NameIdentifier)" data-preview-url="@Url.Action("Index", "OwnChannelPreview")">
     <div class="wasla-setup__main">
         <header class="wasla-page-header">
             <div class="wasla-page-header__main">

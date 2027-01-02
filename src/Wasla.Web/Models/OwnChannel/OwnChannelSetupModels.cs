@@ -68,7 +68,7 @@ public sealed record OwnChannelSetupViewModel(
     {
         { State: OwnChannelSetupState.Stopped, IsEditing: false } => ("bi-eye", localizer["OwnChannel.Setup.Seen.Now"].Value),
         { State: OwnChannelSetupState.Published, IsEditing: false } => ("bi-eye", localizer["OwnChannel.Setup.Seen.Public"].Value),
-        { State: OwnChannelSetupState.Published } => ("bi-eye-slash", localizer["OwnChannel.Setup.Seen.AfterSave"].Value),
+        { State: OwnChannelSetupState.Published, Menu: not { IsProductHidden: true } } => ("bi-eye-slash", localizer["OwnChannel.Setup.Seen.AfterSave"].Value),
         _ => ("bi-eye-slash", localizer["OwnChannel.Setup.Seen.OnlyYou"].Value)
     };
 
@@ -103,6 +103,9 @@ public sealed record OwnChannelMenuStep(IReadOnlyList<CatalogCategoryView> Categ
     public Guid? Saved { get; init; }
 
     public bool HasProducts => Categories.Any(c => c.Products.Count > 0);
+
+    /// <summary>The open product was taken off the menu: customers do not see it after it is saved either.</summary>
+    public bool IsProductHidden => Product?.ProductId is { } id && Categories.Any(c => c.Products.Any(p => p.Id == id && p.IsHidden));
 }
 
 /// <summary>A category's name while it is typed.</summary>

@@ -4,7 +4,8 @@
 // - what is typed and not saved stays in this tab over a reload, a change of language and a look at another step;
 // - a product or a category that was changed is saved when something else is pressed, and a refusal keeps the page where it is;
 // - the preview follows the typing (setup-preview.js).
-// A list under review is a page of its own here: its scripts (menu-import.js, menu-import-kept.js) keep it, and only the preview follows.
+// A list under review is a page of its own here: its scripts (menu-import.js, menu-import-kept.js) keep it, only the preview follows,
+// and nothing else that could be sent stands beside it.
 (function (root, factory) {
   "use strict";
 
@@ -50,6 +51,26 @@
     }
   }
 
+  /** What one person typed in this tab is not for the next one who signs in. */
+  function claim(win, user) {
+    if (readKept(win).user === user) return;
+    try { win.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ user: user })); } catch (_) { /* nothing can be kept */ }
+  }
+
+  /** The fields that were changed since the form came. A name whose last value was taken away stands with null. */
+  function changedFields(served, typed) {
+    const of = function (fields, name) { return fields.filter(function (field) { return field[0] === name; }); };
+    return Array.from(new Set(served.concat(typed).map(function (field) { return field[0]; })))
+      .filter(function (name) { return JSON.stringify(of(served, name)) !== JSON.stringify(of(typed, name)); })
+      .flatMap(function (name) { return of(typed, name).length ? of(typed, name) : [[name, null]]; });
+  }
+
+  /** What was changed here over what is stored now: a colleague may have saved the other fields meanwhile. */
+  function over(stored, kept) {
+    return stored.filter(function (field) { return !kept.some(function (own) { return own[0] === field[0]; }); })
+      .concat(kept.filter(function (field) { return field[1] !== null; }));
+  }
+
   /** The address of a state without what was only said once. */
   function lasting(address, base) {
     const url = new URL(address, base);
@@ -75,6 +96,10 @@
     let busy = false;
     let changed = false;
     let hours = null;
+    // The open form as it is stored, the address of the state that is shown, and whether Back was pressed while another one was on its way.
+    let served = null;
+    let shownAt = null;
+    let missed = false;
 
     const pane = function () { return body.querySelector("[data-setup-pane]"); };
     const openForm = function () { return body.querySelector("[data-setup-form]"); };
@@ -82,9 +107,14 @@
 
     // --- The form that is open ---
 
+    /** A product is kept whole: it is saved only as the version it was typed on. A step has no version, so only its changes are. */
+    const isWhole = function (form) { return form.hasAttribute("data-save-on-leave"); };
+
     function keepOpen() {
       const form = openForm();
-      if (form) keep(root, form.getAttribute("data-setup-form"), changed ? typedFields(form) : null);
+      if (!form || !changed) return;
+      const fields = isWhole(form) || !served ? typedFields(form) : changedFields(served, typedFields(form));
+      keep(root, form.getAttribute("data-setup-form"), fields.length ? fields : null);
     }
 
     function showPreview(options) {
@@ -147,18 +177,19 @@
     }
 
     /** Asks for a state. Null when there is none to show: then it was said why, or the browser is on its way elsewhere. */
-    async function ask(address, form) {
+    async function ask(address, form, onlyLooks) {
+      const saves = !!form && !onlyLooks;
       const result = await requests.send(address, {
         method: form ? "POST" : "GET", body: form, headers: { "X-Requested-With": "XMLHttpRequest" }, cache: "no-store"
       });
-      if (requests.showProblem(result.problem, { change: !!form })) return null;
-      if (result.problem) {
-        root.WaslaToast.error(form ? requests.saveUnknownText() : messages.failed);
+      if (requests.showProblem(result.problem, { change: saves })) return null;
+      if (result.problem || result.response.status >= 500) {
+        root.WaslaToast.error(saves ? requests.saveUnknownText() : messages.failed);
         return null;
       }
       const next = parse(await result.response.text());
       if (next) return { pane: next, address: result.response.redirected || !form ? result.response.url : null, refused: !!form && !result.response.redirected };
-      // Another page: the right ended, a page of its own, or an error the server explains.
+      // Another page: the right ended, or a page of its own.
       if (result.response.ok && result.response.redirected) root.location.assign(result.response.url);
       else root.location.reload();
       return null;
@@ -169,10 +200,13 @@
       const form = state.pane.querySelector("[data-setup-form]");
       const fields = form && readKept(root)[form.getAttribute("data-setup-form")];
       if (!fields) return state;
+      const stored = typedFields(form);
       const data = new root.FormData();
-      fields.concat([["look", "true"], [ANTIFORGERY, form.querySelector("[name='" + ANTIFORGERY + "']").value]]).forEach(function (field) { data.append(field[0], field[1]); });
-      const typed = await ask(form.getAttribute("action"), data);
-      return typed ? { pane: typed.pane, address: state.address, refused: false, typed: true } : state;
+      (isWhole(form) ? fields : over(stored, fields))
+        .concat([["look", "true"], [ANTIFORGERY, form.querySelector("[name='" + ANTIFORGERY + "']").value]])
+        .forEach(function (field) { data.append(field[0], field[1]); });
+      const typed = await ask(form.getAttribute("action"), data, true);
+      return typed ? { pane: typed.pane, address: state.address, refused: false, typed: true, stored: stored } : state;
     }
 
     function put(state, options) {
@@ -182,11 +216,14 @@
       changed = state.refused || !!state.typed;
       body.replaceChildren(doc.adoptNode(state.pane));
       const now = pane();
+      // A refused form shows what was typed; what is stored is still what it was.
+      if (!state.refused) served = state.stored || (openForm() && typedFields(openForm()));
       // A step that is opened unfolds; the same step with another form in it stands still.
       now.classList.toggle("is-still", wasOpen === now.getAttribute("data-step"));
       if (state.address) {
         const address = lasting(state.address, root.location.href);
         if (options.push !== false && address !== root.location.pathname + root.location.search) root.history.pushState(null, "", address);
+        shownAt = address;
         followLanguage(address);
       }
       showEye(now);
@@ -265,6 +302,15 @@
     function setBusy(value) {
       busy = value;
       if (value) body.setAttribute("aria-busy", "true"); else body.removeAttribute("aria-busy");
+      if (!value && missed) follow();
+    }
+
+    /** Back and Forward: the state follows the address. When it cannot, the address goes back to the state that is shown. */
+    async function follow() {
+      missed = busy;
+      if (busy) return;
+      await go(root.location.href, null, { push: false });
+      if (!busy && shownAt && shownAt !== root.location.pathname + root.location.search) root.history.pushState(null, "", shownAt);
     }
 
     /**
@@ -274,21 +320,28 @@
     async function go(address, form, options) {
       if (busy) return;
       setBusy(true);
+      let saved = null;
       try {
         const left = openForm();
         if (left && !options.leaves && changed && left.hasAttribute("data-save-on-leave")) {
-          const saved = await ask(left.getAttribute("action"), new root.FormData(left));
+          saved = await ask(left.getAttribute("action"), new root.FormData(left));
           if (!saved) return;
           if (saved.refused) { put(saved, {}); return; }
           keep(root, left.getAttribute("data-setup-form"), null);
           changed = false;
-        } else if (left) {
-          if (options.forgets) changed = false;
+        } else if (left && options.forgets) {
+          keep(root, left.getAttribute("data-setup-form"), null);
+          changed = false;
+        } else {
           keepOpen();
         }
 
         let state = await ask(address, form);
-        if (!state) return;
+        if (!state) {
+          // What was saved on the way is shown as saved: a form that stayed would save it a second time.
+          if (saved) put(saved, {});
+          return;
+        }
         if (options.saves && !state.refused) {
           keep(root, options.saves, null);
           changed = false;
@@ -412,8 +465,7 @@
     doc.addEventListener("visibilitychange", function () { if (doc.hidden) keepOpen(); });
     root.addEventListener("pagehide", keepOpen);
     root.addEventListener("popstate", function () {
-      if (root.location.pathname !== page.getAttribute("data-setup") || review()) return;
-      go(root.location.href, null, { push: false });
+      if (root.location.pathname === page.getAttribute("data-setup") && !review()) follow();
     });
     root.addEventListener("pageshow", function (event) {
       if (event.persisted && body.querySelector(".is-fetching")) root.location.reload();
@@ -421,22 +473,28 @@
 
     if (preview) preview.bind();
     if (review()) {
-      root.WaslaShareCard.bind(pane());
-      bindDomain(pane());
       showPreview({ moved: true });
       return;
     }
     const first = pane();
     // A refused form that came as a whole page shows values that are not saved.
     changed = !!first.querySelector("[aria-invalid='true'], [data-form-refused]");
+    served = !changed && openForm() ? typedFields(openForm()) : null;
+    claim(root, page.getAttribute("data-user"));
     bindPane();
     const address = lasting(root.location.href, root.location.href);
     if (root.location.pathname === page.getAttribute("data-setup")) {
       root.history.replaceState(root.history.state, "", address + root.location.hash);
+      shownAt = address;
       followLanguage(address);
     }
     if (!changed && openForm() && readKept(root)[openForm().getAttribute("data-setup-form")]) {
-      withKept({ pane: first, address: null }).then(function (state) { if (state.typed) put(state, {}); });
+      // Until it is there nothing is typed in the stored values.
+      setBusy(true);
+      body.inert = true;
+      withKept({ pane: first, address: null }).finally(function () { body.inert = false; }).then(function (state) {
+        if (state.typed) put(state, {}); else showPreview({ moved: true });
+      }).finally(function () { setBusy(false); });
     } else if (first.getAttribute("data-preview")) {
       showPreview({ moved: true });
     }
@@ -445,5 +503,5 @@
     if (form) showForm(form, "instant"); else showOpen(first);
   }
 
-  return { STORAGE_KEY: STORAGE_KEY, readKept: readKept, keep: keep, lasting: lasting, copyHours: copyHours, bind: bind };
+  return { STORAGE_KEY: STORAGE_KEY, readKept: readKept, keep: keep, claim: claim, changedFields: changedFields, over: over, lasting: lasting, copyHours: copyHours, bind: bind };
 });

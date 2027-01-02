@@ -126,6 +126,12 @@ public sealed class OwnChannelPreviewWebTests : IAsyncLifetime
         Assert.Contains($"data-target=\"{OwnChannelTestKit.Pizza}\"", page, StringComparison.Ordinal);
         Assert.Contains("about:blank#draft-small", page, StringComparison.Ordinal);
 
+        // One that was taken off the menu stays off it when it is saved.
+        _web.Tenants.Seed(_web.AlphaId, db => db.CatalogProducts.Single(p => p.Id == OwnChannelTestKit.Ayran).IsHidden = true);
+        page = await TypedAsync("Product", new() { ["product"] = $"{OwnChannelTestKit.Ayran}", ["CategoryId"] = $"{menu}", ["Name"] = "Yayık Ayranı", ["Price"] = "40" });
+        Assert.Equal(["Karışık Pizza", "Yayık Ayranı"], Names(page));
+        Assert.Equal(["Yayık Ayranı"], Pale(page));
+
         Assert.Equal(["Karışık Pizza", "Ayran"], (await CatalogAsync()).SelectMany(c => c.Products).Select(p => p.Name));
     }
 

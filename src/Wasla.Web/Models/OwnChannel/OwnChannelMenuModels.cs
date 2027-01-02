@@ -3,7 +3,7 @@ using Wasla.Web.OwnChannel;
 
 namespace Wasla.Web.Models.OwnChannel;
 
-/// <summary>The product form, for a new product and for an edit, of the stored menu and of a list under review alike.</summary>
+/// <summary>The product form, for a new product and for an edit.</summary>
 /// <param name="ProductId">Null for a new product.</param>
 /// <param name="Errors">
 /// The sentence for each field that was refused: a name of <see cref="CatalogProductForm"/>, a key of <see cref="GroupKey"/> or
@@ -19,15 +19,6 @@ public sealed record OwnChannelProductViewModel(
     bool ChangedMeanwhile = false,
     ProductPhotoView? Photo = null)
 {
-    /// <summary>
-    /// False for a product of a list under review: nothing of it is stored, and its photo would be too much for a page that
-    /// carries the whole list.
-    /// </summary>
-    public bool TakesPhoto { get; init; } = true;
-
-    /// <summary>What the source of the list said about the product.</summary>
-    public IReadOnlyList<string> Notes { get; init; } = [];
-
     public static string GroupKey(int group) => $"Groups[{group}]";
     public static string OptionKey(int group, int option) => $"Groups[{group}].Options[{option}]";
 }

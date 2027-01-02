@@ -11,29 +11,38 @@
     var notReleased = Model.Missing.Contains(OwnChannelProblem.NotReleased);
     // Only the answer to a request of the script: on a whole page the layout shows these.
     var asked = Context.Request.Headers.XRequestedWith == "XMLHttpRequest";
+
+    void Declined()
+    {
+        if (Model.Publishing.DeclineNote is { } note)
+        {
+            <div class="wasla-own-channel__declined" data-publish-declined>
+                <p><strong>@L["OwnChannel.Publish.Declined"]</strong> <span dir="auto">@note</span></p>
+                @if (Model.MayRequest)
+                {
+                    <p>@L["OwnChannel.Publish.Declined.Again"]</p>
+                }
+            </div>
+        }
+    }
 }
-<div class="wasla-setup__pane@(isSetup ? null : " is-settled")" data-setup-pane data-state="@Model.State" data-step="@Model.Open" data-preview="@Model.Draft" data-eye="@eye" data-seen-text="@seen"
+<div class="wasla-setup__pane" data-setup-pane data-state="@Model.State" data-step="@Model.Open" data-preview="@Model.Draft" data-eye="@eye" data-seen-text="@seen"
      data-product="@Model.Menu?.Product?.ProductId" data-category="@Model.Menu?.Category?.Id" data-saved="@Model.Menu?.Saved"
      data-success="@(asked ? TempData["Success"] : null)" data-error="@(asked ? TempData["Error"] : null)">
     <form id="setupActions" method="post" hidden>@Html.AntiForgeryToken()</form>
 
+    @* A list under review stands alone with the steps: its work is only in this tab, and every other form would put another page in its place. *@
     @switch (Model.State)
     {
+        case not OwnChannelSetupState.Setup when Model.Review is not null:
+            break;
         case OwnChannelSetupState.Setup:
             <p class="wasla-setup__intro">@L["OwnChannel.Setup.Intro"]</p>
+            Declined();
             break;
         case OwnChannelSetupState.Ready:
             <h2 class="wasla-setup__title" tabindex="-1" data-setup-title>@L["OwnChannel.Setup.Ready"]</h2>
-            if (Model.Publishing.DeclineNote is { } note)
-            {
-                <div class="wasla-own-channel__declined" data-publish-declined>
-                    <p><strong>@L["OwnChannel.Publish.Declined"]</strong> <span dir="auto">@note</span></p>
-                    @if (Model.MayRequest)
-                    {
-                        <p>@L["OwnChannel.Publish.Declined.Again"]</p>
-                    }
-                </div>
-            }
+            Declined();
             if (!Model.MayRequest)
             {
                 <p class="wasla-setup__lead" data-publish-owner-only>@L["OwnChannel.Publish.OwnerOnly"]</p>
@@ -63,7 +72,7 @@
             break;
     }
 
-    @if (!isSetup)
+    @if (!isSetup && Model.Review is null)
     {
         <partial name="_Address.cshtml" model="Model" />
         <section class="wasla-setup__after">

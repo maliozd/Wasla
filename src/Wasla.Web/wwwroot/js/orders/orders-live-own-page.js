@@ -9,6 +9,11 @@
 })(typeof window !== "undefined" ? window : globalThis, function (root) {
   "use strict";
 
+  /** The server's clock when the page was open again. Its header has whole seconds and may be one behind, so two more count as before it. */
+  function momentOf(response) {
+    return Date.parse(response.headers.get("Date")) + 2000;
+  }
+
   /** An older answer may still say "closed" after the page was opened again, so only a snapshot of a later moment counts. */
   function isClosed(snapshot, reopenedAt) {
     return snapshot.ownPageStopped === true && !(reopenedAt !== null && Date.parse(snapshot.serverTimeUtc) <= reopenedAt);
@@ -19,12 +24,10 @@
     if (!chip) return;
     const form = chip.querySelector("form");
     let reopenedAt = null;
-    let shownAt = null;
 
     doc.addEventListener("wasla:live-rendered", function (event) {
       const snapshot = event.detail;
       if (!snapshot || typeof snapshot.ownPageStopped !== "boolean") return;
-      shownAt = Date.parse(snapshot.serverTimeUtc);
       chip.hidden = !isClosed(snapshot, reopenedAt);
     });
 
@@ -38,7 +41,7 @@
       });
       button.disabled = false;
       if (result.response && result.response.status === 204) {
-        reopenedAt = shownAt;
+        reopenedAt = momentOf(result.response);
         chip.hidden = true;
         return;
       }
@@ -46,5 +49,5 @@
     });
   }
 
-  return { isClosed: isClosed, bind: bind };
+  return { momentOf: momentOf, isClosed: isClosed, bind: bind };
 });

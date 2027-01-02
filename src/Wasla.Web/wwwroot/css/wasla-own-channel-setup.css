@@ -352,8 +352,9 @@ body.wasla-tenant.wasla-app .wasla-setup [data-domain-answer="LooksFree"] ~ .was
   .wasla-setup__views .wasla-delivery-tabs > a { flex: 1; justify-content: center; }
   .wasla-setup [data-setup-body] { padding-top: 1.125rem; }
   .wasla-setup__stage { display: none; }
-  .wasla-setup.is-page .wasla-setup__stage { display: block; margin-inline: -0.75rem; }
-  .wasla-setup.is-page [data-setup-body] { display: none; }
+  /* Without the script the second tab is a link to the page. */
+  .wasla-setup:is(.is-page, :has(> #setupStage:target)) .wasla-setup__stage { display: block; margin-inline: -0.75rem; }
+  .wasla-setup:is(.is-page, :has(> #setupStage:target)) [data-setup-body] { display: none; }
   .wasla-setup__seen { padding: 0 0.75rem 0.5rem; }
   .wasla-setup__frame { height: calc(100dvh - 13.5rem); min-height: 26.25rem; border-width: 1px 0 0; }
   .wasla-setup__intro, .wasla-setup__lead { font-size: 1rem; }

@@ -115,6 +115,10 @@ public sealed class OwnChannelMigrationsSqlServerTests(SqlServerCentralDatabase 
         });
         var asked = Assert.Single(await db.OwnChannelRequests.AsNoTracking().Where(r => r.TenantId == id && r.Kind == OwnChannelRequestKind.Domain).ToListAsync(Ct));
         Assert.Equal("kurguocakbaşı.com", OwnDomainName.TextOf(asked.DomainName!));
+
+        // Taken back, it leaves no domain request that the release before would publish a page for.
+        await ReapplyAsync(db, "AddOwnChannelDomainRequest");
+        Assert.Equal(publish.Id, Assert.Single(await db.OwnChannelRequests.AsNoTracking().Where(r => r.TenantId == id).ToListAsync(Ct)).Id);
         Assert.Equal(2, mail.Sent.Count);
     }
 

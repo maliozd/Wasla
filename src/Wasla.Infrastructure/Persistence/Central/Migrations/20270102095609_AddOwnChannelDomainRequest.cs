@@ -28,6 +28,9 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // A release without this migration takes every request for one to publish.
+            migrationBuilder.Sql("DELETE FROM [OwnChannelRequests] WHERE [Kind] = 2;");
+
             migrationBuilder.DropColumn(
                 name: "DomainName",
                 table: "OwnChannelRequests");

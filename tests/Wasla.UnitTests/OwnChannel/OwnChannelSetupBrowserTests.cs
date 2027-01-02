@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wasla.Application.Abstractions.OwnChannel;
+using Wasla.Application.OwnChannel;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.UnitTests.Admin;
@@ -198,6 +199,50 @@ public sealed class OwnChannelSetupBrowserTests
         await True($"!!{Shown}?.querySelector('[data-preview-status] [data-preview-again]')", "The preview does not end at the status page.");
         await using (var db = await host.Services.GetRequiredService<Wasla.Infrastructure.Persistence.Tenant.ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
             Assert.DoesNotContain(db.Orders, o => o.Platform == FoodPlatform.OwnChannel);
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>A step that is left keeps only what was changed in it, and an answer that does not come loses nothing and saves nothing twice.</summary>
+    [Fact]
+    public async Task WhatIsTyped_StaysWhenAnAnswerDoesNotCome_AndIsStoredOnce()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await PublishedAsync(ct);
+        await using var browser = await OpenAsync(host, $"{Setup}?step=delivery", "tr-TR", 1440, "light", ct);
+        async Task True(string expression, string what) => Assert.True(await HoldsAsync(browser, expression, ct), $"{what} {host.ServerErrors}");
+        Task Answer(string method, string with) => browser.EvaluateAsync<bool>(
+            $"(() => {{ const real = window.realSend ??= WaslaRequests.send; WaslaRequests.send = (address, options) => options.method === '{method}' ? Promise.resolve({with}) : real(address, options); return true; }})()", ct);
+        Task AnswerAgain() => browser.EvaluateAsync<bool>("(WaslaRequests.send = window.realSend, true)", ct);
+
+        // Typed, left and opened again: the address is the typed one, the fee the one a colleague saved meanwhile.
+        await TypeAsync(browser, "[name='PickupAddress']", "Yeni Sokak 9", ct);
+        await ClickAsync(browser, "[data-setup-step='Phone'] > a", ct);
+        await True("!!document.querySelector('[name=\"ContactPhone\"]')", "The phone step did not open.");
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var settings = scope.ServiceProvider.GetRequiredService<IOwnChannelSettingsService>();
+            var stored = (await settings.GetAsync(TenantVisualWebHost.TenantId, ct)).Settings;
+            await settings.SaveAsync(TenantVisualWebHost.TenantId, OwnChannelSetupStep.Delivery, stored with { DeliveryFee = 55m }, ct);
+        }
+        await ClickAsync(browser, "[data-setup-step='Delivery'] > a", ct);
+        await True("document.querySelector('[name=\"PickupAddress\"]')?.value === 'Yeni Sokak 9' && document.querySelector('[name=\"DeliveryFee\"]').value.startsWith('55')", "The step did not come back as it was left.");
+
+        // The server fails: the form stays, and the page says that it is not known whether it was saved.
+        await browser.EvaluateAsync<bool>("(window.stays = true)", ct);
+        await Answer("POST", "{ response: new Response('', { status: 503 }), problem: null }");
+        await ClickAsync(browser, "[data-setup-form='delivery'] [type='submit']", ct);
+        await True("window.stays === true && !!document.querySelector('.wasla-toast') && document.querySelector('[name=\"PickupAddress\"]').value === 'Yeni Sokak 9'", "A failed save was not told, or lost the address.");
+        await AnswerAgain();
+
+        // A new product is saved when something else is pressed. That other answer does not come, and the product is shown as saved.
+        await ClickAsync(browser, "[data-setup-step='Menu'] > a", ct);
+        await ClickAsync(browser, "[data-from^='add-']", ct);
+        await TypeAsync(browser, "#productName", "Künefe", ct);
+        await TypeAsync(browser, "#productPrice", "180", ct);
+        await Answer("GET", "{ response: null, problem: 'timeout' }");
+        await ClickAsync(browser, "[data-setup-step='Phone'] > a", ct);
+        await True("!document.querySelector('[data-setup-form]') && [...document.querySelectorAll('[data-product]')].some(p => p.textContent.includes('Künefe'))", "The saved product still stands in its form.");
+        Assert.Single((await CatalogAsync(host, ct)).SelectMany(c => c.Products), p => p.Name == "Künefe");
         Assert.Null(host.ServerErrors);
     }
 
