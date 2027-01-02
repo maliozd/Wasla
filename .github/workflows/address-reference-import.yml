@@ -47,7 +47,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       # Only the data files are used; nothing from the source repository is run. core.autocrlf=false keeps the bytes
       # the manifest's SHA-256 values were taken from.
@@ -96,7 +96,7 @@ jobs:
       - name: Create CentralDb, seed cities and districts, add one existing neighbourhood
         shell: pwsh
         run: |
-          $cli = 'src/Wasla.Cli/bin/Release/net8.0/Wasla.Cli.dll'
+          $cli = 'src/Wasla.Cli/bin/Release/net10.0/Wasla.Cli.dll'
           dotnet $cli migrate-central
           if ($LASTEXITCODE -ne 0) { exit 1 }
           dotnet $cli seed-address-reference-data | Tee-Object artifacts/address-catalog/seed-cities.txt
@@ -122,7 +122,7 @@ jobs:
       - name: Dry run
         shell: pwsh
         run: |
-          dotnet src/Wasla.Cli/bin/Release/net8.0/Wasla.Cli.dll seed-address-reference-data --source $env:CATALOG_SOURCE --dry-run --report artifacts/address-catalog/dry-run.json |
+          dotnet src/Wasla.Cli/bin/Release/net10.0/Wasla.Cli.dll seed-address-reference-data --source $env:CATALOG_SOURCE --dry-run --report artifacts/address-catalog/dry-run.json |
             Tee-Object artifacts/address-catalog/dry-run.txt
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $connection = [System.Data.SqlClient.SqlConnection]::new($env:ConnectionStrings__CentralDb)
@@ -141,7 +141,7 @@ jobs:
         shell: pwsh
         run: |
           $process = Start-Process dotnet -PassThru -NoNewWindow `
-            -ArgumentList 'src/Wasla.Cli/bin/Release/net8.0/Wasla.Cli.dll', 'seed-address-reference-data', '--source', $env:CATALOG_SOURCE `
+            -ArgumentList 'src/Wasla.Cli/bin/Release/net10.0/Wasla.Cli.dll', 'seed-address-reference-data', '--source', $env:CATALOG_SOURCE `
             -RedirectStandardOutput artifacts/address-catalog/stopped-import.txt -RedirectStandardError artifacts/address-catalog/stopped-import-errors.txt
           $deadline = [DateTime]::UtcNow.AddMinutes(40)
           $streets = 0
@@ -164,14 +164,14 @@ jobs:
       - name: Import again (resumes the stopped one)
         shell: pwsh
         run: |
-          dotnet src/Wasla.Cli/bin/Release/net8.0/Wasla.Cli.dll seed-address-reference-data --source $env:CATALOG_SOURCE --report artifacts/address-catalog/import.json |
+          dotnet src/Wasla.Cli/bin/Release/net10.0/Wasla.Cli.dll seed-address-reference-data --source $env:CATALOG_SOURCE --report artifacts/address-catalog/import.json |
             Tee-Object artifacts/address-catalog/import.txt
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Import a third time (must change nothing)
         shell: pwsh
         run: |
-          dotnet src/Wasla.Cli/bin/Release/net8.0/Wasla.Cli.dll seed-address-reference-data --source $env:CATALOG_SOURCE --report artifacts/address-catalog/repeat.json |
+          dotnet src/Wasla.Cli/bin/Release/net10.0/Wasla.Cli.dll seed-address-reference-data --source $env:CATALOG_SOURCE --report artifacts/address-catalog/repeat.json |
             Tee-Object artifacts/address-catalog/repeat.txt
           if ($LASTEXITCODE -ne 0) { exit 1 }
 

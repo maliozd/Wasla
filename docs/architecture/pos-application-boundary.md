@@ -89,7 +89,7 @@ Facts from the code on `dev` at `40fe698`:
 
 ### Installation, update, backup and restore
 
-- **Installer.** One signed, per-machine Windows installer with two features: *POS Edge* and *POS Terminal*. Both are .NET 8 self-contained, so no .NET runtime prerequisite is needed. The installer:
+- **Installer.** One signed, per-machine Windows installer with two features: *POS Edge* and *POS Terminal*. Both are .NET 10 self-contained, so no .NET runtime prerequisite is needed. The installer:
   - creates the service with a virtual service account;
   - generates the installation's private certificate authority and first server certificate ([Certificate lifecycle](#certificate-lifecycle)); repair and upgrade keep both;
   - adds a Windows Firewall rule that allows the Edge port only on the Private profile and the local subnet;
@@ -567,7 +567,7 @@ Guardrails:
 
 ### Stack
 
-- .NET 8.
+- .NET 10.
 - ASP.NET Core for the POS Edge API and POS Cloud. POS has no Razor user interface.
 - EF Core with SQLite at the Edge, and SQL Server for POS cloud databases.
 - WinUI 3 on the Windows App SDK (C#, XAML) for the Terminal.

@@ -82,7 +82,7 @@ internal static class ProviderHttpClientRegistration
 
     /// <summary>
     /// The provider primary handler. Apart from cookies and redirects it keeps the <see cref="SocketsHttpHandler"/>
-    /// defaults, which on .NET 8 are also what the factory's default <see cref="HttpClientHandler"/> uses internally:
+    /// defaults, which are also what <see cref="HttpClientHandler"/> uses internally:
     /// the system proxy, standard certificate validation, no decompression, no connection limit and pooled connections
     /// that live as long as the handler (the factory replaces the handler every two minutes).
     /// </summary>

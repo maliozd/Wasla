@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -641,6 +642,7 @@ public sealed class TrendyolGoMealWebhookEveryRestaurantTests(TrendyolGoMealWebh
                 if (CentralInterceptor is null)
                     return;
                 services.RemoveAll<DbContextOptions<CentralDbContext>>();
+                services.RemoveAll<IDbContextOptionsConfiguration<CentralDbContext>>();
                 services.RemoveAll<CentralDbContext>();
                 services.AddDbContext<CentralDbContext>(options => options.UseSqlite(Web.Central.ConnectionString).AddInterceptors(CentralInterceptor));
             });

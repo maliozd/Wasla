@@ -7,7 +7,7 @@ archive that deploy/linux/bin/wasla-install-release installs (WAS-76).
 Checks out the commit in a temporary detached worktree, so uncommitted local changes can never reach a release,
 publishes framework-dependent linux-x64 builds in Release configuration, and writes
 artifacts/release/wasla-<sha>.tar.gz with web/, api/, worker/, cli/, RELEASE, migrate-before-start.sh and
-deploy/linux/. The servers run the shared ASP.NET Core 8 runtime, so the builds are not self-contained.
+deploy/linux/. The servers run the shared ASP.NET Core 10 runtime, so the builds are not self-contained.
 
 .EXAMPLE
 pwsh deploy/linux/publish-release.ps1 -Commit 0123456789abcdef0123456789abcdef01234567
@@ -50,11 +50,11 @@ git -C $repo -c core.autocrlf=false -c core.eol=lf worktree add --detach $work $
 if ($LASTEXITCODE -ne 0) { throw 'git worktree add failed.' }
 Push-Location $work
 try {
-    # The SDK line CI builds with (actions/setup-dotnet 8.0.x). Written into the throwaway worktree only; global.json is
+    # The SDK line CI builds with (actions/setup-dotnet 10.0.x). Written into the throwaway worktree only; global.json is
     # resolved from the working directory.
-    [IO.File]::WriteAllText((Join-Path $work 'global.json'), '{ "sdk": { "version": "8.0.100", "rollForward": "latestFeature", "allowPrerelease": false } }')
+    [IO.File]::WriteAllText((Join-Path $work 'global.json'), '{ "sdk": { "version": "10.0.100", "rollForward": "latestFeature", "allowPrerelease": false } }')
     $sdk = (dotnet --version).Trim()
-    if ($LASTEXITCODE -ne 0 -or -not $sdk.StartsWith('8.0.')) { throw "The .NET 8 SDK is required (found '$sdk')." }
+    if ($LASTEXITCODE -ne 0 -or -not $sdk.StartsWith('10.0.')) { throw "The .NET 10 SDK is required (found '$sdk')." }
     $projects = [ordered]@{
         web    = 'src/Wasla.Web/Wasla.Web.csproj'
         api    = 'src/Wasla.Api/Wasla.Api.csproj'

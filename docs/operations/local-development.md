@@ -10,7 +10,7 @@ HTTPS / mkcert details stay in [../local-https.md](../local-https.md) (do not du
 
 ## Prerequisites
 
-- .NET 8 SDK (projects target `net8.0`)
+- .NET 10 SDK (projects target `net10.0`)
 - SQL Server or LocalDB (default committed CentralDb connection uses LocalDB)
 - Ability to edit the Windows hosts file for `wasla.local`, `app.wasla.local` and each `{slug}.app.wasla.local` you use (the repository never edits it)
 - For HTTPS on custom hosts: mkcert — follow [../local-https.md](../local-https.md)

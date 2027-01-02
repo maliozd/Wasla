@@ -447,7 +447,7 @@ public sealed class OrderCancelAcceptedTests : IAsyncLifetime
         return await response.Content.ReadAsStringAsync(Ct);
     }
 
-    private async Task SetAsync(System.Linq.Expressions.Expression<Func<Microsoft.EntityFrameworkCore.Query.SetPropertyCalls<Order>, Microsoft.EntityFrameworkCore.Query.SetPropertyCalls<Order>>> change)
+    private async Task SetAsync(Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Order>> change)
     {
         await using var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct);
         await db.Orders.ExecuteUpdateAsync(change, Ct);

@@ -1,5 +1,4 @@
-﻿using System.Linq.Expressions;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -413,7 +412,7 @@ public sealed class PendingRegistrationService : IPendingRegistrationService
     /// </summary>
     private async Task<bool> TryChangeStatusAsync(
         PendingRegistration registration,
-        Expression<Func<SetPropertyCalls<PendingRegistration>, SetPropertyCalls<PendingRegistration>>> setters,
+        Action<UpdateSettersBuilder<PendingRegistration>> setters,
         CancellationToken ct)
     {
         var id = registration.Id;

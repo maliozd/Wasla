@@ -33,6 +33,8 @@ Notes:
 
 Use **`Wasla.Cli`** as the EF startup project. Do not add EF tooling dependencies to `Wasla.Web`.
 
+Use the `dotnet-ef` tool of the same major version as the EF Core packages (10.0, `dotnet tool update --global dotnet-ef --version "10.0.*"`); check with `dotnet ef --version`.
+
 Central and Tenant migrations are separate histories. Always pass `--context` and `--output-dir`. Do not let EF choose a migration folder.
 
 `--output-dir` is relative to the Infrastructure project.

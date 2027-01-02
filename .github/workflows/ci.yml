@@ -125,7 +125,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       # The Admin and theme browser tests skip themselves when no browser is found. The browser is chosen here
       # explicitly, Google Chrome rather than Edge (see docs/operations/testing.md); a skip of any kind fails the
@@ -165,7 +165,7 @@ jobs:
         run: >
           ./scripts/ci/record-test-shard.ps1 -Project Wasla.UnitTests -Shard $env:SHARD_ID -Scope $env:TEST_SCOPE
           -Filter $env:SHARD_FILTER -MaxParallelThreads $env:SHARD_MAX_PARALLEL_THREADS
-          -TestExecutable tests/Wasla.UnitTests/bin/Release/net8.0/Wasla.UnitTests.exe
+          -TestExecutable tests/Wasla.UnitTests/bin/Release/net10.0/Wasla.UnitTests.exe
           -ResultsDirectory artifacts/test-results -ResultsFile "Wasla.UnitTests.$env:SHARD_ID.trx"
 
       # The SQL Server tests use (localdb)\MSSQLLocalDB in both scopes. LocalDB otherwise starts on its first connection,
@@ -277,7 +277,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       # The Print Bridge runtime tests skip themselves when their prerequisite is missing; a skip of any kind fails the
       # "Require every test to run and pass" step below.
@@ -313,7 +313,7 @@ jobs:
         run: >
           ./scripts/ci/record-test-shard.ps1 -Project Wasla.PrintBridge.Tests -Shard print-bridge -Scope $env:TEST_SCOPE
           -Filter $env:PRINT_BRIDGE_TESTS_FILTER -MaxParallelThreads 0
-          -TestExecutable tests/Wasla.PrintBridge.Tests/bin/Release/net8.0-windows/Wasla.PrintBridge.Tests.exe
+          -TestExecutable tests/Wasla.PrintBridge.Tests/bin/Release/net10.0-windows/Wasla.PrintBridge.Tests.exe
           -ResultsDirectory artifacts/test-results -ResultsFile Wasla.PrintBridge.Tests.trx
 
       # WAS-62: this commit's Print Bridge setup EXE and MSI, and a build of the same commit with the next build number
@@ -524,7 +524,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       # Only speeds up the download; restore always runs and resolves every package itself.
       - name: Cache NuGet packages

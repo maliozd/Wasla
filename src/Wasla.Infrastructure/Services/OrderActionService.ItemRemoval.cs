@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
@@ -520,7 +519,7 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
         TenantDbContext db,
         Guid orderId,
         IQueryable<Order> expected,
-        Expression<Func<SetPropertyCalls<Order>, SetPropertyCalls<Order>>> changes)
+        Action<UpdateSettersBuilder<Order>> changes)
     {
         await using var tx = await db.Database.BeginTransactionAsync(CancellationToken.None);
         var rows = await expected.ExecuteUpdateAsync(changes, CancellationToken.None);

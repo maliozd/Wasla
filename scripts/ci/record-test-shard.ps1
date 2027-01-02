@@ -28,7 +28,7 @@
     The limit on test classes run at once the job passes to xUnit (0: xUnit's default, one per CPU).
 
 .PARAMETER TestExecutable
-    The built xUnit v3 test executable, for example tests/Wasla.UnitTests/bin/Release/net8.0/Wasla.UnitTests.exe.
+    The built xUnit v3 test executable, for example tests/Wasla.UnitTests/bin/Release/net10.0/Wasla.UnitTests.exe.
 
 .PARAMETER ResultsDirectory
     The folder dotnet test writes its TRX file to; uploaded as the shard's artifact.

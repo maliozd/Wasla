@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
 namespace Wasla.PrintBridge.WebShell;
@@ -43,6 +44,7 @@ internal sealed class ShellDialogButton : Button
     }
 
     /// <summary>Unavailable but still focusable. Clicks are ignored by the dialog while this is set.</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool Inactive
     {
         get => _inactive;
@@ -200,6 +202,7 @@ internal sealed class ShellInputFrame : Panel
     public TextBox Input { get; }
 
     /// <summary>What assistive technology reads with the field; an error is put before it.</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public string Help { get; set; } = string.Empty;
 
     protected override void OnLayout(LayoutEventArgs levent)
@@ -217,6 +220,7 @@ internal sealed class ShellInputFrame : Panel
         base.OnLayout(levent);
     }
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool Invalid
     {
         get => _invalid;

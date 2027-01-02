@@ -216,11 +216,22 @@ public sealed class AuthenticationRateLimitConfigurationTests
         });
 
         Assert.Equal(new[] { IPAddress.Parse("10.0.0.5"), IPAddress.Parse("2001:db8::5") }, forwarded.KnownProxies);
-        Assert.Equal(new[] { "10.1.0.0/24", "2001:db8:5::/48" }, forwarded.KnownNetworks.Select(n => $"{n.Prefix}/{n.PrefixLength}"));
+        Assert.Equal(new[] { "10.1.0.0/24", "2001:db8:5::/48" }, forwarded.KnownIPNetworks.Select(n => n.ToString()));
         Assert.Equal(1, forwarded.ForwardLimit);
         Assert.Equal(
             Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto,
             forwarded.ForwardedHeaders);
+    }
+
+    [Theory]
+    [InlineData("10.1.0.7/24", "10.1.0.0/24")]
+    [InlineData("172.16.200.9/12", "172.16.0.0/12")]
+    [InlineData("2001:db8:5::9/48", "2001:db8:5::/48")]
+    public void TrustedProxies_NetworkNamedByAnAddressInsideIt_IsThatNetwork(string configured, string network)
+    {
+        var forwarded = ForwardedHeaders(new Dictionary<string, string?> { ["TrustedProxies:KnownNetworks:0"] = configured });
+
+        Assert.Equal([network], forwarded.KnownIPNetworks.Select(n => n.ToString()));
     }
 
     [Fact]

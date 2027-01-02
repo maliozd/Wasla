@@ -86,7 +86,7 @@ The preflight names keys only. `deploy/linux/bin/wasla-preflight.test.js` covers
 
 ## First deployment
 
-1. **Host.** As root on the server, from an extracted release archive: `deploy/linux/bin/wasla-install-host`. It creates the account and folders and installs scripts, units and Nginx files; it enables nothing.
+1. **Host.** Install the [.NET runtime](#net-runtime). Then, as root on the server, from an extracted release archive: `deploy/linux/bin/wasla-install-host`. It creates the account and folders and installs scripts, units and Nginx files; it enables nothing.
 2. **Catch-all and port 80.** Enable `00-default-reject` and `wasla-http`, then `nginx -t` and `systemctl reload nginx`. Check that the server's other sites still answer on their own names.
 3. **TLS certificate** (see [below](#tls-certificate)).
 4. **Database names.** List the existing databases and logins first and choose names that collide with none; never attach, rename, overwrite or drop an existing database.
@@ -374,6 +374,21 @@ its own) and not in `/var/log/nginx/wasla.access.log`.
 
 Remove the transition location and the transition path in the code only after a test order has arrived through
 `api.wasla.tr`, with their own approval.
+
+## .NET runtime
+
+Releases are framework-dependent (`publish-release.ps1` passes `--self-contained false`): the archive carries no .NET, and the units, `wasla-cli` and the release gate run `/usr/bin/dotnet`. The server must have the ASP.NET Core runtime of the release's .NET version **before** the release is installed. A release built for .NET 10 needs `Microsoft.AspNetCore.App` and `Microsoft.NETCore.App` 10.0. Without them its gate fails after the services have been stopped.
+
+**Keep the old runtime.** Runtimes of different versions stay side by side, and each release uses the one it was built for. [Rollback](#rollback) to a release built for .NET 8 needs the .NET 8 runtime on the server, so do not remove it while such a release is still a rollback target.
+
+**Before the first .NET 10 release** (not yet run on the production server):
+
+1. Record `dotnet --list-runtimes`, `readlink -f /usr/bin/dotnet` and `apt-cache policy aspnetcore-runtime-8.0`, which names the feed .NET 8 came from.
+2. For Ubuntu 22.04, .NET 10 comes only from Ubuntu's .NET backports feed (`ppa:dotnet/backports`), not from Microsoft's package feed ([Microsoft's table](https://learn.microsoft.com/dotnet/core/install/linux-ubuntu-decision)). The two feeds install into different folders, and `/usr/bin/dotnet` sees only one of them. When .NET 8 came from Microsoft's feed, for example because that feed was added for SQL Server, first plan how both versions come from the same place ([package mix-up](https://learn.microsoft.com/dotnet/core/install/linux-package-mixup)).
+3. Install `aspnetcore-runtime-10.0` and check that `/usr/bin/dotnet --list-runtimes` lists **both** 8.0 and 10.0 for `Microsoft.AspNetCore.App`. The running services keep the files they have loaded; still do this in the release window.
+4. Check that the current release still starts (`sudo systemctl restart wasla-web`, then `/health/ready`) before installing the new one.
+
+Runtime patches (10.0.x) come from that feed, not with a release; the services use a new one after a restart.
 
 ## Update
 

@@ -84,13 +84,18 @@ public sealed class ProviderCaptureRetentionAndWebhookTests : IDisposable
     [Fact]
     public async Task TheCleanupService_DeletesExpiredDaysAtStart()
     {
-        Directory.CreateDirectory(Path.Combine(_folder, "2026-10-01"));
+        var expired = Path.Combine(_folder, "2026-10-01");
+        Directory.CreateDirectory(expired);
         var service = new ProviderCaptureCleanupService(Writer(_folder), new FixedTime(Now));
 
         await service.StartAsync(CancellationToken.None);
+        // Since .NET 10 all of a background service runs in the background, its first step too.
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (Directory.Exists(expired) && DateTime.UtcNow < deadline)
+            await Task.Delay(20, TestContext.Current.CancellationToken);
         await service.StopAsync(CancellationToken.None);
 
-        Assert.False(Directory.Exists(Path.Combine(_folder, "2026-10-01")));
+        Assert.False(Directory.Exists(expired));
     }
 
     [Theory]
