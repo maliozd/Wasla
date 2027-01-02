@@ -61,6 +61,7 @@ public sealed record CourierPayment(bool ToCollect, PaymentMethod Method, decima
 
 /// <param name="Recipient">For a handover. Null when the courier did not say, and for a package that was not handed over.</param>
 /// <param name="Reason">For a package that could not be handed over.</param>
+/// <param name="ReportedAtUtc">When the courier pressed, as the delivery will have it.</param>
 public sealed record CourierReport(
     Guid OperationId, bool Delivered, DeliveryRecipient? Recipient, UndeliveredReason? Reason, DateTime ReportedAtUtc, DateTime UndoUntilUtc);
 

@@ -57,8 +57,17 @@ public class CourierOperation
     /// </summary>
     public DateTime? FailingSince { get; set; }
 
-    /// <summary>When the operation arrived, which is also the time of a handover it reports.</summary>
+    /// <summary>
+    /// For a report at the door: when the courier pressed, counted back from the arrival. Null when the phone did not say
+    /// it, or said something impossible. See <see cref="ReportedAt"/>.
+    /// </summary>
+    public DateTime? PressedAt { get; set; }
+
+    /// <summary>When the operation arrived. The time to take a report back runs from here.</summary>
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>The time the delivery and the order get from a report: when the courier pressed, otherwise when it arrived.</summary>
+    public DateTime ReportedAt => PressedAt ?? CreatedAt;
 }

@@ -100,6 +100,18 @@ internal sealed class DeliveryTestKit(ITenantDbContextFactory databases, Func<st
         return (orderId, deliveryId);
     }
 
+    /// <summary>Gives a departure that was just recorded the kit's time. The order's own steps, which record it, use the system clock.</summary>
+    public async Task LeftNowAsync(Guid deliveryId)
+    {
+        var (delivery, leftAt) = (await ReadDeliveryAsync(deliveryId), Clock.UtcNow);
+        await using var db = await OpenAsync();
+        await db.Deliveries.Where(d => d.Id == deliveryId).ExecuteUpdateAsync(
+            s => s.SetProperty(d => d.UpdatedAt, leftAt).SetProperty(d => d.DepartedAt, d => d.DepartedAt == null ? null : leftAt), Ct);
+        await db.DeliveryTrips.Where(t => t.Id == delivery.TripId).ExecuteUpdateAsync(s => s.SetProperty(t => t.StartedAt, leftAt), Ct);
+        await db.Orders.Where(o => o.Id == delivery.OrderId).ExecuteUpdateAsync(
+            s => s.SetProperty(o => o.OnTheWayAt, o => o.OnTheWayAt == null ? null : leftAt), Ct);
+    }
+
     public async Task<List<CourierOperation>> OperationsAsync(Guid courierId)
     {
         await using var db = await OpenAsync();

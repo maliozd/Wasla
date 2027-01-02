@@ -26,8 +26,8 @@ public interface ICourierStepService
     Task<CourierStepResult> StartTripAsync(CourierStep step, IReadOnlyCollection<Guid> packageIds, CancellationToken ct);
 
     /// <summary>
-    /// The package was handed over. It waits for <see cref="CourierLimits.UndoTime"/>; then the delivery is recorded and the
-    /// platform is told, by Wasla.Worker.
+    /// The package was handed over, when the courier pressed (<see cref="CourierStep.PressedAgo"/>). It waits for
+    /// <see cref="CourierLimits.UndoTime"/> from now; then the delivery is recorded and the platform is told, by Wasla.Worker.
     /// </summary>
     Task<CourierStepResult> DeliverAsync(CourierStep step, Guid packageId, DeliveryRecipient? recipient, CancellationToken ct);
 
@@ -43,7 +43,12 @@ public interface ICourierStepService
 }
 
 /// <summary>Who takes a step, and the number their phone gave it.</summary>
-public sealed record CourierStep(Guid TenantId, Guid CourierId, Guid OperationId);
+/// <param name="PressedAgo">
+/// How long before this request the courier pressed, when the phone knows it. Only a report at the door uses it: what
+/// happened there is recorded with that time, never before the package left and never after the request arrived. It is no
+/// part of what the number stands for, because it grows with every repeat; the first request that arrives counts.
+/// </param>
+public sealed record CourierStep(Guid TenantId, Guid CourierId, Guid OperationId, TimeSpan? PressedAgo = null);
 
 /// <param name="UndoUntilUtc">Set for an accepted report at the door.</param>
 /// <param name="Packages">Set for a trip that was decided.</param>

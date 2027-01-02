@@ -76,11 +76,14 @@ internal sealed class CourierStepService(
             : ReportAsync(step, CourierOperationKind.ReportUndelivered, packageId, recipient: null, reason, ct);
 
     private Task<CourierStepResult> ReportAsync(
-        CourierStep step, CourierOperationKind kind, Guid packageId, DeliveryRecipient? recipient, UndeliveredReason? reason, CancellationToken ct) =>
-        OnceAsync(step, kind, packageId, [(int?)recipient ?? (int?)reason ?? 0], async (_, row) =>
+        CourierStep step, CourierOperationKind kind, Guid packageId, DeliveryRecipient? recipient, UndeliveredReason? reason, CancellationToken ct)
+    {
+        // Before the step waits for its turn, which would make the press look later than it was.
+        var arrivedAtUtc = time.GetUtcNow().UtcDateTime;
+        return OnceAsync(step, kind, packageId, [(int?)recipient ?? (int?)reason ?? 0], async (_, row) =>
         {
             var another = false;
-            var outcome = await deliveries.AcceptReportAsync(step.TenantId, packageId, step.CourierId, async (db, nowUtc) =>
+            var outcome = await deliveries.AcceptReportAsync(step.TenantId, packageId, step.CourierId, async (db, delivery, nowUtc) =>
             {
                 another = await db.CourierOperations
                     .AnyAsync(o => o.DeliveryId == packageId && o.State == CourierOperationState.Waiting, CancellationToken.None)
@@ -92,6 +95,7 @@ internal sealed class CourierStepService(
                 row.State = CourierOperationState.Waiting;
                 row.Recipient = recipient;
                 row.UndeliveredReason = reason;
+                row.PressedAt = PressedAt(step.PressedAgo, arrivedAtUtc, delivery);
                 row.CreatedAt = nowUtc;
                 row.UndoUntil = nowUtc + CourierLimits.UndoTime;
                 row.DueAt = row.UndoUntil;
@@ -100,6 +104,23 @@ internal sealed class CourierStepService(
             }, CancellationToken.None).ConfigureAwait(false);
             return another ? CourierStepOutcome.AlreadyReported : Outcome(outcome);
         }, ct);
+    }
+
+    /// <summary>
+    /// When the courier pressed, or null when the phone did not say it or cannot be right: a press before the package was
+    /// even given to them. One after that but before the departure happens when the departure itself arrived late; the
+    /// package is then reported the moment it left.
+    /// </summary>
+    private static DateTime? PressedAt(TimeSpan? ago, DateTime arrivedAtUtc, Delivery delivery)
+    {
+        if (ago is not { } before || before < TimeSpan.Zero || before > arrivedAtUtc - delivery.AssignedAt)
+            return null;
+
+        // Without a time of departure the platform reported it, and the last change is when that was recorded.
+        var leftAtUtc = delivery.DepartedAt ?? delivery.UpdatedAt;
+        var pressedAtUtc = arrivedAtUtc - before;
+        return pressedAtUtc < leftAtUtc ? leftAtUtc : pressedAtUtc;
+    }
 
     public Task<CourierStepResult> UndoAsync(CourierStep step, Guid packageId, Guid undoneOperationId, CancellationToken ct) =>
         OnceAsync(step, CourierOperationKind.Undo, packageId, [undoneOperationId], async (db, row) =>

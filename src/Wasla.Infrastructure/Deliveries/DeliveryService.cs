@@ -193,7 +193,7 @@ internal sealed class DeliveryService(
 
         var recorded = await ChangeAsync(tenantId, deliveryId, DeliveryStatus.OnTheWay, actor, async (db, _, delivery, nowUtc) =>
         {
-            await DeliveryRecords.DeliverAsync(db, delivery, recipient, actor, nowUtc, ct).ConfigureAwait(false);
+            await DeliveryRecords.DeliverAsync(db, delivery, recipient, actor, nowUtc, nowUtc, ct).ConfigureAwait(false);
             return DeliveryOutcome.Done;
         }, ct).ConfigureAwait(false);
 
@@ -243,7 +243,7 @@ internal sealed class DeliveryService(
             ? Task.FromResult(DeliveryOutcome.InvalidReason)
             : ChangeAsync(tenantId, deliveryId, DeliveryStatus.OnTheWay, actor, async (db, _, delivery, nowUtc) =>
             {
-                await DeliveryRecords.BringBackAsync(db, delivery, reason, actor, nowUtc, ct).ConfigureAwait(false);
+                await DeliveryRecords.BringBackAsync(db, delivery, reason, actor, nowUtc, nowUtc, ct).ConfigureAwait(false);
                 return DeliveryOutcome.Done;
             }, ct);
 
@@ -252,9 +252,9 @@ internal sealed class DeliveryService(
     /// <paramref name="record"/> stores the report. The delivery does not change yet. A record that answers false refuses it.
     /// </summary>
     internal Task<DeliveryOutcome> AcceptReportAsync(
-        Guid tenantId, Guid deliveryId, Guid courierId, Func<TenantDbContext, DateTime, Task<bool>> record, CancellationToken ct) =>
-        ChangeAsync(tenantId, deliveryId, DeliveryStatus.OnTheWay, DeliveryActor.Courier(courierId), async (db, _, _, nowUtc) =>
-            await record(db, nowUtc).ConfigureAwait(false) ? DeliveryOutcome.Done : DeliveryOutcome.InvalidStatus, ct);
+        Guid tenantId, Guid deliveryId, Guid courierId, Func<TenantDbContext, Delivery, DateTime, Task<bool>> record, CancellationToken ct) =>
+        ChangeAsync(tenantId, deliveryId, DeliveryStatus.OnTheWay, DeliveryActor.Courier(courierId), async (db, _, delivery, nowUtc) =>
+            await record(db, delivery, nowUtc).ConfigureAwait(false) ? DeliveryOutcome.Done : DeliveryOutcome.InvalidStatus, ct);
 
     /// <summary>
     /// Writes a report that was accepted earlier into the delivery, with the time it was made. The courier package may have
@@ -271,9 +271,9 @@ internal sealed class DeliveryService(
                 return DeliveryOutcome.Busy;
 
             if (report.UndeliveredReason is { } reason)
-                await DeliveryRecords.BringBackAsync(db, delivery, reason, courier, report.CreatedAt, ct).ConfigureAwait(false);
+                await DeliveryRecords.BringBackAsync(db, delivery, reason, courier, report.ReportedAt, nowUtc, ct).ConfigureAwait(false);
             else
-                await DeliveryRecords.DeliverAsync(db, delivery, report.Recipient, courier, report.CreatedAt, ct).ConfigureAwait(false);
+                await DeliveryRecords.DeliverAsync(db, delivery, report.Recipient, courier, report.ReportedAt, nowUtc, ct).ConfigureAwait(false);
             return DeliveryOutcome.Done;
         }, ct, acceptedEarlier: true);
     }

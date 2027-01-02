@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Wasla.Application.Abstractions.Couriers;
 using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Contracts.Couriers;
@@ -29,6 +30,12 @@ internal static class CourierAppCodes
     public static bool TryRead(string? code, out UndeliveredReason reason) => UndeliveredReasons.TryGetValue(code ?? "", out reason);
 
     public static bool TryRead(string? code, out DeliveryRecipient recipient) => Recipients.TryGetValue(code ?? "", out recipient);
+
+    /// <summary>How long ago the courier pressed. Null for anything that is no number of seconds, which never fails the report.</summary>
+    public static TimeSpan? ReadAgo(JsonElement? seconds) =>
+        seconds is { ValueKind: JsonValueKind.Number } value && value.TryGetDouble(out var ago) && ago is >= 0 and <= int.MaxValue
+            ? TimeSpan.FromSeconds(ago)
+            : null;
 
     private static string Of(DeliveryRefusalReason reason) => reason switch
     {

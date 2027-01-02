@@ -30,6 +30,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     UndoUntil = table.Column<DateTime>(type: "datetime2", nullable: true),
                     DueAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     FailingSince = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PressedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
@@ -65,9 +66,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                 filter: "[State] = 2");
 
             migrationBuilder.CreateIndex(
-                name: "IX_CourierOperations_DueAt",
+                name: "IX_CourierOperations_State_DueAt",
                 table: "CourierOperations",
-                column: "DueAt",
+                columns: new[] { "State", "DueAt" },
                 filter: "[DueAt] IS NOT NULL");
         }
 

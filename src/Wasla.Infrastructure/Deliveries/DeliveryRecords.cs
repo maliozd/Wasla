@@ -105,7 +105,7 @@ internal static class DeliveryRecords
                 break;
 
             case OrderStatus.Delivered when delivery is not null:
-                await DeliverAsync(db, delivery, recipient: null, actor, nowUtc, ct).ConfigureAwait(false);
+                await DeliverAsync(db, delivery, recipient: null, actor, nowUtc, nowUtc, ct).ConfigureAwait(false);
                 break;
 
             case OrderStatus.Cancelled or OrderStatus.Failed:
@@ -150,11 +150,12 @@ internal static class DeliveryRecords
     }
 
     /// <summary>Assigned or OnTheWay → Delivered.</summary>
+    /// <param name="atUtc">When it happened: earlier than <paramref name="nowUtc"/> for what a courier's phone reported (WAS-428).</param>
     internal static async Task DeliverAsync(
-        TenantDbContext db, Delivery delivery, DeliveryRecipient? recipient, DeliveryActor actor, DateTime nowUtc, CancellationToken ct)
+        TenantDbContext db, Delivery delivery, DeliveryRecipient? recipient, DeliveryActor actor, DateTime atUtc, DateTime nowUtc, CancellationToken ct)
     {
         await LockCourierAsync(db, delivery.CourierId, nowUtc, ct).ConfigureAwait(false);
-        DateTime? deliveredAt = ReportedAt(actor, nowUtc);
+        DateTime? deliveredAt = ReportedAt(actor, atUtc);
         Changed(await Still(db, delivery)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(d => d.Status, DeliveryStatus.Delivered)
@@ -162,23 +163,24 @@ internal static class DeliveryRecords
                 .SetProperty(d => d.Recipient, recipient)
                 .SetProperty(d => d.UpdatedAt, nowUtc), ct)
             .ConfigureAwait(false));
-        await AddEventAsync(db, delivery.Id, DeliveryEventKind.Delivered, actor, nowUtc, ct).ConfigureAwait(false);
+        await AddEventAsync(db, delivery.Id, DeliveryEventKind.Delivered, actor, atUtc, ct).ConfigureAwait(false);
         await EndTripWithoutPackagesAsync(db, delivery.TripId, nowUtc, ct).ConfigureAwait(false);
     }
 
     /// <summary>OnTheWay → Undelivered.</summary>
+    /// <inheritdoc cref="DeliverAsync" path="/param"/>
     internal static async Task BringBackAsync(
-        TenantDbContext db, Delivery delivery, UndeliveredReason reason, DeliveryActor actor, DateTime nowUtc, CancellationToken ct)
+        TenantDbContext db, Delivery delivery, UndeliveredReason reason, DeliveryActor actor, DateTime atUtc, DateTime nowUtc, CancellationToken ct)
     {
         await LockCourierAsync(db, delivery.CourierId, nowUtc, ct).ConfigureAwait(false);
         Changed(await Still(db, delivery)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(d => d.Status, DeliveryStatus.Undelivered)
-                .SetProperty(d => d.UndeliveredAt, (DateTime?)nowUtc)
+                .SetProperty(d => d.UndeliveredAt, (DateTime?)atUtc)
                 .SetProperty(d => d.UndeliveredReason, (UndeliveredReason?)reason)
                 .SetProperty(d => d.UpdatedAt, nowUtc), ct)
             .ConfigureAwait(false));
-        await AddEventAsync(db, delivery.Id, DeliveryEventKind.Undelivered, actor, nowUtc, ct).ConfigureAwait(false);
+        await AddEventAsync(db, delivery.Id, DeliveryEventKind.Undelivered, actor, atUtc, ct).ConfigureAwait(false);
         await EndTripWithoutPackagesAsync(db, delivery.TripId, nowUtc, ct).ConfigureAwait(false);
     }
 
@@ -224,10 +226,10 @@ internal static class DeliveryRecords
 
     /// <summary>Adds a delivery event in the caller's transaction.</summary>
     internal static Task AddEventAsync(
-        TenantDbContext db, Guid deliveryId, DeliveryEventKind kind, DeliveryActor actor, DateTime nowUtc, CancellationToken ct) =>
+        TenantDbContext db, Guid deliveryId, DeliveryEventKind kind, DeliveryActor actor, DateTime atUtc, CancellationToken ct) =>
         InsertAsync(
             db,
-            new DeliveryEvent { DeliveryId = deliveryId, Kind = kind, ActorKind = actor.Kind, ActorId = actor.Id, OccurredAt = nowUtc },
+            new DeliveryEvent { DeliveryId = deliveryId, Kind = kind, ActorKind = actor.Kind, ActorId = actor.Id, OccurredAt = atUtc },
             ct);
 
     /// <summary>
@@ -267,16 +269,28 @@ internal static class DeliveryRecords
             .ConfigureAwait(false);
     }
 
-    /// <summary>Under the courier's lock, so of two packages that end together the later one sees that none is left.</summary>
+    /// <summary>
+    /// Under the courier's lock, so of two packages that end together the later one sees that none is left. The trip ends
+    /// with the package that ended last, which is not always the one recorded last: a phone without internet reports late.
+    /// </summary>
     private static async Task EndTripWithoutPackagesAsync(TenantDbContext db, Guid? tripId, DateTime nowUtc, CancellationToken ct)
     {
-        if (tripId is not { } id || await OfTrip(db, id).AnyAsync(d => d.Status == DeliveryStatus.OnTheWay, ct).ConfigureAwait(false))
+        if (tripId is not { } id)
             return;
 
+        // A package that the platform or Wasla ended has no time of its own; its last change is when that was recorded.
+        var packages = await OfTrip(db, id)
+            .Select(d => new { d.Status, EndedAt = d.DeliveredAt ?? d.UndeliveredAt ?? d.UpdatedAt })
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+        if (packages.Any(p => p.Status == DeliveryStatus.OnTheWay))
+            return;
+
+        DateTime? endedAt = packages.Max(p => p.EndedAt);
         await db.DeliveryTrips
             .Where(t => t.Id == id && t.EndedAt == null)
             .ExecuteUpdateAsync(s => s
-                .SetProperty(t => t.EndedAt, (DateTime?)nowUtc)
+                .SetProperty(t => t.EndedAt, endedAt)
                 .SetProperty(t => t.UpdatedAt, nowUtc), ct)
             .ConfigureAwait(false);
     }
@@ -300,8 +314,8 @@ internal static class DeliveryRecords
     }
 
     /// <summary>A step a person reported has a time; the platform's and Wasla's own do not say when it happened.</summary>
-    private static DateTime? ReportedAt(DeliveryActor actor, DateTime nowUtc) =>
-        actor.Kind is DeliveryActorKind.Restaurant or DeliveryActorKind.Courier ? nowUtc : null;
+    private static DateTime? ReportedAt(DeliveryActor actor, DateTime atUtc) =>
+        actor.Kind is DeliveryActorKind.Restaurant or DeliveryActorKind.Courier ? atUtc : null;
 
     private static void Changed(int rows)
     {

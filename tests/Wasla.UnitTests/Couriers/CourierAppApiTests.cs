@@ -526,6 +526,41 @@ public sealed class CourierAppApiTests : IAsyncLifetime
         Assert.Empty(await _restaurant.OperationsAsync(code.CourierId));
     }
 
+    /// <summary>
+    /// How long ago the courier pressed, as a phone may send it. A number of seconds counts; whatever else stands there, the
+    /// report is taken with the time it arrived.
+    /// </summary>
+    [Fact]
+    public async Task ThePress_IsReadFromANumberOfSeconds_AndNeverFailsTheReport()
+    {
+        await StartAsync();
+        var (code, token) = await ConnectedAsync(_web.AlphaId);
+        _restaurant.Clock.Now = DateTimeOffset.UtcNow.AddHours(-1);
+
+        foreach (var (sent, countsSecondsAgo) in new[]
+                 {
+                     ("600", 600), ("600.25", 600.25), ("6e2", 600), ("0", 0), ("null", 0), ("-5", 0), ("1e300", 0), ("1e999", 0),
+                     ("\"600\"", 0), ("true", 0), ("{\"seconds\":600}", 0), ("[600]", 0)
+                 })
+        {
+            foreach (var (step, reason) in new[] { ("delivered", ""), ("undelivered", "\"reason\":\"address_not_found\",") })
+            {
+                var (_, package) = await _restaurant.OnTheRoadAsync(code.CourierId);
+                await _restaurant.LeftNowAsync(package);
+                var before = DateTime.UtcNow;
+
+                var answer = await SendTextAsync(
+                    $"/packages/{package}/{step}", token, $$"""{"operationId":"{{Guid.NewGuid()}}",{{reason}}"pressedSecondsAgo":{{sent}}}""");
+
+                Assert.True(answer.StatusCode == HttpStatusCode.OK, $"{step} {sent}: {answer.StatusCode}");
+                var report = (await JsonAsync(await SendAsync(HttpMethod.Get, $"/packages/{package}", token))).GetProperty("report");
+                var counted = report.GetProperty("reportedAt").GetDateTime().AddSeconds(countsSecondsAgo);
+                Assert.True(counted >= before && counted <= DateTime.UtcNow, $"{step} {sent}: {counted:O}, sent at {before:O}");
+                Assert.InRange(report.GetProperty("undoUntil").GetDateTime(), before + CourierLimits.UndoTime, DateTime.UtcNow + CourierLimits.UndoTime);
+            }
+        }
+    }
+
     /// <summary>A new platform, reason or card needs its code, here and in the written contract, or the phone's list would fail.</summary>
     [Fact]
     public void EveryValue_HasItsCode_InTheContractToo()

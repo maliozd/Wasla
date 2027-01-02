@@ -364,6 +364,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<string>("Packages")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("PressedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("Recipient")
                         .HasColumnType("int");
 
@@ -386,12 +389,12 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasDatabaseName("IX_CourierOperations_DeliveryId_Waiting")
                         .HasFilter("[State] = 2");
 
-                    b.HasIndex("DueAt")
-                        .HasFilter("[DueAt] IS NOT NULL");
-
                     b.HasIndex("CourierId", "OperationId")
                         .IsUnique()
                         .HasDatabaseName("IX_CourierOperations_CourierId_OperationId");
+
+                    b.HasIndex("State", "DueAt")
+                        .HasFilter("[DueAt] IS NOT NULL");
 
                     b.ToTable("CourierOperations", null, t =>
                         {

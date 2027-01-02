@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Wasla.Api.Couriers;
@@ -122,7 +123,7 @@ public sealed class CourierAppController(
     [HttpPost("packages/{id:guid}/delivered")]
     public async Task<IActionResult> Delivered(Guid id, [FromBody] CourierDeliveredRequest? request, CancellationToken ct)
     {
-        if (!ModelState.IsValid || Step(request?.OperationId) is not { } step)
+        if (!ModelState.IsValid || Step(request?.OperationId, request?.PressedSecondsAgo) is not { } step)
             return Invalid();
 
         DeliveryRecipient? recipient = null;
@@ -138,7 +139,7 @@ public sealed class CourierAppController(
 
     [HttpPost("packages/{id:guid}/undelivered")]
     public async Task<IActionResult> Undelivered(Guid id, [FromBody] CourierUndeliveredRequest? request, CancellationToken ct) =>
-        ModelState.IsValid && Step(request?.OperationId) is { } step && CourierAppCodes.TryRead(request!.Reason, out UndeliveredReason reason)
+        ModelState.IsValid && Step(request?.OperationId, request?.PressedSecondsAgo) is { } step && CourierAppCodes.TryRead(request!.Reason, out UndeliveredReason reason)
             ? Answer(await steps.ReportUndeliveredAsync(step, id, reason, ct))
             : Invalid();
 
@@ -148,8 +149,8 @@ public sealed class CourierAppController(
             ? Answer(await steps.UndoAsync(step, id, undone, ct))
             : Invalid();
 
-    private CourierStep? Step(Guid? operationId) =>
-        operationId is { } id && id != Guid.Empty ? new CourierStep(Courier.TenantId, Courier.CourierId, id) : null;
+    private CourierStep? Step(Guid? operationId, JsonElement? pressedSecondsAgo = null) =>
+        operationId is { } id && id != Guid.Empty ? new CourierStep(Courier.TenantId, Courier.CourierId, id, CourierAppCodes.ReadAgo(pressedSecondsAgo)) : null;
 
     private IActionResult Answer(CourierStepResult result)
     {

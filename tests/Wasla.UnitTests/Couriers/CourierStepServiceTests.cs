@@ -90,6 +90,146 @@ public sealed class CourierStepServiceTests : IDisposable
         Assert.Equal((OrderStatus.Delivered, expected), (order.InternalStatus, order.DeliveredAt));
     }
 
+    /// <summary>
+    /// The courier pressed without internet and the report arrived a quarter of an hour later. The press is the time in the
+    /// delivery, its history, the trip, the order and on the restaurant's screens. The ten seconds run from the arrival.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AReportSentLate_IsRecordedWhenTheCourierPressed(bool delivered)
+    {
+        var (left, arrived) = (_kit.Clock.UtcNow.AddMinutes(-25), _kit.Clock.UtcNow);
+        var pressed = arrived.AddMinutes(-15);
+        _kit.Clock.Now = left;
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        await _kit.LeftNowAsync(package);
+        _kit.Clock.Now = arrived;
+
+        var answer = await ReportAsync(_kit.Step(courier) with { PressedAgo = TimeSpan.FromMinutes(15) }, package, delivered);
+
+        Assert.Equal((CourierStepOutcome.Accepted, arrived.AddSeconds(10)), (answer.Outcome, answer.UndoUntilUtc));
+        Assert.Equal((pressed, arrived.AddSeconds(10)), await ReportedAsync());
+        var stored = Assert.Single(await _kit.OperationsAsync(courier));
+        Assert.Equal((pressed, arrived), (stored.PressedAt, stored.CreatedAt));
+        Assert.Equal(0, await _kit.FinishReportsAsync());
+        _kit.Clock.Advance(CourierLimits.UndoTime);
+        Assert.Equal(1, await _kit.FinishReportsAsync());
+
+        var delivery = await _kit.ReadDeliveryAsync(package);
+        Assert.Equal(pressed, delivered ? delivery.DeliveredAt : delivery.UndeliveredAt);
+        Assert.Equal(pressed, Assert.Single(await _kit.TripsAsync(courier)).EndedAt);
+        Assert.Equal(pressed, (await PackageAsync(courier, package))!.End!.AtUtc);
+        Assert.Equal(delivered ? pressed : null, (await _kit.ReadOrderAsync(orderId)).DeliveredAt);
+        var shown = (await _kit.Screen().GetForOrderAsync(_kit.TenantId, orderId, Ct))!;
+        Assert.Equal(pressed, delivered ? shown.Current.DeliveredAtUtc : shown.Undelivered!.UndeliveredAtUtc);
+        Assert.Equal(pressed, shown.History[^1].AtUtc);
+
+        async Task<(DateTime, DateTime)> ReportedAsync() =>
+            (await PackageAsync(courier, package))!.Report is { } report ? (report.ReportedAtUtc, report.UndoUntilUtc) : default;
+    }
+
+    /// <summary>
+    /// The server keeps the press between the departure and the arrival, and takes the arrival when the phone said nothing
+    /// or something impossible. The report itself counts every time.
+    /// </summary>
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData(0, 0)]
+    [InlineData(-60, 0)]
+    [InlineData(600, 600)]
+    [InlineData(1200, 1200)]
+    // Between being given and leaving: the departure itself arrived late, so the package is reported the moment it left.
+    [InlineData(1201, 1200)]
+    [InlineData(1800, 1200)]
+    // Before it was even given to the courier.
+    [InlineData(1801, 0)]
+    [InlineData(int.MaxValue, 0)]
+    public async Task APress_IsKeptBetweenTheDepartureAndTheArrival(int? pressedSecondsAgo, int countsSecondsAgo)
+    {
+        var courier = await _kit.CourierAsync();
+        var package = await _kit.AssignAsync(courier, await _kit.OrderAsync());
+        _kit.Clock.Advance(TimeSpan.FromMinutes(10));
+        Assert.Equal(DeliveryOutcome.Done, await _kit.LeaveAsync(courier, package));
+        await _kit.LeftNowAsync(package);
+        _kit.Clock.Advance(TimeSpan.FromMinutes(20));
+        var arrived = _kit.Clock.UtcNow;
+
+        var answer = await ReportAsync(
+            _kit.Step(courier) with { PressedAgo = pressedSecondsAgo is { } seconds ? TimeSpan.FromSeconds(seconds) : null }, package);
+
+        Assert.Equal((CourierStepOutcome.Accepted, arrived.AddSeconds(10)), (answer.Outcome, answer.UndoUntilUtc));
+        _kit.Clock.Advance(CourierLimits.UndoTime);
+        await _kit.FinishReportsAsync();
+        Assert.Equal(arrived.AddSeconds(-countsSecondsAgo), (await _kit.ReadDeliveryAsync(package)).DeliveredAt);
+    }
+
+    /// <summary>The platform reported the departure, so its moment is unknown. A press is not put before Wasla heard of it.</summary>
+    [Fact]
+    public async Task WithoutATimeOfDeparture_ThePressIsNotBeforeThePlatformReportedIt()
+    {
+        var courier = await _kit.CourierAsync();
+        var orderId = await _kit.OrderAsync();
+        var package = await _kit.AssignAsync(courier, orderId);
+        _kit.Clock.Advance(TimeSpan.FromMinutes(10));
+        var reported = _kit.Clock.UtcNow;
+        await _kit.PlatformReportsAsync(orderId, OrderStatus.OnTheWay);
+        await _kit.LeftNowAsync(package);
+        Assert.Equal((DeliveryStatus.OnTheWay, null), ((await _kit.ReadDeliveryAsync(package)).Status, (await _kit.ReadDeliveryAsync(package)).DepartedAt));
+        _kit.Clock.Advance(TimeSpan.FromMinutes(5));
+
+        await ReportAsync(_kit.Step(courier) with { PressedAgo = TimeSpan.FromMinutes(12) }, package);
+        _kit.Clock.Advance(CourierLimits.UndoTime);
+        await _kit.FinishReportsAsync();
+
+        var trip = Assert.Single(await _kit.TripsAsync(courier));
+        Assert.Equal((reported, reported, reported), ((await _kit.ReadDeliveryAsync(package)).DeliveredAt, trip.StartedAt, trip.EndedAt));
+    }
+
+    /// <summary>The handover without internet arrives after the one that was pressed later. The trip ends with the later press.</summary>
+    [Fact]
+    public async Task ATrip_EndsWithTheLastPress_NotWithTheLastArrival()
+    {
+        var courier = await _kit.CourierAsync();
+        var (_, offline) = await _kit.OnTheRoadAsync(courier);
+        var (_, online) = await _kit.OnTheRoadAsync(courier);
+        _kit.Clock.Advance(TimeSpan.FromMinutes(20));
+        var lastPress = _kit.Clock.UtcNow;
+        await ReportAndFinishAsync(courier, online);
+        _kit.Clock.Advance(TimeSpan.FromMinutes(5));
+
+        await ReportAsync(_kit.Step(courier) with { PressedAgo = TimeSpan.FromMinutes(15) }, offline, delivered: false);
+        _kit.Clock.Advance(CourierLimits.UndoTime);
+        await _kit.FinishReportsAsync();
+
+        Assert.True((await _kit.ReadDeliveryAsync(offline)).UndeliveredAt < lastPress);
+        Assert.Equal(lastPress, Assert.Single(await _kit.TripsAsync(courier)).EndedAt);
+    }
+
+    /// <summary>Every repeat says a longer time since the press. It is no other operation, and the first one that arrived counts.</summary>
+    [Theory]
+    [InlineData(300)]
+    [InlineData(null)]
+    public async Task ARepeat_WithAnotherTimeSinceThePress_IsTheSameOperation(int? secondsAgoInTheRepeat)
+    {
+        var courier = await _kit.CourierAsync();
+        var (_, package) = await _kit.OnTheRoadAsync(courier);
+        _kit.Clock.Advance(TimeSpan.FromMinutes(10));
+        var pressed = _kit.Clock.UtcNow.AddMinutes(-2);
+        var step = _kit.Step(courier);
+        var first = await ReportAsync(step with { PressedAgo = TimeSpan.FromMinutes(2) }, package);
+        _kit.Clock.Advance(TimeSpan.FromSeconds(5));
+
+        var again = await ReportAsync(step with { PressedAgo = secondsAgoInTheRepeat is { } seconds ? TimeSpan.FromSeconds(seconds) : null }, package);
+
+        Assert.Equal((CourierStepOutcome.Accepted, first.UndoUntilUtc), (again.Outcome, again.UndoUntilUtc));
+        _kit.Clock.Advance(CourierLimits.UndoTime);
+        await _kit.FinishReportsAsync();
+        Assert.Equal(pressed, (await _kit.ReadDeliveryAsync(package)).DeliveredAt);
+        Assert.Single(await _kit.OperationsAsync(courier));
+    }
+
     /// <summary>Yemeksepeti has no delivered report: the order ends in Wasla alone, after the same ten seconds.</summary>
     [Fact]
     public async Task AYemeksepetiHandover_TellsNobody()

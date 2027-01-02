@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Wasla.Contracts.Couriers;
 
 // The courier app's API (WAS-428), docs/orders/courier-app-api.md. Every state, reason and result is a code: the app holds
@@ -76,9 +78,14 @@ public sealed record CourierRefuseRequest(Guid? OperationId, string? Reason);
 public sealed record CourierStartTripRequest(Guid? OperationId, IReadOnlyList<Guid>? PackageIds);
 
 /// <param name="Recipient">May be missing: the courier did not say who took the package.</param>
-public sealed record CourierDeliveredRequest(Guid? OperationId, string? Recipient);
+/// <param name="PressedSecondsAgo">
+/// How many seconds ago the courier pressed, by the phone's running counter. Any JSON value is read: one that is no such
+/// number counts as missing, because the report itself must not fail for it.
+/// </param>
+public sealed record CourierDeliveredRequest(Guid? OperationId, string? Recipient, JsonElement? PressedSecondsAgo);
 
-public sealed record CourierUndeliveredRequest(Guid? OperationId, string? Reason);
+/// <inheritdoc cref="CourierDeliveredRequest"/>
+public sealed record CourierUndeliveredRequest(Guid? OperationId, string? Reason, JsonElement? PressedSecondsAgo);
 
 public sealed record CourierUndoRequest(Guid? OperationId, Guid? UndoOperationId);
 

@@ -48,7 +48,10 @@ public abstract class CourierStepConcurrencyTests(SqlServerTenantDatabase databa
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    /// <summary>One number, six requests at once, for every step: one effect, and everybody gets the same answer.</summary>
+    /// <summary>
+    /// One number, six requests at once, for every step: one effect, and everybody gets the same answer. Each request of a
+    /// report says another time since the press, as the repeats of a phone do.
+    /// </summary>
     [Fact]
     public async Task OneNumberSentSixTimesAtOnce_CountsOnce()
     {
@@ -63,10 +66,10 @@ public abstract class CourierStepConcurrencyTests(SqlServerTenantDatabase databa
             await AcceptedOnceAsync(i => _kit.Steps($"phone-{i}").RefuseAsync(refuse, refused, DeliveryRefusalReason.VehicleProblem, Ct));
             var trips = await AcceptedOnceAsync(i => _kit.Steps($"phone-{i}").StartTripAsync(leave, [package], Ct));
             Assert.All(trips, t => Assert.Equal([new PackageDeparture(package, DeliveryOutcome.Done)], t.Packages));
-            var reports = await AcceptedOnceAsync(i => _kit.Steps($"phone-{i}").ReportUndeliveredAsync(report, package, UndeliveredReason.CustomerUnreachable, Ct));
+            var reports = await AcceptedOnceAsync(i => _kit.Steps($"phone-{i}").ReportUndeliveredAsync(report with { PressedAgo = TimeSpan.FromMilliseconds(i) }, package, UndeliveredReason.CustomerUnreachable, Ct));
             Assert.Single(reports.Select(r => r.UndoUntilUtc).Distinct());
             await AcceptedOnceAsync(i => _kit.Steps($"phone-{i}").UndoAsync(undo, package, report.OperationId, Ct));
-            await AcceptedOnceAsync(i => _kit.Steps($"phone-{i}").DeliverAsync(last, package, DeliveryRecipient.Customer, Ct));
+            await AcceptedOnceAsync(i => _kit.Steps($"phone-{i}").DeliverAsync(last with { PressedAgo = TimeSpan.FromMilliseconds(i) }, package, DeliveryRecipient.Customer, Ct));
 
             Assert.Equal(5, (await _kit.OperationsAsync(courier)).Count);
             Assert.Equal(["Assigned by Restaurant user", "Refused by Courier courier"], await _kit.HistoryAsync(refused));

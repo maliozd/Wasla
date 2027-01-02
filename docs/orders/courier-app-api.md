@@ -137,8 +137,8 @@ Everything the courier's screens need: what was given, what is on the road, and 
 | `assignedAt`, `leftAt` | `state` says whether it left, not `leftAt`. That is null before it leaves, and also on the way when nobody recorded the moment: the platform reported the departure |
 | `departureRefused` | The platform refused the departure. The package stays `given`: try again, or refuse it with `platform_refused` |
 | `payment` | `toCollect`, `method` (`cash`, `card`, `online`, `meal_card`, `unknown`), `amount`, `mealCard`, `mealCardForm` (`card`, `code`, `mobile`) |
-| `report` | A report at the door that can still be taken back, or is about to be recorded: `operationId`, `kind` (`delivered`, `undelivered`), `recipient`, `reason`, `reportedAt`, `undoUntil`. Otherwise null |
-| `end` | Null while the courier holds it. Afterwards `at`, `by` (`courier`, `restaurant`, `platform`, `wasla`), `recipient`, `reason` |
+| `report` | A report at the door that can still be taken back, or is about to be recorded: `operationId`, `kind` (`delivered`, `undelivered`), `recipient`, `reason`, `reportedAt` ([when the courier pressed](#when-the-courier-pressed)), `undoUntil`. Otherwise null |
+| `end` | Null while the courier holds it. Afterwards `at` (for a report of the courier's: when they pressed), `by` (`courier`, `restaurant`, `platform`, `wasla`), `recipient`, `reason` |
 | `customer` | Only while the courier holds it (`given`, `on_the_way`), otherwise null |
 
 `mealCard` is `pluxee`, `multinet`, `edenred`, `setcard`, `metropol_card`, `tokenflex`, `paye`, `i_wallet` or null. `amount` is the order's total. On Trendyol Go the delivery fee may not be part of it ([food-platforms.md](../integrations/food-platforms.md)).
@@ -165,8 +165,8 @@ Every step carries an `operationId`: a new random UUID that the phone makes when
 | --- | --- |
 | `POST /packages/{id}/refuse` | `operationId`, `reason`: `on_another_delivery`, `not_available_now`, `vehicle_problem`, `far_from_restaurant`, and `platform_refused` only for a package with `departureRefused` |
 | `POST /trips` | `operationId`, `packageIds` (1 to 50) |
-| `POST /packages/{id}/delivered` | `operationId`, `recipient`: `customer`, `security_or_doorman`, `left_at_door`, or left out |
-| `POST /packages/{id}/undelivered` | `operationId`, `reason`: `customer_unreachable`, `address_not_found`, `customer_declined`, `package_damaged` |
+| `POST /packages/{id}/delivered` | `operationId`, `recipient`: `customer`, `security_or_doorman`, `left_at_door`, or left out; [`pressedSecondsAgo`](#when-the-courier-pressed) |
+| `POST /packages/{id}/undelivered` | `operationId`, `reason`: `customer_unreachable`, `address_not_found`, `customer_declined`, `package_damaged`; [`pressedSecondsAgo`](#when-the-courier-pressed) |
 | `POST /packages/{id}/undo` | `operationId` (a new one), `undoOperationId` (the report's) |
 
 Accepted, 200:
@@ -214,7 +214,7 @@ Accepted, 200:
 A report at the door, delivered or undelivered, is stored at once and tells nobody for ten seconds. Until `undoUntil` the package stays `on_the_way` with a `report`, and an undo makes it as if nothing had been reported.
 
 - **Then** Wasla.Worker records it, within about two seconds, and after that tells the platform. A platform that answers slowly holds up only the calls of its own restaurant: the package has ended for the courier all the same.
-- **The time.** The delivery and the order keep the moment the report arrived; the order never an earlier one than its departure. Trendyol Go is told the time of the call, usually 10 to 12 seconds later, and later still after a refusal or a stop of the Worker.
+- **The time.** The ten seconds, the wait and the tries at the platform run from the arrival of the report. The delivery and the order get [the moment the courier pressed](#when-the-courier-pressed). Trendyol Go is told the time of the call, usually 10 to 12 seconds after the arrival, and later still after a refusal or a stop of the Worker.
 - **Yemeksepeti** has no delivered report: the order ends in Wasla alone.
 - **The server's clock decides.** The app ends its own countdown about one second early, or a press in the last moment meets `too_late`.
 - **A restart** loses nothing: the waiting report is a row in the restaurant's database. Two Workers, or a Worker and an undo, have exactly one winner.
@@ -223,12 +223,31 @@ A report at the door, delivered or undelivered, is stored at once and tells nobo
   - Every other answer (400, 404, 409, 429, 5xx) and a timeout count as no answer, and it is never asked again, because it may have taken the report ([lifecycle.md](lifecycle.md)). While a platform is down, each report is therefore sent once. The order stays on the way in Wasla until a status from the platform, or the restaurant, ends it.
 - **Wasla cannot record it** for half an hour, because of an error of its own: the report comes to nothing and the package goes back to the courier, `on_the_way` without a `report`. The courier reports it again, with a new number.
 
+### When the courier pressed
+
+A courier presses "Delivered" at 19:10 in a cellar and has internet again at 19:25. The delivery says 19:10 (owner, 2027-01-02). The phone does not send a time, because its clock can be wrong by any amount; it says how long ago the press was:
+
+```json
+{ "operationId": "…05", "recipient": "customer", "pressedSecondsAgo": 900 }
+```
+
+- **`pressedSecondsAgo`** is the number of seconds between the press and this sending, zero or more, with or without a fraction. Wasla subtracts it from the time the request arrived.
+- **Measured with the phone's running counter**, one that goes on while the phone sleeps (`SystemClock.elapsedRealtime()` on Android, `mach_continuous_time()` on iOS), and never with its clock. The app stores the counter with the step and works the number out again for every sending.
+- **After a restart of the phone** the counter begins again, and the app leaves the field out. It stores with the step which start of the phone the counter belongs to (`Settings.Global.BOOT_COUNT` on Android; what iOS offers has to be checked when the app is built). A counter lower than the stored one is always a restart. When in doubt the field is left out.
+- **Limits.** The press is never later than the arrival and never earlier than the moment the package left. A press between being given and leaving gets the moment it left: the departure itself arrived late.
+- **Missing or senseless** (no number, a negative one, a text, a press before the package was given to this courier): the time of arrival counts. The report is never refused because of it.
+- **A repeat** says a larger number. It is still the same operation: the first request that arrived decides the time, and `pressedSecondsAgo` is no reason for `operation_reused`.
+
+The delivery, its history, the end of the trip and the order have this time, and with them every screen of the restaurant. The order never gets an earlier one than its own departure. An order handed over more than two minutes before its report arrived does not pass through the Live Screen's delivered orders any more. The time of arrival stays beside it in `CourierOperations`.
+
+Leaving has no such field: a departure counts when it arrives, because that is when the platform is told. A trip and a handover that were both sent late therefore have the time they arrived.
+
 ## Repeating a step
 
 The same number counts once, and gets the same answer: for two requests at the same moment, after a restart of phone or server, and hours later. Operations are kept and not cleaned up.
 
 1. Store the step with its number, then send it.
-2. No answer, a 5xx or 503: send the same number with the same content again, with growing pauses. Without internet, keep it and send it when there is a connection.
+2. No answer, a 5xx or 503: send the same number with the same content again, with growing pauses. Only `pressedSecondsAgo` is worked out anew. Without internet, keep it and send it when there is a connection.
 3. 200 or 409: final. Delete it from the phone's list.
 4. 404: the package is not this courier's. Delete it, and read the packages.
 5. 401: keep the step, and do what stands under [when the phone is not connected](#when-the-phone-is-not-connected). 403 `app_too_old`: keep it until the app is updated. 429: wait as long as `Retry-After` says, then send it again.
@@ -247,9 +266,7 @@ The same number counts once, and gets the same answer: for two requests at the s
 | The order was cancelled within the ten seconds | The report was accepted and then comes to nothing | The cancellation |
 | The restaurant removed the courier | 401. A report that was still waiting comes to nothing | The restaurant decides about the packages |
 | The package was closed after the report was accepted | Accepted | It is recorded and told: the food is at the door |
-| Nothing | Accepted | The server's time of arrival, not the time of the press |
-
-A report that was sent late is therefore recorded late. The phone does not send its own time, because a phone's clock can be wrong by any amount.
+| Nothing | Accepted | The moment of the press, when the phone knows how long ago it was |
 
 ## Limits
 
@@ -315,8 +332,8 @@ Invented data. Every request also sends `X-Courier-App-Version: 1.0.0`, and from
 4. They leave: `POST /trips` `{"operationId":"…02","packageIds":["0b6d…0149"]}` answers `left`. Yemeksepeti now knows.
 5. At the door they press "Not delivered" by mistake: `POST /packages/0b6d…0149/undelivered` `{"operationId":"…03","reason":"customer_unreachable"}` answers `undoUntil` ten seconds later.
 6. They take it back: `POST /packages/0b6d…0149/undo` `{"operationId":"…04","undoOperationId":"…03"}` answers 200.
-7. They hand it over in a stairwell without internet: `{"operationId":"…05","recipient":"customer"}` gets no answer. The app keeps it, sends the same body again on the street, and gets 200 with `undoUntil`.
-8. Twelve seconds later `GET /packages` shows the package as `delivered`, with `end.by` `courier`, without the customer. `trip.endedAt` is set: it was the last one.
+7. They hand it over in a stairwell without internet: `{"operationId":"…05","recipient":"customer","pressedSecondsAgo":0}` gets no answer. The app keeps it, sends it again on the street two minutes later, with the same number and `"pressedSecondsAgo":120`, and gets 200 with `undoUntil`.
+8. Twelve seconds later `GET /packages` shows the package as `delivered`, with `end.by` `courier` and `end.at` the moment in the stairwell, without the customer. `trip.endedAt` is set: it was the last one.
 
 ## What stays on the phone
 
@@ -350,4 +367,4 @@ Their calls do not exist and answer 404. The app must not expect them before the
 
 **Migration.** `AddCourierOperations` adds one table to every tenant database and changes none. It must be applied before the new Api and Worker run. Reverting it loses the operations: a repeated step would count again, and reports that wait would be lost, so revert it only with the packages closed. Apply it only with the owner's approval.
 
-**Tests.** `Couriers/CourierStepServiceTests` (rules, SQLite), `Couriers/CourierStepConcurrencySqlServerTests` (one number at once, an undo against two Workers, processes that stop, too many steps at once, and the phone's list, in both read modes), `Couriers/CourierAppApiTests` (every address over HTTP: tokens, other couriers and restaurants, hosts, versions, limits, unreadable bodies) and `Couriers/CourierMigrationsSqlServerTests`. The platforms were mocks. No real phone, no real platform and not the public address.
+**Tests.** `Couriers/CourierStepServiceTests` (rules, SQLite), `Couriers/CourierStepConcurrencySqlServerTests` (one number at once, an undo against two Workers, a search for due reports while one is taken, processes that stop, too many steps at once, and the phone's list, in both read modes), `Couriers/CourierServiceTests` and `Couriers/CourierConcurrencySqlServerTests` (looking at a code, alone and by eight phones at once), `Couriers/CourierAppApiTests` (every address over HTTP: tokens, other couriers and restaurants, hosts, versions, limits, unreadable bodies) and `Couriers/CourierMigrationsSqlServerTests`. The platforms were mocks. No real phone, no real platform and not the public address.

@@ -276,7 +276,7 @@ public abstract class DeliveryConcurrencyTests(SqlServerTenantDatabase database)
         await using var tx = await holder.Database.BeginTransactionAsync(Ct);
         await DeliveryRecords.LockOrderAsync(holder, firstOrder, Ct);
         await DeliveryRecords.BringBackAsync(
-            holder, await _kit.ReadDeliveryAsync(firstDelivery), UndeliveredReason.CustomerUnreachable, DeliveryActor.Courier(first), DateTime.UtcNow, Ct);
+            holder, await _kit.ReadDeliveryAsync(firstDelivery), UndeliveredReason.CustomerUnreachable, DeliveryActor.Courier(first), DateTime.UtcNow, DateTime.UtcNow, Ct);
 
         var outcome = await _kit.Deliveries("phone")
             .ReportUndeliveredAsync(_kit.TenantId, secondDelivery, UndeliveredReason.CustomerUnreachable, DeliveryActor.Courier(second), Ct)
@@ -323,7 +323,7 @@ public abstract class DeliveryConcurrencyTests(SqlServerTenantDatabase database)
         await using var tx = await phone.Database.BeginTransactionAsync(Ct);
         await phone.Orders.Where(o => o.Id == orderId).ExecuteUpdateAsync(s => s.SetProperty(o => o.ChangeVersion, o => o.ChangeVersion + 1), Ct);
         await DeliveryRecords.BringBackAsync(
-            phone, await _kit.ReadDeliveryAsync(deliveryId), UndeliveredReason.CustomerUnreachable, DeliveryActor.Courier(courier), DateTime.UtcNow, Ct);
+            phone, await _kit.ReadDeliveryAsync(deliveryId), UndeliveredReason.CustomerUnreachable, DeliveryActor.Courier(courier), DateTime.UtcNow, DateTime.UtcNow, Ct);
 
         var closing = _kit.CloseDueAsync("Waiter");
         await WaitUntilBlockedAsync(closing);
