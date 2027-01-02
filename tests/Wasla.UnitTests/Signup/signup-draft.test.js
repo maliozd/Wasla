@@ -99,6 +99,16 @@ test("section requests send ids as numbers and empty optional text as null; the 
     assert.equal(draft.planRequest({ planCode: "Pro", billingPeriod: "Monthly", ownChannel: "false" }).wantsOwnChannel, false);
 });
 
+test("the own page answer stays in the address, beside what else is there", () => {
+    const opened = "https://wasla.test/signup?plan=Pro&step=plan";
+    assert.equal(draft.ownPageFromUrl(opened), null);
+    const yes = draft.urlWithOwnPage(opened, "true");
+    assert.equal(yes, "https://wasla.test/signup?plan=Pro&step=plan&ownPage=true");
+    assert.equal(draft.ownPageFromUrl(yes), "true");
+    assert.equal(draft.ownPageFromUrl(draft.urlWithOwnPage(yes, "false")), "false");
+    assert.equal(draft.ownPageFromUrl("https://wasla.test/signup?ownPage=maybe"), null);
+});
+
 test("the owner request carries a password only when one was typed, so the stored hash is kept", () => {
     const keep = draft.ownerRequest({ fullName: "Ayşe Yılmaz", email: "ayse@example.test", mobilePhone: "5321234567", password: "", confirmPassword: "" });
     assert.deepEqual(Object.keys(keep).sort(), ["email", "fullName", "mobilePhone"]);

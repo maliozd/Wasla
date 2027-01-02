@@ -59,6 +59,21 @@
         return null;
     }
 
+    // The answer to "your own order page too?" is saved with the plan step. Until then it stays in the page's address, like
+    // the chosen plan of a pricing link, so a reload or a change of language keeps what was pressed.
+    var OWN_PAGE_PARAMETER = "ownPage";
+
+    function ownPageFromUrl(href) {
+        var answer = new URL(href).searchParams.get(OWN_PAGE_PARAMETER);
+        return answer === "true" || answer === "false" ? answer : null;
+    }
+
+    function urlWithOwnPage(href, answer) {
+        var url = new URL(href);
+        url.searchParams.set(OWN_PAGE_PARAMETER, answer);
+        return url.toString();
+    }
+
     function text(value) {
         return value == null ? "" : String(value);
     }
@@ -264,6 +279,8 @@
         currentStep: currentStep,
         isPilot: isPilot,
         initialPlan: initialPlan,
+        ownPageFromUrl: ownPageFromUrl,
+        urlWithOwnPage: urlWithOwnPage,
         formatMobile: formatMobile,
         formValues: formValues,
         planRequest: planRequest,
