@@ -187,6 +187,7 @@ public sealed class PendingRegistrationService : IPendingRegistrationService
             OwnerPhoneVerifiedAtUtc = verified.OwnerPhoneVerifiedAtUtc,
             PasswordHash = verified.PasswordHash,
             EmailLanguage = verified.EmailLanguage is { } language && Enum.IsDefined(language) ? language : null,
+            WantsOwnChannel = verified.WantsOwnChannel,
             Status = PendingRegistrationStatus.AwaitingPayment,
             CreatedAtUtc = now,
             ExpiresAtUtc = now.AddDays(expiryDays)
@@ -590,6 +591,8 @@ internal sealed record VerifiedRegistration(
     DateTime OwnerPhoneVerifiedAtUtc)
 {
     public EmailLanguage? EmailLanguage { get; init; }
+
+    public bool WantsOwnChannel { get; init; }
 
     public override string ToString() => nameof(VerifiedRegistration);
 }

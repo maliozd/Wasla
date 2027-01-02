@@ -1086,6 +1086,59 @@
   }
 }
 
+/* The own order page beside the plan (WAS-410): one row as wide as the plan list. */
+.su-extra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 24px;
+  padding: 14px 24px;
+  border: 1px solid var(--su-border-strong);
+  border-radius: var(--su-radius-panel);
+}
+
+.su-extra:has([value="true"]:checked) {
+  background: var(--su-plan-selected);
+}
+
+.su-extra p {
+  margin: 0;
+  color: var(--su-text-body);
+  font-size: 0.875rem;
+}
+
+.su-extra .su-extra__question {
+  color: var(--su-text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.su-extra strong,
+.su-extra .su-extra__later {
+  color: var(--su-text);
+}
+
+.su-extra strong {
+  font-weight: 600;
+}
+
+@media (max-width: 575.98px) {
+  .su-extra {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .su-extra .su-segment {
+    inline-size: 100%;
+  }
+
+  .su-extra .su-segment__label {
+    padding-inline: 8px;
+  }
+}
+
 .su-inline-note {
   margin: 24px 0 0;
   color: var(--su-text-body);
@@ -1628,6 +1681,37 @@
   margin: 0;
   color: var(--su-text-body);
   font-size: 0.875rem;
+}
+
+.su-receipt__extra {
+  margin-block-start: 16px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--su-border);
+  color: var(--su-text-body);
+  font-size: 0.875rem;
+}
+
+.su-receipt__extra p {
+  margin: 0;
+}
+
+.su-receipt__extra p + p {
+  margin-block-start: 2px;
+}
+
+.su-receipt__extra strong {
+  color: var(--su-text);
+  font-weight: 600;
+}
+
+.su-receipt__extra .su-receipt__extra-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.su-receipt__extra-row span {
+  white-space: nowrap;
 }
 
 .su-receipt__note {

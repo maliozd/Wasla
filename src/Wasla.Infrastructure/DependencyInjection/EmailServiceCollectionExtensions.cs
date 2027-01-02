@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Email;
 using Wasla.Infrastructure.Email;
 using Wasla.Infrastructure.Options;
+using Wasla.Infrastructure.OwnChannel;
 namespace Wasla.Infrastructure.DependencyInjection;
 
 public static class EmailServiceCollectionExtensions
@@ -19,6 +20,8 @@ public static class EmailServiceCollectionExtensions
         services.AddSingleton<ProvisioningEmailFactory>();
         services.AddSingleton<PasswordResetEmailFactory>();
         services.AddSingleton<StoreChangeRequestEmailFactory>();
+        services.AddSingleton<OwnChannelEmailFactory>();
+        services.AddSingleton<OwnChannelMail>();
 
         var provider = configuration.GetSection(EmailOptions.SectionName).GetValue<string>("Provider") ?? "Log";
 

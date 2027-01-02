@@ -7,9 +7,12 @@ namespace Wasla.Web.Models.OwnChannel;
 
 /// <summary>/own-channel: the state of the order page, its address and its settings.</summary>
 /// <param name="Missing">What the saved settings still need; the form may show other values that were refused.</param>
+/// <param name="MayRequest">The user is an Owner, who asks for the first publishing.</param>
 public sealed record OwnChannelPageViewModel(
     bool IsPublished,
     IReadOnlyList<OwnChannelProblem> Missing,
+    OwnChannelPublishing Publishing,
+    bool MayRequest,
     string OrderPageUrl,
     string QrImage,
     OwnChannelSettingsForm Form)

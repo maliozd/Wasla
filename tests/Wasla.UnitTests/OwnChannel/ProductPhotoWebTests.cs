@@ -233,10 +233,10 @@ public sealed class ProductPhotoWebTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await _customer.GetAsync(current)).StatusCode);
 
         await using (var scope = _web.Services.CreateAsyncScope())
-            await scope.ServiceProvider.GetRequiredService<IOwnChannelSettingsService>().StopAsync(_web.AlphaId, Ct);
+            await scope.ServiceProvider.GetRequiredService<IOwnChannelPublishingService>().StopAsync(_web.AlphaId, Ct);
         await AssertNotServedAsync();
         await using (var scope = _web.Services.CreateAsyncScope())
-            await scope.ServiceProvider.GetRequiredService<IOwnChannelSettingsService>().PublishAsync(_web.AlphaId, Ct);
+            await scope.ServiceProvider.GetRequiredService<IOwnChannelPublishingService>().PublishAsync(_web.AlphaId, Ct);
         Assert.Equal(HttpStatusCode.OK, (await _customer.GetAsync(current)).StatusCode);
 
         await OwnChannelTestKit.SetRightAsync(_web, _web.AlphaId, false);

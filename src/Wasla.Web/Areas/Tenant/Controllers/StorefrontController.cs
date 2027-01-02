@@ -6,6 +6,7 @@ using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.OwnChannel;
 using Wasla.Web.Models.OwnChannel;
+using Wasla.Web.OwnChannel;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
 using Wasla.Web.Ui;
@@ -48,7 +49,7 @@ public sealed class StorefrontController(
             return View("Closed", await HeaderAsync(tenant, ct));
         }
 
-        return View(new StorefrontPageModel(await HeaderAsync(tenant, ct) with { Hours = HoursText(page.Today) }, page));
+        return View(new StorefrontPageModel(await HeaderAsync(tenant, ct) with { Hours = localizer.TodayText(page.Today) }, page));
     }
 
     [HttpGet("logo")]
@@ -111,13 +112,6 @@ public sealed class StorefrontController(
         new(tenant.Name, await gate.IsOpenAsync(tenant.Id, ct) && await logos.GetCurrentAsync(tenant.Id, ct) is { } logo
             ? Url.Action(nameof(Logo), new { v = logo.Version })
             : null);
-
-    private string HoursText(OwnChannelDayHours? today) => today switch
-    {
-        null => Text("OwnChannel.Store.Today.Closed"),
-        _ when today.Opens == today.Closes => Text("OwnChannel.Store.Today.AllDay"),
-        _ => localizer["OwnChannel.Store.Today", $"{today.Opens:t} – {today.Closes:t}"].Value
-    };
 
     private string Text(string key) => localizer[key].Value;
 }

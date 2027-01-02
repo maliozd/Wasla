@@ -52,19 +52,13 @@ public sealed class OwnChannelSubmissionRaceSqlServerTests(SqlServerTenantDataba
         }
 
         OwnChannelStorefront Storefront(string name) => new(
-            database.Instance(name), new OpenGate(), new Released(), OwnChannelTestKit.Keys, notifier, TimeProvider.System, NullLogger<OwnChannelStorefront>.Instance);
+            database.Instance(name), new OpenGate(), new OwnChannelRelease(), OwnChannelTestKit.Keys, notifier, TimeProvider.System, NullLogger<OwnChannelStorefront>.Instance);
     }
 
     private sealed class OpenGate : IOwnChannelGate
     {
         public Task<bool> IsOpenAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(true);
-    }
-
-    private sealed class Released : IOptionsMonitor<OwnChannelOptions>
-    {
-        public OwnChannelOptions CurrentValue { get; } = new() { Enabled = true, CustomerPrivacyNoticeUrl = OwnChannelTestKit.NoticeUrl };
-        public OwnChannelOptions Get(string? name) => CurrentValue;
-        public IDisposable? OnChange(Action<OwnChannelOptions, string?> listener) => null;
+        public Task<OwnChannelAccess> GetAccessAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(OwnChannelAccess.Open);
     }
 
     private sealed class CountingNotifier : ITenantChangeNotifier

@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wasla.Application;
@@ -173,6 +174,7 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
                 BillingPaymentStatus = pilot ? default : TenantBillingPaymentStatus.Paid,
                 ProvisioningStatus = ProvisioningStatus.Completed,
                 SubscriptionStatus = pilot ? default : SubscriptionStatus.Trialing,
+                HasOwnChannel = registration.WantsOwnChannel,
                 CreatedAt = now,
                 UpdatedAt = now
             };
@@ -205,6 +207,12 @@ public sealed class PendingRegistrationProvisioningService : IPendingRegistratio
             registration.Status = PendingRegistrationStatus.Provisioned;
             registration.TenantId = tenantId;
             registration.ProvisionedAtUtc = now;
+
+            // "Yes" to the signup's question opens the own order page with the tenant (WAS-410), as the panel's button does. Both
+            // are stored in this transaction, and a retry that finds the tenant never comes here.
+            if (tenant.HasOwnChannel)
+                _central.OwnChannelRightChanges.Add(new OwnChannelRightChange { TenantId = tenantId, Granted = true, ChangedAtUtc = now });
+
             await _central.SaveChangesAsync(ct).ConfigureAwait(false);
 
             await transaction.CommitAsync(ct).ConfigureAwait(false);

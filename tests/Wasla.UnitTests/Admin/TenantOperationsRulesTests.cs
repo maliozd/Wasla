@@ -178,13 +178,14 @@ public sealed class TenantOperationsRulesTests
         Assert.Equal(TenantOperationsGuidanceCode.AllClear, item.Code);
     }
 
-    /// <summary>A business with the own order channel (WAS-412) gets orders without a platform.</summary>
+    /// <summary>A business whose own order page was published (WAS-412) gets orders without a platform. Having opened the setup is not enough.</summary>
     [Theory]
-    [InlineData(false, TenantOperationsGuidanceCode.NoPlatformConnections)]
-    [InlineData(true, TenantOperationsGuidanceCode.AllClear)]
-    public void Guidance_WithoutAPlatform_WarnsOnly_WithoutTheOwnChannel(bool hasOwnChannel, TenantOperationsGuidanceCode expected)
+    [InlineData(false, false, TenantOperationsGuidanceCode.NoPlatformConnections)]
+    [InlineData(true, false, TenantOperationsGuidanceCode.NoPlatformConnections)]
+    [InlineData(true, true, TenantOperationsGuidanceCode.AllClear)]
+    public void Guidance_WithoutAPlatform_WarnsOnly_WithoutAPublishedPage(bool hasRight, bool published, TenantOperationsGuidanceCode expected)
     {
-        var detail = Detail(devices: [Device(PrintBridgeConnectionStatus.Connected)]) with { HasOwnChannel = hasOwnChannel };
+        var detail = Detail(devices: [Device(PrintBridgeConnectionStatus.Connected)]) with { OwnChannel = NoOwnChannel with { HasRight = hasRight, FirstPublishedAtUtc = published ? Now : null } };
 
         var guidance = TenantOperationsGuidanceBuilder.Build(detail, Health() with { Connections = [] });
 
@@ -274,8 +275,10 @@ public sealed class TenantOperationsRulesTests
     private static TenantPrintBridgeDeviceSummary Device(PrintBridgeConnectionStatus status) =>
         new("Kitchen", true, Now, "1.0.0", status);
 
+    private static readonly TenantOwnChannelSummary NoOwnChannel = new(false, null, null, null, null, false, null);
+
     private static TenantOperationsDetail Detail(IReadOnlyList<TenantPrintBridgeDeviceSummary> devices) =>
-        new(Guid.NewGuid(), "Kebap", "kebap", "kebap.app.wasla.local", "Wasla_Tenant_kebap", true, TenantProduct.Orders, CourierPackage.Closed, false, Now, Now, true,
+        new(Guid.NewGuid(), "Kebap", "kebap", "kebap.app.wasla.local", "Wasla_Tenant_kebap", true, TenantProduct.Orders, CourierPackage.Closed, NoOwnChannel, Now, Now, true,
             TenantMigrationRecord.Succeeded, Now, null, null, new TenantPrintBridgeDevicePage(devices, 1, devices.Count),
             Counts(devices), Now);
 

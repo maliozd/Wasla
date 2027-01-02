@@ -136,7 +136,7 @@ Conventions:
 | Method and route | Antiforgery | Network limit | Request | Success | Errors |
 |------------------|-------------|---------------|---------|---------|--------|
 | `GET /signup/draft` | No | — | — | `200` draft state (`exists: false` without a draft; an invalid cookie is cleared) | — |
-| `PUT /signup/draft/plan` | Yes | `SignupDraftSave` (+ `SignupDraftCreation` when creating) | `{ planCode, billingPeriod }` | `200` draft state; creates the draft and its cookie when there is none | `400 Signup.Draft.InvalidRequest`, `400 Signup.Draft.ValidationFailed` (`Validation.PlanInvalid`, `Signup.EnterpriseContactOnly`, `Validation.BillingPeriodInvalid`), `409 Signup.Draft.Missing`, `409 Signup.Draft.Submitted`, `429` |
+| `PUT /signup/draft/plan` | Yes | `SignupDraftSave` (+ `SignupDraftCreation` when creating) | `{ planCode, billingPeriod, wantsOwnChannel? }` | `200` draft state; creates the draft and its cookie when there is none | `400 Signup.Draft.InvalidRequest`, `400 Signup.Draft.ValidationFailed` (`Validation.PlanInvalid`, `Signup.EnterpriseContactOnly`, `Validation.BillingPeriodInvalid`), `409 Signup.Draft.Missing`, `409 Signup.Draft.Submitted`, `429` |
 | `PUT /signup/draft/restaurant` | Yes | As above | `SignupRestaurantSectionRequest` | `200` draft state; keeps the phone proof | As above, with the restaurant field codes; a taken or reserved address is `Signup.SlugUnavailable` on `slug` |
 | `PUT /signup/draft/owner` | Yes | As above | `{ fullName, email, mobilePhone, password, confirmPassword }` | `200` draft state; a changed number clears the proof | As above, with the owner field codes |
 | `GET /signup/draft/phone` | No | — | — | `200` phone status | `409 Signup.Draft.Missing` |
@@ -217,6 +217,14 @@ Error:
 | `SupportEmail` | `Wasla:Signup:SupportEmail`, default `destek@wasla.tr` |
 
 The address lookups `/signup/districts`, `/neighborhoods` and `/streets` stay as they are. After a load the page puts the draft's saved address back through them, for at most 15 seconds. A Continue on the restaurant step waits for that instead of reporting a field that is still empty. If the time runs out, the lookups are cancelled, the page says so, and Continue tries again. From the start of the restore, a street the visitor types or clears is kept, and choosing another city or district drops the saved address and cancels its lookups. A neighbourhood the visitor types is kept too: the city and district they did not touch still come back, the typed neighbourhood gets the id of the district's neighbourhood with that name, if any, and the saved street, which belongs to the saved neighbourhood, is not put under it. A lookup answer is used only for the newest choice of its level, so an answer for an earlier city, district or neighbourhood is ignored. The lists only suggest names: when a neighbourhood or street lookup fails, the saved neighbourhood and street stay in their fields with the ids the server stored for them, and the next save is validated by the server as usual. There is no form `POST /signup` any more (it answers 405 and creates nothing); the page submits only through `POST /signup/draft/submit`. The page that does so is WAS-194's, shipped together with this change.
+
+### Web orders question
+
+Under the plans the page asks whether the restaurant also wants web orders, its [own order page](../orders/own-channel.md#the-right) (WAS-410). "No" is chosen when the page opens, and the summary then has no line for it. "Yes" adds one, with the monthly price, to the summary and the review, and changes nothing about today's payment.
+
+- The answer is saved with the plan step (`wantsOwnChannel`, `RegistrationDrafts.WantsOwnChannel`) and copied to `PendingRegistrations.WantsOwnChannel` at submit. Provisioning gives the new tenant the right in the transaction that creates it, so the setup is open on the first day; a retry changes nothing. A registration without an answer counts as no.
+- Until the plan step is saved, a pressed answer stands in the page's address (`ownPage`), so a reload or a change of language keeps it. Nothing is stored in the browser.
+- The question is there only while the channel is released, and never for a pilot invitation, which has no plan step. The server follows the same rule: without the release a "yes" is refused (`Signup.Draft.InvalidRequest`), and one that was saved before is not carried to the registration.
 
 ### Address fields
 

@@ -31,6 +31,9 @@ public class RegistrationDraft
 
     public string? BillingPeriod { get; set; }
 
+    /// <summary>The answer to "Would you also like your own order page?" under the plans (WAS-410).</summary>
+    public bool WantsOwnChannel { get; set; }
+
     public DateTime? PlanSavedAtUtc { get; set; }
 
     // --- Restaurant -------------------------------------------------------------------------------

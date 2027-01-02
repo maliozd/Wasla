@@ -182,6 +182,7 @@ public sealed class PilotInvitationSqlServerTests : IClassFixture<SqlServerSignu
         new FakeSmsSender(_db.Outbox, _db.Clock),
         PilotInvitationTestServices.Completion(db, _db.Clock, _tenants),
         Options.Create(new SignupOptions()),
+        new OwnChannel.OwnChannelRelease(),
         _db.Clock,
         NullLogger<RegistrationDraftService>.Instance);
 

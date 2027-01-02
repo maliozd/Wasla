@@ -9,7 +9,8 @@ public enum RegistrationDraftSection
 }
 
 /// <summary>The plan section as the browser submitted it. Validated and normalized by the draft service.</summary>
-public sealed record RegistrationPlanInput(string? PlanCode, string? BillingPeriod);
+/// <param name="WantsOwnChannel">The business also wants its own order page (WAS-410). Refused while the channel is not released.</param>
+public sealed record RegistrationPlanInput(string? PlanCode, string? BillingPeriod, bool WantsOwnChannel = false);
 
 /// <summary>
 /// The restaurant section as the browser submitted it. The restaurant contact phone is separate from the owner's mobile
@@ -66,7 +67,7 @@ public sealed class RegistrationOwnerInput
 /// <param name="Code">A SharedResource key such as <c>Validation.SlugInvalid</c>.</param>
 public sealed record RegistrationDraftFieldError(RegistrationDraftSection Section, string Field, string Code);
 
-public sealed record RegistrationDraftPlan(string PlanCode, string BillingPeriod);
+public sealed record RegistrationDraftPlan(string PlanCode, string BillingPeriod, bool WantsOwnChannel);
 
 /// <summary>The stored restaurant section: trimmed, normalized and with resolved address names.</summary>
 public sealed record RegistrationDraftRestaurant(

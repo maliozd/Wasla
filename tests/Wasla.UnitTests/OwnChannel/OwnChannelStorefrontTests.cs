@@ -140,7 +140,7 @@ public sealed class OwnChannelStorefrontTests : IAsyncLifetime
         var first = await PlaceAsync(request);
 
         Assert.Equal(first.StatusKey, (await PlaceAsync(request)).StatusKey);
-        await Service<IOwnChannelSettingsService>().StopAsync(_host.AlphaId, Ct);
+        await Service<IOwnChannelPublishingService>().StopAsync(_host.AlphaId, Ct);
         Assert.Equal(first.StatusKey, (await PlaceAsync(request)).StatusKey);
         Assert.Single(await OrdersAsync());
     }
@@ -157,7 +157,7 @@ public sealed class OwnChannelStorefrontTests : IAsyncLifetime
 
         await OwnChannelTestKit.SetRightAsync(_host, _host.AlphaId, true);
         Assert.NotNull(await Service<IOwnChannelStorefront>().ReadAsync(_host.AlphaId, Ct));
-        await Service<IOwnChannelSettingsService>().StopAsync(_host.AlphaId, Ct);
+        await Service<IOwnChannelPublishingService>().StopAsync(_host.AlphaId, Ct);
         Assert.Equal(StorefrontOrderOutcome.Closed, (await PlaceAsync(OwnChannelTestKit.Pickup())).Outcome);
         Assert.NotNull(await StatusAsync(_host.AlphaId, placed.StatusKey));
         Assert.Single(await OrdersAsync());
@@ -250,18 +250,25 @@ public sealed class OwnChannelStorefrontTests : IAsyncLifetime
         await OwnChannelTestKit.SetRightAsync(_host, _host.BetaId, true);
         var settings = Service<IOwnChannelSettingsService>();
 
-        var empty = await settings.PublishAsync(_host.BetaId, Ct);
+        await using (var central = _host.Central.CreateContext())
+        {
+            central.OwnChannelRequests.Add(OwnChannelTestKit.Request(_host.BetaId, OwnChannelRequestStatus.Approved));
+            await central.SaveChangesAsync(Ct);
+        }
+
+        var publishing = Service<IOwnChannelPublishingService>();
+        var empty = await publishing.PublishAsync(_host.BetaId, Ct);
         Assert.Equal(
             [OwnChannelProblem.NoProduct, OwnChannelProblem.NoFulfillment, OwnChannelProblem.NoContactPhone, OwnChannelProblem.NoOpeningHours],
-            empty.Problems);
+            empty.Missing);
 
         var complete = (await settings.GetAsync(_host.AlphaId, Ct)).Settings;
         Assert.True((await settings.SaveAsync(_host.BetaId, complete, Ct)).Succeeded);
-        Assert.Equal([OwnChannelProblem.NoProduct], (await settings.PublishAsync(_host.BetaId, Ct)).Problems);
+        Assert.Equal([OwnChannelProblem.NoProduct], (await publishing.PublishAsync(_host.BetaId, Ct)).Missing);
         var category = await Service<ICatalogService>().AddCategoryAsync(_host.BetaId, "İçecek", Ct);
         Assert.True((await Service<ICatalogService>().SaveProductAsync(
             _host.BetaId, new CatalogProductInput(null, 0, category.Id!.Value, "Su", null, 10m, false, []), Ct)).Succeeded);
-        Assert.True((await settings.PublishAsync(_host.BetaId, Ct)).Succeeded);
+        Assert.Equal(OwnChannelPublishOutcome.Published, (await publishing.PublishAsync(_host.BetaId, Ct)).Outcome);
 
         Assert.Equal([OwnChannelProblem.NoDeliveryArea], (await settings.SaveAsync(_host.BetaId, complete with { DeliveryAreas = [] }, Ct)).Problems);
         Assert.Equal(2, (await settings.GetAsync(_host.BetaId, Ct)).Settings.DeliveryAreas.Count);
@@ -286,7 +293,7 @@ public sealed class OwnChannelStorefrontTests : IAsyncLifetime
         await using var scope = host.Services.CreateAsyncScope();
 
         Assert.Null(await scope.ServiceProvider.GetRequiredService<IOwnChannelStorefront>().ReadAsync(host.AlphaId, Ct));
-        Assert.Equal([OwnChannelProblem.NotReleased], (await scope.ServiceProvider.GetRequiredService<IOwnChannelSettingsService>().PublishAsync(host.AlphaId, Ct)).Problems);
+        Assert.Equal([OwnChannelProblem.NotReleased], (await scope.ServiceProvider.GetRequiredService<IOwnChannelPublishingService>().PublishAsync(host.AlphaId, Ct)).Missing);
     }
 
     [Fact]

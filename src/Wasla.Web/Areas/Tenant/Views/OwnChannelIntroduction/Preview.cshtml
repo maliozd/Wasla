@@ -1,0 +1,56 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelPreviewPageModel
+@using System.Globalization
+@using Wasla.Application.Abstractions.OwnChannel
+@using Wasla.Web.Models.OwnChannel
+@{
+    // The order page (Storefront/Index.cshtml) as a picture for the introduction's frames: its stylesheet and its product row,
+    // without a script, a cart or a link. The products are not the restaurant's catalog, so they have no id of their own.
+    Layout = null;
+    var culture = CultureInfo.CurrentUICulture;
+    var sections = Model.Sections(L);
+}
+<!DOCTYPE html>
+<html lang="@culture.Name" dir="@(culture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>@L["OwnChannel.Intro.Preview"]</title>
+    @await Html.PartialAsync("_FaviconLinks")
+    <link rel="stylesheet" href="~/css/wasla-storefront.css" asp-append-version="true" />
+    <style>html { overflow: hidden; } .sf-languages summary { cursor: default; }</style>
+</head>
+<body class="sf sf--wide">
+    <header class="sf-header">
+        @if (Model.Header.LogoUrl is not null)
+        {
+            <img class="sf-header__logo" src="@Model.Header.LogoUrl" alt="" />
+        }
+        <div class="sf-header__words"><p class="sf-header__name"><bdi>@Model.Header.RestaurantName</bdi></p></div>
+        <details class="sf-languages"><summary>@PanelLanguageChoices.Current(culture).Name</summary></details>
+    </header>
+    <main class="sf-main">
+        @if (sections.Count > 1)
+        {
+            <nav class="sf-categories">
+                @for (var i = 0; i < sections.Count; i++)
+                {
+                    <a aria-current="@(i == 0 ? "true" : null)"><bdi>@sections[i].Name</bdi></a>
+                }
+            </nav>
+        }
+        @foreach (var part in sections)
+        {
+            <section class="sf-category">
+                <h2><bdi>@part.Name</bdi></h2>
+                <ul class="sf-products">
+                    @foreach (var product in part.Products)
+                    {
+                        <partial name="_StorefrontProduct" model="@(new StorefrontProductRow(new CatalogProductView(Guid.NewGuid(), Guid.Empty, product.Name, product.Description, product.Price, IsHidden: false, IsSoldOut: false, 0, []), null, IsOpen: true))" />
+                    }
+                </ul>
+            </section>
+        }
+    </main>
+</body>
+</html>

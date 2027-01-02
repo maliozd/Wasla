@@ -275,10 +275,10 @@ public sealed class OwnChannelOrderWebTests : IAsyncLifetime
     /// and Reports offer it.
     /// </summary>
     [Theory]
-    [InlineData("tr-TR", "Kendi Kanalı")]
-    [InlineData("en-US", "Own channel")]
-    [InlineData("ar-SA", "القناة الخاصة")]
-    [InlineData("ru-RU", "Свой канал")]
+    [InlineData("tr-TR", "Web Sipariş")]
+    [InlineData("en-US", "Web orders")]
+    [InlineData("ar-SA", "طلبات الويب")]
+    [InlineData("ru-RU", "Веб-заказы")]
     public async Task EveryScreen_NamesTheOwnChannel(string culture, string name)
     {
         var orderId = SeedNewOrder(_host.AlphaId, orderedAtUtc: DateTime.UtcNow);

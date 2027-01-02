@@ -142,7 +142,7 @@
     <value>Yemeksepeti</value>
   </data>
   <data name="Platform.OwnChannel" xml:space="preserve">
-    <value>Own channel</value>
+    <value>Web orders</value>
   </data>
   <data name="PrintHistory.Empty" xml:space="preserve">
     <value>Printed receipts are listed here, day by day.</value>

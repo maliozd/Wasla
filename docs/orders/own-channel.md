@@ -1,6 +1,6 @@
 # The restaurant's own order channel
 
-**Owns:** the right to the own order channel, its settings and publishing (WAS-412), the sales catalog of its order page (WAS-415), the two imports that fill it (WAS-425, WAS-426), the customer's pages with the order submission (WAS-416, WAS-418, WAS-419, WAS-421), and the products' photos (WAS-427).
+**Owns:** the right to the own order channel, how a restaurant opens it and asks for its page to be published (WAS-410), its settings (WAS-412), the sales catalog of its order page (WAS-415), the two imports that fill it (WAS-425, WAS-426), the customer's pages with the order submission (WAS-416, WAS-418, WAS-419, WAS-421), and the products' photos (WAS-427).
 
 **Does not own:** what happens to an order of the channel once it is placed ([lifecycle.md](lifecycle.md#orders-without-a-provider-was-411)), roles ([../product/roles-and-permissions.md](../product/roles-and-permissions.md)), prices of Wasla's packages ([../architecture/billing.md](../architecture/billing.md)), the menus on the platforms ([../integrations/platform-store-management.md](../integrations/platform-store-management.md)).
 
@@ -9,35 +9,76 @@ Customers order on the restaurant's own page, `/order` on its tenant host, and p
 | What | Who decides | Where |
 | --- | --- | --- |
 | **Released** | Wasla, for every restaurant together | Two [settings](#settings-of-the-deployment) |
-| **The right** | A Central Admin, per business | `Tenants.HasOwnChannel` in CentralDb |
-| **Published** | The restaurant's Owner or Manager | `OwnChannelSettings.IsPublished` in the tenant's database |
+| **The right** | The restaurant's Owner opens it, at signup or in the panel; a Central Admin can end it and give it | `Tenants.HasOwnChannel` in CentralDb |
+| **Published** | The Wasla team approves the first time, afterwards the restaurant's Owner or Manager | `OwnChannelRequests` in CentralDb, `OwnChannelSettings.IsPublished` in the tenant's database |
 
 ## The right
 
-An add-on of 500 TL a month, VAT included, separate from the plans. In the pilot a Central Admin gives it by hand and nothing is charged automatically.
+An add-on of 500 TL a month, VAT included, separate from the plans. The amount is in one place, `OwnChannelPrice.Monthly`; every page and email formats it from there, and no translated text holds it. Having the right costs nothing: [the charge](#the-charge) starts after the page is published, and Wasla charges nothing automatically.
 
 Two more are decided but not built, and come after the pilot: a custom design, 2,000 TL once (WAS-423), and the restaurant's own domain, 350 TL a month more (WAS-424), VAT included as well. When the domain ends, the standard `/order` address keeps working while the channel's own add-on is active.
 
-- **One operation sets it:** `IOwnChannelRightService.SetAsync`. It stores an `OwnChannelRightChanges` row in the same transaction: given or ended, by which admin and when. Setting what is already set writes nothing.
-- **Who calls it.** A Central Admin on the business's page (`_OwnChannelRight.cshtml`, `POST /admin/restaurants/{id}/own-channel`, `OwnChannelRightsController`). Ending it asks first. Only a business on Wasla Orders can be given it; ending it always works.
+- **The Owner opens it at once** (`IOwnChannelRightService.OpenAsync`), with one press on [the introduction](#the-introduction-was-410) or with "yes" at signup ([signup-registration.md](../architecture/signup-registration.md#web-orders-question)), where the tenant gets it in the transaction that creates it. No request, no waiting and no email. What opens is the setup: the menu, the settings and the private preview. Customers still reach nothing.
+- **The team can end it and give it again** on the business's page (`SetAsync`, `_OwnChannelRight.cshtml`, `POST /admin/restaurants/{id}/own-channel`, `OwnChannelRightsController`). Ending it asks first. After that the restaurant cannot open it again by itself: the introduction's address says so in plain words, with Wasla's support address. Only a business on Wasla Orders can have the right; ending it always works.
+- **Every change is recorded** in `OwnChannelRightChanges`, in the same transaction: given or ended, when, and by whom (`AdminUserId` for the team, `UserId` for the Owner, neither for signup). Setting what is already set writes nothing, so a repeated provisioning or two presses at once are one record.
 - **When it counts.** `IOwnChannelGate` reads CentralDb on every call and caches nothing, so a change counts from the next request. It is open only for an active tenant assigned to Wasla Orders that has the right.
-- **Without it** every panel address under `/own-channel` answers 404 (`[OwnChannelRequired]`) and no panel page names the channel. The sidebar asks the gate for an Owner or a Manager, one CentralDb read per page; when that read fails, the link is hidden and the page still opens.
-- **Ending it stops new orders only.** Open orders are finished as usual. The settings, the catalog and `IsPublished` stay, so a page that was published when the right ended is **published again at once** when the right is given again.
+- **Without it** every panel address of the order page answers 404 (`[OwnChannelRequired]`). The Owner then has the introduction while the channel is released; for everyone else no panel page names the channel. The sidebar asks the gate for an Owner or a Manager, one CentralDb read per page (`IOwnChannelGate.GetAccessAsync`: none, offered, open or ended); when that read fails, the link is hidden and the page still opens.
+- **Ending it stops new orders only,** and closes a request to publish that waits. Open orders are finished as usual. The settings, the catalog and `IsPublished` stay, so a page that was published when the right ended is **published again at once** when the right is given again.
+
+### Publishing for the first time (WAS-410)
+
+The restaurant asks, the Wasla team approves. `IOwnChannelPublishingService` is the restaurant's side, `ICentralAdminOwnChannelRequestService` the team's.
+
+1. **"Yayına al" on the order page's settings.** It is refused while [something is missing](#the-order-pages-settings). Otherwise it stores an open `OwnChannelRequests` row and tells the team by email. The first time only the Owner can ask, because a charge follows; a Manager reads that sentence in the button's place. In the button's place then stands that the request has arrived, for every Owner and after a reload. The menu and the settings stay editable.
+2. **The payment step** (`IOwnChannelPaymentStep`) stands between the press and the row. Until a payment provider is connected it lets every request pass and stores `NotCollected`. No form asks for a card, and no sentence or record says that money was received. With a provider, this step takes the payment and replaces the team's approval.
+3. **The team** sees the count "Web orders" in the Admin menu, the list `/admin/own-channel-requests` and the request's own page. **Approving** checks the same conditions again. If something is missing now, the page says what, and nothing is published. Otherwise the page is published and the Owner who asked gets an email, or every active Owner when that person is no Owner any more. **Declining** needs a reason of at most 500 characters. The restaurant reads it in its panel and can ask again. As for store change requests, a decline sends no email.
+4. **Afterwards** the Owner and the Manager close and open the page themselves, without a request.
+
+A filtered unique index allows one open request per tenant and kind, so two presses at once are one request with one email. An approval and a decline at the same moment are one answer: each updates the row only while it is open. Requests of an inactive business, of one on Wasla POS or of one without the right do not wait for the team and are not counted. `OwnChannelRequestKind` has room for another kind of request; publishing is the only one.
+
+**Emails are best effort,** sent after the commit ([../operations/email.md](../operations/email.md)). A failed one changes nothing; Central Admin and the panel show the stored state.
+
+### The charge
+
+Free from the first publishing until the business's next monthly payment; that payment is the first one that holds the price. There are no part-month amounts (owner, 2027-01-02). The day of the first publishing is the approval's `DecidedAtUtc`, and stopping the page or publishing it again does not move it. A business that pays its plan once a year has no monthly payment to add the price to: its page is free for the first month and then charged monthly, apart from the plan.
+
+`OwnChannelCharge.StartsAt` calculates the day. Central Admin shows it on the business's page, or that the payment day is not known. The restaurant reads the rule without a date, in the words for its plan (monthly or yearly): under the introduction's button, beside "Yayına al" and in the email once the page is public. Nothing collects the amount.
+
+### The introduction (WAS-410)
+
+`/own-channel/introduction` (`OwnChannelIntroductionController`), where "Web Sipariş" in the sidebar leads the Owner of a business without the right: what it is, what it costs, the button that opens it, and a preview of the order page with the business's own products. With the right the address leads to `/own-channel`.
+
+**The preview.** The page opens at once and fetches the preview afterwards (`/own-channel/introduction/preview`, `own-channel/own-channel-intro.js`). It is the order page's own stylesheet and product row in two frames, with the restaurant's name and logo and the first of these that has something (`IOwnChannelPreviewReader`):
+
+| Source | What | When not |
+| --- | --- | --- |
+| Trendyol Go menu | The first sections that are on sale, with names, descriptions and prices, through the menu screen's own read (`IPlatformMenuQuery`, its cache and its limits) | No active connection, a failure, or no answer within 6 seconds |
+| Past orders | The products sold most in the last 90 days, with their last price, as "En çok satanlar"; cancelled and failed orders do not count | No orders |
+| Example | A small invented menu in the page's language | – |
+
+A source that fails is passed over without a message. The page says under the button where the products come from. Nothing of it is stored, nobody but the Owner sees it, and no photo of a platform is used. The example has no photos: the origin and licence of the drawing's photos could not be established, and this repository is public.
 
 ## The order page's settings
 
-Own channel → Order page (`/own-channel`, `OwnChannelController`), for the Owner and the Manager. `IOwnChannelSettingsService` reads, checks and stores; the page only shows its answer.
+Web orders → Order page (`/own-channel`, `OwnChannelController`), for the Owner and the Manager. `IOwnChannelSettingsService` reads, checks and stores; the page only shows its answer.
 
 - **What is set:** pickup, delivery by the restaurant's own courier or both; cash or card on receipt; the phone number customers can call; the pickup address; the delivery fee, the minimum amount for delivery and the neighbourhoods, one per line; the opening hours per weekday. A closing time earlier than the opening time is on the next day, and the same time means open all day.
-- **Publishing** is refused while something is missing. Each missing thing has its own sentence (`OwnChannel.Problem.{OwnChannelProblem}`), in the list at the top and at its field. `NotReleased` is one of them, so a restaurant can prepare everything before the release.
+- **Publishing** is refused while something is missing, and [the first time](#publishing-for-the-first-time-was-410) the Wasla team approves it. Each missing thing has its own sentence (`OwnChannel.Problem.{OwnChannelProblem}`), in the list at the top and at its field. `NotReleased` is one of them, so a restaurant can prepare everything before the release.
 - **A published page stays complete.** A change that would leave one of the settings missing is refused as a whole. The release and the menu do not refuse it. Stopping always works, at once, and asks first.
 - **Delivery's fields** are shown and read only while delivery is offered. Without it they keep their stored values.
 - **A refused form** comes back with everything that was typed.
 - **The address** is built from the tenant's host name (`TenantWelcomeUrlBuilder.BuildTenantAddressUrl`), never from the request's `Host` header. The QR code on the page and its PNG (`/own-channel/qr`) hold the same address.
 
+### The private preview (WAS-410)
+
+"Sayfanızı görün" opens `/own-channel/preview` (`OwnChannelPreviewController`): the customers' own view with the restaurant's logo, name, menu, photos and hours, before it is published and half filled as well.
+
+- **Who sees it.** The Owner and the Manager of that restaurant, with the right. For everybody else the page stays what `/order` answers. The photos come through the panel's own address (`/own-channel/menu/products/{id}/photo`), so the public one stays closed.
+- **What works.** Everything up to the basket, also outside the opening hours. The server refuses the order whatever is sent (`POST /own-channel/preview/order` answers 409 and reads nothing), and a quiet line on the page says that this is a preview.
+
 ## The catalog
 
-Own channel → Menu (`/own-channel/menu`, `OwnChannelMenuController`), for the Owner and the Manager. It is the menu of the own order page only. Nothing done here changes a menu on a platform, and no change goes from one menu to the other by itself. A restaurant can [copy its Trendyol Go menu](#filling-the-menu-was-425-was-426) here once, as a start.
+Web orders → Menu (`/own-channel/menu`, `OwnChannelMenuController`), for the Owner and the Manager. It is the menu of the own order page only. Nothing done here changes a menu on a platform, and no change goes from one menu to the other by itself. A restaurant can [copy its Trendyol Go menu](#filling-the-menu-was-425-was-426) here once, as a start.
 
 - **Categories** hold the products. Both have an order that the customer sees and that the up and down buttons change. Only an empty category can be removed. A removed product is gone for good; orders that were placed keep their own copy.
 - **Sold out** is one press in the list, for a short time; the customer still sees the product. **Hidden** is a field of the product; the customer does not see it.
@@ -76,7 +117,7 @@ Both imports make the same list (`MenuImportList`) and show it on the same revie
 ## The customer's pages (WAS-416, WAS-418, WAS-419, WAS-420)
 
 `/order` and `/order/status` on the restaurant's own address are anonymous. They have their own layout
-(`Views/Storefront/_StorefrontLayout.cshtml`), stylesheet and scripts, load nothing from a CDN and work in the four
+(`Views/Shared/_StorefrontLayout.cshtml`), stylesheet and scripts, load nothing from a CDN and work in the four
 languages. Everything is decided by `IOwnChannelStorefront`; the page's scripts only show it. Their look is in
 [../frontend/design-system.md](../frontend/design-system.md#order-page-of-the-own-channel-was-416).
 
@@ -163,7 +204,7 @@ copy.
 
 | Key | Value |
 | --- | --- |
-| `Wasla:OwnChannel:Enabled` | `true` releases the channel. Missing or `false`: no page can be published and none takes an order, also one that was published before |
+| `Wasla:OwnChannel:Enabled` | `true` releases the channel. Missing or `false`: no page can be published or approved and none takes an order, also one that was published before; the introduction answers 404, and signup neither asks nor takes a "yes" |
 | `Wasla:OwnChannel:CustomerPrivacyNoticeUrl` | The approved privacy notice customers see before they order, an absolute `http` or `https` address. Without it the channel counts as not released |
 | `Wasla:OwnChannel:MenuImport:TrendyolGoCopyEnabled` | `true` lets every restaurant with an active Trendyol Go connection copy its menu from there. Missing or `false`: the way is not offered. Keep it off until the owner says that Trendyol Go allows its menu data on another sales page |
 

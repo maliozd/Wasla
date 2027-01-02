@@ -35,6 +35,7 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
     private readonly ISmsSender _sms;
     private readonly PilotInvitationCompletion _pilot;
     private readonly SignupOptions _options;
+    private readonly IOptionsMonitor<OwnChannelOptions> _ownChannel;
     private readonly TimeProvider _time;
     private readonly ILogger<RegistrationDraftService> _logger;
 
@@ -46,6 +47,7 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
         ISmsSender sms,
         PilotInvitationCompletion pilot,
         IOptions<SignupOptions> options,
+        IOptionsMonitor<OwnChannelOptions> ownChannel,
         TimeProvider time,
         ILogger<RegistrationDraftService> logger)
     {
@@ -56,6 +58,7 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
         _sms = sms;
         _pilot = pilot;
         _options = options.Value;
+        _ownChannel = ownChannel;
         _time = time;
         _logger = logger;
     }
@@ -75,6 +78,9 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
         // A pilot draft has no plan step: its plan comes from the invitation and is never chosen by a request.
         if (draftId is { } id && await _central.RegistrationDrafts.AsNoTracking().AnyAsync(d => d.Id == id && d.PilotInvitationId != null, ct))
             return RegistrationDraftSaveResult.Failed(SignupErrorCodes.DraftInvalidRequest);
+        // The page asks only while the channel is released.
+        if (input.WantsOwnChannel && !_ownChannel.CurrentValue.IsReleased)
+            return RegistrationDraftSaveResult.Failed(SignupErrorCodes.DraftInvalidRequest);
 
         var request = Empty() with
         {
@@ -92,6 +98,7 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
         {
             draft.PlanCode = _planCatalog.FindByCode(request.PlanCode)!.PlanCode;
             draft.BillingPeriod = string.Equals(request.BillingPeriod, "Yearly", StringComparison.OrdinalIgnoreCase) ? "Yearly" : "Monthly";
+            draft.WantsOwnChannel = input.WantsOwnChannel;
             draft.PlanSavedAtUtc = now;
             return false;
         });
@@ -252,7 +259,8 @@ public sealed class RegistrationDraftService : IRegistrationDraftService
             var created = await _registrations.CreateAsync(
                 new VerifiedRegistration(request, draft.PasswordHash!, draft.OwnerMobilePhone!, draft.PhoneVerifiedAtUtc!.Value)
                 {
-                    EmailLanguage = emailLanguage
+                    EmailLanguage = emailLanguage,
+                    WantsOwnChannel = draft.WantsOwnChannel && _ownChannel.CurrentValue.IsReleased
                 },
                 ct);
             if (!created.Success)

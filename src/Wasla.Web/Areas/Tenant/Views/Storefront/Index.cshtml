@@ -12,6 +12,10 @@
     var onlyMode = settings.OffersPickup != settings.OffersDelivery;
     var onlyPayment = settings.AcceptsCash != settings.AcceptsCard;
     string T(string key) => L["OwnChannel.Store." + key].Value;
+    // The restaurant's own look at the page (WAS-410): the panel serves its photos and refuses its order.
+    string PhotoUrl(StorefrontPhoto photo, bool large) => Model.IsPreview
+        ? Url.Action("ProductPhoto", "OwnChannelMenu", new { id = photo.ProductId, picture = large ? ProductPhotoPicture.Large : ProductPhotoPicture.Small, v = photo.Version })!
+        : Url.StorefrontPhoto(photo, large);
     var texts = new Dictionary<string, string>
     {
         ["count"] = T("Cart.Count"), ["inCart"] = T("InCart"), ["added"] = T("Cart.Added"), ["dropped"] = T("Cart.Dropped"), ["missing"] = T("Cart.Missing"),
@@ -27,7 +31,18 @@
 }
 <main class="sf-main" data-storefront>
     <h1 class="sf-hidden">@Model.Header.RestaurantName</h1>
-    <p class="sf-notice" data-last-order hidden><a class="sf-link" href="@Url.Action("Status")">@T("LastOrder")</a></p>
+    @if (Model.IsPreview)
+    {
+        <p class="sf-hint" data-preview>@L["OwnChannel.Preview.Note"]</p>
+        if (Model.Page.Menu.Count == 0)
+        {
+            <p class="sf-notice">@L["OwnChannel.Preview.NoProduct"]</p>
+        }
+    }
+    else
+    {
+        <p class="sf-notice" data-last-order hidden><a class="sf-link" href="@Url.Action("Status")">@T("LastOrder")</a></p>
+    }
     <p class="sf-notice" role="status" data-page-notice hidden></p>
     @if (!Model.Page.IsOpen)
     {
@@ -52,7 +67,7 @@
             <ul class="sf-products">
                 @foreach (var product in category.Products)
                 {
-                    <partial name="_StorefrontProduct" model="@(new StorefrontProductRow(product, Model.PhotoOf(product.Id) is { } photo ? Url.StorefrontPhoto(photo, large: false) : null, Model.Page.IsOpen))" />
+                    <partial name="_StorefrontProduct" model="@(new StorefrontProductRow(product, Model.PhotoOf(product.Id) is { } photo ? PhotoUrl(photo, large: false) : null, Model.Page.IsOpen))" />
                 }
             </ul>
         </section>
@@ -63,7 +78,10 @@
         {
             <p>@T("PickupAddress"): <span dir="auto">@settings.PickupAddress</span></p>
         }
-        <p>@T("Phone"): <a class="sf-link" href="tel:@(new string(settings.ContactPhone!.Where(c => char.IsAsciiDigit(c) || c == '+').ToArray()))"><bdi dir="ltr">@settings.ContactPhone</bdi></a></p>
+        @if (settings.ContactPhone is { Length: > 0 })
+        {
+            <p>@T("Phone"): <a class="sf-link" href="tel:@(new string(settings.ContactPhone!.Where(c => char.IsAsciiDigit(c) || c == '+').ToArray()))"><bdi dir="ltr">@settings.ContactPhone</bdi></a></p>
+        }
     </footer>
     <p class="sf-hidden" role="status" data-announce></p>
 
@@ -109,7 +127,7 @@
             <ul class="sf-card sf-lines" data-cart-lines></ul>
             <p data-cart-empty hidden>@T("Cart.Empty")</p>
 
-            <form id="orderForm" method="post" action="@Url.Action("Submit")" novalidate>
+            <form id="orderForm" method="post" action="@(Model.IsPreview ? Url.Action("Order", "OwnChannelPreview") : Url.Action("Submit"))" novalidate>
                 @Html.AntiForgeryToken()
                 <p class="sf-notice" data-cart-locked hidden>@T("Cart.Locked")</p>
                 <fieldset class="sf-group">
@@ -200,7 +218,10 @@
                     <div class="sf-sums__total"><dt>@T("Total")</dt><dd data-total></dd></div>
                 </dl>
                 <p class="sf-notice" role="status" data-missing hidden></p>
-                <p class="sf-hint">@T("Privacy") <a class="sf-link" href="@Model.Page.PrivacyNoticeUrl" target="_blank" rel="noopener noreferrer">@T("Privacy.Link")</a></p>
+                @if (Model.Page.PrivacyNoticeUrl is { Length: > 0 } notice)
+                {
+                    <p class="sf-hint">@T("Privacy") <a class="sf-link" href="@notice" target="_blank" rel="noopener noreferrer">@T("Privacy.Link")</a></p>
+                }
                 <p class="sf-error sf-error--box" role="alert" data-order-alert hidden></p>
                 <button type="submit" class="sf-button sf-button--wide">@T("Send")</button>
             </form>
@@ -208,7 +229,7 @@
     </dialog>
 </main>
 @section Scripts {
-    <script type="application/json" id="storefrontMenu">@Html.Raw(JsonSerializer.Serialize(Model.ScriptData((photo, large) => Url.StorefrontPhoto(photo, large))))</script>
+    <script type="application/json" id="storefrontMenu">@Html.Raw(JsonSerializer.Serialize(Model.ScriptData(PhotoUrl)))</script>
     <script type="application/json" id="storefrontTexts">@Html.Raw(JsonSerializer.Serialize(texts))</script>
     <script src="~/js/wasla-locale.js" asp-append-version="true"></script>
     <script src="~/js/signup/signup-phone-format.js" asp-append-version="true"></script>

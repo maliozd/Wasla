@@ -11,7 +11,7 @@ public enum FoodPlatform
     TrendyolYemek = 3,
 
     /// <summary>
-    /// The restaurant's own order page ("Kendi Kanalı", WAS-410). No provider stands behind it: it has no
+    /// The restaurant's own order page ("Web Sipariş", WAS-410). No provider stands behind it: it has no
     /// <c>PlatformConnection</c>, no provider client and nobody outside Wasla to tell about an order's steps.
     /// </summary>
     OwnChannel = 4

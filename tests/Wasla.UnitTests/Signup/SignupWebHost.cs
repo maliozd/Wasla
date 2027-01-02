@@ -148,6 +148,8 @@ internal sealed class SignupWebHost : IAsyncDisposable
         services.AddSingleton<PilotApplicationGate>();
         // Wasla:LegalTexts as Program.cs binds it (WAS-314): the texts stay closed without the test's configuration.
         services.Configure<LegalTextOptions>(builder.Configuration.GetSection(LegalTextOptions.SectionName));
+        // Wasla:OwnChannel as Web binds it (WAS-410): without the test's configuration the page does not ask about it.
+        services.Configure<OwnChannelOptions>(builder.Configuration.GetSection(OwnChannelOptions.SectionName));
         services.AddSingleton<IWaslaPlanCatalog, WaslaPlanCatalog>();
         services.AddScoped<ISignupReferenceDataService, SignupReferenceDataService>();
         services.AddScoped<IPendingRegistrationService, PendingRegistrationService>();

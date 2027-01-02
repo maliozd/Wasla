@@ -458,6 +458,40 @@ public sealed class PendingRegistrationProvisioningServiceTests : IDisposable
         Assert.Equal(TenantBillingPaymentStatus.Paid, (await _db.Tenants.SingleAsync(TestContext.Current.CancellationToken)).BillingPaymentStatus);
     }
 
+    /// <summary>WAS-410: "yes" at signup opens the own order page with the tenant and is recorded once; a retry changes nothing.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ProvisionAsync_TheSignupAnswer_OpensTheOwnOrderPage_Once(bool wants)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reg = SeedRegistration(PendingRegistrationStatus.PaymentSucceeded, "ownchannel");
+        reg.WantsOwnChannel = wants;
+        await _db.SaveChangesAsync(ct);
+
+        var result = await BuildService().ProvisionAsync(reg.Id, ct: ct);
+
+        Assert.Equal(ProvisioningOutcome.Success, result.Outcome);
+        await AssertOpenedAsync();
+        // Provisioned again, and once more with its status lost.
+        foreach (var status in new[] { PendingRegistrationStatus.Provisioned, PendingRegistrationStatus.PaymentSucceeded })
+        {
+            reg.Status = status;
+            await _db.SaveChangesAsync(ct);
+            Assert.Equal(ProvisioningOutcome.AlreadyProvisioned, (await BuildService().ProvisionAsync(reg.Id, ct: ct)).Outcome);
+            await AssertOpenedAsync();
+        }
+
+        async Task AssertOpenedAsync()
+        {
+            Assert.Equal(wants, await _db.Tenants.AsNoTracking().Where(t => t.Id == result.TenantId).Select(t => t.HasOwnChannel).SingleAsync(ct));
+            var changes = await _db.OwnChannelRightChanges.AsNoTracking().ToListAsync(ct);
+            Assert.Equal(wants ? 1 : 0, changes.Count);
+            Assert.All(changes, c => Assert.Equal((result.TenantId!.Value, true, null, null), (c.TenantId, c.Granted, c.AdminUserId, c.UserId)));
+            Assert.False(await _db.OwnChannelRequests.AnyAsync(ct));
+        }
+    }
+
     private PendingRegistrationProvisioningService BuildService(
         FakeTenantDatabaseProvisioningOperations? operations = null,
         FakeSecretManager? secret = null)

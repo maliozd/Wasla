@@ -57,6 +57,7 @@ public sealed class SqlServerSignupDatabase : IAsyncLifetime
         new FakeSmsSender(Outbox, Clock),
         PilotInvitationTestServices.Completion(db, Clock),
         Options.Create(options ?? new SignupOptions()),
+        new OwnChannel.OwnChannelRelease(),
         Clock,
         NullLogger<RegistrationDraftService>.Instance);
 

@@ -1,0 +1,14 @@
+Merhaba {{FullName}},
+
+{{BusinessName}} sipariş sayfası yayında.
+
+Müşterileriniz artık bu adresten size sipariş verebilir:
+{{OrderPageUrl}}
+
+Adresi ve QR kodu panelde de bulursunuz. Sayfanızı oradan istediğiniz zaman kapatıp açabilirsiniz.
+Web Sipariş’i panelde açın: {{PageUrl}}
+
+{{Charge}}
+
+Bu e-posta Wasla tarafından otomatik olarak gönderildi.
+{{FromName}}
