@@ -9,7 +9,8 @@ namespace Wasla.Web.Models.OwnChannel;
 /// <param name="Hours">Today's opening hours in words; only the menu shows them.</param>
 public sealed record StorefrontHeaderModel(string RestaurantName, string? LogoUrl, string? Hours = null);
 
-public sealed record StorefrontPageModel(StorefrontHeaderModel Header, StorefrontView Page)
+/// <param name="IsPreview">The restaurant looks at its own page: no order leaves it, and its photos come from the panel.</param>
+public sealed record StorefrontPageModel(StorefrontHeaderModel Header, StorefrontView Page, bool IsPreview = false)
 {
     private readonly Dictionary<Guid, StorefrontPhoto> _photos = Page.Photos.ToDictionary(p => p.ProductId);
 

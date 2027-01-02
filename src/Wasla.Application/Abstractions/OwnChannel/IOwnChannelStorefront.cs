@@ -19,6 +19,12 @@ public interface IOwnChannelStorefront
     Task<StorefrontView?> ReadAsync(Guid tenantId, CancellationToken ct);
 
     /// <summary>
+    /// The page as its customers would see it, for the restaurant itself: also before it is published, half filled, and outside
+    /// the opening hours, when <see cref="StorefrontView.IsOpen"/> is true as well. The caller checks who asks.
+    /// </summary>
+    Task<StorefrontView> PreviewAsync(Guid tenantId, CancellationToken ct);
+
+    /// <summary>
     /// Places an order, priced and checked against the catalog and the settings as they are now. The same
     /// <see cref="StorefrontOrderRequest.SubmissionKey"/> always means the same order: sent again, it answers with the order
     /// that was stored, also after the page was closed.
@@ -41,13 +47,14 @@ public interface IOwnChannelStorefront
 
 /// <param name="IsOpen">Within the opening hours; otherwise the menu is shown and no order is taken.</param>
 /// <param name="Today">The opening hours of today, or null for a closed day.</param>
+/// <param name="PrivacyNoticeUrl">Always there on a published page; a preview may be older than the notice.</param>
 /// <param name="Photos">The photos of the menu's products.</param>
 public sealed record StorefrontView(
     bool IsOpen,
     OwnChannelDayHours? Today,
     OwnChannelSettingsInput Settings,
     IReadOnlyList<CatalogCategoryView> Menu,
-    string PrivacyNoticeUrl,
+    string? PrivacyNoticeUrl,
     IReadOnlyList<StorefrontPhoto> Photos);
 
 /// <param name="Version">Changes with the photo, so a browser may keep an address that holds it for good.</param>

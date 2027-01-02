@@ -36,6 +36,14 @@ public static class OwnChannelTexts
 {
     private const decimal ExampleAmount = 129.90m;
 
+    /// <summary>Today's opening hours at the top of the order page.</summary>
+    public static string TodayText(this IStringLocalizer localizer, OwnChannelDayHours? today) => today switch
+    {
+        null => localizer["OwnChannel.Store.Today.Closed"].Value,
+        _ when today.Opens == today.Closes => localizer["OwnChannel.Store.Today.AllDay"].Value,
+        _ => localizer["OwnChannel.Store.Today", $"{today.Opens:t} – {today.Closes:t}"].Value
+    };
+
     public static string Text(this IStringLocalizer localizer, OwnChannelProblem problem) => problem switch
     {
         OwnChannelProblem.DeliveryAreasTooMany => localizer[$"OwnChannel.Problem.{problem}", OwnChannelLimits.DeliveryAreas, OwnChannelLimits.DeliveryAreaName].Value,

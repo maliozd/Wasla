@@ -30,7 +30,8 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
     /// <summary>Every address of the panel's pages, as "METHOD path". <see cref="TheList_NamesEveryAddress"/> keeps it complete.</summary>
     private static readonly string[] Addresses =
     [
-        $"GET {Page}", $"POST {Page}", $"POST {Page}/publish", $"POST {Page}/stop", $"GET {Page}/qr",
+        $"GET {Page}", $"POST {Page}", $"POST {Page}/publish", $"POST {Page}/publish-request", $"POST {Page}/stop", $"GET {Page}/qr",
+        $"GET {Page}/preview", $"POST {Page}/preview/order",
         $"GET {Page}/menu", $"POST {Page}/menu/categories", $"POST {Page}/menu/categories/{Id}/rename", $"POST {Page}/menu/categories/{Id}/remove",
         $"POST {Page}/menu/categories/{Id}/move", $"POST {Page}/menu/products/{Id}/move", $"POST {Page}/menu/products/{Id}/sold-out",
         $"POST {Page}/menu/products/{Id}/remove", $"GET {Page}/menu/products/new", $"GET {Page}/menu/products/{Id}", $"POST {Page}/menu/products/new",
@@ -74,7 +75,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
                         || (typeof(Controller).IsAssignableFrom(t) && t.GetConstructors().SelectMany(c => c.GetParameters()).Any(p =>
                             p.ParameterType == typeof(ICatalogService) || p.ParameterType == typeof(IMenuImportService) || p.ParameterType == typeof(IOwnChannelSettingsService) || p.ParameterType == typeof(IProductPhotoService))))
             .OrderBy(t => t.Name).ToList();
-        Assert.Equal([typeof(OwnChannelController), typeof(OwnChannelMenuController), typeof(OwnChannelMenuImportController)], controllers);
+        Assert.Equal([typeof(OwnChannelController), typeof(OwnChannelMenuController), typeof(OwnChannelMenuImportController), typeof(OwnChannelPreviewController)], controllers);
 
         Assert.All(controllers, controller =>
         {
@@ -166,9 +167,9 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         Assert.True((await SettingsAsync()).IsPublished);
     }
 
-    /// <summary>From nothing to a published page and back, as the page does it.</summary>
+    /// <summary>From nothing to a page that is ready, as the page does it. Publishing it is <see cref="OwnChannelPublishingWebTests"/>.</summary>
     [Fact]
-    public async Task TheOwner_FillsInTheSettings_Publishes_AndStops()
+    public async Task TheOwner_FillsInTheSettings_UntilNothingIsMissing()
     {
         await OwnChannelTestKit.SetRightAsync(_web, _web.AlphaId, true);
         _web.Tenants.Seed(_web.AlphaId, db => db.CatalogCategories.Add(OwnChannelTestKit.Menu()));
@@ -186,10 +187,6 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         Assert.Equal<byte>([0x89, (byte)'P', (byte)'N', (byte)'G'], (await qr.Content.ReadAsByteArrayAsync(Ct)).Take(4));
 
         var token = await owner.AntiforgeryTokenAsync(Page);
-        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/publish", [new("__RequestVerificationToken", token)]));
-        Assert.False((await SettingsAsync()).IsPublished);
-        Assert.Null(FirstPublished());
-
         // Friday ends on the next day, Sunday is open all day, and the other days are closed.
         AssertRedirect(Page, await owner.PostFormAsync(Page, Form(token, new()
         {
@@ -203,29 +200,11 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         Assert.Equal("0=00:00-00:00;5=11:00-02:00", saved.OpeningHours.ToString());
 
         page = await BodyAsync(await owner.GetAsync(Page));
-        Assert.Contains("data-own-channel-state=\"stopped\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-own-channel-state=\"ready\"", page, StringComparison.Ordinal);
         Assert.Equal("24.90", ValueOf(page, "DeliveryFee"));
         Assert.Equal("02:00", ValueOf(page, "Days[4].Closes"));
         // A closed day offers the hours of an open one.
         Assert.Equal("11:00", ValueOf(page, "Days[0].Opens"));
-
-        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/publish", [new("__RequestVerificationToken", token)]));
-        Assert.Contains("data-own-channel-state=\"published\"", await BodyAsync(await owner.GetAsync(Page)), StringComparison.Ordinal);
-        var first = FirstPublished();
-        Assert.NotNull(first);
-        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/stop", [new("__RequestVerificationToken", token)]));
-        Assert.False((await SettingsAsync()).IsPublished);
-
-        // The charge starts with the first time; publishing again is not a new start.
-        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/publish", [new("__RequestVerificationToken", token)]));
-        Assert.Equal(first, FirstPublished());
-    }
-
-    private DateTime? FirstPublished()
-    {
-        DateTime? first = null;
-        _web.Tenants.Seed(_web.AlphaId, db => first = db.OwnChannelSettings.Select(s => s.FirstPublishedAtUtc).SingleOrDefault());
-        return first;
     }
 
     /// <summary>Nothing is stored, each field has its own sentence, and everything typed is still there.</summary>
@@ -291,7 +270,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         using var owner = await SignInAsync(UserRole.Owner, web: web);
 
         Assert.Equal(["NotReleased"], Missing(await BodyAsync(await owner.GetAsync(Page))));
-        await owner.PostFormAsync($"{Page}/publish", [new("__RequestVerificationToken", await owner.AntiforgeryTokenAsync(Page))]);
+        await owner.PostFormAsync($"{Page}/publish-request", [new("__RequestVerificationToken", await owner.AntiforgeryTokenAsync(Page))]);
         Assert.Contains("Not published. Complete what is missing.", await BodyAsync(await owner.GetAsync(Page)), StringComparison.Ordinal);
         Assert.False((await SettingsAsync(web)).IsPublished);
     }

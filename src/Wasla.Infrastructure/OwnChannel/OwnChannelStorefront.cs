@@ -41,17 +41,27 @@ internal sealed class OwnChannelStorefront(
     public async Task<StorefrontView?> ReadAsync(Guid tenantId, CancellationToken ct)
     {
         await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
-        if (await PublishedSettingsAsync(tenantId, db, ct).ConfigureAwait(false) is not { } settings)
-            return null;
+        return await PublishedSettingsAsync(tenantId, db, ct).ConfigureAwait(false) is { } settings
+            ? await ViewAsync(db, settings, settings.OpeningHours.IsOpenAt(LocalNow()), ct).ConfigureAwait(false)
+            : null;
+    }
 
+    public async Task<StorefrontView> PreviewAsync(Guid tenantId, CancellationToken ct)
+    {
+        await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        var settings = await OwnChannelSettingsService.ReadAsync(db, ct).ConfigureAwait(false) ?? new OwnChannelSettings();
+        return await ViewAsync(db, OwnChannelSettingsService.ToInput(settings), isOpen: true, ct).ConfigureAwait(false);
+    }
+
+    private async Task<StorefrontView> ViewAsync(TenantDbContext db, OwnChannelSettingsInput settings, bool isOpen, CancellationToken ct)
+    {
         var menu = (await CatalogService.ReadMenuAsync(db, ct).ConfigureAwait(false))
             .Select(c => c with { Products = c.Products.Where(p => !p.IsHidden).ToList() })
             .Where(c => c.Products.Count > 0)
             .ToList();
         var photos = await ShownPhotos(db).Select(p => new StorefrontPhoto(p.Id, p.Version)).ToListAsync(ct).ConfigureAwait(false);
-        var now = LocalNow();
         return new StorefrontView(
-            settings.OpeningHours.IsOpenAt(now), settings.OpeningHours.On(now.DayOfWeek), settings, menu, options.CurrentValue.CustomerPrivacyNoticeUrl!, photos);
+            isOpen, settings.OpeningHours.On(LocalNow().DayOfWeek), settings, menu, options.CurrentValue.CustomerPrivacyNoticeUrl, photos);
     }
 
     public async Task<StorefrontOrderResult> PlaceOrderAsync(Guid tenantId, StorefrontOrderRequest request, CancellationToken ct)
