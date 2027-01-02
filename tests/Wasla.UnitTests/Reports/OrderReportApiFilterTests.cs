@@ -143,6 +143,33 @@ public sealed class OrderReportApiFilterTests(OrderReportApiFilterTests.ApiHosts
         Assert.Empty(hosts.Reports.Calls);
     }
 
+    /// <summary>WAS-430: reports are not in Starter. The package is asked before the filter, and the day's figures stay open.</summary>
+    [Fact]
+    public async Task AStarterBusiness_IsAnswered403_AndRunsNoReport_ButKeepsTheDaysFigures()
+    {
+        hosts.SetPackage(TenantPackage.Starter);
+        try
+        {
+            hosts.Reports.Calls.Clear();
+            foreach (var query in new[] { "", "?preset=last7days", "?platform=0" })
+            {
+                using var refused = await hosts.Api.GetAsync(Route + query);
+                Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+            }
+
+            Assert.Empty(hosts.Reports.Calls);
+            using var today = await hosts.Api.GetAsync("/api/dashboard/today");
+            Assert.Equal(HttpStatusCode.OK, today.StatusCode);
+        }
+        finally
+        {
+            hosts.SetPackage(TenantPackage.Pro);
+        }
+
+        using var report = await hosts.Api.GetAsync(Route);
+        Assert.Equal(HttpStatusCode.OK, report.StatusCode);
+    }
+
     /// <summary>The <c>errors</c> of a validation problem as <c>parameter=Code,Code;...</c>, parameters in ordinal order.</summary>
     private static string Errors(string problemJson)
     {
@@ -168,6 +195,13 @@ public sealed class OrderReportApiFilterTests(OrderReportApiFilterTests.ApiHosts
         internal TenantSessionClient Api { get; private set; } = null!;
 
         public Guid TenantId => _web.AlphaId;
+
+        internal void SetPackage(TenantPackage package)
+        {
+            using var db = _web.Central.CreateContext();
+            db.Tenants.Single(t => t.Id == _web.AlphaId).Package = package;
+            db.SaveChanges();
+        }
 
         /// <summary>Stores the tenant's orders, for <see cref="ApiOrderNumberTests"/>.</summary>
         internal void SeedOrders(params Order[] orders) => _web.Tenants.Seed(_web.AlphaId, db => db.Orders.AddRange(orders));

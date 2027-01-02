@@ -238,7 +238,8 @@ public sealed class DashboardPresenter(IStringLocalizer localizer, DashboardUser
                     figures.CancellationRate is { } rate and > 0m ? L("Dashboard.Day.CancelledShare", WholePercent(rate)) : null)
             ],
             weekday,
-            Chart(today.Hours, before?.Hours, now, weekday));
+            Chart(today.Hours, before?.Hours, now, weekday),
+            LinksToReport: user.HasReports);
     }
 
     private static decimal? Average(decimal value, int count) => count == 0 ? null : value / count;

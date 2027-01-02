@@ -1,6 +1,7 @@
 @model Wasla.Web.Areas.Admin.Models.TenantOperations.AdminTenantDetailViewModel
 @using System.Globalization
 @using Wasla.Application.Abstractions.Admin
+@using Wasla.Application.Abstractions.Plans
 @using Wasla.Application.Abstractions.Printing
 @using Wasla.Application.Abstractions.Setup
 @using Wasla.Web.Areas.Admin.Controllers
@@ -25,6 +26,7 @@
     }
     else
     {
+        var packageName = L[$"Admin.Package.{detail.Package.Package}"].Value;
         <header class="wasla-admin-page-head">
             <div class="wasla-admin-identity">
                 <span class="wasla-admin-identity__initials" aria-hidden="true">@AdminOperationsPresenter.Initials(detail.Name)</span>
@@ -45,7 +47,11 @@
                         <span>@L[AdminOperationsPresenter.Product(detail.Product).LabelKey]</span>
                         @if (detail.Membership is { } plan)
                         {
-                            <span>@AdminOperationsPresenter.PlanName(plan.PlanCode, L), @L[AdminPlanPricePresenter.PeriodKey(plan.BillingPeriod)]</span>
+                            <span>@packageName, @L[AdminPlanPricePresenter.PeriodKey(plan.BillingPeriod)]</span>
+                        }
+                        else
+                        {
+                            <span>@packageName</span>
                         }
                     </div>
                 </div>
@@ -266,7 +272,7 @@
                     <dl class="wasla-admin-facts">
                         @if (detail.Membership is { } membership)
                         {
-                            <div><dt>@L["Admin.PendingReg.Plan"]</dt><dd>@AdminOperationsPresenter.PlanName(membership.PlanCode, L), @L[AdminPlanPricePresenter.PeriodKey(membership.BillingPeriod)]</dd></div>
+                            <div><dt>@L["Admin.Package.Title"]</dt><dd>@packageName, @L[AdminPlanPricePresenter.PeriodKey(membership.BillingPeriod)]</dd></div>
                             <div><dt>@L["Admin.Ops.Membership"]</dt><dd>@L[AdminOperationsPresenter.MembershipStatusKey(membership.Status)]</dd></div>
                             @if (membership.TrialEndsAtUtc is { } trialEnds)
                             {
@@ -309,7 +315,7 @@
                     @if (health.Automation is { } automation)
                     {
                         <dl class="wasla-admin-facts">
-                            <div><dt>@L["Admin.Ops.Automation.AutoApprove"]</dt><dd>@L[AdminOperationsPresenter.Automation(automation.AutoApprove).LabelKey]</dd></div>
+                            <div><dt>@L["Admin.Ops.Automation.AutoApprove"]</dt><dd>@L[automation.AutoApprove == AutomationState.Active && !detail.Package.Package.Includes(PackageFeature.AutomaticApproval) ? "Admin.Package.SavedOnly" : AdminOperationsPresenter.Automation(automation.AutoApprove).LabelKey]</dd></div>
                             <div><dt>@L["Admin.Ops.Automation.AutoReceipt"]</dt><dd>@L[AdminOperationsPresenter.Automation(automation.AutoReceipt).LabelKey]</dd></div>
                         </dl>
                     }
@@ -318,6 +324,8 @@
                         <p class="wasla-admin-panel__note">@L["Admin.Ops.SectionUnavailable"]</p>
                     }
                 </section>
+
+                <partial name="_TenantPackage" model="new AdminTenantPackageViewModel(detail, health.Automation?.AutoApprove == AutomationState.Active)" />
 
                 <partial name="_CourierPackage" model="detail" />
 

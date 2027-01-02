@@ -2,6 +2,7 @@ using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Orders;
 using Wasla.Domain.Enums;
+using Wasla.Web.Models.Plans;
 
 namespace Wasla.Web.Models.Settings;
 
@@ -12,7 +13,11 @@ namespace Wasla.Web.Models.Settings;
 /// </summary>
 public sealed class OrderSettingsPageViewModel
 {
+    /// <summary>The saved setting. Without the package (<see cref="AutoApprovalOffer"/>) it stays saved and has no effect.</summary>
     public bool AutoApproveEnabled { get; init; }
+
+    /// <summary>Set for a business whose package has no automatic approval: the row says so in place of its switch.</summary>
+    public PackageOfferModel? AutoApprovalOffer { get; init; }
 
     /// <summary>Receipts are created automatically when an order is approved (otherwise only on demand).</summary>
     public bool AutoReceiptOnAccepted { get; init; }
@@ -43,11 +48,13 @@ public sealed class OrderSettingsPageViewModel
             .Order();
 
     public static OrderSettingsPageViewModel From(
-        TenantOrderSettingsResult settings, string? orderNumberingPending, bool canManageReceiptSettings, bool hasTrendyolGo)
+        TenantOrderSettingsResult settings, string? orderNumberingPending, bool canManageReceiptSettings, bool hasTrendyolGo,
+        PackageOfferModel? autoApprovalOffer)
     {
         return new()
         {
             AutoApproveEnabled = settings.AutoApproveNewOrders,
+            AutoApprovalOffer = autoApprovalOffer,
             AutoReceiptOnAccepted = settings.AutoPrintReceiptOnAutoApprove,
             OrderNumbering = settings.OrderNumbering,
             OrderNumberingPending = orderNumberingPending,

@@ -2328,99 +2328,34 @@
   <data name="Pricing.ContactSales" xml:space="preserve">
     <value>Индивидуальные цены</value>
   </data>
-  <data name="Pricing.Cta.StartStarter" xml:space="preserve">
-    <value>Начни со стартера</value>
-  </data>
-  <data name="Pricing.Cta.StartPro" xml:space="preserve">
-    <value>Начни с Про</value>
-  </data>
-  <data name="Pricing.Cta.StartProPlus" xml:space="preserve">
-    <value>Начните с Про+</value>
-  </data>
+  <data name="Pricing.Cta.StartStarter" xml:space="preserve"><value>Начать со Starter</value></data>
+  <data name="Pricing.Cta.StartPro" xml:space="preserve"><value>Начать с Pro</value></data>
   <data name="Pricing.Cta.RequestOffer" xml:space="preserve">
     <value>Запросить предложение</value>
   </data>
   <data name="Pricing.BillingNote" xml:space="preserve">
     <value>Цены являются ориентировочными. Реальный биллинг еще не активен.</value>
   </data>
+  <data name="Pricing.Plan.Starter.Name" xml:space="preserve"><value>Starter</value></data>
+  <data name="Pricing.Plan.Starter.Description" xml:space="preserve"><value>Для тех, кто хочет видеть все заказы на одном экране</value></data>
+  <data name="Pricing.Plan.Starter.Feature1" xml:space="preserve"><value>Все заказы на одном экране</value></data>
+  <data name="Pricing.Plan.Starter.Feature2" xml:space="preserve"><value>Живой экран со звуковым сигналом</value></data>
+  <data name="Pricing.Plan.Starter.Feature3" xml:space="preserve"><value>Печать чеков</value></data>
+  <data name="Pricing.Plan.Starter.Feature4" xml:space="preserve"><value>История заказов</value></data>
+  <data name="Pricing.Plan.Pro.Name" xml:space="preserve"><value>Pro</value></data>
+  <data name="Pricing.Plan.Pro.Description" xml:space="preserve"><value>Для тех, кто хочет управлять в Wasla ещё и меню, магазином и отчётами</value></data>
+  <data name="Pricing.Plan.Pro.Feature1" xml:space="preserve"><value>Всё из Starter</value></data>
+  <data name="Pricing.Plan.Pro.Feature2" xml:space="preserve"><value>Автоматическое подтверждение</value></data>
+  <data name="Pricing.Plan.Pro.Feature3" xml:space="preserve"><value>Отчёты: на экране, в Excel и PDF и по электронной почте</value></data>
+  <data name="Pricing.Plan.Pro.Feature4" xml:space="preserve"><value>Управление меню и товарами на платформе</value></data>
+  <data name="Pricing.Plan.Pro.Feature5" xml:space="preserve"><value>Открытие и закрытие магазина из Wasla</value></data>
+  <data name="Pricing.Plan.Enterprise.Name" xml:space="preserve"><value>Enterprise</value></data>
+  <data name="Pricing.Plan.Enterprise.Description" xml:space="preserve"><value>Для заведений с несколькими филиалами. Напишите нам.</value></data>
+  <data name="Pricing.Plan.Enterprise.Feature1" xml:space="preserve"><value>Всё из Pro</value></data>
+  <data name="Pricing.Extras" xml:space="preserve"><value>Можно добавить к любому пакету: веб-заказы, {0} в месяц, включая НДС.</value></data>
   <data name="Pricing.CancelNoteYearly" xml:space="preserve"><value>Годовая плата берётся вперёд. При отмене доступ сохраняется до конца оплаченных 12 месяцев. За оставшиеся месяцы деньги не возвращаются.</value></data>
   <data name="Pricing.CancelNoteMonthly" xml:space="preserve"><value>При отмене доступ сохраняется до конца оплаченного месяца. За оставшиеся дни деньги не возвращаются.</value></data>
   <data name="Pricing.CancelNoteRefundCases" xml:space="preserve"><value>Когда деньги возвращаются</value></data>
-  <data name="Pricing.Plan.Starter.Name" xml:space="preserve">
-    <value>Стартер</value>
-  </data>
-  <data name="Pricing.Plan.Starter.Description" xml:space="preserve">
-    <value>Для небольших ресторанов и первой установки</value>
-  </data>
-  <data name="Pricing.Plan.Starter.Feature1" xml:space="preserve">
-    <value>Базовая панель заказов</value>
-  </data>
-  <data name="Pricing.Plan.Starter.Feature2" xml:space="preserve">
-    <value>Поддерживаемые подключения к платформе</value>
-  </data>
-  <data name="Pricing.Plan.Starter.Feature3" xml:space="preserve">
-    <value>Основные настройки чека</value>
-  </data>
-  <data name="Pricing.Plan.Starter.Feature4" xml:space="preserve">
-    <value>История заказов</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Name" xml:space="preserve">
-    <value>Про</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Description" xml:space="preserve">
-    <value>Для активных ресторанов</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Feature1" xml:space="preserve">
-    <value>Все в Стартере</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Feature2" xml:space="preserve">
-    <value>Автоматическая синхронизация заказов</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Feature3" xml:space="preserve">
-    <value>Автоматическое одобрение поддержки, если она доступна</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Feature4" xml:space="preserve">
-    <value>Живая экспозиция кухни</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Feature5" xml:space="preserve">
-    <value>История заказов и отчеты</value>
-  </data>
-  <data name="Pricing.Plan.ProPlus.Name" xml:space="preserve">
-    <value>Про+</value>
-  </data>
-  <data name="Pricing.Plan.ProPlus.Description" xml:space="preserve">
-    <value>Для оживленных ресторанов или крупных предприятий</value>
-  </data>
-  <data name="Pricing.Plan.ProPlus.Feature1" xml:space="preserve">
-    <value>Все в Про</value>
-  </data>
-  <data name="Pricing.Plan.ProPlus.Feature2" xml:space="preserve">
-    <value>Лучше подходит для нескольких станций</value>
-  </data>
-  <data name="Pricing.Plan.ProPlus.Feature3" xml:space="preserve">
-    <value>Приоритетная поддержка настройки</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Name" xml:space="preserve">
-    <value>Предприятие</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Description" xml:space="preserve">
-    <value>Для сетей и предприятий с индивидуальными требованиями</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Feature1" xml:space="preserve">
-    <value>Все в Про+</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Feature2" xml:space="preserve">
-    <value>Поддержка нескольких филиалов</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Feature3" xml:space="preserve">
-    <value>Пользовательские интеграции</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Feature4" xml:space="preserve">
-    <value>Индивидуальная настройка и поддержка</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Feature5" xml:space="preserve">
-    <value>Таможенное соглашение и лимиты</value>
-  </data>
   <data name="Signup.Title" xml:space="preserve">
     <value>Создайте свою учетную запись Wasla</value>
   </data>
@@ -2738,12 +2673,8 @@
   <data name="Signup.ProvisioningFailed" xml:space="preserve">
     <value>Не удалось создать учетную запись. Пожалуйста, попробуйте еще раз или обратитесь в службу поддержки.</value>
   </data>
-  <data name="Signup.EnterpriseNoticeTitle" xml:space="preserve">
-    <value>Запросить корпоративное предложение</value>
-  </data>
-  <data name="Signup.EnterpriseNoticeBody" xml:space="preserve">
-    <value>План Enterprise предлагается с индивидуальными лимитами и соглашением. Свяжитесь с нами, чтобы запросить предложение вместо использования формы самообслуживания.</value>
-  </data>
+  <data name="Signup.EnterpriseNoticeTitle" xml:space="preserve"><value>Напишите нам об Enterprise</value></data>
+  <data name="Signup.EnterpriseNoticeBody" xml:space="preserve"><value>Enterprise — для заведений с несколькими филиалами. Через эту форму его не купить: напишите нам, и мы вместе подготовим предложение.</value></data>
   <data name="Signup.EnterpriseContactOnly" xml:space="preserve">
     <value>Пожалуйста, свяжитесь с нами для получения плана Enterprise.</value>
   </data>
@@ -3370,8 +3301,7 @@
   <data name="Admin.Ops.List.SearchPlaceholder" xml:space="preserve"><value>Название, слаг или домен</value></data>
   <data name="Admin.Ops.List.MigrationRecord" xml:space="preserve"><value>Запись о миграции</value></data>
   <data name="Admin.Ops.List.AnyMigrationRecord" xml:space="preserve"><value>Любая запись</value></data>
-  <data name="Admin.Ops.List.AnyPlan" xml:space="preserve"><value>Все тарифы</value></data>
-  <data name="Admin.Ops.List.NoPlan" xml:space="preserve"><value>Нет подписки</value></data>
+  <data name="Admin.Ops.List.AnyPlan" xml:space="preserve"><value>Все пакеты</value></data>
   <data name="Admin.Ops.List.PageSize" xml:space="preserve"><value>На странице</value></data>
   <data name="Admin.Ops.List.ClearFilters" xml:space="preserve"><value>Сбросить фильтры</value></data>
   <data name="Admin.Ops.List.NoMatches" xml:space="preserve"><value>Нет заведений, соответствующих этим фильтрам.</value></data>
@@ -4040,8 +3970,8 @@
   <data name="Signup.Flow.PlanTitle" xml:space="preserve"><value>С какого плана вы начнёте?</value></data>
   <data name="Signup.Flow.PlanLead" xml:space="preserve"><value>Выберите план и период оплаты. Выбор можно изменить до завершения регистрации.</value></data>
   <data name="Signup.Flow.PlanPriceMeta" xml:space="preserve"><value>{0} · {1}</value></data>
-  <data name="Signup.Flow.EnterpriseQuestion" xml:space="preserve"><value>Нужно несколько точек или индивидуальная интеграция?</value></data>
-  <data name="Signup.Flow.EnterpriseLink" xml:space="preserve"><value>Запросить предложение Enterprise</value></data>
+  <data name="Signup.Flow.EnterpriseQuestion" xml:space="preserve"><value>У вас несколько филиалов?</value></data>
+  <data name="Signup.Flow.EnterpriseLink" xml:space="preserve"><value>Напишите нам об Enterprise</value></data>
   <data name="Signup.Flow.ToRestaurant" xml:space="preserve"><value>Перейти к данным заведения</value></data>
   <data name="Signup.Flow.RestaurantTitle" xml:space="preserve"><value>Ваше заведение</value></data>
   <data name="Signup.Flow.RestaurantLead" xml:space="preserve"><value>Создадим адрес вашей панели и узнаем, как связаться с заведением. Подключение платформ вы настроите в панели после оплаты.</value></data>
@@ -4175,6 +4105,17 @@
   <data name="Signup.Review.ReverifyNote" xml:space="preserve"><value>Если вы измените номер мобильного телефона, новый номер нужно будет снова подтвердить по SMS.</value></data>
   <data name="Signup.Pay.SupportLine" xml:space="preserve"><value>По вопросам подписки или для её отмены пишите на {0}.</value></data>
   <data name="Layout.Reports" xml:space="preserve"><value>Отчёты</value></data>
+  <data name="Package.AutoApproval.Refused" xml:space="preserve"><value>Автоматическое подтверждение входит в пакет Pro.</value></data>
+  <data name="Package.AutoApproval.Stopped" xml:space="preserve"><value>Автоматическое подтверждение остановлено. Новые заказы нужно подтверждать самим. Платформа может через некоторое время отменить неподтверждённый заказ, а Yemeksepeti отменяет его.</value></data>
+  <data name="Package.AutoApproval.Text" xml:space="preserve"><value>Wasla сама подтверждает подходящие заказы.</value></data>
+  <data name="Package.Menu.Now" xml:space="preserve"><value>Пока вы можете менять меню в панели самой платформы.</value></data>
+  <data name="Package.Menu.Text" xml:space="preserve"><value>Вы видите в Wasla своё меню на платформе, снимаете товары с продажи и меняете цены.</value></data>
+  <data name="Package.StoreStatus.Now" xml:space="preserve"><value>Пока вы можете открывать и закрывать магазин в панели самой платформы.</value></data>
+  <data name="Package.StoreStatus.Text" xml:space="preserve"><value>Вы открываете и закрываете свой магазин на платформе прямо из Wasla.</value></data>
+  <data name="Package.Reports.Text" xml:space="preserve"><value>Показывает продажи, самые популярные товары и платформы по дням. Отчёт можно скачать в Excel или PDF и получать по электронной почте.</value></data>
+  <data name="Package.AskOwner" xml:space="preserve"><value>Пакет выбирает владелец заведения, спросите у него.</value></data>
+  <data name="Package.Contact" xml:space="preserve"><value>Чтобы перейти на Pro, напишите нам:</value></data>
+  <data name="Package.InPro" xml:space="preserve"><value>Входит в пакет Pro.</value></data>
   <data name="Reports.Title" xml:space="preserve"><value>Отчёты</value></data>
   <data name="Reports.Subtitle" xml:space="preserve"><value>Сводка заказов за выбранный период</value></data>
   <data name="Reports.FiltersLabel" xml:space="preserve"><value>Фильтры отчёта</value></data>
@@ -7103,6 +7044,23 @@
   <data name="Admin.CourierPackage.Closed.Text" xml:space="preserve"><value>Бизнес не видит ничего о курьерах.</value></data>
   <data name="Admin.CourierPackage.Basic.Text" xml:space="preserve"><value>Добавление курьеров и передача им заказов.</value></data>
   <data name="Admin.CourierPackage.WithLocation.Text" xml:space="preserve"><value>Всё из пакета «Курьер», а также местоположение в реальном времени и отчёт о доставках.</value></data>
+  <data name="Admin.Package.SavedOnly" xml:space="preserve"><value>Сохранено как включённое, в пакет не входит</value></data>
+  <data name="Admin.Package.StarterConfirm.AutoApproveOn" xml:space="preserve"><value>У этого заведения автоматическое подтверждение сейчас включено.</value></data>
+  <data name="Admin.Package.StarterConfirm.Orders" xml:space="preserve"><value>После этого заведение подтверждает каждый заказ само. Yemeksepeti через некоторое время отменяет неподтверждённый заказ. Сначала предупредите заведение.</value></data>
+  <data name="Admin.Package.StarterConfirm.Effect" xml:space="preserve"><value>Автоматическое подтверждение, отчёты, письма с отчётами, управление меню и магазином сразу прекращаются. Настройки сохраняются и снова заработают после возврата на Pro.</value></data>
+  <data name="Admin.Package.StarterConfirm.Title" xml:space="preserve"><value>Перевести {0} на пакет Starter?</value></data>
+  <data name="Admin.Package.Saved" xml:space="preserve"><value>Пакет сохранён: {0}.</value></data>
+  <data name="Admin.Package.Set" xml:space="preserve"><value>Сделать {0}</value></data>
+  <data name="Admin.Package.NotOrders" xml:space="preserve"><value>Пакет меняется только у заведения, которое использует Wasla Orders.</value></data>
+  <data name="Admin.Package.Note" xml:space="preserve"><value>Изменение действует сразу. Цена отсюда не меняется.</value></data>
+  <data name="Admin.Package.Changed" xml:space="preserve"><value>Последнее изменение: {1} вместо {0}</value></data>
+  <data name="Admin.Package.Enterprise.Text" xml:space="preserve"><value>Всё из Pro. Для договорённости с заведением, у которого несколько филиалов.</value></data>
+  <data name="Admin.Package.Enterprise" xml:space="preserve"><value>Enterprise</value></data>
+  <data name="Admin.Package.Pro.Text" xml:space="preserve"><value>Всё из Starter, а также автоматическое подтверждение, отчёты, управление меню и магазином.</value></data>
+  <data name="Admin.Package.Pro" xml:space="preserve"><value>Pro</value></data>
+  <data name="Admin.Package.Starter.Text" xml:space="preserve"><value>Заказы, живой экран, печать чеков и история заказов.</value></data>
+  <data name="Admin.Package.Starter" xml:space="preserve"><value>Starter</value></data>
+  <data name="Admin.Package.Title" xml:space="preserve"><value>Пакет</value></data>
   <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>Изменение действует сразу. После закрытия приложение курьеров перестаёт работать; курьеры и записи сохраняются и вернутся при повторном открытии. Заказы в пути бизнес завершает на своих экранах заказов.</value></data>
   <data name="Admin.CourierPackage.NotOrders" xml:space="preserve"><value>Пакет для курьеров открывается только бизнесу, который использует Wasla Orders.</value></data>
   <data name="Orders.Refund.Title" xml:space="preserve"><value>Запрос на возврат</value></data>

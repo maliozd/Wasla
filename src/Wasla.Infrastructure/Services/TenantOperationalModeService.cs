@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
@@ -6,20 +7,29 @@ using Wasla.Infrastructure.Persistence.Tenant;
 
 namespace Wasla.Infrastructure.Services;
 
-/// <summary>Reads the tenant's automation settings from the settings row; no row means that both are off.</summary>
+/// <summary>
+/// What runs by itself now: the tenant's automation settings from the settings row (no row means that both are off), and
+/// automatic approval only while the business's package includes it.
+/// </summary>
 public sealed class TenantOperationalModeService : ITenantOperationalModeService
 {
     private readonly ITenantDbContextFactory _tenantDbs;
+    private readonly IPackageGate _packages;
 
-    public TenantOperationalModeService(ITenantDbContextFactory tenantDbs)
+    public TenantOperationalModeService(ITenantDbContextFactory tenantDbs, IPackageGate packages)
     {
         _tenantDbs = tenantDbs;
+        _packages = packages;
     }
 
     public async Task<TenantAutomationStatus> GetAutomationStatusAsync(Guid tenantId, CancellationToken ct)
     {
         await using var db = await _tenantDbs.CreateAsync(tenantId, ct).ConfigureAwait(false);
-        return await TenantOperationalModes.ReadAutomationStatusAsync(db, ct).ConfigureAwait(false);
+        var saved = await TenantOperationalModes.ReadAutomationStatusAsync(db, ct).ConfigureAwait(false);
+        return saved.AutoApproveConfigured
+            && !await _packages.IncludesAsync(tenantId, PackageFeature.AutomaticApproval, ct).ConfigureAwait(false)
+                ? saved with { AutoApproveConfigured = false }
+                : saved;
     }
 }
 

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Wasla.Application.Abstractions.Admin;
+using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Admin;
 using Wasla.Application.OwnChannel;
@@ -134,7 +135,6 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
             select new TenantRow
             {
                 Tenant = tenant,
-                PlanCode = membership != null ? membership.PlanCode : null,
                 MembershipStatus = membership != null ? (MembershipStatus?)membership.Status : null
             };
 
@@ -155,7 +155,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
                 row.Tenant.PrimaryDomain,
                 row.Tenant.IsActive,
                 row.Tenant.Product,
-                row.PlanCode,
+                row.Tenant.Package,
                 row.MembershipStatus,
                 MigrationSucceeded = row.Tenant.LastMigrationResult == TenantMigrationRecords.SuccessValue,
                 MigrationFailed = row.Tenant.LastMigrationResult != null
@@ -199,7 +199,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
                     row.PrimaryDomain,
                     row.IsActive,
                     row.Product,
-                    row.PlanCode,
+                    row.Package,
                     row.MembershipStatus,
                     ToMigrationRecord(row.MigrationRecorded, row.MigrationSucceeded, row.MigrationFailed),
                     row.CreatedAt,
@@ -231,6 +231,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
                 t.DatabaseName,
                 t.IsActive,
                 t.Product,
+                t.Package,
                 t.CourierPackage,
                 t.HasOwnChannel,
                 t.CreatedAt,
@@ -262,6 +263,14 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
             .FirstOrDefaultAsync(ct)
             .ConfigureAwait(false);
 
+        var packageChange = await _db.TenantPackageChanges
+            .AsNoTracking()
+            .Where(c => c.TenantId == tenant.Id)
+            .OrderByDescending(c => c.Id)
+            .Select(c => new TenantPackageChangeSummary(c.Before, c.After, c.ChangedAtUtc))
+            .FirstOrDefaultAsync(ct)
+            .ConfigureAwait(false);
+
         var registration = await _db.PendingRegistrations
             .AsNoTracking()
             .Where(r => r.TenantId == tenant.Id)
@@ -288,6 +297,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
             tenant.DatabaseName,
             tenant.IsActive,
             tenant.Product,
+            new TenantPackageSummary(tenant.Package, packageChange),
             tenant.CourierPackage,
             await ReadOwnChannelAsync(tenant.Id, tenant.HasOwnChannel, membership, ct).ConfigureAwait(false),
             tenant.CreatedAt,
@@ -430,12 +440,8 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
             _ => rows
         };
 
-        if (query.Plan is { } plan)
-        {
-            rows = plan == TenantListQuery.NoPlan
-                ? rows.Where(row => row.PlanCode == null)
-                : rows.Where(row => row.PlanCode == plan);
-        }
+        if (TenantPackages.FromPlanCode(query.Plan) is { } package)
+            rows = rows.Where(row => row.Tenant.Package == package);
 
         return rows;
     }
@@ -482,7 +488,6 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
     private sealed class TenantRow
     {
         public CentralTenant Tenant { get; init; } = null!;
-        public string? PlanCode { get; init; }
         public MembershipStatus? MembershipStatus { get; init; }
     }
 }

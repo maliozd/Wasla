@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Email;
+using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Reports;
 using Wasla.Application.Reports;
 using Wasla.Application.Time;
@@ -22,6 +23,8 @@ namespace Wasla.Infrastructure.ReportMail;
 /// server's answer, is <see cref="ReportMailStatus.Unconfirmed"/> and never sent again.</item>
 /// <item><b>Tried again</b> only when the failure certainly sent nothing.</item>
 /// </list>
+/// A business whose package does not include reports (<see cref="IPackageGate"/>) gets none: what still waits is withdrawn and
+/// nothing new is noted. The users' choices stay saved, and the emails come again after the change back.
 /// </summary>
 public sealed class ReportMailRun(
     ITenantDbContextFactory dbFactory,
@@ -29,6 +32,7 @@ public sealed class ReportMailRun(
     IReportMailComposer composer,
     ReportMailEmailFactory emails,
     IEmailSender sender,
+    IPackageGate packages,
     TimeProvider time,
     ILogger<ReportMailRun> logger)
 {
@@ -50,6 +54,12 @@ public sealed class ReportMailRun(
     {
         await using var db = await dbFactory.CreateAsync(tenant.Id, ct);
         await SettleStoppedAsync(db, tenant.Id, ct);
+        if (!await packages.IncludesAsync(tenant.Id, PackageFeature.Reports, ct))
+        {
+            await WithdrawWaitingAsync(db, tenant.Id, ct);
+            return 0;
+        }
+
         await NoteDueAsync(db, ct);
 
         var now = Now();
@@ -84,6 +94,21 @@ public sealed class ReportMailRun(
                 .SetProperty(m => m.UpdatedAt, now), ct);
         if (stopped > 0)
             logger.LogWarning("Report emails whose sending was interrupted are not sent again. TenantId={TenantId} Count={Count}", tenantId, stopped);
+    }
+
+    /// <summary>What still waits when the package has no reports: withdrawn, so an old period's email never comes after the change back.</summary>
+    private async Task WithdrawWaitingAsync(TenantDbContext db, Guid tenantId, CancellationToken ct)
+    {
+        var now = Now();
+        var withdrawn = await db.UserReportMails
+            .Where(m => m.Status == ReportMailStatus.Waiting && (m.LockedUntilUtc == null || m.LockedUntilUtc <= now))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(m => m.Status, ReportMailStatus.Withdrawn)
+                .SetProperty(m => m.NextAttemptAtUtc, (DateTime?)null)
+                .SetProperty(m => m.LockedUntilUtc, (DateTime?)null)
+                .SetProperty(m => m.UpdatedAt, now), ct);
+        if (withdrawn > 0)
+            logger.LogInformation("Report emails withdrawn: reports are not in the business's package. TenantId={TenantId} Count={Count}", tenantId, withdrawn);
     }
 
     private async Task NoteDueAsync(TenantDbContext db, CancellationToken ct)

@@ -41,7 +41,6 @@ public sealed class PilotInvitationService : IPilotInvitationService
     private readonly CentralDbContext _central;
     private readonly PendingRegistrationService _registrations;
     private readonly ISignupReferenceDataService _referenceData;
-    private readonly IWaslaPlanCatalog _planCatalog;
     private readonly TenantOnboardingOptions _onboarding;
     private readonly SignupOptions _signup;
     private readonly TimeProvider _time;
@@ -51,7 +50,6 @@ public sealed class PilotInvitationService : IPilotInvitationService
         CentralDbContext central,
         PendingRegistrationService registrations,
         ISignupReferenceDataService referenceData,
-        IWaslaPlanCatalog planCatalog,
         IOptions<TenantOnboardingOptions> onboarding,
         IOptions<SignupOptions> signup,
         TimeProvider time,
@@ -60,7 +58,6 @@ public sealed class PilotInvitationService : IPilotInvitationService
         _central = central;
         _registrations = registrations;
         _referenceData = referenceData;
-        _planCatalog = planCatalog;
         _onboarding = onboarding.Value;
         _signup = signup.Value;
         _time = time;
@@ -87,10 +84,6 @@ public sealed class PilotInvitationService : IPilotInvitationService
         var ownerName = Trimmed(request.OwnerFullName);
         if (ownerName is null || ownerName.Length > 200)
             return Invalid("The owner's full name (--owner-name) is required, at most 200 characters.");
-
-        var plan = _planCatalog.FindByCode(_planCatalog.NormalizePlanCode(request.PlanCode));
-        if (plan is null || plan.IsContactSales)
-            return Invalid("The plan (--plan) must be a self-service plan code: Starter, Pro or ProPlus.");
 
         var neighborhoodName = Trimmed(request.Neighborhood);
         var streetAddress = Trimmed(request.StreetAddress);
@@ -151,7 +144,7 @@ public sealed class PilotInvitationService : IPilotInvitationService
         var registration = new PendingRegistration
         {
             Id = Guid.NewGuid(),
-            PlanCode = plan.PlanCode,
+            PlanCode = WaslaPlanCodes.Pro,
             BillingPeriod = BillingPeriodPlaceholder,
             BusinessName = businessName,
             BusinessPhoneType = BusinessPhoneType.Mobile,

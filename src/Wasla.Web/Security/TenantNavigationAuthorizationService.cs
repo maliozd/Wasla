@@ -3,7 +3,9 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.OwnChannel;
+using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Tenant;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Web.Security;
 
@@ -36,8 +38,14 @@ public sealed record TenantNavigationPermissions(
     bool CanManageOwnChannel = false,
     // The introduction of the own order page (WAS-410): the Owner, while the channel is released and the tenant has no right,
     // also after the Wasla team ended it. The page checks it again.
-    bool CanOpenOwnChannel = false)
+    bool CanOpenOwnChannel = false,
+    // The business's package, asked for a user with a link that it may close; null when nobody asked or it could not be read,
+    // and then no link is marked. Every entry point asks for the package itself.
+    TenantPackage? Package = null)
 {
+    /// <summary>The package is known and does not include the feature: its links carry the quiet "Pro" mark.</summary>
+    public bool IsNotInPackage(PackageFeature feature) => Package is { } package && !package.Includes(feature);
+
     /// <summary>The sidebar's "Receipt printing" group: Print Bridge devices, device setup, receipt and printer settings.</summary>
     public bool CanViewAnyReceiptPrintingLink => CanManagePrintBridgeDevices || CanManageDeviceSecurity || CanManageTenantSettings;
 
@@ -55,6 +63,7 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
     private readonly ICurrentTenantService? _currentTenant;
     private readonly ICourierModuleGate? _courierModule;
     private readonly IOwnChannelGate? _ownChannel;
+    private readonly IPackageGate? _packages;
     private readonly ILogger? _logger;
 
     /// <param name="currentTenant">
@@ -65,18 +74,21 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
     /// Asked for a user who may manage orders, one CentralDb read per page: a business without the courier package must not see
     /// the link, and a change of the package shows with the next page. Without it the link is hidden.
     /// </param>
+    /// <param name="packages">The business's package, one read for a user with a reports or a store and menu link, so a change shows with the next page.</param>
     /// <param name="ownChannel">The same for the own order channel, asked for an Owner or a Manager, and with the same one read for the Owner's introduction.</param>
     public TenantNavigationAuthorizationService(
         IAuthorizationService authorization,
         ICurrentTenantService? currentTenant = null,
         ICourierModuleGate? courierModule = null,
         IOwnChannelGate? ownChannel = null,
+        IPackageGate? packages = null,
         ILogger<TenantNavigationAuthorizationService>? logger = null)
     {
         _authorization = authorization;
         _currentTenant = currentTenant;
         _courierModule = courierModule;
         _ownChannel = ownChannel;
+        _packages = packages;
         _logger = logger;
     }
 
@@ -101,6 +113,9 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
         var ownChannel = canManageOrderSettings && _ownChannel is not null
             ? await AskAsync(_ownChannel.GetAccessAsync, "own channel right").ConfigureAwait(false)
             : OwnChannelAccess.None;
+        var package = (canViewReports || canManagePlatformStoreAndMenu) && _packages is not null
+            ? await AskAsync(async (id, ct) => await _packages.GetPackageAsync(id, ct).ConfigureAwait(false) ?? default, "package").ConfigureAwait(false)
+            : default;
 
         return new TenantNavigationPermissions(
             canViewReports,
@@ -117,10 +132,11 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
             canOpenAccountSettings,
             canOpenDeliveries,
             CanManageOwnChannel: ownChannel == OwnChannelAccess.Open,
-            CanOpenOwnChannel: canManageTenantSettings && ownChannel is (OwnChannelAccess.Offered or OwnChannelAccess.Ended));
+            CanOpenOwnChannel: canManageTenantSettings && ownChannel is (OwnChannelAccess.Offered or OwnChannelAccess.Ended),
+            Package: package == default ? null : package);
     }
 
-    /// <summary>A CentralDb that does not answer hides the link; it must not take every page down with it.</summary>
+    /// <summary>A CentralDb that does not answer hides the link (or the package's mark); it must not take every page down with it.</summary>
     private async Task<T> AskAsync<T>(Func<Guid, CancellationToken, Task<T>> ask, string addOn)
         where T : struct
     {
