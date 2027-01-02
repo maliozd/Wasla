@@ -27,15 +27,7 @@
             </div>
             if (Model.Missing.Count > 0)
             {
-                <ul class="wasla-own-channel__missing" id="setupMissing">
-                    @foreach (var problem in Model.Missing)
-                    {
-                        <li data-missing="@problem">@if (OwnChannelSetup.StepOf(problem) is { } step)
-                            {<a href="@Url.OwnChannelStep(step)">@L.Text(problem)</a>}
-                            else
-                            {@L.Text(problem)}</li>
-                    }
-                </ul>
+                <partial name="_Missing.cshtml" model="Model.Missing" />
             }
         }
         else

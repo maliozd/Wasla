@@ -22,9 +22,6 @@ public abstract class OwnChannelSetupController(OwnChannelSetupPage page) : Base
     }
 
     /// <summary>The page with a step open, or without one.</summary>
-    protected RedirectToActionResult ToStep(OwnChannelSetupStep? step, object? more = null)
-    {
-        var values = new RouteValueDictionary(more) { ["step"] = step?.ToString().ToLowerInvariant() };
-        return RedirectToAction(nameof(OwnChannelController.Index), "OwnChannel", values);
-    }
+    protected RedirectToActionResult ToStep(OwnChannelSetupStep? step, object? more = null) =>
+        RedirectToAction(nameof(OwnChannelController.Index), "OwnChannel", OwnChannelSetupUrls.Values(step, more));
 }

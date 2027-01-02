@@ -43,7 +43,10 @@ public static class TenantOperationalModes
             })
             .FirstOrDefaultAsync(ct)
             .ConfigureAwait(false);
-        return status ?? TenantAutomationStatus.WithoutSettings;
+        return status ?? TenantAutomationStatus.WithoutSettings with
+        {
+            OwnPageIsOff = await db.OwnChannelSettings.AnyAsync(page => !page.IsPublished, ct).ConfigureAwait(false)
+        };
     }
 
     /// <summary>The settings row of a tenant that has just been provisioned: the default settings (no automatic approval or receipt), Live.</summary>

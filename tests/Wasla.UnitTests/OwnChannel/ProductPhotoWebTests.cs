@@ -19,7 +19,9 @@ namespace Wasla.UnitTests.OwnChannel;
 public sealed class ProductPhotoWebTests : IAsyncLifetime
 {
     private static readonly Guid Ayran = OwnChannelTestKit.Ayran;
+    private const string Step = "/own-channel?step=menu";
     private static readonly string Form = $"/own-channel/menu/products/{Ayran}";
+    private static readonly string FormPage = $"{Step}&product={Ayran}";
     private static readonly string Public = $"/order/photos/{Ayran}";
 
     private TenantSessionWebHost _web = null!;
@@ -47,10 +49,10 @@ public sealed class ProductPhotoWebTests : IAsyncLifetime
     public async Task APhoto_IsUploaded_Replaced_AndRemoved_WithTheProductForm()
     {
         Assert.DoesNotContain("/order/photos/", await PageAsync(_customer, "/order"), StringComparison.Ordinal);
-        Assert.Contains("\"stored\":null", FieldData(await PageAsync(_owner, Form)), StringComparison.Ordinal);
+        Assert.Contains("\"stored\":null", FieldData(await PageAsync(_owner, FormPage)), StringComparison.Ordinal);
 
         var first = ProductPhotoTestKit.Photo();
-        Assert.Equal($"/own-channel/menu#product-{Ayran}", await SavedAsync(ProductPhotoTestKit.Fields(first)));
+        Assert.Equal($"{Step}&saved={Ayran}", await SavedAsync(ProductPhotoTestKit.Fields(first)));
 
         // The menu row, and the data the product window is drawn from.
         var menu = await PageAsync(_customer, "/order");
@@ -65,7 +67,7 @@ public sealed class ProductPhotoWebTests : IAsyncLifetime
         Assert.Equal(without.Source, await PhotoAsync(_owner, $"{Form}/photo?picture=Source"));
         Assert.Equal(without.Small, await PhotoAsync(_owner, $"{Form}/photo"));
         // The form knows where the square was, for another look at it.
-        Assert.Contains("\"crop\":{\"x\":4674,\"y\":5000,\"zoom\":120}", FieldData(await PageAsync(_owner, Form)), StringComparison.Ordinal);
+        Assert.Contains("\"crop\":{\"x\":4674,\"y\":5000,\"zoom\":120}", FieldData(await PageAsync(_owner, FormPage)), StringComparison.Ordinal);
 
         // An edit without a photo leaves it; another photo takes its place under a new address.
         await SavedAsync([]);
@@ -89,7 +91,7 @@ public sealed class ProductPhotoWebTests : IAsyncLifetime
         var answer = await PostAsync("/own-channel/menu/products/new",
             [new("Version", "0"), new("CategoryId", $"{category}"), new("Name", "Humus"), new("Price", "85"), .. ProductPhotoTestKit.Fields(ProductPhotoTestKit.Photo())]);
 
-        var id = Guid.Parse(answer.Headers.Location!.OriginalString.Split("#product-")[1]);
+        var id = Guid.Parse(answer.Headers.Location!.OriginalString.Split("&saved=")[1]);
         Assert.Equal(HttpStatusCode.OK, (await _customer.GetAsync($"/order/photos/{id}")).StatusCode);
 
         await PostAsync($"/own-channel/menu/products/{id}/remove", []);
@@ -122,7 +124,7 @@ public sealed class ProductPhotoWebTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, answer.StatusCode);
         var stored = await db.CatalogProducts.AsNoTracking().SingleAsync(p => p.Name == "Humus", Ct);
         var next = answer.Headers.Location!.OriginalString;
-        Assert.Equal(toItsForm ? $"/own-channel/menu/products/{stored.Id}" : "/own-channel/menu", next);
+        Assert.Equal(toItsForm ? $"{Step}&product={stored.Id}" : Step, next);
         Assert.Contains(
             toItsForm ? "The product was saved, but the change to its photo was not." : "This entry no longer exists.",
             await PageAsync(owner, next), StringComparison.Ordinal);

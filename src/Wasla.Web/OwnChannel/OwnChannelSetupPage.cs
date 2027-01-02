@@ -113,6 +113,9 @@ public sealed class OwnChannelSetupPage(
             form = new CatalogProductForm { CategoryId = (categories.FirstOrDefault(c => c.Id == place) ?? categories[0]).Id };
         if (form is null)
             return step;
+        // The chosen category was removed since. The form then stands in another one, so that what was typed is not lost.
+        if (product is null && categories.Count > 0 && categories.All(c => c.Id != form.CategoryId))
+            form.CategoryId = categories[^1].Id;
 
         return step with
         {

@@ -55,6 +55,11 @@
         case OwnChannelSetupState.Waiting:
             <h2 class="wasla-setup__title" tabindex="-1" data-setup-title>@L["OwnChannel.Setup.Requested"]</h2>
             <p class="wasla-setup__received" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i><span>@L["OwnChannel.Setup.Requested.Text"]</span></p>
+            if (Model.Missing.Count > 0)
+            {
+                @* Something was taken away since: the team cannot publish the page like this. *@
+                <partial name="_Missing.cshtml" model="Model.Missing" />
+            }
             break;
     }
 

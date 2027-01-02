@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wasla.Application.Abstractions.OwnChannel;
+using Wasla.Application.OwnChannel;
 using Wasla.Domain.Enums;
 using Wasla.Integrations.Platform.StoreMenu;
 using Wasla.UnitTests.Auth;
@@ -18,7 +19,7 @@ namespace Wasla.UnitTests.OwnChannel;
 
 /// <summary>
 /// WAS-412 and WAS-415 over HTTP, through the real tenant pipeline (<see cref="TenantSessionWebHost"/>): who reaches the own
-/// channel's panel pages, that they do not exist without the right, and what the settings page saves, publishes and stops.
+/// channel's panel pages, that they do not exist without the right, and what the setup page's steps save.
 /// The menu is <see cref="OwnChannelMenuWebTests"/>, its import <see cref="OwnChannelMenuImportWebTests"/>.
 /// </summary>
 public sealed class OwnChannelPanelWebTests : IAsyncLifetime
@@ -30,12 +31,12 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
     /// <summary>Every address of the panel's pages, as "METHOD path". <see cref="TheList_NamesEveryAddress"/> keeps it complete.</summary>
     private static readonly string[] Addresses =
     [
-        $"GET {Page}", $"POST {Page}", $"POST {Page}/publish", $"POST {Page}/publish-request", $"POST {Page}/stop", $"GET {Page}/qr",
-        $"GET {Page}/preview", $"POST {Page}/preview/order",
-        $"GET {Page}/menu", $"POST {Page}/menu/categories", $"POST {Page}/menu/categories/{Id}/rename", $"POST {Page}/menu/categories/{Id}/remove",
+        $"GET {Page}", $"POST {Page}/steps/phone", $"POST {Page}/publish", $"POST {Page}/reopen", $"POST {Page}/publish-request", $"POST {Page}/stop", $"GET {Page}/qr",
+        $"GET {Page}/preview", $"POST {Page}/preview", $"POST {Page}/preview/order",
+        $"POST {Page}/menu/categories", $"POST {Page}/menu/categories/{Id}/rename", $"POST {Page}/menu/categories/{Id}/remove",
         $"POST {Page}/menu/categories/{Id}/move", $"POST {Page}/menu/products/{Id}/move", $"POST {Page}/menu/products/{Id}/sold-out",
-        $"POST {Page}/menu/products/{Id}/remove", $"GET {Page}/menu/products/new", $"GET {Page}/menu/products/{Id}", $"POST {Page}/menu/products/new",
-        $"POST {Page}/menu/products/{Id}", $"GET {Page}/menu/products/{Id}/photo", $"GET {Page}/menu/products/preview",
+        $"POST {Page}/menu/products/{Id}/hidden", $"POST {Page}/menu/products/{Id}/remove", $"GET {Page}/menu/products/{Id}/photo",
+        $"POST {Page}/menu/products/new", $"POST {Page}/menu/products/{Id}",
         $"GET {Page}/menu/import/trendyol-go", $"GET {Page}/menu/import/excel", $"GET {Page}/menu/import/excel/template",
         $"POST {Page}/menu/import/excel", $"GET {Page}/menu/import/review", $"POST {Page}/menu/import/review"
     ];
@@ -124,11 +125,12 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         using var beta = await SignInAsync(UserRole.Owner, _web.BetaId);
         foreach (var address in Addresses.Where(a => a.StartsWith("GET", StringComparison.Ordinal) && a.Contains(Id, StringComparison.Ordinal)))
             Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(beta, address, null)).StatusCode);
+        Assert.DoesNotContain("Ayran", await BodyAsync(await beta.GetAsync($"{Page}?step=menu&product={Id}")), StringComparison.Ordinal);
         var betaToken = await beta.AntiforgeryTokenAsync(Page);
-        foreach (var write in new[] { "sold-out", "move", "remove" })
-            AssertRedirect($"{Page}/menu", await SendAsync(beta, $"POST {Page}/menu/products/{Id}/{write}", betaToken));
+        foreach (var write in new[] { "sold-out", "hidden", "move", "remove" })
+            AssertRedirect($"{Page}?step=menu", await SendAsync(beta, $"POST {Page}/menu/products/{Id}/{write}", betaToken));
         var ayran = Assert.Single(await ProductsAsync(_web.AlphaId), p => p.Id == OwnChannelTestKit.Ayran);
-        Assert.False(ayran.IsSoldOut);
+        Assert.Equal((false, false), (ayran.IsSoldOut, ayran.IsHidden));
     }
 
     /// <summary>Without the right every address is 404 and only the Owner's introduction names the channel; a change counts from the next request.</summary>
@@ -164,102 +166,189 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         Assert.True((await SettingsAsync()).IsPublished);
     }
 
-    /// <summary>From nothing to a page that is ready, as the page does it. Publishing it is <see cref="OwnChannelPublishingWebTests"/>.</summary>
+    /// <summary>From nothing to a page that is ready, one step after the other. Publishing it is <see cref="OwnChannelPublishingWebTests"/>.</summary>
     [Fact]
-    public async Task TheOwner_FillsInTheSettings_UntilNothingIsMissing()
+    public async Task TheOwner_GoesThroughTheSteps_UntilNothingIsMissing()
     {
         await OwnChannelTestKit.SetRightAsync(_web, _web.AlphaId, true);
-        _web.Tenants.Seed(_web.AlphaId, db => db.CatalogCategories.Add(OwnChannelTestKit.Menu()));
         using var owner = await SignInAsync(UserRole.Owner);
 
+        // The first thing that is missing is open, the finished steps say what they hold, and nothing can be published yet.
         var page = await BodyAsync(await owner.GetAsync(Page));
-        Assert.Contains("data-own-channel-state=\"incomplete\"", page, StringComparison.Ordinal);
-        Assert.Equal(["NoFulfillment", "NoContactPhone", "NoOpeningHours"], Missing(page));
-        Assert.Matches("<button[^>]*disabled=\"disabled\"[^>]*>Publish</button>", page);
-        // The address is the restaurant's own host, and the picture and the file say the same address.
-        Assert.Contains("href=\"http://alpha.app.wasla.local/order\"", page, StringComparison.Ordinal);
-        Assert.Contains("src=\"data:image/svg&#x2B;xml;base64,", page, StringComparison.Ordinal);
+        Assert.Equal(("Setup", "Menu"), State(page));
+        Assert.Empty(DoneSteps(page));
+        Assert.DoesNotContain("data-publish", page, StringComparison.Ordinal);
+
+        _web.Tenants.Seed(_web.AlphaId, db => db.CatalogCategories.Add(OwnChannelTestKit.Menu()));
+        page = await BodyAsync(await owner.GetAsync(Page));
+        Assert.Equal(("Setup", "Delivery"), State(page));
+        Assert.Equal("Products: 2, categories: 1", Assert.Single(DoneSteps(page)).Value);
+
+        var token = await owner.AntiforgeryTokenAsync(Page);
+        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/steps/delivery", Delivery(token, new() { ["TakesMealCards"] = "true", ["MealCards[0]"] = "Edenred", ["MealCards[1]"] = "Multinet" })));
+        var saved = (await SettingsAsync()).Settings;
+        Assert.Equal([MealCardBrand.Multinet, MealCardBrand.Edenred], saved.MealCards);
+        Assert.Equal((true, true, true, false), (saved.OffersPickup, saved.OffersDelivery, saved.AcceptsCash, saved.AcceptsCard));
+        Assert.Equal(("Kurgu Caddesi 1", 24.90m, 150.5m), (saved.PickupAddress, saved.DeliveryFee, saved.MinimumDeliveryAmount));
+        Assert.Equal(["Kurgu Mahallesi", "Deneme Mahallesi"], saved.DeliveryAreas);
+
+        page = await BodyAsync(await owner.GetAsync(Page));
+        Assert.Equal(("Setup", "Phone"), State(page));
+        Assert.Equal("Pickup and courier; cash and meal card", DoneSteps(page)["Delivery"]);
+        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/steps/phone", [new("__RequestVerificationToken", token), new("ContactPhone", " 0212 000 00 00 ")]));
+
+        page = await BodyAsync(await owner.GetAsync(Page));
+        Assert.Equal(("Setup", "Hours"), State(page));
+        Assert.Equal("0212 000 00 00", DoneSteps(page)["Phone"]);
+        // Friday ends on the next day, Sunday is open all day, and the other days are closed.
+        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/steps/hours", Week(token, new()
+        {
+            ["Days[4].IsClosed"] = "false", ["Days[4].Opens"] = "11:00", ["Days[4].Closes"] = "02:00",
+            ["Days[6].IsClosed"] = "false", ["Days[6].Opens"] = "00:00", ["Days[6].Closes"] = "00:00"
+        })));
+        saved = (await SettingsAsync()).Settings;
+        Assert.Equal(("0=00:00-00:00;5=11:00-02:00", "0212 000 00 00", 24.90m), (saved.OpeningHours.ToString(), saved.ContactPhone, saved.DeliveryFee));
+
+        page = await BodyAsync(await owner.GetAsync(Page));
+        Assert.Equal(("Ready", ""), State(page));
+        Assert.Equal(4, DoneSteps(page).Count);
+        Assert.Contains("data-publish>Publish</button>", page, StringComparison.Ordinal);
+        // The address is the restaurant's own, and the file for a poster leads to the same one.
+        Assert.Contains("data-copy=\"http://alpha.app.wasla.local/order\"", page, StringComparison.Ordinal);
         var qr = await owner.GetAsync($"{Page}/qr");
         Assert.Equal(("image/png", "attachment"), (qr.Content.Headers.ContentType!.MediaType, qr.Content.Headers.ContentDisposition!.DispositionType));
         Assert.Equal<byte>([0x89, (byte)'P', (byte)'N', (byte)'G'], (await qr.Content.ReadAsByteArrayAsync(Ct)).Take(4));
 
-        var token = await owner.AntiforgeryTokenAsync(Page);
-        // Friday ends on the next day, Sunday is open all day, and the other days are closed.
-        AssertRedirect(Page, await owner.PostFormAsync(Page, Form(token, new()
-        {
-            ["Days[4].IsClosed"] = "false", ["Days[4].Opens"] = "11:00", ["Days[4].Closes"] = "02:00",
-            ["Days[6].IsClosed"] = "false", ["Days[6].Opens"] = "00:00", ["Days[6].Closes"] = "00:00",
-            ["MealCards[0]"] = "Edenred", ["MealCards[1]"] = "Multinet"
-        })));
-        var saved = (await SettingsAsync()).Settings;
-        Assert.Equal([MealCardBrand.Multinet, MealCardBrand.Edenred], saved.MealCards);
-        Assert.Equal((true, true, true, false), (saved.OffersPickup, saved.OffersDelivery, saved.AcceptsCash, saved.AcceptsCard));
-        Assert.Equal(("0212 000 00 00", "Kurgu Caddesi 1", 24.90m, 150.5m), (saved.ContactPhone, saved.PickupAddress, saved.DeliveryFee, saved.MinimumDeliveryAmount));
-        Assert.Equal(["Kurgu Mahallesi", "Deneme Mahallesi"], saved.DeliveryAreas);
-        Assert.Equal("0=00:00-00:00;5=11:00-02:00", saved.OpeningHours.ToString());
-
-        page = await BodyAsync(await owner.GetAsync(Page));
-        Assert.Contains("data-own-channel-state=\"ready\"", page, StringComparison.Ordinal);
+        // Every finished step opens again with what is stored.
+        page = await BodyAsync(await owner.GetAsync($"{Page}?step=delivery"));
         Assert.Equal("24.90", ValueOf(page, "DeliveryFee"));
-        Assert.Equal("02:00", ValueOf(page, "Days[4].Closes"));
         Assert.Equal(["Multinet", "Edenred"], Regex.Matches(page, "<input[^>]*name=\"MealCards\"[^>]*>").Select(m => m.Value).Where(i => i.Contains(" checked", StringComparison.Ordinal))
             .Select(i => Regex.Match(i, " value=\"(\\w+)\"").Groups[1].Value));
+        page = await BodyAsync(await owner.GetAsync($"{Page}?step=hours"));
+        Assert.Equal("02:00", ValueOf(page, "Days[4].Closes"));
         // A closed day offers the hours of an open one.
         Assert.Equal("11:00", ValueOf(page, "Days[0].Opens"));
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"{Page}?step=nothing")).StatusCode);
+    }
+
+    /// <summary>"The same hours every day" is saved for the whole week, and the days that were typed before it are not read.</summary>
+    [Fact]
+    public async Task TheSameHours_AreSavedForEveryDay()
+    {
+        await OwnChannelTestKit.OpenAsync(_web, _web.AlphaId);
+        using var owner = await SignInAsync(UserRole.Owner);
+        var token = await owner.AntiforgeryTokenAsync(Page);
+
+        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/steps/hours", Week(token, new()
+        {
+            ["SameEveryDay"] = "true", ["Opens"] = "18:00", ["Closes"] = "02:00", ["Days[3].IsClosed"] = "false", ["Days[3].Opens"] = "abc"
+        })));
+
+        var hours = (await SettingsAsync()).Settings.OpeningHours;
+        Assert.All(OwnChannelOpeningHours.Week, day => Assert.Equal(new OwnChannelDayHours(new TimeOnly(18, 0), new TimeOnly(2, 0)), hours.On(day)));
+        var page = await BodyAsync(await owner.GetAsync(Page));
+        Assert.Contains("6:00 PM", WebUtility.HtmlDecode(DoneSteps(page)["Hours"]), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The tab kept what was typed over a reload or a change of language and sends it back to be shown (setup.js). It is not
+    /// checked, and it is not saved.
+    /// </summary>
+    [Fact]
+    public async Task WhatTheTabKept_IsShownAgain_AndNotSaved()
+    {
+        await OwnChannelTestKit.OpenAsync(_web, _web.AlphaId);
+        using var owner = await SignInAsync(UserRole.Owner);
+        var token = await owner.AntiforgeryTokenAsync(Page);
+        KeyValuePair<string, string>[] look = [new("look", "true")];
+
+        var delivery = await BodyAsync(await owner.PostFormAsync($"{Page}/steps/delivery", [.. Delivery(token, new() { ["DeliveryFee"] = "1.2x", ["PickupAddress"] = "Yeni adres" }), .. look]));
+        Assert.Equal(("1.2x", "Yeni adres"), (ValueOf(delivery, "DeliveryFee"), ValueOf(delivery, "PickupAddress")));
+        var hours = await BodyAsync(await owner.PostFormAsync($"{Page}/steps/hours", [.. Week(token, new() { ["SameEveryDay"] = "true", ["Opens"] = "", ["Days[2].Opens"] = "09:30" }), .. look]));
+        Assert.Equal(("", "09:30"), (ValueOf(hours, "Opens"), ValueOf(hours, "Days[2].Opens")));
+        var category = await BodyAsync(await owner.PostFormAsync($"{Page}/menu/categories", [new("__RequestVerificationToken", token), new("name", " "), .. look]));
+        Assert.Contains("data-setup-form=\"category-new\"", category, StringComparison.Ordinal);
+        var product = await BodyAsync(await owner.PostFormAsync($"{Page}/menu/products/{Id}", [new("__RequestVerificationToken", token), new("Name", ""), new("Price", "yüz"), .. look]));
+        Assert.Equal(("", "yüz"), (ValueOf(product, "Name"), WebUtility.HtmlDecode(ValueOf(product, "Price"))));
+
+        Assert.All(new[] { delivery, hours, category, product }, page => Assert.Empty(InvalidFields(page)));
+        var stored = (await SettingsAsync()).Settings;
+        Assert.Equal((25m, "Kurgu Caddesi 1", OwnChannelTestKit.Always), (stored.DeliveryFee, stored.PickupAddress, stored.OpeningHours.ToString()));
+        Assert.Equal("Ayran", (await ProductsAsync(_web.AlphaId)).Single(p => p.Id == OwnChannelTestKit.Ayran).Name);
+    }
+
+    /// <summary>The script gets the left side alone, with what the whole page would say on its own.</summary>
+    [Fact]
+    public async Task TheScript_GetsTheLeftSideAlone()
+    {
+        await OwnChannelTestKit.OpenAsync(_web, _web.AlphaId);
+        using var owner = await SignInAsync(UserRole.Owner);
+        var token = await owner.AntiforgeryTokenAsync(Page);
+        await owner.PostFormAsync($"{Page}/steps/phone", [new("__RequestVerificationToken", token), new("ContactPhone", "0212 111 11 11")]);
+
+        var part = await BodyAsync(await owner.SendAsync(HttpMethod.Get, Page, null, [new("X-Requested-With", "XMLHttpRequest")]));
+
+        Assert.DoesNotContain("<html", part, StringComparison.Ordinal);
+        Assert.DoesNotContain("<iframe", part, StringComparison.Ordinal);
+        Assert.Contains("data-success=\"Settings saved.", part, StringComparison.Ordinal);
+        Assert.Equal(("Published", ""), State(part));
+        Assert.Contains("<iframe", await BodyAsync(await owner.GetAsync(Page)), StringComparison.Ordinal);
     }
 
     /// <summary>Nothing is stored, each field has its own sentence, and everything typed is still there.</summary>
     [Fact]
-    public async Task ARefusedForm_KeepsWhatWasTyped_AndStoresNothing()
+    public async Task ARefusedStep_KeepsWhatWasTyped_AndStoresNothing()
     {
         await OwnChannelTestKit.OpenAsync(_web, _web.AlphaId);
         using var owner = await SignInAsync(UserRole.Owner);
         var token = await owner.AntiforgeryTokenAsync(Page);
 
-        var unreadable = await BodyAsync(await owner.PostFormAsync(Page, Form(token, new()
+        var unreadable = await BodyAsync(await owner.PostFormAsync($"{Page}/steps/delivery", Delivery(token, new()
         {
-            ["DeliveryFee"] = "1.250", ["MinimumDeliveryAmount"] = "100001", ["Days[1].IsClosed"] = "false", ["Days[1].Opens"] = "", ["PickupAddress"] = "Yeni <adres>"
+            ["DeliveryFee"] = "1.250", ["MinimumDeliveryAmount"] = "100001", ["PickupAddress"] = "Yeni <adres>", ["TakesMealCards"] = "true"
         })));
-        Assert.Equal(["DeliveryFee", "MinimumDeliveryAmount", "Days[1].Opens", "Days[1].Closes"], InvalidFields(unreadable));
-        Assert.Equal(("1.250", "100001"), (ValueOf(unreadable, "DeliveryFee"), ValueOf(unreadable, "MinimumDeliveryAmount")));
-        Assert.Contains("Yeni &lt;adres&gt;</textarea>", unreadable, StringComparison.Ordinal);
+        Assert.Equal(["DeliveryFee", "MinimumDeliveryAmount", "TakesMealCards"], InvalidFields(unreadable));
+        Assert.Equal(("1.250", "100001", "Yeni &lt;adres&gt;"), (ValueOf(unreadable, "DeliveryFee"), ValueOf(unreadable, "MinimumDeliveryAmount"), ValueOf(unreadable, "PickupAddress")));
+        // "Meal card" without a card is no way to pay, and is not dropped silently.
+        Assert.Contains("id=\"MealCardsError\"", unreadable, StringComparison.Ordinal);
 
-        Assert.Contains("Not saved. Correct the marked fields.", unreadable, StringComparison.Ordinal);
+        var day = await BodyAsync(await owner.PostFormAsync($"{Page}/steps/hours", Week(token, new() { ["Days[1].IsClosed"] = "false", ["Days[1].Opens"] = "", ["Days[1].Closes"] = "21:00" })));
+        Assert.Equal(["Days[1].Opens"], InvalidFields(day));
+        Assert.Equal("21:00", ValueOf(day, "Days[1].Closes"));
 
         // What only the service refuses comes back the same way. The page is published, so nothing may be missing.
-        var missing = await BodyAsync(await owner.PostFormAsync(Page, Form(token, new() { ["AcceptsCash"] = "false", ["ContactPhone"] = "12", ["DeliveryAreas"] = "" })));
-        Assert.Equal(["ContactPhone"], InvalidFields(missing));
-        Assert.Contains("Not saved. Correct the marked fields.", missing, StringComparison.Ordinal);
-        missing = await BodyAsync(await owner.PostFormAsync(Page, Form(token, new() { ["AcceptsCash"] = "false", ["ContactPhone"] = "", ["DeliveryAreas"] = "" })));
-        Assert.Equal(["DeliveryAreas", "AcceptsCash", "ContactPhone"], InvalidFields(missing));
-        Assert.Contains("Enter opening hours for at least one day.", missing, StringComparison.Ordinal);
-        Assert.Contains("While the page is published, its details must stay complete.", missing, StringComparison.Ordinal);
+        Assert.Equal(["ContactPhone"], InvalidFields(await BodyAsync(await owner.PostFormAsync($"{Page}/steps/phone", [new("__RequestVerificationToken", token), new("ContactPhone", "12")]))));
+        Assert.Equal(["ContactPhone"], InvalidFields(await BodyAsync(await owner.PostFormAsync($"{Page}/steps/phone", [new("__RequestVerificationToken", token), new("ContactPhone", "")]))));
+        var missing = await BodyAsync(await owner.PostFormAsync($"{Page}/steps/delivery", Delivery(token, new() { ["AcceptsCash"] = "false", ["DeliveryAreas"] = "" })));
+        Assert.Equal(["DeliveryAreas", "AcceptsCash"], InvalidFields(missing));
+        Assert.Contains("Enter opening hours for at least one day.", await BodyAsync(await owner.PostFormAsync($"{Page}/steps/hours", Week(token, []))), StringComparison.Ordinal);
 
         var stored = await SettingsAsync();
         Assert.True(stored.IsPublished);
         Assert.Equal((25m, "0212 000 00 00", "Kurgu Caddesi 1"), (stored.Settings.DeliveryFee, stored.Settings.ContactPhone, stored.Settings.PickupAddress));
+        Assert.Equal(OwnChannelTestKit.Always, stored.Settings.OpeningHours.ToString());
     }
 
-    /// <summary>Without delivery its fields are not on the screen: they refuse nothing and keep their stored values.</summary>
+    /// <summary>What belongs to a way that is not offered is not on the screen: it refuses nothing and keeps its stored value.</summary>
     [Fact]
-    public async Task WithoutDelivery_ItsFieldsAreNotRead()
+    public async Task WithoutAWay_ItsFieldsAreNotRead()
     {
         await OwnChannelTestKit.OpenAsync(_web, _web.AlphaId);
         using var owner = await SignInAsync(UserRole.Owner);
         var token = await owner.AntiforgeryTokenAsync(Page);
 
-        AssertRedirect(Page, await owner.PostFormAsync(Page, Form(token, new()
-        {
-            ["OffersDelivery"] = "false", ["DeliveryFee"] = "abc", ["DeliveryAreas"] = "", ["Days[0].IsClosed"] = "false"
-        })));
-
+        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/steps/delivery", Delivery(token, new() { ["OffersDelivery"] = "false", ["DeliveryFee"] = "abc", ["DeliveryAreas"] = "" })));
         var saved = (await SettingsAsync()).Settings;
-        Assert.False(saved.OffersDelivery);
-        Assert.Equal((25m, 2), (saved.DeliveryFee, saved.DeliveryAreas.Count));
+        Assert.Equal((false, 25m, 2), (saved.OffersDelivery, saved.DeliveryFee, saved.DeliveryAreas.Count));
 
-        // A request without the whole week is not the page's form, and must not close the missing days.
-        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostFormAsync(Page, Form(token, []).Where(f => !f.Key.StartsWith("Days[6]", StringComparison.Ordinal)))).StatusCode);
-        Assert.Equal("1=10:00-22:00", (await SettingsAsync()).Settings.OpeningHours.ToString());
+        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/steps/delivery", Delivery(token, new() { ["OffersPickup"] = "false", ["PickupAddress"] = "" })));
+        saved = (await SettingsAsync()).Settings;
+        Assert.Equal((false, true, "Kurgu Caddesi 1"), (saved.OffersPickup, saved.OffersDelivery, saved.PickupAddress));
+
+        // A request without the whole week is not the page's form, and must not close the missing days. The menu has its own addresses.
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostFormAsync($"{Page}/steps/hours", Week(token, []).Where(f => !f.Key.StartsWith("Days[6]", StringComparison.Ordinal)))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostFormAsync($"{Page}/steps/menu", [new("__RequestVerificationToken", token)])).StatusCode);
+        Assert.Equal(OwnChannelTestKit.Always, (await SettingsAsync()).Settings.OpeningHours.ToString());
     }
 
     /// <summary>The right is given before the release setting: the page can be prepared, says why it cannot be published, and cannot be.</summary>
@@ -270,7 +359,10 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         await OwnChannelTestKit.OpenAsync(web, web.AlphaId, published: false);
         using var owner = await SignInAsync(UserRole.Owner, web: web);
 
-        Assert.Equal(["NotReleased"], Missing(await BodyAsync(await owner.GetAsync(Page))));
+        var page = await BodyAsync(await owner.GetAsync(Page));
+        Assert.Equal(("Ready", ""), State(page));
+        Assert.Matches("<button[^>]*disabled=\"disabled\"[^>]*data-publish>", page);
+        Assert.Contains("id=\"setupNotReleased\"", page, StringComparison.Ordinal);
         await owner.PostFormAsync($"{Page}/publish-request", [new("__RequestVerificationToken", await owner.AntiforgeryTokenAsync(Page))]);
         Assert.Contains("Not published. Complete what is missing.", await BodyAsync(await owner.GetAsync(Page)), StringComparison.Ordinal);
         Assert.False((await SettingsAsync(web)).IsPublished);
@@ -314,30 +406,42 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         public Task<OwnChannelAccess> GetAccessAsync(Guid tenantId, CancellationToken ct) => throw new TimeoutException("CentralDb does not answer.");
     }
 
-    /// <summary>The settings form as the browser sends it, complete but for the opening hours: every day is closed.</summary>
-    private static Dictionary<string, string> Form(string token, Dictionary<string, string> changes)
+    /// <summary>The step "delivery and payment" as the browser sends it.</summary>
+    private static Dictionary<string, string> Delivery(string token, Dictionary<string, string> changes) => With(changes, new()
     {
-        var form = new Dictionary<string, string>
-        {
-            ["__RequestVerificationToken"] = token,
-            ["OffersPickup"] = "true",
-            ["OffersDelivery"] = "true",
-            ["AcceptsCash"] = "true",
-            ["AcceptsCard"] = "false",
-            ["ContactPhone"] = " 0212 000 00 00 ",
-            ["PickupAddress"] = "Kurgu Caddesi 1",
-            ["DeliveryFee"] = "24,90",
-            ["MinimumDeliveryAmount"] = "150.5",
-            ["DeliveryAreas"] = "Kurgu Mahallesi\r\n\r\n Deneme Mahallesi \r\nkurgu mahallesi"
-        };
+        ["__RequestVerificationToken"] = token,
+        ["OffersPickup"] = "true",
+        ["OffersDelivery"] = "true",
+        ["AcceptsCash"] = "true",
+        ["PickupAddress"] = " Kurgu Caddesi 1 ",
+        ["DeliveryFee"] = "24,90",
+        ["MinimumDeliveryAmount"] = "150.5",
+        ["DeliveryAreas"] = "Kurgu Mahallesi\r\n\r\n Deneme Mahallesi \r\nkurgu mahallesi"
+    });
+
+    /// <summary>The step "hours", with every day closed.</summary>
+    private static Dictionary<string, string> Week(string token, Dictionary<string, string> changes)
+    {
+        var form = new Dictionary<string, string> { ["__RequestVerificationToken"] = token };
         for (var day = 0; day < 7; day++)
             (form[$"Days[{day}].IsClosed"], form[$"Days[{day}].Opens"], form[$"Days[{day}].Closes"]) = ("true", "10:00", "22:00");
+        return With(changes, form);
+    }
+
+    private static Dictionary<string, string> With(Dictionary<string, string> changes, Dictionary<string, string> form)
+    {
         foreach (var (name, value) in changes)
             form[name] = value;
         return form;
     }
 
-    private static string[] Missing(string page) => Regex.Matches(page, "data-missing=\"(\\w+)\"").Select(m => m.Groups[1].Value).ToArray();
+    /// <summary>The page's state and the step that is open.</summary>
+    private static (string State, string Step) State(string page) =>
+        Regex.Match(page, "data-state=\"(\\w+)\" data-step=\"(\\w*)\"") is { Success: true } m ? (m.Groups[1].Value, m.Groups[2].Value) : throw new InvalidOperationException("No setup page.");
+
+    /// <summary>The finished steps with the line each one shows.</summary>
+    private static Dictionary<string, string> DoneSteps(string page) =>
+        Regex.Matches(page, "<li class=\"wasla-setup__step is-done\" data-setup-step=\"(\\w+)\">.*?<bdi>(.*?)</bdi>", RegexOptions.Singleline).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
 
     private static string[] InvalidFields(string page) =>
         Regex.Matches(page, "<(?:input|textarea|select)[^>]*aria-invalid=\"true\"[^>]*>").Select(m => Regex.Match(m.Value, " name=\"([^\"]+)\"").Groups[1].Value).ToArray();
@@ -373,7 +477,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
     {
         var parts = address.Split(' ');
         KeyValuePair<string, string>[] form =
-            [new("name", "Yeni"), new("up", "true"), new("soldOut", "true"), .. token is null ? Array.Empty<KeyValuePair<string, string>>() : [new("__RequestVerificationToken", token)]];
+            [new("name", "Yeni"), new("up", "true"), new("soldOut", "true"), new("hidden", "true"), .. token is null ? Array.Empty<KeyValuePair<string, string>>() : [new("__RequestVerificationToken", token)]];
         return parts[0] == "GET" ? client.GetAsync(parts[1]) : client.PostFormAsync(parts[1], form);
     }
 

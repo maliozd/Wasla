@@ -422,7 +422,7 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
         var view = File.ReadAllText(RepoFile("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "LiveDisplay.cshtml"));
         var warning = File.ReadAllText(RepoFile("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_LivePrintStatus.cshtml"));
         // Beside the connection state; only the Owner (who may manage Print Bridge devices) gets the link.
-        Assert.Contains("</span>\n                        <partial name=\"_LivePrintStatus\" model=\"navPermissions.CanManagePrintBridgeDevices\" />",
+        Assert.Contains("</span>\n                        <partial name=\"_LiveOwnPageStatus\" model=\"navPermissions.CanManageOrderSettings\" />\n                        <partial name=\"_LivePrintStatus\" model=\"navPermissions.CanManagePrintBridgeDevices\" />",
             view.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
         Assert.Contains("<span id=\"ordersLiveDisplayPrintStatus\" class=\"wasla-live-print-status\" data-print-state=\"pending\" role=\"status\">", warning, StringComparison.Ordinal);
         // Both chips start hidden and empty, and only the Owner's links to the devices page.

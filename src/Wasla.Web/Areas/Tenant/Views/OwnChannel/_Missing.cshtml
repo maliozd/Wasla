@@ -1,0 +1,14 @@
+@model IReadOnlyList<Wasla.Application.Abstractions.OwnChannel.OwnChannelProblem>
+@using Wasla.Application.OwnChannel
+@using Wasla.Web.Models.OwnChannel
+@using Wasla.Web.OwnChannel
+@* What a page needs before customers can order from it, each with the step that solves it. *@
+<ul class="wasla-own-channel__missing" id="setupMissing">
+    @foreach (var problem in Model)
+    {
+        <li data-missing="@problem">@if (OwnChannelSetup.StepOf(problem) is { } step)
+            {<a href="@Url.OwnChannelStep(step)">@L.Text(problem)</a>}
+            else
+            {@L.Text(problem)}</li>
+    }
+</ul>

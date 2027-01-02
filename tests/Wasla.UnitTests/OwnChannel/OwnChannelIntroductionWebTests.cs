@@ -127,9 +127,9 @@ public sealed class OwnChannelIntroductionWebTests : IAsyncLifetime
         var change = Assert.Single(Changes());
         Assert.Equal((_web.AlphaId, true, null), (change.TenantId, change.Granted, change.AdminUserId));
         _web.Tenants.Seed(_web.AlphaId, db => Assert.Equal("owner@example.test", db.AppUsers.Single(u => u.Id == change.UserId).Email));
-        foreach (var page in new[] { "/own-channel", "/own-channel/menu" })
+        foreach (var page in new[] { "/own-channel", "/own-channel/preview" })
             Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync(page)).StatusCode);
-        Assert.Contains("data-own-channel-state=\"incomplete\"", await BodyAsync(await owner.GetAsync("/own-channel")), StringComparison.Ordinal);
+        Assert.Contains("data-state=\"Setup\" data-step=\"Menu\"", await BodyAsync(await owner.GetAsync("/own-channel")), StringComparison.Ordinal);
         Assert.Empty(_mail.Sent);
         await using (var central = _web.Central.CreateContext())
             Assert.False(await central.OwnChannelRequests.AnyAsync(Ct));
