@@ -51,16 +51,17 @@ internal sealed class CourierReportFinisher(
     private async Task<int> EachDueAsync(
         Guid tenantId, CourierOperationState state, Func<Guid, CourierOperation, Task<bool>> handle, CourierOperationState endsAs, CancellationToken ct)
     {
-        List<CourierOperation> due;
-        await using (var db = await dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false))
-        {
-            due = await Due(db, state).OrderBy(o => o.DueAt).ThenBy(o => o.Id).Take(MaxReports).ToListAsync(ct).ConfigureAwait(false);
-        }
+        // First only the ids, from the index alone, then each report on its own. Read together, the search would hold the
+        // index while it waits for a report that somebody else is taking, who then waits for the index.
+        await using var db = await dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        var due = await Due(db, state).OrderBy(o => o.DueAt).ThenBy(o => o.Id).Select(o => o.Id).Take(MaxReports).ToListAsync(ct).ConfigureAwait(false);
 
         var finished = 0;
-        foreach (var report in due)
+        foreach (var id in due)
         {
-            ct.ThrowIfCancellationRequested();
+            if (await db.CourierOperations.AsNoTracking().FirstOrDefaultAsync(o => o.Id == id && o.State == state, ct).ConfigureAwait(false) is not { } report)
+                continue;
+
             bool done;
             try
             {

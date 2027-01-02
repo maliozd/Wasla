@@ -181,6 +181,32 @@ public abstract class CourierStepConcurrencyTests(SqlServerTenantDatabase databa
     }
 
     /// <summary>
+    /// A process looks which reports are due at the moment another one takes one of them. It waits for that one and holds
+    /// nothing it needs; otherwise SQL Server would end one of the two.
+    /// </summary>
+    [Fact]
+    public async Task LookingForDueReports_WhileAnotherProcessTakesOne_NeverDeadlocks()
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        await _kit.Steps().DeliverAsync(_kit.Step(courier), package, DeliveryRecipient.Customer, Ct);
+        await using var other = database.Open("Holder");
+        await using var tx = await other.Database.BeginTransactionAsync(Ct);
+        var report = other.CourierOperations.Where(o => o.CourierId == courier);
+        await report.ExecuteUpdateAsync(s => s.SetProperty(o => o.UpdatedAt, DateTime.UtcNow), Ct);
+
+        var looking = _kit.FinishReportsAsync("worker-1", Ahead);
+        await WaitUntilItWaitsForTheLockAsync(looking, "KEY");
+        await report.ExecuteUpdateAsync(
+            s => s.SetProperty(o => o.State, CourierOperationState.Undone).SetProperty(o => o.DueAt, (DateTime?)null), Ct);
+        await tx.CommitAsync(Ct);
+
+        Assert.Equal(0, await looking.WaitAsync(Deadline, Ct));
+        Assert.Equal(DeliveryStatus.OnTheWay, (await _kit.ReadDeliveryAsync(package)).Status);
+        Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(orderId));
+    }
+
+    /// <summary>
     /// One phone sends several steps at once. One runs, one waits for it, and the third is told at once that the courier is
     /// busy, without a connection to the restaurant's database. A colleague's phone is not held up.
     /// </summary>
@@ -373,15 +399,15 @@ public abstract class CourierStepConcurrencyTests(SqlServerTenantDatabase databa
             }, Ct, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap())).WaitAsync(TimeSpan.FromMinutes(1), Ct);
     }
 
-    private async Task WaitUntilItWaitsForTheLockAsync(Task waiter)
+    private async Task WaitUntilItWaitsForTheLockAsync(Task waiter, string kind = "APPLICATION")
     {
         await using var inspector = database.Open("Inspector");
         var until = DateTime.UtcNow + Deadline;
         while (DateTime.UtcNow < until)
         {
             Assert.False(waiter.IsCompleted, "The second request was answered while the first one was still running.");
-            if (await inspector.Database.SqlQueryRaw<int>(
-                    "SELECT COUNT(*) AS [Value] FROM sys.dm_tran_locks WHERE resource_type = 'APPLICATION' AND request_status = 'WAIT' AND resource_database_id = DB_ID()")
+            if (await inspector.Database.SqlQuery<int>(
+                    $"SELECT COUNT(*) AS [Value] FROM sys.dm_tran_locks WHERE resource_type = {kind} AND request_status = 'WAIT' AND resource_database_id = DB_ID()")
                 .SingleAsync(Ct) > 0)
                 return;
             await Task.Delay(25, Ct);

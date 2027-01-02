@@ -39,6 +39,7 @@ public class CourierOperationConfiguration : IEntityTypeConfiguration<CourierOpe
             .IsUnique()
             .HasFilter($"[State] = {Waiting}")
             .HasDatabaseName(WaitingIndex);
-        builder.HasIndex(operation => operation.DueAt).HasFilter("[DueAt] IS NOT NULL");
+        // Everything the Worker's search for due reports reads, so that it never looks at a row which another step is changing.
+        builder.HasIndex(operation => new { operation.State, operation.DueAt }).HasFilter("[DueAt] IS NOT NULL");
     }
 }
