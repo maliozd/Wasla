@@ -60,7 +60,7 @@ internal sealed class DeliveryTestKit(ITenantDbContextFactory databases, Func<st
 
     /// <summary>The steps of couriers' phones (WAS-428), as one application instance.</summary>
     public CourierStepService Steps(string instance = "phone") =>
-        new(Databases(instance), Deliveries(instance), Clock, NullLogger<CourierStepService>.Instance);
+        new(Databases(instance), Deliveries(instance), new CourierStepTurns(), Clock, NullLogger<CourierStepService>.Instance);
 
     /// <summary>A Worker's pass over the phones' reports. Returns how many it finished.</summary>
     /// <param name="ahead">How far the Worker's clock is ahead of the kit's.</param>

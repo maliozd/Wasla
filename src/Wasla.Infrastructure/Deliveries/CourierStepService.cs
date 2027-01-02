@@ -18,13 +18,15 @@ namespace Wasla.Infrastructure.Deliveries;
 /// </summary>
 /// <remarks>
 /// The operations of one courier run one after another, in every process (<see cref="TenantApplicationLock"/>): the second
-/// of two requests with one number waits and finds the first one's answer. A step that only writes to the tenant's database
+/// of two requests with one number waits and finds the first one's answer, and a third is told at once that the courier is
+/// busy (<see cref="CourierStepTurns"/>). A step that only writes to the tenant's database
 /// stores its row in its own transaction, so the two are never apart. A trip asks a platform for each package, so its row
 /// is written after it; if the process stops in between, the repeated request goes through the packages again, and a
 /// package that left is answered as it stands without telling the platform twice.
 /// </remarks>
 internal sealed class CourierStepService(
-    ITenantDbContextFactory dbFactory, DeliveryService deliveries, TimeProvider time, ILogger<CourierStepService> logger) : ICourierStepService
+    ITenantDbContextFactory dbFactory, DeliveryService deliveries, CourierStepTurns turns, TimeProvider time, ILogger<CourierStepService> logger)
+    : ICourierStepService
 {
     /// <summary>How long a request waits for the courier's running one. Shorter than the phone's own patience.</summary>
     internal static readonly TimeSpan TurnWait = TimeSpan.FromSeconds(15);
@@ -48,6 +50,9 @@ internal sealed class CourierStepService(
                 .ConfigureAwait(false);
             if (departures.Any(d => d.Outcome == DeliveryOutcome.ModuleClosed))
                 return CourierStepOutcome.ModuleClosed;
+            // Nothing in it was ever this courier's: answered like any other package that is not there, and not kept.
+            if (departures.All(d => d.Outcome == DeliveryOutcome.NotFound))
+                return CourierStepOutcome.NotFound;
 
             row.Outcome = (int)CourierStepOutcome.Accepted;
             row.Packages = JsonSerializer.Serialize(departures);
@@ -148,6 +153,10 @@ internal sealed class CourierStepService(
         CourierStep step, CourierOperationKind kind, Guid? packageId, IEnumerable<object> content,
         Func<TenantDbContext, CourierOperation, Task<CourierStepOutcome>> run, CancellationToken ct)
     {
+        using var place = turns.TryTake(step.CourierId);
+        if (place is null)
+            return new CourierStepResult(CourierStepOutcome.Busy);
+
         await using var db = await dbFactory.CreateAsync(step.TenantId, ct).ConfigureAwait(false);
         await using var turn = await TenantApplicationLock.TryAcquireAsync(
             db, $"Wasla.CourierPhone.{step.CourierId:D}", "A courier's steps require the tenant database on SQL Server.", TurnWait, ct).ConfigureAwait(false);

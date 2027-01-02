@@ -258,7 +258,7 @@ Every endpoint that checks a password has two protections: a limit per client ne
 | Web `POST /settings/account/password` (the user's own password change, WAS-301) | `auth-tenant-password-change` | Resolved tenant + client network | 20 attempts per 5 minutes, at most 5 of them failed |
 | Web and Api `/api/print-bridge/*` and the Web device hub, with a missing or wrong device token (WAS-299) | `auth-print-bridge-device` | Client network (on any host) | 30 failures per 5 minutes; a registered device is never limited ([Print Bridge device tokens](#print-bridge-device-tokens-was-299)) |
 | Api `POST /courier/v1/connection`, a courier's phone connecting (WAS-428) | `auth-courier-connect` | Client network | 60 attempts and 20 failures per 10 minutes; typed codes have a stricter limit in CentralDb ([couriers.md](../orders/couriers.md#the-connection-code)) |
-| Api `/courier/v1/*` with a missing or wrong phone token (WAS-428) | `auth-courier-phone` | Client network | 60 failures per minute; a token that worked before in the process is never limited ([courier-app-api.md](../orders/courier-app-api.md#limits)) |
+| Api `/courier/v1/*` with a missing or wrong phone token (WAS-428) | `auth-courier-phone` | Client network | 60 failures per minute; a token that worked before in the process is never limited by its address. Each such token has 120 requests per minute of its own (`CourierPhoneRequests`, [courier-app-api.md](../orders/courier-app-api.md#limits)) |
 
 The same mechanism and configuration section also limit anonymous signup, per client network ([tenancy.md](tenancy.md#signup-abuse-limits), [signup-registration.md](signup-registration.md#limits)):
 
@@ -310,7 +310,8 @@ Below the limit nothing changes: Web redirects after a successful login and show
   "TenantPasswordChange": { "PermitLimit": 20, "FailureLimit": 5, "Window": "00:05:00" },
   "PrintBridgeDevice": { "PermitLimit": 600, "FailureLimit": 30, "Window": "00:05:00" },
   "CourierConnect": { "PermitLimit": 60, "FailureLimit": 20, "Window": "00:10:00" },
-  "CourierPhone": { "PermitLimit": 600, "FailureLimit": 60, "Window": "00:01:00" }
+  "CourierPhone": { "PermitLimit": 600, "FailureLimit": 60, "Window": "00:01:00" },
+  "CourierPhoneRequests": { "PermitLimit": 120, "Window": "00:01:00" }
 }
 ```
 

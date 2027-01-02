@@ -176,6 +176,7 @@ public static class ServiceCollectionExtensions
         // What a courier's phone reads and sends (WAS-428): Wasla.Api answers it, and Wasla.Worker finishes its reports
         // (CourierReportWorker).
         services.AddScoped<ICourierPhoneReader, CourierPhoneReader>();
+        services.AddSingleton<CourierStepTurns>();
         services.AddScoped<ICourierStepService, CourierStepService>();
         services.AddScoped<CourierReportFinisher>();
         // The restaurant's own order channel (WAS-410): closed until Wasla:OwnChannel is set, the right is given and the

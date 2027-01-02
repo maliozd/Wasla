@@ -89,6 +89,9 @@ public sealed class AuthenticationRateLimitConfigurationTests
             Assert.False(AuthenticationRateLimitPolicies.IsTenantScoped(policy));
         }
 
+        // All requests of one connected phone, by its token.
+        Assert.Equal((120, TimeSpan.FromMinutes(1)), (options.CourierPhoneRequests.PermitLimit, options.CourierPhoneRequests.Window));
+
         Assert.Equal((10, TimeSpan.FromHours(1)), (options.SignupSubmission.PermitLimit, options.SignupSubmission.Window));
         Assert.Equal((20, TimeSpan.FromMinutes(10)), (options.SignupCheckout.PermitLimit, options.SignupCheckout.Window));
         Assert.Equal((5, TimeSpan.FromHours(1)), (options.ContactSubmission.PermitLimit, options.ContactSubmission.Window));
@@ -166,6 +169,7 @@ public sealed class AuthenticationRateLimitConfigurationTests
     [InlineData("TenantForgotPassword", "PermitLimit", "0")]
     [InlineData("TenantForgotPassword", "Window", "00:00:00")]
     [InlineData("TenantPasswordResetEmails", "PermitLimit", "0")]
+    [InlineData("CourierPhoneRequests", "PermitLimit", "0")]
     [InlineData("TenantPasswordResetEmails", "Window", "1.00:00:01")]
     // No longer than a reset link lives, so the latest link always works (WAS-298).
     [InlineData("TenantPasswordResetEmails", "Window", "01:00:01")]

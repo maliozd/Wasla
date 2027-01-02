@@ -246,8 +246,7 @@ public sealed class CourierAppApiTests : IAsyncLifetime
             await AssertErrorAsync(HttpStatusCode.NotFound, "not_found", await PostAsync(package, "delivered", new { operationId = Guid.NewGuid() }));
             await AssertErrorAsync(HttpStatusCode.NotFound, "not_found", await PostAsync(package, "undelivered", new { operationId = Guid.NewGuid(), reason = "customer_declined" }));
             await AssertErrorAsync(HttpStatusCode.NotFound, "not_found", await PostAsync(package, "undo", new { operationId = Guid.NewGuid(), undoOperationId = Guid.NewGuid() }));
-            var trip = await StepAsync(token, "/trips", new { operationId = Guid.NewGuid(), packageIds = new[] { package } });
-            Assert.Equal("not_found", Assert.Single(trip.GetProperty("packages").EnumerateArray()).GetProperty("result").GetString());
+            await AssertErrorAsync(HttpStatusCode.NotFound, "not_found", await SendAsync(HttpMethod.Post, "/trips", token, new { operationId = Guid.NewGuid(), packageIds = new[] { package } }));
         }
 
         Assert.Empty((await JsonAsync(await SendAsync(HttpMethod.Get, "/packages", token))).GetProperty("packages").EnumerateArray());
@@ -355,6 +354,24 @@ public sealed class CourierAppApiTests : IAsyncLifetime
         Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(limited), 1, 60);
         await AssertErrorAsync(HttpStatusCode.TooManyRequests, "too_many_requests", limited);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, "/packages", token)).StatusCode);
+    }
+
+    /// <summary>An app that repeats in a loop is stopped by its own token. A colleague's phone behind the same address goes on.</summary>
+    [Fact]
+    public async Task TooManyRequestsOfOnePhone_StopThatPhone_NotItsColleague()
+    {
+        await StartAsync(new() { ["AuthenticationRateLimiting:CourierPhoneRequests:PermitLimit"] = "3" });
+        var (_, token) = await ConnectedAsync(_web.AlphaId);
+        var (_, colleague) = await ConnectedAsync(_web.AlphaId);
+        for (var i = 0; i < 3; i++)
+            Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, "/packages", token)).StatusCode);
+
+        var limited = await SendAsync(HttpMethod.Get, "/packages", token);
+
+        Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(limited), 1, 60);
+        await AssertErrorAsync(HttpStatusCode.TooManyRequests, "too_many_requests", limited);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, "/packages", colleague)).StatusCode);
+        Assert.DoesNotContain(_api.Logs.Entries, line => line.Contains(token, StringComparison.Ordinal));
     }
 
     // ---- What is sent ------------------------------------------------------------------------------------------------------

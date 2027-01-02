@@ -420,7 +420,14 @@ public sealed class CourierStepServiceTests : IDisposable
         Assert.Equal(CourierStepOutcome.NotFound, (await _kit.Steps().RefuseAsync(_kit.Step(stranger), given, DeliveryRefusalReason.NotAvailableNow, Ct)).Outcome);
         Assert.Equal(CourierStepOutcome.NotFound, (await ReportAsync(_kit.Step(stranger), onTheRoad)).Outcome);
         Assert.Equal(CourierStepOutcome.NotFound, (await _kit.Steps().UndoAsync(_kit.Step(stranger), onTheRoad, report.OperationId, Ct)).Outcome);
-        Assert.Equal(DeliveryOutcome.NotFound, Assert.Single((await _kit.Steps().StartTripAsync(_kit.Step(stranger), [given], Ct)).Packages!).Outcome);
+        Assert.Equal(CourierStepOutcome.NotFound, (await _kit.Steps().StartTripAsync(_kit.Step(stranger), [given, Guid.NewGuid()], Ct)).Outcome);
+        Assert.Empty(await _kit.OperationsAsync(stranger));
+
+        // Beside a package of their own it is answered as not there, and their own one leaves.
+        var own = await _kit.AssignAsync(stranger, await _kit.OrderAsync());
+        Assert.Equal(
+            [new(own, DeliveryOutcome.Done), new(given, DeliveryOutcome.NotFound)],
+            (await _kit.Steps().StartTripAsync(_kit.Step(stranger), [own, given], Ct)).Packages!);
 
         Assert.Equal(DeliveryStatus.Assigned, (await _kit.ReadDeliveryAsync(given)).Status);
         Assert.Equal(CourierOperationState.Waiting, Assert.Single(await _kit.OperationsAsync(courier)).State);

@@ -162,6 +162,12 @@ public sealed class AuthenticationRateLimitOptions
     /// <summary>Courier app requests with a missing or wrong token (WAS-428). A short window: see <see cref="CourierPhoneAttempts"/>.</summary>
     public CredentialAttemptRule CourierPhone { get; set; } = new() { PermitLimit = 600, FailureLimit = 60, Window = TimeSpan.FromMinutes(1) };
 
+    /// <summary>
+    /// Not a network policy: all requests of one connected courier phone (WAS-428), counted by its token in
+    /// <see cref="CourierPhoneAttempts"/>. The app needs about ten a minute; this stops one that repeats in a loop.
+    /// </summary>
+    public AuthenticationRateLimitRule CourierPhoneRequests { get; set; } = new() { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) };
+
     public AuthenticationRateLimitRule TenantForgotPassword { get; set; } = new() { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) };
 
     /// <summary>
@@ -278,6 +284,7 @@ public sealed class AuthenticationRateLimitOptionsValidator : IValidateOptions<A
         Check(options.PrintBridgeDevice, nameof(AuthenticationRateLimitOptions.PrintBridgeDevice), failures);
         Check(options.CourierConnect, nameof(AuthenticationRateLimitOptions.CourierConnect), failures);
         Check(options.CourierPhone, nameof(AuthenticationRateLimitOptions.CourierPhone), failures);
+        Check(options.CourierPhoneRequests, nameof(AuthenticationRateLimitOptions.CourierPhoneRequests), failures);
         Check(options.TenantForgotPassword, nameof(AuthenticationRateLimitOptions.TenantForgotPassword), failures);
         Check(options.TenantPasswordResetEmails, nameof(AuthenticationRateLimitOptions.TenantPasswordResetEmails), failures);
         // A longer window would let someone use up a user's emails and leave the user without a working link once the
