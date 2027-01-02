@@ -92,6 +92,32 @@ public sealed class OwnChannelMigrationsSqlServerTests(SqlServerCentralDatabase 
         }
     }
 
+    /// <summary>WAS-424 over a request to publish that is there already: it stays as it was, and two presses are one request for a domain and one notice.</summary>
+    [Fact]
+    public async Task TheDomainMigration_KeepsTheRequests_AndOfTwoPressesAtOnceOneCounts()
+    {
+        await using var db = central.Open();
+        var id = Guid.NewGuid();
+        var publish = OwnChannelTestKit.Request(id);
+        db.AddRange(new Tenant { Id = id, Name = "Kurgu", Slug = "kurgu-alan", PrimaryDomain = "kurgu-alan.app.wasla.local", DatabaseName = "Wasla_Tenant_kurgu_alan", EncryptedConnectionString = "fake" }, publish);
+        await db.SaveChangesAsync(Ct);
+
+        await ReapplyAsync(db, "AddOwnChannelDomainRequest");
+        db.ChangeTracker.Clear();
+        var kept = await db.OwnChannelRequests.AsNoTracking().SingleAsync(r => r.TenantId == id, Ct);
+        Assert.Equal((publish.Id, OwnChannelRequestKind.Publish, OwnChannelRequestStatus.Open, null, false), (kept.Id, kept.Kind, kept.Status, kept.DomainName, kept.OwnsDomain));
+
+        var mail = new RecordedMail();
+        await AtOnceAsync(async own =>
+        {
+            await new OwnChannelDomainService(own, Requests(own, mail)).RequestAsync(id, Guid.NewGuid(), OwnDomainName.Read("kurguocakbaşı.com")!, owns: false, Ct);
+            return true;
+        });
+        var asked = Assert.Single(await db.OwnChannelRequests.AsNoTracking().Where(r => r.TenantId == id && r.Kind == OwnChannelRequestKind.Domain).ToListAsync(Ct));
+        Assert.Equal("kurguocakbaşı.com", OwnDomainName.TextOf(asked.DomainName!));
+        Assert.Equal(2, mail.Sent.Count);
+    }
+
     /// <summary>The same call twice at the same moment, each on its own connection.</summary>
     private async Task<T[]> AtOnceAsync<T>(Func<CentralDbContext, Task<T>> call)
     {
@@ -108,7 +134,10 @@ public sealed class OwnChannelMigrationsSqlServerTests(SqlServerCentralDatabase 
         db, new OwnChannelGate(db, new OwnChannelRelease()), TimeProvider.System, NullLogger<OwnChannelRightService>.Instance);
 
     private OwnChannelPublishingService Publishing(CentralDbContext db, RecordedMail mail) => new(
-        db, tenant.Instance("Publishing"), new NoOwnChannelPaymentYet(), new OwnChannelRelease(), mail.Channel(), TimeProvider.System, NullLogger<OwnChannelPublishingService>.Instance);
+        db, tenant.Instance("Publishing"), new NoOwnChannelPaymentYet(), new OwnChannelRelease(), Requests(db, mail));
+
+    private static OwnChannelRequests Requests(CentralDbContext db, RecordedMail mail) => new(
+        db, mail.Channel(), TimeProvider.System, NullLogger<OwnChannelRequests>.Instance);
 
     private CentralAdminOwnChannelRequestService Requests(CentralDbContext db) => new(
         db, tenant.Instance("Requests"), new OwnChannelRelease(), new RecordedMail().Channel(), TimeProvider.System, NullLogger<CentralAdminOwnChannelRequestService>.Instance);

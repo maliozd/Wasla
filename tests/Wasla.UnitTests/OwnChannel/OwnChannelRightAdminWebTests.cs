@@ -1,4 +1,5 @@
 using System.Net;
+using Wasla.Application.OwnChannel;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Enums;
 using Wasla.UnitTests.Admin;
@@ -172,6 +173,40 @@ public sealed class OwnChannelRightAdminWebTests : IAsyncLifetime
 
         await admin.PostAsync($"{List}/{id}/approve", token);
         Assert.Contains("data-own-channel-request=\"Declined\"", (await admin.GetAsync($"{List}/{id}")).Body, StringComparison.Ordinal);
+    }
+
+    /// <summary>WAS-424: a domain waits in the same list. Closing it says that the business was spoken with, and publishes nothing.</summary>
+    [Fact]
+    public async Task ADomainRequest_IsClosedAfterSpeakingWithTheBusiness()
+    {
+        SetProduct(TenantProduct.Orders, hasRight: true);
+        _tenants.Seed(_tenant, db => db.OwnChannelSettings.Add(OwnChannelTestKit.Settings(published: false)));
+        const string name = "kurgu-ocakbaşı.com";
+        var request = OwnChannelTestKit.DomainRequest(_tenant, OwnDomainName.Read(name)!.Ascii, owns: true);
+        using (var db = _central.CreateContext())
+        {
+            db.OwnChannelRequests.Add(request);
+            db.SaveChanges();
+        }
+
+        using var admin = await _host.SignedInAdminAsync("en-US");
+        var page = WebUtility.HtmlDecode((await admin.GetAsync(List)).Body);
+        Assert.Contains("Own domain", page, StringComparison.Ordinal);
+        Assert.Contains(name, page, StringComparison.Ordinal);
+
+        page = (await admin.GetAsync($"{List}/{request.Id}")).Body;
+        var token = AdminBrowser.AntiforgeryTokenIn(page);
+        page = WebUtility.HtmlDecode(page);
+        foreach (var text in new[] { name, $"As registered: {request.DomainName}", "The business says it has this domain already.", "399 TL a month on top of the price of web orders", "Close as spoken about" })
+            Assert.Contains(text, page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Approve and publish", page, StringComparison.Ordinal);
+
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"{List}/{request.Id}/approve", token)).Status);
+        page = (await admin.GetAsync($"{List}/{request.Id}")).Body;
+        Assert.Contains("The request is closed.", page, StringComparison.Ordinal);
+        Assert.Contains("The business was spoken with", page, StringComparison.Ordinal);
+        Assert.Contains("data-own-channel-requests-empty", (await admin.GetAsync(List)).Body, StringComparison.Ordinal);
+        Assert.False(IsPublished());
     }
 
     /// <summary>The charge starts after the first publishing, so the team sees that day and the first payment that holds the price.</summary>
