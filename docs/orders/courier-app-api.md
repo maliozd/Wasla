@@ -15,26 +15,28 @@
 | Restaurant | The phone never names it. Its token says which courier and which restaurant a request is for |
 | Body | JSON, at most 16 KB, `Content-Type: application/json` |
 | Version | Every request sends `X-Courier-App-Version`, two to four numbers with points (`1.4.0`) |
-| Sign-in | Every request but connecting sends `Authorization: Bearer <token>` |
+| Sign-in | Every request but connecting sends `Authorization: Bearer <token>`. A token never expires and is never renewed: it works until the phone signs out, another phone connects, the restaurant disconnects it, or the courier is removed |
 | Times | UTC, ISO 8601 with a `Z`. `serverTime` lets the app count down although its own clock is wrong |
 | Texts | None. States, reasons and refusals are codes, and the app holds its own texts in its four languages |
 | Caching | Every answer is `Cache-Control: no-store` |
 
 **What may change inside `v1`.** New fields, new calls and new codes may appear. The app ignores a field it does not know and treats an unknown code as the general case of its place (an unknown refusal is "this did not work"). A code is never renamed and never changes its meaning. Anything else gets `/courier/v2`.
 
-**An error** is always `{"error":"<code>"}`:
+**An error** of Wasla.Api is always `{"error":"<code>"}`:
 
 | Status | Code | Meaning | What the app does |
 | --- | --- | --- | --- |
 | 400 | `invalid_request` | The body cannot be read, or a value in it does not exist | A fault of the app: do not repeat |
-| 401 | `not_connected` | No token, an unknown one, the courier was removed, the phone was disconnected, the package is closed, or the restaurant is not active or not on Orders. The answer does not say which | Show the connect screen |
-| 403 | `app_too_old` | The version is missing, unreadable or too low. `minimumVersion` names the lowest allowed one | Ask for an update. Nothing was done |
+| 401 | `not_connected` | No token, an unknown one, the courier was removed, the phone was disconnected, the package is closed, or the restaurant is not active or not on Orders. The answer does not say which | It may be over in a minute: see [when the phone is not connected](#when-the-phone-is-not-connected) |
+| 403 | `app_too_old` | The version is missing, unreadable or too low. `minimumVersion` names the lowest allowed one | Ask for an update. Nothing was done, so steps that were not sent yet stay stored through the update and are sent by the new app |
 | 404 | `not_found` | No such address, or no such package for this courier. Another courier's or another restaurant's package looks exactly the same | Read the packages again |
 | 409 | see each call | The step was understood and refused | See each call |
 | 413 | `invalid_request` | The body is over 16 KB | A fault of the app |
 | 429 | `too_many_requests`, `too_many_typed_codes` | Over a [limit](#limits). `Retry-After` says how many seconds to wait | Wait, then repeat |
-| 503 | `busy` | Another step of the same order or of the same courier is running | Repeat with the **same** operation number, after `Retry-After` |
+| 503 | `busy` | Another step of the same order is running, or two of this courier's are | Repeat with the **same** operation number, after `Retry-After` |
 | 5xx, no answer | none | Unknown | Repeat with the **same** operation number |
+
+**The status decides, not the body.** Nginx stands before Wasla.Api and answers in its own words, an HTML page without a code: 413 for a body over 16 KB, 502 while Wasla.Api is stopped, 504 for a call over 60 seconds. The app reads `error` only to tell apart what one status can mean, and treats a body it cannot read like one without a code.
 
 The version is checked before the token, so an old app is told to update even when it is no longer connected. The status is 403 and not 426, because 426 requires an `Upgrade` header that means a protocol change.
 
@@ -71,7 +73,18 @@ The same `courier` and `restaurant`, without a token. The app reads it when it s
 
 ### `DELETE /connection`
 
-204. The phone is disconnected at once, as when the restaurant does it. The courier and their packages stay. A repeated call answers 401, which the app reads as done.
+204. This phone is disconnected at once. The courier and their packages stay, and so does a code the restaurant has already made for another phone: a courier with a new phone may sign out on the old one before or after connecting the new one. A repeated call answers 401, which the app reads as done.
+
+### When the phone is not connected
+
+A 401 does not say whether it is for good. A package that was closed for ten minutes, around a payment for example, answers like a removed courier, and when it opens the same token works again. So on a 401 the app:
+
+1. deletes the customers' data it stored, at once;
+2. keeps the token and the steps that were not sent yet;
+3. shows "not connected", with the way to a new code;
+4. tries `GET /connection` again when it is opened and with growing pauses, up to every 15 minutes, for at least 12 hours. When it answers 200, the app reads the packages and sends the steps that waited, in their order.
+
+It throws the token away when a new code was used. Steps that still wait are then sent with the new token; if the phone belongs to another courier now, each answers 404 and is deleted. Only "sign out" deletes everything at once, and the app warns when steps are still waiting.
 
 ## Reading
 
@@ -102,7 +115,7 @@ Everything the courier's screens need: what was given, what is on the road, and 
 | `platform` | `yemeksepeti`, `trendyol_go`, `own_channel` |
 | `itemCount` | How many pieces are in the package |
 | `orderedAt`, `expectedAt` | `expectedAt` is null when the platform promised no time |
-| `assignedAt`, `leftAt` | `leftAt` is null before it leaves |
+| `assignedAt`, `leftAt` | `state` says whether it left, not `leftAt`. That is null before it leaves, and also on the way when nobody recorded the moment: the platform reported the departure |
 | `departureRefused` | The platform refused the departure. The package stays `given`: try again, or refuse it with `platform_refused` |
 | `payment` | `toCollect`, `method` (`cash`, `card`, `online`, `meal_card`, `unknown`), `amount`, `mealCard`, `mealCardForm` (`card`, `code`, `mobile`) |
 | `report` | A report at the door that can still be taken back, or is about to be recorded: `operationId`, `kind` (`delivered`, `undelivered`), `recipient`, `reason`, `reportedAt`, `undoUntil`. Otherwise null |
@@ -116,6 +129,8 @@ Everything the courier's screens need: what was given, what is on the road, and 
 - `text` is always there and is the whole address on one line. Trendyol Go sends nothing else. It is shown as it is, never split.
 - `street`, `houseNumber`, `building`, `entrance`, `floor`, `flat`, `area`, `mainArea`, `city`, `postcode` are filled only when the platform sent them apart (Yemeksepeti).
 - `directions` and `doorCode` when the customer wrote them. `location` is `{ "latitude": …, "longitude": … }` or null.
+
+**The courier holds it** from the moment it is given, not from the moment it leaves. They see the phone and the address before they leave, and also of a package they then refuse.
 
 **After the end** there is no name, phone, note, address or location, on any call. The app deletes what it stored of them as soon as a package is no longer `given` or `on_the_way`, or no longer in the list.
 
@@ -150,7 +165,7 @@ Accepted, 200:
 | `state_changed` | The package is no longer where the step needs it: cancelled, taken back, already ended, or not left yet. Read it again; `end` says what happened |
 | `reason_not_allowed` | The reason does not fit this package |
 | `already_reported` | Another report about this package is still waiting. Take it back first |
-| `too_late` | The ten seconds are over. The report stands |
+| `too_late` | There is nothing to take back any more: the ten seconds are over, or the report was refused |
 | `undone` | This report was taken back before it arrived. It does not count |
 | `operation_reused` | The number was used for something else before. A fault of the app |
 
@@ -171,6 +186,7 @@ Accepted, 200:
 | `busy` | Another step of this order is running. Leave it out or try again |
 | `state_changed`, `not_found` | No longer this courier's to take |
 
+- 404 `not_found` when none of the packages is this courier's. It is not kept: nothing was done.
 - The results are final for this number. Trying a package again is a **new** trip call with a **new** number. It joins the trip that is open.
 - The call can take many seconds: a platform is asked for each package. The app waits at least 60 seconds before it gives up and repeats the same number. The repeated call waits for the first one's answer.
 
@@ -178,11 +194,14 @@ Accepted, 200:
 
 A report at the door, delivered or undelivered, is stored at once and tells nobody for ten seconds. Until `undoUntil` the package stays `on_the_way` with a `report`, and an undo makes it as if nothing had been reported.
 
-- **Then** Wasla.Worker records it, within about two seconds, and the platform is told. The time that counts is the moment the report arrived.
+- **Then** Wasla.Worker records it, within about two seconds, and after that tells the platform. A platform that answers slowly holds up only the calls of its own restaurant: the package has ended for the courier all the same.
+- **The time.** The delivery and the order keep the moment the report arrived; the order never an earlier one than its departure. Trendyol Go is told the time of the call, usually 10 to 12 seconds later, and later still after a refusal or a stop of the Worker.
 - **Yemeksepeti** has no delivered report: the order ends in Wasla alone.
 - **The server's clock decides.** The app ends its own countdown about one second early, or a press in the last moment meets `too_late`.
 - **A restart** loses nothing: the waiting report is a row in the restaurant's database. Two Workers, or a Worker and an undo, have exactly one winner.
-- **The platform says no.** The delivery stands. Wasla asks again every minute for 30 minutes, and then leaves the order to the restaurant. A platform that gave no answer is never asked again. The phone sees none of this: the courier's work is done.
+- **The platform does not take it.** The delivery stands, and the phone sees none of this: the courier's work is done.
+  - Wasla asks again only when the platform certainly did not take the report: it could not be sent, or the answer was 401 or 403. It asks every minute, for 30 minutes from the first such try, and then leaves the order to the restaurant. An error inside Wasla has the same end.
+  - Every other answer (400, 404, 409, 429, 5xx) and a timeout count as no answer, and it is never asked again, because it may have taken the report ([lifecycle.md](lifecycle.md)). While a platform is down, each report is therefore sent once. The order stays on the way in Wasla until a status from the platform, or the restaurant, ends it.
 
 ## Repeating a step
 
@@ -192,8 +211,9 @@ The same number counts once, and gets the same answer: for two requests at the s
 2. No answer, a 5xx or 503: send the same number with the same content again, with growing pauses. Without internet, keep it and send it when there is a connection.
 3. 200 or 409: final. Delete it from the phone's list.
 4. 404: the package is not this courier's. Delete it, and read the packages.
-5. 401: the courier is no longer connected. Delete what was stored, and show the connect screen.
-6. Send waiting steps in the order they were pressed.
+5. 401: keep the step, and do what stands under [when the phone is not connected](#when-the-phone-is-not-connected). 403 `app_too_old`: keep it until the app is updated. 429: wait as long as `Retry-After` says, then send it again.
+6. Send waiting steps in the order they were pressed, one after another. Two of a courier's steps may be on their way at once; a third is answered `busy`.
+7. After every answer read the packages, and believe them, not the answer. A number gets the answer it got the first time, also when the world has moved on: a report that was taken back and is sent again still answers 200 with its old `undoUntil`, and an undo of a report that was refused answers `too_late` although no report stands.
 
 **A press that was taken back before it was sent** needs no call. One that was sent, or may have arrived, is undone with the undo call, also when the report got no answer. An undo that overtakes its report wins: the report then answers `undone`.
 
@@ -218,9 +238,11 @@ A report that was sent late is therefore recorded late. The phone does not send 
 | `POST /connection`, every form of code | 60 tries, 20 wrong ones, per client network and 10 minutes (`AuthenticationRateLimiting:CourierConnect`) | `too_many_requests` |
 | Typed digits | 5 wrong ones per client network, 30 from all networks, per 30 minutes, counted in CentralDb ([couriers.md](couriers.md#the-connection-code)) | `too_many_typed_codes` |
 | Missing and wrong tokens | 60 per client network and minute (`AuthenticationRateLimiting:CourierPhone`) | `too_many_requests` |
+| All requests of one connected phone | 120 per minute, counted by its token (`AuthenticationRateLimiting:CourierPhoneRequests`). The app needs about ten | `too_many_requests` |
+| Steps of one courier at the same moment | 2 in one process: one runs, one waits for it | `busy`, at once |
 | Packages in one trip | 50 | `invalid_request` |
 
-The network is the address of the connection, never a value the phone sends. A token that worked before in this process is not limited by its address, because a mobile operator puts thousands of phones behind one.
+The network is the address of the connection, never a value the phone sends. A token that worked before in this process is not limited by its address, because a mobile operator puts thousands of phones behind one. Its own two limits protect the restaurant: every step holds a connection to the restaurant's database, which its printers and its incoming orders also need.
 
 ## One trip, from the code to the door
 
@@ -296,15 +318,15 @@ Their calls do not exist and answer 404. The app must not expect them before the
 
 | Piece | Where |
 | --- | --- |
-| Host, version, token | `CourierAppMiddleware`, before every other sign-in of Wasla.Api; `CourierPhoneAttempts` for the limit of unknown tokens |
+| Host, version, token | `CourierAppMiddleware`, before every other sign-in of Wasla.Api; `CourierPhoneAttempts` for the limits of unknown tokens and of each phone |
 | Calls and codes | `CourierAppController`, `CourierAppCodes`; fields in `Wasla.Contracts/Couriers` |
 | Reading | `ICourierPhoneReader` |
-| Steps | `ICourierStepService` over `IDeliveryService`'s rules. One courier's steps run one after another, in every process |
+| Steps | `ICourierStepService` over `IDeliveryService`'s rules. One courier's steps run one after another, in every process; `CourierStepTurns` lets one more wait |
 | Operations | Tenant table `CourierOperations`: one row per courier and number, with the answer. Ids, times and fixed choices, nothing of the customer |
-| The end of the ten seconds | `CourierReportWorker` in Wasla.Worker, every two seconds, for active Orders businesses whose package is open or was changed in the last day. With every package closed it opens no tenant's database |
+| The end of the ten seconds | `CourierReportWorker` in Wasla.Worker. Every two seconds it writes what is due into the deliveries (`CourierReportFinisher.RecordDueAsync`), and beside these rounds it tells the platforms, one restaurant's reports after another and up to 20 restaurants at once (`TellDueAsync`), for active Orders businesses whose package is open or was changed in the last day. With every package closed it opens no tenant's database |
 
 **Configuration** (Wasla.Api): `CourierApp:Hosts`, committed as `api.wasla.tr`, and `CourierApp:MinimumVersion`, `1.0.0`. The Api does not start with a host or version it cannot read. A new lowest version needs a restart.
 
 **Migration.** `AddCourierOperations` adds one table to every tenant database and changes none. It must be applied before the new Api and Worker run. Reverting it loses the operations: a repeated step would count again, and reports that wait would be lost, so revert it only with the packages closed. Apply it only with the owner's approval.
 
-**Tests.** `Couriers/CourierStepServiceTests` (rules, SQLite), `Couriers/CourierStepConcurrencySqlServerTests` (one number at once, an undo against two Workers, a Worker that stops, in both read modes), `Couriers/CourierAppApiTests` (every address over HTTP: tokens, other couriers and restaurants, hosts, versions, limits, unreadable bodies) and `Couriers/CourierMigrationsSqlServerTests`. The platforms were mocks. No real phone, no real platform and not the public address.
+**Tests.** `Couriers/CourierStepServiceTests` (rules, SQLite), `Couriers/CourierStepConcurrencySqlServerTests` (one number at once, an undo against two Workers, processes that stop, too many steps at once, and the phone's list, in both read modes), `Couriers/CourierAppApiTests` (every address over HTTP: tokens, other couriers and restaurants, hosts, versions, limits, unreadable bodies) and `Couriers/CourierMigrationsSqlServerTests`. The platforms were mocks. No real phone, no real platform and not the public address.
