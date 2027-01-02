@@ -88,7 +88,7 @@ public sealed class ReceiptPaymentTests
     [Theory]
     [InlineData("tr", "₺1.500,00", "₺1.355,00")]
     [InlineData("en", "₺1,500.00", "₺1,355.00")]
-    [InlineData("ar", "₺1٬500٫00", "₺1٬355٫00")]
+    [InlineData("ar", "₺1,500.00", "₺1,355.00")]
     [InlineData("ru", "₺1\u00A0500,00", "₺1\u00A0355,00")]
     public void TheCashAndTheChange_ArePrintedWhole(string language, string given, string change)
     {

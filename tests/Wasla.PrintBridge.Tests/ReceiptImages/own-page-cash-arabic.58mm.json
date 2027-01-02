@@ -18,7 +18,7 @@
   "subtotal": 290,
   "deliveryFee": 25,
   "totalAmount": 315,
-  "paymentMethod": "نقداً عند الباب\nالمبلغ الذي سيدفعه: ₺500٫00\nالباقي له: ₺185٫00",
+  "paymentMethod": "نقداً عند الباب\nالمبلغ الذي سيدفعه: ₺500.00\nالباقي له: ₺185.00",
   "template": {
     "showPaymentMethod": true,
     "showCustomerName": true,

@@ -152,7 +152,7 @@ public sealed class OrderPaymentToCollectTests
     [Theory]
     [InlineData("tr", "Müşterinin vereceği: ₺1.500,00", "Para üstü: ₺400,00")]
     [InlineData("en", "The customer gives: ₺1,500.00", "Change: ₺400.00")]
-    [InlineData("ar", "المبلغ الذي سيدفعه: ₺1٬500٫00", "الباقي له: ₺400٫00")]
+    [InlineData("ar", "المبلغ الذي سيدفعه: ₺1,500.00", "الباقي له: ₺400.00")]
     [InlineData("ru", "Клиент заплатит: ₺1\u00A0500,00", "Сдача: ₺400,00")]
     public void TheReceipt_SaysTheCashAndTheChange(string language, string given, string change)
     {
