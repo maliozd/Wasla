@@ -3573,6 +3573,15 @@
   border-block-start: 1px solid var(--wm-border);
 }
 
+/* What a section is about, under its heading. */
+.wm-legal__tagline {
+  margin: 0;
+  color: var(--wm-text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 26px;
+}
+
 .wm-legal__list {
   display: grid;
   gap: 8px;
@@ -4064,6 +4073,28 @@
 
   .wm-legal__table--compact :is(th, td):last-child {
     inline-size: 28%;
+  }
+}
+
+/* The payment summary of the sales contract: six narrow columns, and a row that adds the others up. */
+@media (min-width: 768px) {
+  .wm-legal__table--total {
+    font-size: 0.9375rem;
+  }
+
+  .wm-legal__table--total :is(th, td) {
+    padding-inline: 8px;
+  }
+}
+
+.wm-legal__table--total tr:last-child td {
+  color: var(--wm-text);
+  font-weight: 600;
+}
+
+@media screen and (max-width: 767px) {
+  .wm-legal__table td:empty {
+    display: none;
   }
 }
 

@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
+using Wasla.Api.Couriers;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Onboarding;
 using Wasla.Infrastructure.Diagnostics;
@@ -13,7 +14,8 @@ namespace Wasla.Api.Middleware;
 /// <see cref="WaslaHostClassifier"/>): only exactly <c>{slug}.{ApplicationBaseDomain}</c> is looked up. Health probes and
 /// Swagger (mapped only in Development) answer on any host; the Print Bridge API, authenticated by its device token,
 /// answers on every valid Wasla host and is a plain 404 on any other. The provider webhook receivers in
-/// <see cref="ProviderWebhookReceivers"/> never use the host either. Every other path on a host that is not a tenant
+/// <see cref="ProviderWebhookReceivers"/> never use the host either, and the couriers' phone app has its own host rule
+/// (<see cref="CourierAppMiddleware"/>). Every other path on a host that is not a tenant
 /// host gets the unknown-tenant 404 without a CentralDb lookup.
 /// </summary>
 public sealed class TenantResolutionMiddleware
@@ -47,7 +49,8 @@ public sealed class TenantResolutionMiddleware
     {
         var path = context.Request.Path.Value ?? string.Empty;
         if (IsUnder(path, "/swagger") || IsUnder(path, "/health")
-            || ProviderWebhookReceivers.Any(receiver => IsUnder(path, receiver)))
+            || ProviderWebhookReceivers.Any(receiver => IsUnder(path, receiver))
+            || IsUnder(path, CourierAppMiddleware.Prefix))
         {
             await _next(context);
             return;

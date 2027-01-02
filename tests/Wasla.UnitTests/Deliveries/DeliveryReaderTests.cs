@@ -232,6 +232,46 @@ public sealed class DeliveryReaderTests : IDisposable
         Assert.Equal((refused, true, true), (stop.OrderId, stop.PlatformRefused, stop.CanWithdraw));
     }
 
+    /// <summary>
+    /// A courier's report is in the delivery before its platform is asked, and a slow platform can hold it back. While it
+    /// waits for its turn nobody has refused it, and the screens say nothing; a platform that said no is named.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AReportThatWaitsForItsTurn_IsNotCalledRefused(bool recordingFailedFirst)
+    {
+        var courier = await _kit.CourierAsync();
+        var (asked, askedPackage) = await _kit.OnTheRoadAsync(courier);
+        var (local, localPackage) = await _kit.OnTheRoadAsync(courier, FoodPlatform.Yemeksepeti);
+        await _kit.Steps().DeliverAsync(_kit.Step(courier), askedPackage, DeliveryRecipient.Customer, Ct);
+        await _kit.Steps().DeliverAsync(_kit.Step(courier), localPackage, DeliveryRecipient.Customer, Ct);
+        _kit.Clock.Advance(TimeSpan.FromMinutes(1));
+        if (recordingFailedFirst)
+        {
+            _databases.FailNextStatementContaining = "\"DeliveryEvents\"";
+            await _kit.Finisher().RecordDueAsync(_kit.TenantId, Ct);
+            _kit.Clock.Advance(CourierReportFinisher.RetryAfter);
+        }
+
+        Assert.True((await _kit.Finisher().RecordDueAsync(_kit.TenantId, Ct)).AnyToTell);
+
+        Assert.Equal(DeliveryStatus.Delivered, (await _kit.ReadDeliveryAsync(askedPackage)).Status);
+        Assert.Equal(DeliveryStatus.Delivered, (await _kit.ReadDeliveryAsync(localPackage)).Status);
+        Assert.Empty((await BoardAsync()).WaitingForPlatform);
+        Assert.Equal((PlatformGap.None, PlatformGap.None), ((await DetailsAsync(asked))!.Gap, (await DetailsAsync(local))!.Gap));
+        Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(asked));
+
+        _kit.TrendyolGo.FailNext(ScriptedPlatform.Refused);
+        await _kit.Finisher().TellDueAsync(_kit.TenantId, Ct);
+        Assert.Equal((asked, PlatformGap.DeliveryNotTaken), Assert.Single((await BoardAsync()).WaitingForPlatform) is var refused ? (refused.Id, refused.Gap) : default);
+        Assert.Equal(PlatformGap.DeliveryNotTaken, (await DetailsAsync(asked))!.Gap);
+
+        _kit.Clock.Advance(CourierReportFinisher.RetryAfter);
+        Assert.Equal(1, await _kit.FinishReportsAsync());
+        Assert.Empty((await BoardAsync()).WaitingForPlatform);
+    }
+
     /// <summary>A restaurant that never had couriers pays one statement for an order's details and shows nothing.</summary>
     [Fact]
     public async Task AnOrderWithoutADelivery_CostsOneStatement()

@@ -5,6 +5,7 @@ using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.UnitTests.Billing;
+using Wasla.UnitTests.Deliveries;
 using Wasla.UnitTests.Orders;
 
 namespace Wasla.UnitTests.Couriers;
@@ -56,8 +57,32 @@ public sealed class CourierMigrationsSqlServerTests(SqlServerCentralDatabase cen
         await migrator.MigrateAsync(previous, Ct);
         await migrator.MigrateAsync(cancellationToken: Ct);
 
-        var courier = await db.Couriers.AsNoTracking().SingleAsync(Ct);
+        var courier = await db.Couriers.AsNoTracking().SingleAsync(c => c.Name == "Okan Örnek", Ct);
         Assert.Equal(("Okan Örnek", null), (courier.Name, courier.PhoneNumber));
+    }
+
+    /// <summary>WAS-428: the phones' operations. Going back drops them and keeps the delivery they belong to.</summary>
+    [Fact]
+    public async Task TheOperationsMigration_KeepsTheDeliveries()
+    {
+        await using var db = tenant.Open();
+        var kit = new DeliveryTestKit(tenant.Instance("kit"), tenant.Instance);
+        var courier = await kit.CourierAsync();
+        var (_, package) = await kit.OnTheRoadAsync(courier);
+        await kit.Steps().DeliverAsync(kit.Step(courier), package, DeliveryRecipient.Customer, Ct);
+        Assert.Single(await kit.OperationsAsync(courier));
+
+        var migrator = db.GetService<IMigrator>();
+        for (var time = 0; time < 2; time++)
+        {
+            await migrator.MigrateAsync(Before(db.Database.GetMigrations(), "AddCourierOperations"), Ct);
+            await migrator.MigrateAsync(cancellationToken: Ct);
+            Assert.Empty(await kit.OperationsAsync(courier));
+            Assert.Equal(DeliveryStatus.OnTheWay, (await kit.ReadDeliveryAsync(package)).Status);
+        }
+
+        await kit.Steps().DeliverAsync(kit.Step(courier), package, DeliveryRecipient.Customer, Ct);
+        Assert.Equal(1, await kit.FinishReportsAsync(ahead: TimeSpan.FromSeconds(11)));
     }
 
     private static string Before(IEnumerable<string> migrations, string name)

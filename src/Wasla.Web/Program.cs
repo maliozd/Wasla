@@ -205,6 +205,16 @@ if (!legalTexts.ContactNoticeIsOpen && app.Services.GetRequiredService<IOptions<
         "The contact form and its privacy notice are closed: {MissingLegalTextSettings} are not set.",
         string.Join(", ", legalTexts.MissingForContactNotice));
 }
+if (app.Services.GetRequiredService<IOptions<MarketingSiteOptions>>().Value.FullSiteEnabled)
+{
+    foreach (var page in new[] { LegalPage.About, LegalPage.SalesContract }.Where(page => !legalTexts.IsOpen(page)))
+    {
+        app.Logger.LogWarning(
+            "{LegalPages} not published: {MissingLegalTextSettings} are not set.",
+            page == LegalPage.About ? "The about page is" : "The delivery and refund terms and the distance sales contract are",
+            string.Join(", ", legalTexts.MissingFor(page)));
+    }
+}
 
 // First, so that everything after it (rate-limit partitions, HTTPS redirection, logs) sees the forwarded client.
 app.UseWaslaTrustedProxies();

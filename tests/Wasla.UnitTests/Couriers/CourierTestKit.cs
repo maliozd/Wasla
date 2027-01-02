@@ -89,6 +89,9 @@ internal sealed class CourierTestKit(DeliveryTestKit restaurant, Func<string, Ce
     public Task<CourierPhoneConnection> ConnectAsync(string code, string network = Network, string instance = "phone") =>
         Phones(instance).ConnectAsync(code, network, Ct);
 
+    public Task<CourierCodeLook> LookAsync(string code, string network = Network, string instance = "phone") =>
+        Phones(instance).LookAsync(code, network, Ct);
+
     /// <summary>Adds a courier and connects a phone. Returns the courier and the phone's token.</summary>
     public async Task<(Guid CourierId, string Token)> AddConnectedAsync(string name = "Okan Örnek", string? phoneNumber = null)
     {

@@ -119,6 +119,7 @@ public sealed class TenantDevelopmentResetService : ITenantDevelopmentResetServi
 
         var printJobs = await db.PrintJobs.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         // Courier deliveries point to the orders (WAS-373), and a newly provisioned tenant has no courier.
+        await db.CourierOperations.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.DeliveryEvents.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.Deliveries.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.DeliveryTrips.ExecuteDeleteAsync(ct).ConfigureAwait(false);

@@ -79,6 +79,19 @@ public sealed class AuthenticationRateLimitConfigurationTests
         Assert.Same(options.PrintBridgeDevice, options.CredentialRule(AuthenticationRateLimitPolicies.PrintBridgeDevice));
         Assert.Same(options.PrintBridgeDevice, options.For(AuthenticationRateLimitPolicies.PrintBridgeDevice));
         Assert.False(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.PrintBridgeDevice));
+        // The couriers' phones (WAS-428): connecting, and requests whose token is not known to work.
+        Assert.Equal((60, 20, TimeSpan.FromMinutes(10)), (options.CourierConnect.PermitLimit, options.CourierConnect.FailureLimit, options.CourierConnect.Window));
+        Assert.Equal((600, 60, TimeSpan.FromMinutes(1)), (options.CourierPhone.PermitLimit, options.CourierPhone.FailureLimit, options.CourierPhone.Window));
+        foreach (var (policy, rule) in new[] { (AuthenticationRateLimitPolicies.CourierConnect, options.CourierConnect), (AuthenticationRateLimitPolicies.CourierPhone, options.CourierPhone) })
+        {
+            Assert.Same(rule, options.CredentialRule(policy));
+            Assert.Same(rule, options.For(policy));
+            Assert.False(AuthenticationRateLimitPolicies.IsTenantScoped(policy));
+        }
+
+        // All requests of one connected phone, by its token.
+        Assert.Equal((120, TimeSpan.FromMinutes(1)), (options.CourierPhoneRequests.PermitLimit, options.CourierPhoneRequests.Window));
+
         Assert.Equal((10, TimeSpan.FromHours(1)), (options.SignupSubmission.PermitLimit, options.SignupSubmission.Window));
         Assert.Equal((20, TimeSpan.FromMinutes(10)), (options.SignupCheckout.PermitLimit, options.SignupCheckout.Window));
         Assert.Equal((5, TimeSpan.FromHours(1)), (options.ContactSubmission.PermitLimit, options.ContactSubmission.Window));
@@ -147,6 +160,8 @@ public sealed class AuthenticationRateLimitConfigurationTests
     [InlineData("PrintBridgeDevice", "PermitLimit", "0")]
     [InlineData("PrintBridgeDevice", "FailureLimit", "0")]
     [InlineData("PrintBridgeDevice", "Window", "00:00:00")]
+    [InlineData("CourierConnect", "FailureLimit", "0")]
+    [InlineData("CourierPhone", "Window", "00:00:00")]
     [InlineData("SignupSubmission", "PermitLimit", "0")]
     [InlineData("SignupCheckout", "Window", "00:00:00")]
     [InlineData("ContactSubmission", "PermitLimit", "0")]
@@ -154,6 +169,7 @@ public sealed class AuthenticationRateLimitConfigurationTests
     [InlineData("TenantForgotPassword", "PermitLimit", "0")]
     [InlineData("TenantForgotPassword", "Window", "00:00:00")]
     [InlineData("TenantPasswordResetEmails", "PermitLimit", "0")]
+    [InlineData("CourierPhoneRequests", "PermitLimit", "0")]
     [InlineData("TenantPasswordResetEmails", "Window", "1.00:00:01")]
     // No longer than a reset link lives, so the latest link always works (WAS-298).
     [InlineData("TenantPasswordResetEmails", "Window", "01:00:01")]

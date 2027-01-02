@@ -29,4 +29,13 @@ public static class CourierLimits
     /// chance of guessing a waiting code small even from many networks at once. The QR code still works meanwhile.
     /// </summary>
     public const int TriesOfAllNetworks = 30;
+
+    /// <summary>How long a courier can take back what they reported at the door. The platform hears of it only after that (owner's decision, WAS-428).</summary>
+    public static readonly TimeSpan UndoTime = TimeSpan.FromSeconds(10);
+
+    /// <summary>Packages one trip request may name. More than a courier carries.</summary>
+    public const int PackagesPerTrip = 50;
+
+    /// <summary>How long a trip that ended stays on the phone, for its summary.</summary>
+    public static readonly TimeSpan EndedTripShownFor = TimeSpan.FromHours(12);
 }

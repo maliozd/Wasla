@@ -106,7 +106,10 @@ public enum PlatformGap
     /// <summary>The package was handed over and the platform's answer is missing. Nothing is sent again.</summary>
     DeliveryUnanswered = 2,
 
-    /// <summary>The package was handed over and the platform did not take the report: "Delivered" on the order sends it again.</summary>
+    /// <summary>
+    /// The package was handed over and the platform did not take the report: "Delivered" on the order sends it again. Not
+    /// while a courier's report only waits for its turn to be sent.
+    /// </summary>
     DeliveryNotTaken = 3
 }
 

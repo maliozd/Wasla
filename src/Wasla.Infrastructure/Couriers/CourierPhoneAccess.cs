@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Couriers;
 using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.Tenant;
+using Wasla.Domain.Entities.Central;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
 
@@ -22,36 +23,67 @@ internal sealed class CourierPhoneAccess(
     TimeProvider time,
     ILogger<CourierPhoneAccess> logger) : ICourierPhoneAccess
 {
-    private static readonly CourierPhoneConnection Invalid = new(CourierConnectOutcome.InvalidCode);
+    public async Task<CourierCodeLook> LookAsync(string? code, string clientNetwork, CancellationToken ct)
+    {
+        var (look, wait) = await WithCodeAsync(code, clientNetwork, ReadNamesAsync, ct).ConfigureAwait(false);
+        return look ?? new CourierCodeLook(wait is null ? CourierConnectOutcome.InvalidCode : CourierConnectOutcome.TooManyTries, RetryAfter: wait);
+    }
 
     public async Task<CourierPhoneConnection> ConnectAsync(string? code, string clientNetwork, CancellationToken ct)
+    {
+        var (connection, wait) = await WithCodeAsync(code, clientNetwork, UseAsync, ct).ConfigureAwait(false);
+        return connection ?? new CourierPhoneConnection(wait is null ? CourierConnectOutcome.InvalidCode : CourierConnectOutcome.TooManyTries, RetryAfter: wait);
+    }
+
+    /// <summary>
+    /// The one way a code is looked up, for looking and for connecting: typed digits count as a try before they are looked
+    /// up, and the try is given back when <paramref name="read"/> found them right.
+    /// </summary>
+    private async Task<(T? Found, TimeSpan? Wait)> WithCodeAsync<T>(
+        string? code, string clientNetwork, Func<IQueryable<CourierPhone>, CancellationToken, Task<T?>> read, CancellationToken ct)
+        where T : class
     {
         var text = code?.Trim() ?? string.Empty;
         if (CourierCodes.SecretOf(text) is { } secret)
         {
             // 256 random bits cannot be guessed, so they are not counted; the courier app's API limits its requests.
             var secretHash = CourierCodes.HashSecret(secret);
-            return await UseAsync(central.CourierPhones.Where(p => p.QrSecretHash == secretHash), ct).ConfigureAwait(false) ?? Invalid;
+            return (await read(central.CourierPhones.Where(p => p.QrSecretHash == secretHash), ct).ConfigureAwait(false), null);
         }
 
         if (CourierCodes.DigitsOf(text) is not { } digits)
-            return Invalid;
+            return default;
 
         if (await tries.TakeAsync(clientNetwork, ct).ConfigureAwait(false) is { } wait)
         {
             logger.LogWarning("A typed courier code was refused without a check: too many wrong codes. RetryAfterSeconds={RetryAfterSeconds}", (int)wait.TotalSeconds);
-            return new CourierPhoneConnection(CourierConnectOutcome.TooManyTries, RetryAfter: wait);
+            return (null, wait);
         }
 
         var digitsHash = codes.HashDigits(digits);
-        if (await UseAsync(central.CourierPhones.Where(p => p.DigitsHash == digitsHash), ct).ConfigureAwait(false) is not { } connected)
-            return Invalid;
+        if (await read(central.CourierPhones.Where(p => p.DigitsHash == digitsHash), ct).ConfigureAwait(false) is not { } found)
+            return default;
 
         await tries.GiveBackAsync(clientNetwork).ConfigureAwait(false);
-        return connected;
+        return (found, null);
     }
 
-    private async Task<CourierPhoneConnection?> UseAsync(IQueryable<Domain.Entities.Central.CourierPhone> withCode, CancellationToken ct)
+    private async Task<CourierCodeLook?> ReadNamesAsync(IQueryable<CourierPhone> withCode, CancellationToken ct)
+    {
+        var nowUtc = time.GetUtcNow().UtcDateTime;
+        var found = await withCode.AsNoTracking()
+            .Where(p => p.CodeExpiresAtUtc > nowUtc)
+            .Select(p => new { p.TenantId, p.CourierId, Restaurant = central.Tenants.Where(t => t.Id == p.TenantId).Select(t => t.Name).FirstOrDefault() })
+            .FirstOrDefaultAsync(ct)
+            .ConfigureAwait(false);
+        if (found is null || await ReadCourierAsync(found.TenantId, found.CourierId, ct).ConfigureAwait(false) is not { } courier)
+            return null;
+
+        logger.LogInformation("A courier's connection code was looked at. TenantId={TenantId} CourierId={CourierId}", found.TenantId, found.CourierId);
+        return new CourierCodeLook(CourierConnectOutcome.Connected, courier.Name, found.Restaurant);
+    }
+
+    private async Task<CourierPhoneConnection?> UseAsync(IQueryable<CourierPhone> withCode, CancellationToken ct)
     {
         var nowUtc = time.GetUtcNow().UtcDateTime;
         var waiting = withCode.Where(p => p.CodeExpiresAtUtc > nowUtc);
@@ -95,6 +127,30 @@ internal sealed class CourierPhoneAccess(
             .FirstOrDefaultAsync(ct)
             .ConfigureAwait(false);
         return found is null ? null : await ReadCourierAsync(found.TenantId, found.CourierId, ct).ConfigureAwait(false);
+    }
+
+    public async Task SignOutAsync(string? token, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            return;
+
+        // Both statements ask for this phone's token, so neither touches a phone that connected with the next code meanwhile.
+        var tokenHash = CourierCodes.HashSecret(token);
+        var nowUtc = time.GetUtcNow().UtcDateTime;
+        var mine = central.CourierPhones.Where(p => p.TokenHash == tokenHash);
+        var ended = await mine.Where(p => p.QrSecretHash == null && p.DigitsHash == null).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        if (ended == 0)
+        {
+            ended = await mine
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(p => p.TokenHash, (string?)null)
+                    .SetProperty(p => p.ConnectedAtUtc, (DateTime?)null)
+                    .SetProperty(p => p.UpdatedAt, nowUtc), ct)
+                .ConfigureAwait(false);
+        }
+
+        if (ended > 0)
+            logger.LogInformation("A courier's phone signed out.");
     }
 
     /// <summary>The courier while they work for a tenant whose module is open. The tenant's database is not opened otherwise.</summary>
