@@ -1,0 +1,71 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelIntroductionViewModel
+@using Wasla.Application.Abstractions.OwnChannel
+@using Wasla.Application.OwnChannel
+@using Wasla.Web.Formatting
+@{
+    ViewData["Title"] = L["OwnChannel.PageTitle"];
+    var price = L["OwnChannel.Intro.Price", PlanPriceText.Amount(OwnChannelPrice.Monthly, L)].Value;
+    var logoNote = L["OwnChannel.Intro.Logo"].Value.Split("{0}", 2);
+    var sources = new[]
+    {
+        (OwnChannelPreviewSource.Menu, "OwnChannel.Intro.From.Menu"),
+        (OwnChannelPreviewSource.Orders, "OwnChannel.Intro.From.Orders"),
+        (OwnChannelPreviewSource.Example, "OwnChannel.Intro.From.Example")
+    };
+
+    // Said beside the words on a computer and under the picture on a phone; only one of the two is on the screen.
+    Func<dynamic?, object> note =
+        @<div class="wasla-own-intro__note" data-preview-note hidden>
+            @if (!Model.HasLogo)
+            {
+                <p>@logoNote[0]<a asp-area="Tenant" asp-controller="AccountSettings" asp-action="Index" asp-fragment="restaurant">@L["OwnChannel.Intro.Logo.Link"]</a>@logoNote[1]</p>
+            }
+            @foreach (var (source, key) in sources)
+            {
+                <p data-preview-source="@source" hidden>@L[key]@if (source != OwnChannelPreviewSource.Example) {<br />@L["OwnChannel.Intro.OwnPrices"]}</p>
+            }
+        </div>;
+}
+<link rel="stylesheet" href="~/css/wasla-own-channel.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-own-channel-intro.css" asp-append-version="true" />
+
+@*
+    The own order channel for a business that does not have it (WAS-410): what it is, what it costs, one button, and the order
+    page drawn with the restaurant's own products. The page opens at once; own-channel-intro.js fills the two frames afterwards.
+*@
+<div class="wasla-own-channel wasla-settings-page wasla-own-intro" data-own-channel-intro>
+    <div class="wasla-own-intro__words">
+        <header class="wasla-page-header">
+            <div class="wasla-page-header__main">
+                <h1 class="wasla-page-header__title">@L["OwnChannel.PageTitle"]</h1>
+            </div>
+        </header>
+        <h2 class="wasla-own-intro__title">@L["OwnChannel.Intro.Title"]</h2>
+        <p class="wasla-own-intro__lead">@L["OwnChannel.Intro.Text"]</p>
+        <ul class="wasla-own-intro__points">
+            <li>@L["OwnChannel.Intro.LiveScreen"]</li>
+            <li>@L["OwnChannel.Intro.Payment"]</li>
+        </ul>
+        <form class="wasla-own-intro__offer" method="post" asp-area="Tenant" asp-controller="OwnChannelIntroduction" asp-action="Open" asp-antiforgery="true">
+            <p class="wasla-own-intro__price"><b><bdi>@price</bdi></b> <span>@L["Billing.VatIncluded"]</span></p>
+            <button type="submit" class="btn btn-primary wasla-settings-primary wasla-own-intro__send">@L["OwnChannel.Intro.Send"]</button>
+            <p class="wasla-own-intro__small">@L[Model.PaysYearly ? "OwnChannel.Intro.Charge.Yearly" : "OwnChannel.Intro.Charge.Monthly"]</p>
+        </form>
+        <div class="wasla-own-intro__beside">@note(null)</div>
+    </div>
+
+    <div class="wasla-own-intro__stage" role="img" aria-label="@L["OwnChannel.Intro.Preview"]" data-preview-stage data-preview-url="@Url.Action("Preview")">
+        @foreach (var kind in new[] { "wide", "phone" })
+        {
+            <div class="wasla-own-intro__frame wasla-own-intro__frame--@kind" inert>
+                <p class="wasla-own-intro__address"><bdi dir="ltr">@Model.PageAddress</bdi></p>
+                <div class="wasla-own-intro__page"><iframe tabindex="-1" title="@L["OwnChannel.Intro.Preview"]" data-preview-frame></iframe></div>
+            </div>
+        }
+    </div>
+    <div class="wasla-own-intro__below">@note(null)</div>
+</div>
+
+@section Scripts {
+    <script src="~/js/own-channel/own-channel-intro.js" asp-append-version="true"></script>
+}

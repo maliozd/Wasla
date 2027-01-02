@@ -184,6 +184,10 @@ public static class ServiceCollectionExtensions
         services.AddOptions<OwnChannelOptions>().Bind(configuration.GetSection(OwnChannelOptions.SectionName));
         services.AddScoped<IOwnChannelGate, OwnChannelGate>();
         services.AddScoped<IOwnChannelRightService, OwnChannelRightService>();
+        services.AddScoped<IOwnChannelPublishingService, OwnChannelPublishingService>();
+        services.AddScoped<ICentralAdminOwnChannelRequestService, CentralAdminOwnChannelRequestService>();
+        services.AddSingleton<IOwnChannelPaymentStep, NoOwnChannelPaymentYet>();
+        services.AddScoped<IOwnChannelPreviewReader, OwnChannelPreviewReader>();
         services.AddScoped<IOwnChannelSettingsService, OwnChannelSettingsService>();
         services.AddScoped<ICatalogService, CatalogService>();
         services.AddOwnChannelMenuImport(configuration);

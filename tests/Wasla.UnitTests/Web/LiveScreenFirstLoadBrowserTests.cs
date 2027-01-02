@@ -156,7 +156,7 @@ public sealed class LiveScreenFirstLoadBrowserTests : IClassFixture<LiveScreenFi
         Assert.False(after.GetProperty("headerStale").GetBoolean());
         Assert.True(after.GetProperty("detailOrder").GetBoolean(), "the seeded orders are shown");
         var active = await ActiveOrdersAsync(ct);
-        Assert.Equal(await browser.EvaluateAsync<string>($"new Intl.NumberFormat(document.documentElement.lang).format({active})", ct),
+        Assert.Equal(await browser.EvaluateAsync<string>($"new Intl.NumberFormat(document.documentElement.lang + '-u-nu-latn').format({active})", ct),
             after.GetProperty("active").GetString());
     }
 
@@ -271,7 +271,7 @@ public sealed class LiveScreenFirstLoadBrowserTests : IClassFixture<LiveScreenFi
         var entry = $"#ordersLiveScreenHost [data-focus-select][data-order-id=\"{TenantVisualWebHost.DetailOrderId}\"] [data-product-summary]";
         Assert.True(await browser.WaitForAsync($"!!document.querySelector('{entry}')", TimeSpan.FromSeconds(15), ct), $"the Focus queue did not render. {_fixture.Host.ServerErrors}");
         var summary = await browser.EvaluateAsync<string>($"document.querySelector('{entry}').textContent", ct);
-        var one = await browser.EvaluateAsync<string>("new Intl.NumberFormat(document.documentElement.lang).format(1)", ct);
+        var one = await browser.EvaluateAsync<string>("new Intl.NumberFormat(document.documentElement.lang + '-u-nu-latn').format(1)", ct);
         // Every seeded order has three products: two are named, the third is counted.
         Assert.Equal("2× Adana Kebap, 2× Ayran, " + Resource(culture, "Orders.LiveScreen.BoardItemsHidden").Replace("{0}", one, StringComparison.Ordinal), summary);
     }

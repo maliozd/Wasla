@@ -149,6 +149,7 @@ public sealed class RegistrationDraftCleanupTests : IDisposable
         new FakeSmsSender(new FakeSmsOutbox(), _clock),
         PilotInvitationTestServices.Completion(db, _clock),
         Options.Create(new SignupOptions()),
+        new OwnChannel.OwnChannelRelease(),
         _clock,
         NullLogger<RegistrationDraftService>.Instance);
 

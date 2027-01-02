@@ -3,6 +3,7 @@
 @using System.Text.Json
 @using Microsoft.Extensions.Localization
 @using Wasla.Application.Abstractions.Plans
+@using Wasla.Application.OwnChannel
 @using Wasla.Web.Formatting
 @using Wasla.Web.Models.Signup
 @using BusinessPhoneTypeEnum = Wasla.Domain.Enums.BusinessPhoneType
@@ -154,6 +155,10 @@
             selectedQuote is not null, receiptVat, receiptPeriodNote, receiptStripDetail)
         : new SignupReceiptView("signupReceipt", flowSteps, initialStep, completedSteps, L["Signup.Plan"].Value, pilotPlanSummary,
             true, null, null, pilot.Domain) { PilotPlan = pilotPlanSummary, Title = L["Signup.Pilot.SummaryTitle"].Value };
+    // The own order page beside the plan (WAS-410): asked only while the channel is released. It never changes the amount due.
+    var ownChannelPrice = Model.OffersOwnChannel && pilot is null ? L["OwnChannel.Intro.Price", PlanPriceText.Amount(OwnChannelPrice.Monthly, L)].Value : null;
+    var ownChannelChosen = ownChannelPrice is not null && draft.Plan.WantsOwnChannel;
+    asideReceipt = asideReceipt with { OwnChannelPrice = ownChannelPrice, OwnChannelChosen = ownChannelChosen };
     var sheetReceipt = asideReceipt with { IdPrefix = "signupSummarySheet" };
 
     var submitLabel = L[pilot is not null ? "Signup.Pilot.Submit" : simulator ? "Signup.ContinueToPayment" : "Signup.SubmitRegistration"].Value;
@@ -418,6 +423,30 @@
                             </div>
                             <span class="field-validation-valid" id="signupPlanCode-error" data-su-error-for="plan.planCode"></span>
                         </fieldset>
+
+                        @if (ownChannelPrice is not null)
+                        {
+                            <div class="su-extra" role="radiogroup" aria-labelledby="signupOwnChannel-question" aria-describedby="signupOwnChannel-text" data-su-own-channel>
+                                <div class="su-extra__words">
+                                    <p class="su-extra__question" id="signupOwnChannel-question">@L["Signup.OwnChannel.Question"]</p>
+                                    <div id="signupOwnChannel-text">
+                                        <p>@L["Signup.OwnChannel.Text"]</p>
+                                        <p><strong><bdi>@ownChannelPrice</bdi></strong>@L["Signup.OwnChannel.Vat"]</p>
+                                    </div>
+                                    <div role="status"><p class="su-extra__later" data-su-own-channel-chosen hidden="@(ownChannelChosen ? null : "hidden")">@L["Signup.OwnChannel.Later"]</p></div>
+                                </div>
+                                <div class="su-segment">
+                                    <span class="su-segment__option">
+                                        <input class="su-segment__input" type="radio" name="OwnChannel" value="false" id="signupOwnChannel-no" autocomplete="off" checked="@(!ownChannelChosen)" />
+                                        <label class="su-segment__label" for="signupOwnChannel-no">@L["Signup.OwnChannel.No"]</label>
+                                    </span>
+                                    <span class="su-segment__option">
+                                        <input class="su-segment__input" type="radio" name="OwnChannel" value="true" id="signupOwnChannel-yes" autocomplete="off" checked="@ownChannelChosen" />
+                                        <label class="su-segment__label" for="signupOwnChannel-yes">@L["Signup.OwnChannel.Yes"]</label>
+                                    </span>
+                                </div>
+                            </div>
+                        }
                     </div>
 
                     @if (!string.IsNullOrWhiteSpace(supportEmail))
@@ -902,6 +931,10 @@
                                 <div class="su-review__item"><dt>@L["Signup.Plan"]</dt><dd dir="auto" data-su-review="plan"></dd></div>
                                 <div class="su-review__item"><dt>@L["Signup.BillingPeriod"]</dt><dd dir="auto" data-su-review="period"></dd></div>
                                 <div class="su-review__item"><dt>@L["Signup.Review.Amount"]</dt><dd dir="auto" data-su-review="price"></dd></div>
+                                @if (ownChannelPrice is not null)
+                                {
+                                    <div class="su-review__item" data-su-own-channel-chosen hidden="@(ownChannelChosen ? null : "hidden")"><dt>@L["Signup.OwnChannel.Name"]</dt><dd><bdi>@ownChannelPrice</bdi>@L["Signup.OwnChannel.Vat"] @L["Signup.OwnChannel.ReceiptNote"]</dd></div>
+                                }
                             </dl>
                         </section>
                         }
@@ -1064,6 +1097,7 @@
     <script type="application/json" id="signupFormConfig">@Html.Raw(JsonSerializer.Serialize(signupConfig))</script>
     <script type="application/json" id="signupDraftState">@Json.Serialize(Model.InitialDraft)</script>
     <script type="application/json" id="signupEndpoints">@Json.Serialize(Model.Endpoints)</script>
+    <script src="~/js/wasla-locale.js" asp-append-version="true"></script>
     <script src="~/js/signup/signup-phone-format.js" asp-append-version="true"></script>
     <script src="~/js/signup/signup-business-types.js" asp-append-version="true"></script>
     <script src="~/js/signup/signup-plan-price.js" asp-append-version="true"></script>

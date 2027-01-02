@@ -121,7 +121,7 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
     public Task<IActionResult> SavePlan([FromBody] SignupPlanSectionRequest? body, CancellationToken ct) =>
         body is null
             ? Task.FromResult(Error(SignupErrorCodes.DraftInvalidRequest))
-            : SaveAsync(id => _drafts.SavePlanAsync(id, new RegistrationPlanInput(body.PlanCode, body.BillingPeriod), ct), ct);
+            : SaveAsync(id => _drafts.SavePlanAsync(id, new RegistrationPlanInput(body.PlanCode, body.BillingPeriod, body.WantsOwnChannel), ct), ct);
 
     /// <summary>As <see cref="SavePlan"/>. A taken or reserved address is the field error <c>Signup.SlugUnavailable</c> on <c>slug</c>. Keeps the phone proof.</summary>
     [ValidateAntiForgeryToken]

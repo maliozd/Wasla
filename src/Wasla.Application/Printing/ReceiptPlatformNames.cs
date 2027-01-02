@@ -12,7 +12,7 @@ public static class ReceiptPlatformNames
 {
     public const string TrendyolGo = "Trendyol Go by Uber Eats";
     public const string Yemeksepeti = "Yemeksepeti";
-    public const string OwnChannel = "Kendi Kanalı";
+    public const string OwnChannel = "Web Sipariş";
 
     public static string Get(FoodPlatform platform) => platform switch
     {

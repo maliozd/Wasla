@@ -57,8 +57,13 @@ internal sealed class SignupDraftClient : IDisposable
     public Task<TestResponse> PostAsync(string path, object? body = null, bool antiforgery = true) =>
         Browser.SendJsonAsync(HttpMethod.Post, path, body, antiforgery ? AntiforgeryToken : null, HostName);
 
-    public Task<TestResponse> SavePlanAsync(string planCode = "Starter", string billingPeriod = "Monthly") =>
-        PutAsync("/signup/draft/plan", new Dictionary<string, object?> { ["planCode"] = planCode, ["billingPeriod"] = billingPeriod });
+    public Task<TestResponse> SavePlanAsync(string planCode = "Starter", string billingPeriod = "Monthly", bool? wantsOwnChannel = null)
+    {
+        var plan = new Dictionary<string, object?> { ["planCode"] = planCode, ["billingPeriod"] = billingPeriod };
+        if (wantsOwnChannel is not null)
+            plan["wantsOwnChannel"] = wantsOwnChannel;
+        return PutAsync("/signup/draft/plan", plan);
+    }
 
     public static Dictionary<string, object?> Restaurant(string? slug = null) => new()
     {

@@ -13,6 +13,10 @@
 }
 body.wasla-tenant.wasla-app .wasla-own-channel__missing a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
+/* Why the Wasla team turned the publishing down. */
+.wasla-own-channel__declined { margin: 0.5rem 0; padding: 0.625rem 0.875rem; border-inline-start: 3px solid var(--wasla-warning); background: var(--wasla-surface-muted); color: var(--wasla-text); font-size: 0.875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.wasla-own-channel__declined p { margin: 0; }
+
 /* Bootstrap's own colour for a disabled button is not the theme's. */
 body.wasla-tenant.wasla-app .wasla-own-channel .wasla-settings-primary:disabled { border-color: var(--wasla-border-strong); background: var(--wasla-surface-muted); color: var(--wasla-text-secondary); opacity: 1; }
 

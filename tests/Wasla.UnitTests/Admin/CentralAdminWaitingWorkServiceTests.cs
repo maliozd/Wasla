@@ -23,7 +23,7 @@ public sealed class CentralAdminWaitingWorkServiceTests : IDisposable
     {
         var work = await ReadAsync();
 
-        Assert.Equal(new CentralAdminWaitingWork(WaitingWorkItem.None, WaitingWorkItem.None, WaitingWorkItem.None, WaitingWorkItem.None), work);
+        Assert.Equal(new CentralAdminWaitingWork(WaitingWorkItem.None, WaitingWorkItem.None, WaitingWorkItem.None, WaitingWorkItem.None, WaitingWorkItem.None), work);
     }
 
     [Fact]
@@ -77,6 +77,27 @@ public sealed class CentralAdminWaitingWorkServiceTests : IDisposable
         Assert.Equal(new WaitingWorkItem(1, Now.AddHours(-3)), (await ReadAsync()).StoreChanges);
     }
 
+    /// <summary>Only a request the team can answer: not one of an inactive business, and not one left open after the right ended.</summary>
+    [Fact]
+    public async Task OwnChannelRequests_CountTheOpenOnes_OfBusinessesWithTheRight()
+    {
+        var ended = _central.AddTenant("ended").Id;
+        var inactive = _central.AddTenant("inactive", isActive: false).Id;
+        await using (var db = _central.CreateContext())
+        {
+            foreach (var tenant in db.Tenants.Where(t => t.Id == _tenant || t.Id == inactive))
+                tenant.HasOwnChannel = true;
+            db.OwnChannelRequests.AddRange(
+                OwnChannel.OwnChannelTestKit.Request(_tenant, atUtc: Now.AddHours(-2)),
+                OwnChannel.OwnChannelTestKit.Request(_tenant, OwnChannelRequestStatus.Declined, Now.AddDays(-9)),
+                OwnChannel.OwnChannelTestKit.Request(ended, atUtc: Now.AddDays(-5)),
+                OwnChannel.OwnChannelTestKit.Request(inactive, atUtc: Now.AddDays(-5)));
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(new WaitingWorkItem(1, Now.AddHours(-2)), (await ReadAsync()).OwnChannelRequests);
+    }
+
     [Fact]
     public async Task ContactNotifications_CountTheMessagesWhoseEmailDidNotArrive()
     {
@@ -88,7 +109,7 @@ public sealed class CentralAdminWaitingWorkServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task OneRequest_ReadsTheFourCountsOnce()
+    public async Task OneRequest_ReadsTheFiveCountsOnce()
     {
         await using var db = _central.CreateContext(counted: true);
         var service = new CentralAdminWaitingWorkService(db, new CentralAdminTenantOperationsServiceTests.FixedTime(Now));
@@ -96,7 +117,7 @@ public sealed class CentralAdminWaitingWorkServiceTests : IDisposable
         var first = await service.GetAsync(TestContext.Current.CancellationToken);
         Assert.Same(first, await service.GetAsync(TestContext.Current.CancellationToken));
 
-        Assert.Equal(4, _central.Counter.Count);
+        Assert.Equal(5, _central.Counter.Count);
         Assert.All(_central.Counter.Commands, sql => Assert.Contains(CentralAdminWaitingWorkService.QueryTag, sql, StringComparison.Ordinal));
     }
 

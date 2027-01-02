@@ -30,17 +30,15 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
     /// <summary>Every address of the panel's pages, as "METHOD path". <see cref="TheList_NamesEveryAddress"/> keeps it complete.</summary>
     private static readonly string[] Addresses =
     [
-        $"GET {Page}", $"POST {Page}", $"POST {Page}/publish", $"POST {Page}/stop", $"GET {Page}/qr",
+        $"GET {Page}", $"POST {Page}", $"POST {Page}/publish", $"POST {Page}/publish-request", $"POST {Page}/stop", $"GET {Page}/qr",
+        $"GET {Page}/preview", $"POST {Page}/preview/order",
         $"GET {Page}/menu", $"POST {Page}/menu/categories", $"POST {Page}/menu/categories/{Id}/rename", $"POST {Page}/menu/categories/{Id}/remove",
         $"POST {Page}/menu/categories/{Id}/move", $"POST {Page}/menu/products/{Id}/move", $"POST {Page}/menu/products/{Id}/sold-out",
         $"POST {Page}/menu/products/{Id}/remove", $"GET {Page}/menu/products/new", $"GET {Page}/menu/products/{Id}", $"POST {Page}/menu/products/new",
         $"POST {Page}/menu/products/{Id}", $"GET {Page}/menu/products/{Id}/photo", $"GET {Page}/menu/products/preview",
         $"GET {Page}/menu/import/trendyol-go", $"GET {Page}/menu/import/excel", $"GET {Page}/menu/import/excel/template",
-        $"POST {Page}/menu/import/excel", LostReview, $"POST {Page}/menu/import/review"
+        $"POST {Page}/menu/import/excel", $"GET {Page}/menu/import/review", $"POST {Page}/menu/import/review"
     ];
-
-    /// <summary>A reload of the import's review page: it has no list any more and leads back to the menu.</summary>
-    private const string LostReview = $"GET {Page}/menu/import/review";
 
     private readonly ScriptedMenuClient _provider = new();
     private TenantSessionWebHost _web = null!;
@@ -74,7 +72,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
                         || (typeof(Controller).IsAssignableFrom(t) && t.GetConstructors().SelectMany(c => c.GetParameters()).Any(p =>
                             p.ParameterType == typeof(ICatalogService) || p.ParameterType == typeof(IMenuImportService) || p.ParameterType == typeof(IOwnChannelSettingsService) || p.ParameterType == typeof(IProductPhotoService))))
             .OrderBy(t => t.Name).ToList();
-        Assert.Equal([typeof(OwnChannelController), typeof(OwnChannelMenuController), typeof(OwnChannelMenuImportController)], controllers);
+        Assert.Equal([typeof(OwnChannelController), typeof(OwnChannelMenuController), typeof(OwnChannelMenuImportController), typeof(OwnChannelPreviewController)], controllers);
 
         Assert.All(controllers, controller =>
         {
@@ -114,7 +112,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         {
             using var client = await SignInAsync(role);
             foreach (var address in Addresses.Where(a => a.StartsWith("GET", StringComparison.Ordinal)))
-                Assert.Equal(address == LostReview ? HttpStatusCode.Redirect : HttpStatusCode.OK, (await SendAsync(client, address, null)).StatusCode);
+                Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, address, null)).StatusCode);
             var page = await client.GetAsync(Page);
             Assert.Contains("no-store", page.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
             Assert.Matches("href=\"/own-channel\"[^>]*>|aria-current=\"page\"[^>]*href=\"/own-channel\"", await BodyAsync(page));
@@ -133,7 +131,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         Assert.False(ayran.IsSoldOut);
     }
 
-    /// <summary>Without the right every address is 404 and no page names it; a change counts from the next request.</summary>
+    /// <summary>Without the right every address is 404 and only the Owner's introduction names the channel; a change counts from the next request.</summary>
     [Fact]
     public async Task WithoutTheRight_ThePagesDoNotExist_FromTheNextRequest()
     {
@@ -145,7 +143,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
             foreach (var address in Addresses)
                 Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(owner, address, token)).StatusCode);
             foreach (var page in new[] { "/dashboard", "/settings/account" })
-                Assert.DoesNotContain("own-channel", await BodyAsync(await owner.GetAsync(page)), StringComparison.Ordinal);
+                Assert.Equal(["/own-channel/introduction"], Regex.Matches(await BodyAsync(await owner.GetAsync(page)), "/own-channel[^\"]*").Select(m => m.Value).Distinct());
         }
 
         await AssertClosedAsync();
@@ -166,9 +164,9 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         Assert.True((await SettingsAsync()).IsPublished);
     }
 
-    /// <summary>From nothing to a published page and back, as the page does it.</summary>
+    /// <summary>From nothing to a page that is ready, as the page does it. Publishing it is <see cref="OwnChannelPublishingWebTests"/>.</summary>
     [Fact]
-    public async Task TheOwner_FillsInTheSettings_Publishes_AndStops()
+    public async Task TheOwner_FillsInTheSettings_UntilNothingIsMissing()
     {
         await OwnChannelTestKit.SetRightAsync(_web, _web.AlphaId, true);
         _web.Tenants.Seed(_web.AlphaId, db => db.CatalogCategories.Add(OwnChannelTestKit.Menu()));
@@ -186,9 +184,6 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         Assert.Equal<byte>([0x89, (byte)'P', (byte)'N', (byte)'G'], (await qr.Content.ReadAsByteArrayAsync(Ct)).Take(4));
 
         var token = await owner.AntiforgeryTokenAsync(Page);
-        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/publish", [new("__RequestVerificationToken", token)]));
-        Assert.False((await SettingsAsync()).IsPublished);
-
         // Friday ends on the next day, Sunday is open all day, and the other days are closed.
         AssertRedirect(Page, await owner.PostFormAsync(Page, Form(token, new()
         {
@@ -202,16 +197,11 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         Assert.Equal("0=00:00-00:00;5=11:00-02:00", saved.OpeningHours.ToString());
 
         page = await BodyAsync(await owner.GetAsync(Page));
-        Assert.Contains("data-own-channel-state=\"stopped\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-own-channel-state=\"ready\"", page, StringComparison.Ordinal);
         Assert.Equal("24.90", ValueOf(page, "DeliveryFee"));
         Assert.Equal("02:00", ValueOf(page, "Days[4].Closes"));
         // A closed day offers the hours of an open one.
         Assert.Equal("11:00", ValueOf(page, "Days[0].Opens"));
-
-        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/publish", [new("__RequestVerificationToken", token)]));
-        Assert.Contains("data-own-channel-state=\"published\"", await BodyAsync(await owner.GetAsync(Page)), StringComparison.Ordinal);
-        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/stop", [new("__RequestVerificationToken", token)]));
-        Assert.False((await SettingsAsync()).IsPublished);
     }
 
     /// <summary>Nothing is stored, each field has its own sentence, and everything typed is still there.</summary>
@@ -277,7 +267,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         using var owner = await SignInAsync(UserRole.Owner, web: web);
 
         Assert.Equal(["NotReleased"], Missing(await BodyAsync(await owner.GetAsync(Page))));
-        await owner.PostFormAsync($"{Page}/publish", [new("__RequestVerificationToken", await owner.AntiforgeryTokenAsync(Page))]);
+        await owner.PostFormAsync($"{Page}/publish-request", [new("__RequestVerificationToken", await owner.AntiforgeryTokenAsync(Page))]);
         Assert.Contains("Not published. Complete what is missing.", await BodyAsync(await owner.GetAsync(Page)), StringComparison.Ordinal);
         Assert.False((await SettingsAsync(web)).IsPublished);
     }
@@ -317,6 +307,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
     private sealed class UnreadableGate : IOwnChannelGate
     {
         public Task<bool> IsOpenAsync(Guid tenantId, CancellationToken ct) => throw new TimeoutException("CentralDb does not answer.");
+        public Task<OwnChannelAccess> GetAccessAsync(Guid tenantId, CancellationToken ct) => throw new TimeoutException("CentralDb does not answer.");
     }
 
     /// <summary>The settings form as the browser sends it, complete but for the opening hours: every day is closed.</summary>

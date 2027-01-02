@@ -101,6 +101,90 @@ public sealed class OwnChannelMenuImportBrowserTests
         Assert.Equal([180m, 150m, 36m, 108m], (await CatalogAsync(host, ct)).SelectMany(c => c.Products).Select(p => p.Price));
     }
 
+    /// <summary>
+    /// A reload, which is also what a phone does with a tab it threw away, brings the work back as it was typed. Back leads to
+    /// the page before and not into a circle, Forward to the work again, and after the approval nothing of it is left.
+    /// </summary>
+    [Fact]
+    public async Task AReload_BackAndForward_KeepTheWork_UntilItIsAdded()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await StartHostAsync(ct);
+        await using var browser = await OpenAsync(host, "tr-TR", 390, "light", ct);
+        async Task True(string expression, string what) =>
+            Assert.True(await browser.WaitForAsync(expression, Wait, ct), $"{what} {host.ServerErrors}");
+
+        await ClickAsync(browser, "[data-menu-start] [data-import-copy]", ct);
+        await True(ReviewIsThere, "The list is not there.");
+        await CorrectAsync(browser, ct);
+        await browser.EvaluateAsync<bool>("(() => { window.before = true; location.reload(); return true; })()", ct);
+        await True($"!window.before && {ReviewIsThere} && {Work} === '{Corrected}'", "A reload lost the work.");
+        await AssertFitsAsync(browser, "after a reload", ct);
+
+        // A second reload is of the page that was brought back.
+        await browser.EvaluateAsync<bool>("(() => { window.before = true; location.reload(); return true; })()", ct);
+        await True($"!window.before && {ReviewIsThere} && {Work} === '{Corrected}'", "A second reload lost the work.");
+        await browser.EvaluateAsync<bool>("(() => { history.back(); return true; })()", ct);
+        await True($"document.readyState === 'complete' && location.pathname === '{Menu}' && !!document.querySelector('[data-menu-start]')", "Back does not lead to the menu.");
+        await browser.EvaluateAsync<bool>("(() => { history.forward(); return true; })()", ct);
+        await True($"{ReviewIsThere} && {Work} === '{Corrected}'", "Forward lost the work.");
+        Assert.Empty(await CatalogAsync(host, ct));
+
+        await ClickAsync(browser, "[name='g0.rule'][value='one']", ct);
+        await ClickAsync(browser, "[data-import-approve]", ct);
+        await True($"document.readyState === 'complete' && location.pathname === '{Menu}' && document.querySelectorAll('.wasla-own-channel__products > li').length === 3 && {NothingKept}", "The menu is not filled, or the list is still kept.");
+        await browser.EvaluateAsync<bool>("(() => { window.before = true; history.back(); return true; })()", ct);
+        await True($"!window.before && document.readyState === 'complete' && location.pathname === '{Menu}' && {NothingKept}", "An added list came back.");
+        Assert.Equal(3, (await CatalogAsync(host, ct)).Sum(c => c.Products.Count));
+    }
+
+    /// <summary>The language menu opens the same work in the other language. Trendyol Go is not read again. "Cancel" ends it.</summary>
+    [Fact]
+    public async Task AChangeOfLanguage_KeepsTheWork_UntilItIsCancelled()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await StartHostAsync(ct);
+        await using var browser = await OpenAsync(host, "tr-TR", 1280, "light", ct);
+        async Task True(string expression, string what) =>
+            Assert.True(await browser.WaitForAsync(expression, Wait, ct), $"{what} {host.ServerErrors}");
+
+        await ClickAsync(browser, "[data-menu-start] [data-import-copy]", ct);
+        await True(ReviewIsThere, "The list is not there.");
+        await CorrectAsync(browser, ct);
+        foreach (var culture in new[] { "ar-SA", "en-US" })
+        {
+            await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('a.dropdown-item[href*=\"culture={culture}\"]').click(); return true; }})()", ct);
+            await True($"document.documentElement.lang === '{culture}' && {ReviewIsThere} && {Work} === '{Corrected}'", $"{culture}: the work is lost.");
+            await AssertFitsAsync(browser, culture, ct);
+        }
+        Assert.Equal(1, ((ScriptedMenuClient)host.Services.GetRequiredService<IPlatformMenuClient>()).Reads);
+
+        await ClickAsync(browser, ".wasla-own-channel__buttons [data-import-leave]", ct);
+        await True($"document.readyState === 'complete' && location.pathname === '{Menu}' && {NothingKept}", "A cancelled list is still kept.");
+        await browser.EvaluateAsync<bool>($"(() => {{ window.before = true; location.href = '{Menu}/import/review'; return true; }})()", ct);
+        await True($"!window.before && document.readyState === 'complete' && location.pathname === '{Menu}' && !!document.querySelector('[data-menu-start]')", "A list that is gone does not lead to the menu.");
+        Assert.Empty(await CatalogAsync(host, ct));
+    }
+
+    private const string ReviewIsThere = "document.readyState === 'complete' && !!document.querySelector('[data-import-review].is-live')";
+    private const string NothingKept = "sessionStorage.getItem('Wasla.menuImport') === null";
+
+    /// <summary>What <see cref="CorrectAsync"/> typed and chose: a name, a missing price, a product left out, and a change of the prices not applied yet.</summary>
+    private const string Work = "(() => { const f = document.querySelector('[data-import-review]').elements; return [f.namedItem('p0.name').value, f.namedItem('p1.price').value, f.namedItem('p2.add').checked, f.namedItem('percent').value, f.namedItem('direction').value].join('|'); })()";
+    private const string Corrected = "Karışık (büyük boy)|150,5|false|12|up";
+
+    private static async Task CorrectAsync(HeadlessChromium browser, CancellationToken ct)
+    {
+        await TypeAsync(browser, "[name='p1.price']", "150,5", ct);
+        await ClickAsync(browser, "#p0 summary", ct);
+        await TypeAsync(browser, "[name='p0.name']", "Karışık (büyük boy)", ct);
+        await ClickAsync(browser, "#p2 [data-toggle]", ct);
+        await ClickAsync(browser, "#prices > summary", ct);
+        await TypeAsync(browser, "[data-import-percent]", "12", ct);
+        await browser.EvaluateAsync<bool>("(() => { document.querySelector('[name=\"direction\"]').value = 'up'; return true; })()", ct);
+        Assert.Equal(Corrected, await browser.EvaluateAsync<string>(Work, ct));
+    }
+
     /// <summary>The browser knows the file's size, so a too large one is refused at the field and never sent.</summary>
     [Fact]
     public async Task ATooLargeFile_IsNotSent()

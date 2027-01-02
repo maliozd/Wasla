@@ -1751,7 +1751,7 @@
     <value>Предварительный просмотр</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleOrder" xml:space="preserve">
-    <value>TY-45821</value>
+    <value>11900000001</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleCustomer" xml:space="preserve">
     <value>Джейн Доу</value>
@@ -1940,7 +1940,7 @@
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
   <data name="Orders.PlatformOwnChannel" xml:space="preserve">
-    <value>Свой канал</value>
+    <value>Веб-заказы</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>Restoran ID (идентификатор ресторана) в панели Trendyol Go by Uber Eats. Для операций с меню заполните оба поля. Если номер контрагента оставить пустым, Wasla также использует это значение как идентификатор поставщика.</value>
@@ -2437,6 +2437,14 @@
   <data name="Signup.BillingPeriod" xml:space="preserve">
     <value>Расчетный период</value>
   </data>
+  <data name="Signup.OwnChannel.Question" xml:space="preserve"><value>Хотите также свою страницу заказов?</value></data>
+  <data name="Signup.OwnChannel.Text" xml:space="preserve"><value>Клиенты заказывают напрямую у вас.</value></data>
+  <data name="Signup.OwnChannel.Vat" xml:space="preserve"><value>, включая НДС.</value></data>
+  <data name="Signup.OwnChannel.Later" xml:space="preserve"><value>Настроим после открытия панели, сегодня платить не нужно.</value></data>
+  <data name="Signup.OwnChannel.No" xml:space="preserve"><value>Пока нет</value></data>
+  <data name="Signup.OwnChannel.Yes" xml:space="preserve"><value>Да</value></data>
+  <data name="Signup.OwnChannel.Name" xml:space="preserve"><value>Своя страница заказов</value></data>
+  <data name="Signup.OwnChannel.ReceiptNote" xml:space="preserve"><value>Настроим после открытия панели. Сегодня за неё платить не нужно.</value></data>
   <data name="Signup.BillingMonthly" xml:space="preserve">
     <value>Ежемесячно</value>
   </data>
@@ -6396,22 +6404,97 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>Не удалось выполнить действие. Попробуйте снова.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>Сервер не ответил. Возможно, действие выполнено: проверьте список.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>Выполняется…</value></data>
-  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Собственный канал заказов</value></data>
-  <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Открыт</value></data>
-  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>Бизнес может подготовить и опубликовать свою страницу заказов.</value></data>
-  <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Закрыт</value></data>
-  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>Бизнес ничего не видит об этом канале.</value></data>
-  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Дополнительная услуга за 500 турецких лир в месяц, включая НДС. В пилоте её включают вручную, автоматически ничего не списывается. После отключения новые заказы не поступают, открытые можно завершить.</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Веб-заказы</value></data>
+  <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Открыты</value></data>
+  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>Заведение может готовить страницу. Она публикуется, когда вы одобрите запрос.</value></data>
+  <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Закрыты</value></data>
+  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>Владелец может открыть их сам из панели.</value></data>
+  <data name="Admin.OwnChannel.State.Ended.Text" xml:space="preserve"><value>Их закрыла команда Wasla, заведение не может открыть их само.</value></data>
+  <data name="Admin.OwnChannel.Opened.Owner" xml:space="preserve"><value>Открыл владелец в панели</value></data>
+  <data name="Admin.OwnChannel.Opened.Signup" xml:space="preserve"><value>Выбраны при регистрации, открыты вместе с панелью</value></data>
+  <data name="Admin.OwnChannel.Opened.Team" xml:space="preserve"><value>Открыла команда Wasla</value></data>
+  <data name="Admin.OwnChannel.Closed.Team" xml:space="preserve"><value>Закрыла команда Wasla</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Дополнительная услуга за {0} в месяц, включая НДС. Оплата через Wasla пока не принимается. После закрытия новые заказы не поступают, открытые можно завершить.</value></data>
+  <data name="Admin.OwnChannel.Requested" xml:space="preserve"><value>Запрос на публикацию ждёт ответа</value></data>
+  <data name="Admin.OwnChannel.FirstPublished" xml:space="preserve"><value>Первая публикация</value></data>
+  <data name="Admin.OwnChannel.Charged.From" xml:space="preserve"><value>Плата начинается с ежемесячного платежа {0}. До этого дня бесплатно.</value></data>
+  <data name="Admin.OwnChannel.Charged.Unknown" xml:space="preserve"><value>Плата начинается с первого ежемесячного платежа после этой даты. День оплаты заведения не записан.</value></data>
+  <data name="Admin.OwnChannel.Charged.Yearly" xml:space="preserve"><value>Годовой тариф: первый месяц бесплатный, затем плата взимается отдельно каждый месяц с {0}.</value></data>
+  <data name="Admin.OwnChannel.NotPublishedYet" xml:space="preserve"><value>Страница ещё не опубликована, плата не началась.</value></data>
   <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Открыть канал</value></data>
   <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Закрыть канал</value></data>
-  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Собственный канал заказов открыт.</value></data>
-  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Собственный канал заказов закрыт.</value></data>
-  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Закрыть собственный канал заказов для {0}?</value></data>
-  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Страница заказов закроется сразу, новые заказы не поступят. Открытые заказы можно завершить. Меню и настройки сохраняются; после повторного открытия страница продолжит работать как прежде.</value></data>
-  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Собственный канал заказов открывается только бизнесу, который использует Wasla Orders.</value></data>
-  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Свой канал</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Веб-заказы открыты.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Веб-заказы закрыты.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Закрыть веб-заказы для {0}?</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Страница заказов закроется сразу, новые заказы не поступят. Открытые заказы можно завершить. Заведение не сможет открыть её само. Меню и настройки сохраняются; когда вы откроете её снова, страница продолжит работать как прежде.</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Веб-заказы открываются только бизнесу, который использует Wasla Orders.</value></data>
+  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Веб-заказы: запросы</value></data>
+  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Заведения, которые хотят впервые опубликовать страницу заказов. После одобрения страница публикуется, заведение получает письмо. Дальше оно само закрывает и открывает её.</value></data>
+  <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>Ожидающих запросов нет.</value></data>
+  <data name="Admin.OwnChannelRequests.SentAt" xml:space="preserve"><value>Отправлен</value></data>
+  <data name="Admin.OwnChannelRequests.Open" xml:space="preserve"><value>Открыть запрос</value></data>
+  <data name="Admin.OwnChannelRequests.Detail" xml:space="preserve"><value>{0}: запрос на публикацию</value></data>
+  <data name="Admin.OwnChannelRequests.Payment" xml:space="preserve"><value>Оплата</value></data>
+  <data name="Admin.OwnChannelRequests.Payment.NotCollected" xml:space="preserve"><value>Через Wasla пока не принимается</value></data>
+  <data name="Admin.OwnChannelRequests.Price" xml:space="preserve"><value>Цена</value></data>
+  <data name="Admin.OwnChannelRequests.Price.Monthly" xml:space="preserve"><value>{0} в месяц, включая НДС. Начинается с первого ежемесячного платежа после публикации.</value></data>
+  <data name="Admin.OwnChannelRequests.Price.Yearly" xml:space="preserve"><value>{0} в месяц, включая НДС. Тариф годовой: плата начинается через месяц после публикации и взимается отдельно каждый месяц.</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Open" xml:space="preserve"><value>Ожидает решения</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Approved" xml:space="preserve"><value>Одобрен</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Declined" xml:space="preserve"><value>Отклонён</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Closed" xml:space="preserve"><value>Закрыт, так как веб-заказы закрыты</value></data>
+  <data name="Admin.OwnChannelRequests.DecidedAt" xml:space="preserve"><value>Решение</value></data>
+  <data name="Admin.OwnChannelRequests.Approve" xml:space="preserve"><value>Одобрить и опубликовать</value></data>
+  <data name="Admin.OwnChannelRequests.Approve.Text" xml:space="preserve"><value>Условия проверяются ещё раз. Если всё на месте, страница сразу публикуется, а заведение получает письмо.</value></data>
+  <data name="Admin.OwnChannelRequests.Decline" xml:space="preserve"><value>Отклонить</value></data>
+  <data name="Admin.OwnChannelRequests.Note" xml:space="preserve"><value>Причина для заведения</value></data>
+  <data name="Admin.OwnChannelRequests.Note.Help" xml:space="preserve"><value>Заведение прочитает это на странице веб-заказов и сможет отправить новый запрос. Не более {0} символов.</value></data>
+  <data name="Admin.OwnChannelRequests.Done.Approved" xml:space="preserve"><value>Страница заказов опубликована.</value></data>
+  <data name="Admin.OwnChannelRequests.Done.Declined" xml:space="preserve"><value>Запрос отклонён. Заведение видит причину на своей странице.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NotOpen" xml:space="preserve"><value>Этот запрос больше не открыт.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.Incomplete" xml:space="preserve"><value>Не опубликовано. Сейчас на странице не хватает:</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NoteRequired" xml:space="preserve"><value>Напишите причину для заведения.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NoteTooLong" xml:space="preserve"><value>Причина может содержать не более {0} символов.</value></data>
+  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Веб-заказы</value></data>
   <data name="OwnChannel.PageDescription" xml:space="preserve"><value>На этой странице клиенты заказывают напрямую у вас.</value></data>
-  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Разделы своего канала</value></data>
+  <data name="OwnChannel.Intro.Title" xml:space="preserve"><value>Принимайте заказы под своим именем</value></data>
+  <data name="OwnChannel.Intro.Text" xml:space="preserve"><value>Клиенты заказывают напрямую у вас, на вашей собственной странице.</value></data>
+  <data name="OwnChannel.Intro.LiveScreen" xml:space="preserve"><value>Заказы появляются на живом экране.</value></data>
+  <data name="OwnChannel.Intro.Payment" xml:space="preserve"><value>Оплату вы получаете сами при передаче заказа.</value></data>
+  <data name="OwnChannel.Intro.Price" xml:space="preserve"><value>{0} в месяц</value></data>
+  <data name="OwnChannel.Intro.Send" xml:space="preserve"><value>Подключить веб-заказы</value></data>
+  <data name="OwnChannel.Intro.Charge.Monthly" xml:space="preserve"><value>Сейчас платить не нужно. Бесплатно до первого ежемесячного платежа после публикации.</value></data>
+  <data name="OwnChannel.Intro.Charge.Yearly" xml:space="preserve"><value>Сейчас платить не нужно. Первый месяц после публикации бесплатный.</value></data>
+  <data name="OwnChannel.Intro.Opened" xml:space="preserve"><value>Веб-заказы подключены. Подготовьте меню и настройки.</value></data>
+  <data name="OwnChannel.Intro.Ended.Title" xml:space="preserve"><value>Веб-заказы закрыты</value></data>
+  <data name="OwnChannel.Intro.Ended.Text" xml:space="preserve"><value>Команда Wasla закрыла веб-заказы, открыть их здесь снова нельзя. Меню и настройки сохранены.</value></data>
+  <data name="OwnChannel.Intro.Ended.Contact" xml:space="preserve"><value>Чтобы открыть их снова, напишите нам:</value></data>
+  <data name="OwnChannel.Intro.Preview" xml:space="preserve"><value>Предпросмотр вашей страницы заказов</value></data>
+  <data name="OwnChannel.Intro.Preview.Phone" xml:space="preserve"><value>Предпросмотр страницы заказов на телефоне</value></data>
+  <data name="OwnChannel.Intro.From.Menu" xml:space="preserve"><value>Товары взяты из вашего меню.</value></data>
+  <data name="OwnChannel.Intro.From.Orders" xml:space="preserve"><value>Товары взяты из ваших прошлых заказов.</value></data>
+  <data name="OwnChannel.Intro.From.Example" xml:space="preserve"><value>Товары и цены приведены для примера.</value></data>
+  <data name="OwnChannel.Intro.OwnPrices" xml:space="preserve"><value>Цены на своей странице вы задаёте сами.</value></data>
+  <data name="OwnChannel.Intro.Logo" xml:space="preserve"><value>Загрузите логотип в {0}, и он появится здесь.</value></data>
+  <data name="OwnChannel.Intro.Logo.Link" xml:space="preserve"><value>настройках учетной записи</value></data>
+  <data name="OwnChannel.Intro.BestSellers" xml:space="preserve"><value>Популярное</value></data>
+  <data name="OwnChannel.Intro.Example.Wraps" xml:space="preserve"><value>Дюрюмы</value></data>
+  <data name="OwnChannel.Intro.Example.Grill" xml:space="preserve"><value>Гриль</value></data>
+  <data name="OwnChannel.Intro.Example.Sweets" xml:space="preserve"><value>Десерты и напитки</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaWrap" xml:space="preserve"><value>Дюрюм с адана-кебабом</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaWrap.Text" xml:space="preserve"><value>Рубленое мясо, печёный перец, лук с сумахом</value></data>
+  <data name="OwnChannel.Intro.Example.UrfaWrap" xml:space="preserve"><value>Дюрюм с урфа-кебабом</value></data>
+  <data name="OwnChannel.Intro.Example.UrfaWrap.Text" xml:space="preserve"><value>Неострое рубленое мясо, помидор, петрушка</value></data>
+  <data name="OwnChannel.Intro.Example.ChickenWrap" xml:space="preserve"><value>Дюрюм с куриным шашлыком</value></data>
+  <data name="OwnChannel.Intro.Example.ChickenWrap.Text" xml:space="preserve"><value>Маринованная курица, салат, чесночный йогурт</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaPlate" xml:space="preserve"><value>Адана-кебаб</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaPlate.Text" xml:space="preserve"><value>Булгур, печёные помидор и перец</value></data>
+  <data name="OwnChannel.Intro.Example.MixedGrill" xml:space="preserve"><value>Ассорти гриль</value></data>
+  <data name="OwnChannel.Intro.Example.MixedGrill.Text" xml:space="preserve"><value>Адана, шашлык из ягнёнка, куриные крылья и кёфте</value></data>
+  <data name="OwnChannel.Intro.Example.Kunefe" xml:space="preserve"><value>Кюнефе</value></data>
+  <data name="OwnChannel.Intro.Example.Kunefe.Text" xml:space="preserve"><value>Сыр из Хатая, фисташки</value></data>
+  <data name="OwnChannel.Intro.Example.Ayran" xml:space="preserve"><value>Айран</value></data>
+  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Разделы веб-заказов</value></data>
   <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>Страница заказов</value></data>
   <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>Меню</value></data>
   <data name="OwnChannel.State.Title" xml:space="preserve"><value>Состояние</value></data>
@@ -6423,10 +6506,22 @@
   <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>Перед публикацией сделайте следующее:</value></data>
   <data name="OwnChannel.State.Stopped" xml:space="preserve"><value>Остановлена</value></data>
   <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>Всё готово. Новые заказы не поступят, пока вы не опубликуете страницу.</value></data>
+  <data name="OwnChannel.State.Ready" xml:space="preserve"><value>Не опубликована</value></data>
+  <data name="OwnChannel.State.Ready.Text" xml:space="preserve"><value>Всё готово. Кнопка «Опубликовать» отправит запрос команде Wasla, страница откроется после одобрения.</value></data>
+  <data name="OwnChannel.State.Waiting" xml:space="preserve"><value>Ожидает одобрения</value></data>
+  <data name="OwnChannel.State.Waiting.Text" xml:space="preserve"><value>Мы получили ваш запрос на публикацию и напишем вам, когда страница откроется.</value></data>
+  <data name="OwnChannel.State.Waiting.Note" xml:space="preserve"><value>Меню и настройки пока можно менять. Оплата через Wasla пока не принимается.</value></data>
+  <data name="OwnChannel.State.Waiting.Missing" xml:space="preserve"><value>Чтобы страница открылась, сделайте следующее:</value></data>
   <data name="OwnChannel.Publish" xml:space="preserve"><value>Опубликовать</value></data>
   <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>Опубликовать без сохранения?</value></data>
   <data name="OwnChannel.Publish.Done" xml:space="preserve"><value>Страница заказов опубликована.</value></data>
   <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>Не опубликовано. Заполните недостающее.</value></data>
+  <data name="OwnChannel.Publish.Requested" xml:space="preserve"><value>Запрос на публикацию отправлен.</value></data>
+  <data name="OwnChannel.Publish.Charge.Monthly" xml:space="preserve"><value>Сейчас платить не нужно. После публикации страница бесплатна до вашего следующего ежемесячного платежа. Затем к нему добавляется {0} в месяц, включая НДС.</value></data>
+  <data name="OwnChannel.Publish.Charge.Yearly" xml:space="preserve"><value>Сейчас платить не нужно. После публикации первый месяц бесплатный. Затем {0} в месяц, включая НДС, отдельно от годового тарифа, с оплатой каждый месяц.</value></data>
+  <data name="OwnChannel.Publish.Declined" xml:space="preserve"><value>Запрос на публикацию не одобрен:</value></data>
+  <data name="OwnChannel.Publish.Declined.Again" xml:space="preserve"><value>Исправьте это и отправьте запрос снова.</value></data>
+  <data name="OwnChannel.Publish.OwnerOnly" xml:space="preserve"><value>Первую публикацию страницы запрашивает владелец заведения.</value></data>
   <data name="OwnChannel.Stop" xml:space="preserve"><value>Остановить приём заказов</value></data>
   <data name="OwnChannel.Stop.ConfirmTitle" xml:space="preserve"><value>Остановить приём заказов?</value></data>
   <data name="OwnChannel.Stop.ConfirmBody" xml:space="preserve"><value>Страница закроется сразу, новые заказы не поступят. Открытые заказы вы сможете завершить.</value></data>
@@ -6447,6 +6542,9 @@
   <data name="OwnChannel.Address.Title" xml:space="preserve"><value>Адрес вашей страницы</value></data>
   <data name="OwnChannel.Address.Description" xml:space="preserve"><value>Поделитесь этим адресом и QR-кодом с клиентами.</value></data>
   <data name="OwnChannel.Address.NotYet" xml:space="preserve"><value>Пока страница не опубликована, меню по этому адресу не видно.</value></data>
+  <data name="OwnChannel.Preview" xml:space="preserve"><value>Посмотреть страницу</value></data>
+  <data name="OwnChannel.Preview.Note" xml:space="preserve"><value>Это предпросмотр. Страницу можно попробовать, заказ отсюда не отправляется.</value></data>
+  <data name="OwnChannel.Preview.NoProduct" xml:space="preserve"><value>В меню пока нет товаров для показа.</value></data>
   <data name="OwnChannel.Address.Copy" xml:space="preserve"><value>Скопировать адрес</value></data>
   <data name="OwnChannel.Address.Copied" xml:space="preserve"><value>Адрес скопирован.</value></data>
   <data name="OwnChannel.Address.CopyFailed" xml:space="preserve"><value>Не удалось скопировать. Выделите адрес и скопируйте вручную.</value></data>
@@ -6542,6 +6640,7 @@
   <data name="OwnChannel.Import.Copy.Empty" xml:space="preserve"><value>В вашем меню на Trendyol Go by Uber Eats нет товаров.</value></data>
   <data name="OwnChannel.Import.Copy.TooLarge" xml:space="preserve"><value>Ваше меню на Trendyol Go by Uber Eats слишком велико, чтобы скопировать его сразу. Загрузите его из Excel или введите вручную.</value></data>
   <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>Список больше не открыт, в меню ничего не добавлено. Начните заново.</value></data>
+  <data name="OwnChannel.Import.Restoring" xml:space="preserve"><value>Открываем ваш список снова…</value></data>
   <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>Сейчас в ваше меню добавляется другой список. Подтвердите ещё раз чуть позже.</value></data>
   <data name="OwnChannel.Import.Added" xml:space="preserve"><value>Добавлено в меню товаров: {0}.</value></data>
   <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>Добавлено в меню товаров: {0}. Убрано из списка и не добавлено: {1}.</value></data>
@@ -6893,6 +6992,8 @@
   <data name="Admin.Ops.Todo.Yemeksepeti.Hint" xml:space="preserve"><value>Заведение прислало данные, следующий шаг за вами</value></data>
   <data name="Admin.Ops.Todo.StoreChanges" xml:space="preserve"><value>Запросы на смену магазина</value></data>
   <data name="Admin.Ops.Todo.StoreChanges.Hint" xml:space="preserve"><value>Заведение хочет перейти на другой магазин</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>Запрос на публикацию веб-заказов</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>Заведение хочет опубликовать страницу заказов</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications" xml:space="preserve"><value>Сообщения с сайта</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications.Hint" xml:space="preserve"><value>Уведомление по эл. почте до вас не дошло</value></data>
   <data name="Admin.Ops.Unit.Businesses" xml:space="preserve"><value>всего</value></data>
@@ -7196,7 +7297,7 @@
   <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Не даёт прозвучавшему оповещению звучать снова, а закрытому вами уведомлению — открываться снова.</value></data>
   <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Удаляется при закрытии вкладки.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Последнее состояние страницы</value></data>
-  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>При обновлении страницы открывает тот же заказ, а в отчётах — тот же период.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>При обновлении страницы открывает тот же заказ, а в отчётах — тот же период. При переносе меню хранит ваши исправления, пока вы не подтвердите или не отмените перенос.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Удаляется при закрытии вкладки.</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Настройка принтера</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Позволяет продолжить незаконченную настройку принтера с того же места.</value></data>

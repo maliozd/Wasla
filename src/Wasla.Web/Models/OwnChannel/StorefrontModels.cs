@@ -1,4 +1,3 @@
-using System.Globalization;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.OwnChannel;
 using Wasla.Domain.Enums;
@@ -9,7 +8,8 @@ namespace Wasla.Web.Models.OwnChannel;
 /// <param name="Hours">Today's opening hours in words; only the menu shows them.</param>
 public sealed record StorefrontHeaderModel(string RestaurantName, string? LogoUrl, string? Hours = null);
 
-public sealed record StorefrontPageModel(StorefrontHeaderModel Header, StorefrontView Page)
+/// <param name="IsPreview">The restaurant looks at its own page: no order leaves it, and its photos come from the panel.</param>
+public sealed record StorefrontPageModel(StorefrontHeaderModel Header, StorefrontView Page, bool IsPreview = false)
 {
     private readonly Dictionary<Guid, StorefrontPhoto> _photos = Page.Photos.ToDictionary(p => p.ProductId);
 
@@ -27,9 +27,6 @@ public sealed record StorefrontPageModel(StorefrontHeaderModel Header, Storefron
         minimumDeliveryAmount = Page.Settings.MinimumDeliveryAmount,
         maxLines = OwnChannelLimits.OrderLines,
         maxQuantity = OwnChannelLimits.QuantityPerLine,
-        // The browser's Arabic separators differ from the ones in the amounts the page already shows.
-        decimalSeparator = CultureInfo.CurrentCulture.NumberFormat.CurrencyDecimalSeparator,
-        groupSeparator = CultureInfo.CurrentCulture.NumberFormat.CurrencyGroupSeparator,
         products = Page.Menu.SelectMany(c => c.Products).Where(p => !p.IsSoldOut).Select(p => new
         {
             id = p.Id,

@@ -186,10 +186,10 @@ test("a receipt problem alone does not change the card's content, so the card an
     store.orderContentSignature({ ...order, receiptProblem: null }));
 });
 
-test("counts are written in the page's culture, like the Live Screen's other counts", () => {
+test("counts are written in the page's culture with Latin digits, like the Live Screen's other counts", () => {
   const printing = { ...CLEAN, failedReceipts: 2, waitingReceipts: 12 };
   assert.deepEqual(status.parts(printing, message, (n) => "#" + n), ["[failed: #2]", "[waiting: #12]"]);
-  assert.equal(status.numberFormatter("ar-SA")(3), new Intl.NumberFormat("ar-SA").format(3));
+  assert.equal(status.numberFormatter("ar-SA")(1250), "1,250");
   assert.equal(status.numberFormatter("tr-TR")(3), "3");
   // An unusable culture falls back to plain digits rather than breaking the warning.
   assert.equal(status.numberFormatter("not a culture!")(3), "3");

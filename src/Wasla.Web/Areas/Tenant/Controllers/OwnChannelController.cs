@@ -15,7 +15,8 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 
 /// <summary>
 /// The restaurant's own order page (WAS-412): whether it is published, its address with a QR code, and what it offers.
-/// Owner and Manager, and only while the business has the right.
+/// Owner and Manager, and only while the business has the right. The first publishing is the Owner's request to the Wasla team
+/// (WAS-410), because the page is charged from then on; afterwards both open and close the page.
 /// </summary>
 [Area(AreaNames.Tenant)]
 [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.TenantManagerOrOwner)]
@@ -25,17 +26,16 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 public sealed class OwnChannelController(
     ICurrentTenantService currentTenant,
     IOwnChannelSettingsService settings,
+    IOwnChannelPublishingService publishing,
+    IAuthorizationService authorization,
     IWebHostEnvironment environment,
     IStringLocalizer<SharedResource> localizer) : BaseController
 {
-    /// <summary>The customers' order page on the restaurant's own host.</summary>
-    private const string OrderPagePath = "/order";
-
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var current = await settings.GetAsync(Tenant.Id, ct);
-        return View(Page(current, OwnChannelSettingsForm.From(current.Settings)));
+        return View(await PageAsync(current, OwnChannelSettingsForm.From(current.Settings), ct));
     }
 
     [ValidateAntiForgeryToken]
@@ -62,24 +62,24 @@ public sealed class OwnChannelController(
                 ModelState.AddModelError(OwnChannelPageViewModel.FieldOf(problem) ?? string.Empty, localizer.Text(problem));
         }
 
-        return View(nameof(Index), Page(current, form));
+        return View(nameof(Index), await PageAsync(current, form, ct));
     }
 
     [ValidateAntiForgeryToken]
     [HttpPost("publish")]
-    public async Task<IActionResult> Publish(CancellationToken ct)
-    {
-        // What is missing is on the page itself.
-        var published = (await settings.PublishAsync(Tenant.Id, ct)).Succeeded;
-        TempData[published ? "Success" : "Error"] = localizer[published ? "OwnChannel.Publish.Done" : "OwnChannel.Publish.Refused"].Value;
-        return RedirectToAction(nameof(Index));
-    }
+    public async Task<IActionResult> Publish(CancellationToken ct) => Answer(await publishing.PublishAsync(Tenant.Id, ct));
+
+    /// <summary>The first time the page is not published at once: the Wasla team approves it.</summary>
+    [ValidateAntiForgeryToken]
+    [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanManageTenantSettings)]
+    [HttpPost("publish-request")]
+    public async Task<IActionResult> RequestPublishing(CancellationToken ct) => Answer(await publishing.RequestAsync(Tenant.Id, CurrentUserId, ct));
 
     [ValidateAntiForgeryToken]
     [HttpPost("stop")]
     public async Task<IActionResult> Stop(CancellationToken ct)
     {
-        await settings.StopAsync(Tenant.Id, ct);
+        await publishing.StopAsync(Tenant.Id, ct);
         TempData["Success"] = localizer["OwnChannel.Stop.Done"].Value;
         return RedirectToAction(nameof(Index));
     }
@@ -89,12 +89,27 @@ public sealed class OwnChannelController(
 
     private ResolvedTenantDto Tenant => currentTenant.CurrentTenant!;
 
-    private string OrderPageUrl() => TenantWelcomeUrlBuilder.BuildTenantAddressUrl(Request, environment, Tenant.PrimaryDomain) + OrderPagePath;
+    private string OrderPageUrl() => TenantWelcomeUrlBuilder.BuildTenantAddressUrl(Request, environment, Tenant.PrimaryDomain) + OwnChannelOrderPage.Path;
 
-    private OwnChannelPageViewModel Page(OwnChannelSettingsView current, OwnChannelSettingsForm form)
+    private async Task<OwnChannelPageViewModel> PageAsync(OwnChannelSettingsView current, OwnChannelSettingsForm form, CancellationToken ct)
     {
         var url = OrderPageUrl();
-        return new OwnChannelPageViewModel(current.IsPublished, current.Missing, url, CourierQrCode.ToDataUri(url), form);
+        var mayRequest = (await authorization.AuthorizeAsync(User, TenantPolicies.CanManageTenantSettings)).Succeeded;
+        return new OwnChannelPageViewModel(
+            current.IsPublished, current.Missing, await publishing.GetAsync(Tenant.Id, ct), mayRequest, url, CourierQrCode.ToDataUri(url), form);
+    }
+
+    /// <summary>What is missing is on the page itself, and so is the request that waits.</summary>
+    private RedirectToActionResult Answer(OwnChannelPublishResult result)
+    {
+        var (kind, key) = result.Outcome switch
+        {
+            OwnChannelPublishOutcome.Published => ("Success", "OwnChannel.Publish.Done"),
+            OwnChannelPublishOutcome.Requested => ("Success", "OwnChannel.Publish.Requested"),
+            _ => ("Error", "OwnChannel.Publish.Refused")
+        };
+        TempData[kind] = localizer[key].Value;
+        return RedirectToAction(nameof(Index));
     }
 
     /// <summary>The typed settings. What cannot be read becomes an error at its field.</summary>

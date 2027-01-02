@@ -1,0 +1,11 @@
+Web Sipariş yayın talebi
+
+Bir işletme sipariş sayfasını yayına almak istiyor. Siz onaylayana kadar sayfa kapalı kalır.
+
+İşletme: {{TenantName}} ({{TenantSlug}})
+Gönderildi: {{RequestedAtUtc}}
+Ödeme: henüz Wasla üzerinden alınmıyor
+
+Talebi Central Admin'de onaylayın ya da gerekçesiyle geri çevirin: /admin/own-channel-requests/{{RequestId}}. Onaylayınca sayfa yayına girer ve işletmeye e-posta gider.
+
+{{FromName}}

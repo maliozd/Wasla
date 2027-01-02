@@ -171,6 +171,8 @@ public sealed class StorefrontWebTests : IAsyncLifetime
         Assert.Contains($"<html lang=\"{culture}\" dir=\"{direction}\">", html);
         Assert.Contains(soldOut, html);
         Assert.DoesNotContain("Siparişi gönder", html);
+        // Latin digits and separators in every language.
+        Assert.DoesNotMatch("[\u0660-\u066C]", html);
     }
 
     /// <summary>The same hours every day, so the day of the run does not matter.</summary>
@@ -220,7 +222,7 @@ public sealed class StorefrontWebTests : IAsyncLifetime
             Assert.DoesNotContain("data-no-platform", await (await panel.GetAsync(path)).Content.ReadAsStringAsync(Ct));
 
         await using (var scope = _host.Services.CreateAsyncScope())
-            await scope.ServiceProvider.GetRequiredService<IOwnChannelSettingsService>().StopAsync(_host.AlphaId, Ct);
+            await scope.ServiceProvider.GetRequiredService<IOwnChannelPublishingService>().StopAsync(_host.AlphaId, Ct);
 
         Assert.Equal("NotConnected", await SyncStateAsync());
         foreach (var path in new[] { "/orders", "/dashboard" })

@@ -1751,7 +1751,7 @@
     <value>معاينة</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleOrder" xml:space="preserve">
-    <value>TY-45821</value>
+    <value>11900000001</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleCustomer" xml:space="preserve">
     <value>فاطمة أحمد</value>
@@ -1940,7 +1940,7 @@
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
   <data name="Orders.PlatformOwnChannel" xml:space="preserve">
-    <value>القناة الخاصة</value>
+    <value>طلبات الويب</value>
   </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>معرّف المطعم (Restoran ID) في لوحة Trendyol Go by Uber Eats. لعمليات قائمة الطعام املأ الحقلين كليهما. إذا تُرك رقم الحساب الجاري فارغاً، يستخدم Wasla هذه القيمة أيضاً كمعرّف المورّد.</value>
@@ -2349,6 +2349,14 @@
   <data name="Signup.StepOwner" xml:space="preserve"><value>حساب المالك</value></data>
   <data name="Signup.Plan" xml:space="preserve"><value>الخطة</value></data>
   <data name="Signup.BillingPeriod" xml:space="preserve"><value>فترة الفوترة</value></data>
+  <data name="Signup.OwnChannel.Question" xml:space="preserve"><value>هل تريد أيضًا صفحة طلبات خاصة بك؟</value></data>
+  <data name="Signup.OwnChannel.Text" xml:space="preserve"><value>يطلب عملاؤك منك مباشرة.</value></data>
+  <data name="Signup.OwnChannel.Vat" xml:space="preserve"><value>، شاملة ضريبة القيمة المضافة.</value></data>
+  <data name="Signup.OwnChannel.Later" xml:space="preserve"><value>يتم إعدادها بعد فتح لوحتك، ولا دفع لها اليوم.</value></data>
+  <data name="Signup.OwnChannel.No" xml:space="preserve"><value>ليس الآن</value></data>
+  <data name="Signup.OwnChannel.Yes" xml:space="preserve"><value>نعم</value></data>
+  <data name="Signup.OwnChannel.Name" xml:space="preserve"><value>صفحة الطلبات الخاصة بك</value></data>
+  <data name="Signup.OwnChannel.ReceiptNote" xml:space="preserve"><value>يتم إعدادها بعد فتح لوحتك. لا تدفع مقابلها شيئًا اليوم.</value></data>
   <data name="Signup.BillingMonthly" xml:space="preserve"><value>شهري</value></data>
   <data name="Signup.BillingYearly" xml:space="preserve"><value>سنوي</value></data>
   <data name="Signup.BillingNote" xml:space="preserve"><value>تكامل الدفع غير مفعّل بعد. سيتم محاكاة تدفق الدفع في الشاشة التالية.</value></data>
@@ -6020,22 +6028,97 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>تعذّر تنفيذ الإجراء. حاول مرة أخرى.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>لم يصل رد من الخادم. ربما نُفّذ الإجراء، تحقق من القائمة.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>جارٍ التنفيذ…</value></data>
-  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>قناة الطلبات الخاصة</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>طلبات الويب</value></data>
   <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>مفتوحة</value></data>
-  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>يمكن للنشاط التجاري تجهيز صفحة الطلبات الخاصة به ونشرها.</value></data>
+  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>يمكن للنشاط التجاري إعداد صفحته. تُنشر الصفحة عندما توافق على طلب النشر.</value></data>
   <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>مغلقة</value></data>
-  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>لا يرى النشاط التجاري أي شيء عن هذه القناة.</value></data>
-  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>خدمة إضافية بقيمة 500 ليرة تركية شهريًا، شاملة ضريبة القيمة المضافة. تُمنح يدويًا خلال المرحلة التجريبية ولا يُحصَّل أي مبلغ تلقائيًا. عند إنهائها لا تصل طلبات جديدة، ويمكن إكمال الطلبات المفتوحة.</value></data>
+  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>يمكن لمالك النشاط التجاري فتحها من اللوحة.</value></data>
+  <data name="Admin.OwnChannel.State.Ended.Text" xml:space="preserve"><value>أغلقها فريق Wasla، ولا يستطيع النشاط التجاري فتحها بنفسه.</value></data>
+  <data name="Admin.OwnChannel.Opened.Owner" xml:space="preserve"><value>فتحها المالك من اللوحة</value></data>
+  <data name="Admin.OwnChannel.Opened.Signup" xml:space="preserve"><value>طُلبت عند التسجيل وفُتحت مع اللوحة</value></data>
+  <data name="Admin.OwnChannel.Opened.Team" xml:space="preserve"><value>فتحها فريق Wasla</value></data>
+  <data name="Admin.OwnChannel.Closed.Team" xml:space="preserve"><value>أغلقها فريق Wasla</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>خدمة إضافية بقيمة {0} شهريًا، شاملة ضريبة القيمة المضافة. لا يُحصَّل الدفع عبر Wasla بعد. عند إغلاقها لا تصل طلبات جديدة، ويمكن إكمال الطلبات المفتوحة.</value></data>
+  <data name="Admin.OwnChannel.Requested" xml:space="preserve"><value>طلب نشر بانتظار الرد</value></data>
+  <data name="Admin.OwnChannel.FirstPublished" xml:space="preserve"><value>أول نشر</value></data>
+  <data name="Admin.OwnChannel.Charged.From" xml:space="preserve"><value>يبدأ الرسم مع الدفعة الشهرية بتاريخ {0}. مجانية حتى ذلك اليوم.</value></data>
+  <data name="Admin.OwnChannel.Charged.Unknown" xml:space="preserve"><value>يبدأ الرسم مع أول دفعة شهرية بعد هذا التاريخ. يوم دفع النشاط التجاري غير مسجّل.</value></data>
+  <data name="Admin.OwnChannel.Charged.Yearly" xml:space="preserve"><value>باقة سنوية: الشهر الأول مجاني، ثم يُحصَّل الرسم كل شهر على حدة ابتداءً من {0}.</value></data>
+  <data name="Admin.OwnChannel.NotPublishedYet" xml:space="preserve"><value>لم تُنشر الصفحة بعد، ولم يبدأ الرسم.</value></data>
   <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>فتح القناة</value></data>
   <data name="Admin.OwnChannel.End" xml:space="preserve"><value>إغلاق القناة</value></data>
-  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>فُتحت قناة الطلبات الخاصة.</value></data>
-  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>أُغلقت قناة الطلبات الخاصة.</value></data>
-  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>هل تريد إغلاق قناة الطلبات الخاصة لـ {0}؟</value></data>
-  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>تُغلق صفحة الطلبات فورًا ولا تصل طلبات جديدة. يمكن إكمال الطلبات المفتوحة. لا تُحذف القائمة والإعدادات، وعند فتح القناة من جديد تعود الصفحة كما كانت.</value></data>
-  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>لا تُفتح قناة الطلبات الخاصة إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
-  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>القناة الخاصة</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>فُتحت طلبات الويب.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>أُغلقت طلبات الويب.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>هل تريد إغلاق طلبات الويب لـ {0}؟</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>تُغلق صفحة الطلبات فورًا ولا تصل طلبات جديدة. يمكن إكمال الطلبات المفتوحة. لا يستطيع النشاط التجاري فتحها بنفسه مجددًا. لا تُحذف القائمة والإعدادات، وعندما تفتحها من جديد تعود الصفحة كما كانت.</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>لا تُفتح طلبات الويب إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
+  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>طلبات النشر</value></data>
+  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>أنشطة تجارية تريد نشر صفحة طلباتها للمرة الأولى. عند الموافقة تُنشر الصفحة ويصل بريد إلكتروني إلى النشاط التجاري. بعدها يغلقها ويفتحها بنفسه.</value></data>
+  <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>لا توجد طلبات في الانتظار.</value></data>
+  <data name="Admin.OwnChannelRequests.SentAt" xml:space="preserve"><value>أُرسل</value></data>
+  <data name="Admin.OwnChannelRequests.Open" xml:space="preserve"><value>فتح الطلب</value></data>
+  <data name="Admin.OwnChannelRequests.Detail" xml:space="preserve"><value>{0}: طلب نشر</value></data>
+  <data name="Admin.OwnChannelRequests.Payment" xml:space="preserve"><value>الدفع</value></data>
+  <data name="Admin.OwnChannelRequests.Payment.NotCollected" xml:space="preserve"><value>لا يُحصَّل عبر Wasla بعد</value></data>
+  <data name="Admin.OwnChannelRequests.Price" xml:space="preserve"><value>السعر</value></data>
+  <data name="Admin.OwnChannelRequests.Price.Monthly" xml:space="preserve"><value>{0} شهريًا، شاملة ضريبة القيمة المضافة. يبدأ مع أول دفعة شهرية بعد النشر.</value></data>
+  <data name="Admin.OwnChannelRequests.Price.Yearly" xml:space="preserve"><value>{0} شهريًا، شاملة ضريبة القيمة المضافة. باقته سنوية: يبدأ بعد شهر من النشر ويُحصَّل كل شهر على حدة.</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Open" xml:space="preserve"><value>بانتظار القرار</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Approved" xml:space="preserve"><value>تمت الموافقة</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Declined" xml:space="preserve"><value>مرفوض</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Closed" xml:space="preserve"><value>أُغلق لأن طلبات الويب أُغلقت</value></data>
+  <data name="Admin.OwnChannelRequests.DecidedAt" xml:space="preserve"><value>القرار</value></data>
+  <data name="Admin.OwnChannelRequests.Approve" xml:space="preserve"><value>الموافقة والنشر</value></data>
+  <data name="Admin.OwnChannelRequests.Approve.Text" xml:space="preserve"><value>تُفحص الشروط من جديد. إذا لم ينقص شيء تُنشر الصفحة فورًا ويصل بريد إلكتروني إلى النشاط التجاري.</value></data>
+  <data name="Admin.OwnChannelRequests.Decline" xml:space="preserve"><value>رفض</value></data>
+  <data name="Admin.OwnChannelRequests.Note" xml:space="preserve"><value>السبب للنشاط التجاري</value></data>
+  <data name="Admin.OwnChannelRequests.Note.Help" xml:space="preserve"><value>يقرأ النشاط التجاري هذا في صفحة طلبات الويب ويمكنه إرسال طلب جديد. {0} حرفًا كحد أقصى.</value></data>
+  <data name="Admin.OwnChannelRequests.Done.Approved" xml:space="preserve"><value>نُشرت صفحة الطلبات.</value></data>
+  <data name="Admin.OwnChannelRequests.Done.Declined" xml:space="preserve"><value>رُفض الطلب. يرى النشاط التجاري السبب في صفحته.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NotOpen" xml:space="preserve"><value>لم يعد هذا الطلب مفتوحًا.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.Incomplete" xml:space="preserve"><value>لم تُنشر. ينقص الصفحة الآن ما يلي:</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NoteRequired" xml:space="preserve"><value>اكتب سببًا للنشاط التجاري.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NoteTooLong" xml:space="preserve"><value>يمكن أن يتكون السبب من {0} حرفًا كحد أقصى.</value></data>
+  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>طلبات الويب</value></data>
   <data name="OwnChannel.PageDescription" xml:space="preserve"><value>يطلب عملاؤك منك مباشرة عبر هذه الصفحة.</value></data>
-  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>أقسام القناة الخاصة</value></data>
+  <data name="OwnChannel.Intro.Title" xml:space="preserve"><value>استقبل الطلبات باسمك</value></data>
+  <data name="OwnChannel.Intro.Text" xml:space="preserve"><value>يطلب عملاؤك منك مباشرة عبر صفحتك الخاصة.</value></data>
+  <data name="OwnChannel.Intro.LiveScreen" xml:space="preserve"><value>تظهر الطلبات على الشاشة المباشرة.</value></data>
+  <data name="OwnChannel.Intro.Payment" xml:space="preserve"><value>تستلم المبلغ بنفسك عند تسليم الطلب.</value></data>
+  <data name="OwnChannel.Intro.Price" xml:space="preserve"><value>{0} شهريًا</value></data>
+  <data name="OwnChannel.Intro.Send" xml:space="preserve"><value>تفعيل طلبات الويب</value></data>
+  <data name="OwnChannel.Intro.Charge.Monthly" xml:space="preserve"><value>لا دفع الآن. مجانية حتى أول دفعة شهرية لك بعد النشر.</value></data>
+  <data name="OwnChannel.Intro.Charge.Yearly" xml:space="preserve"><value>لا دفع الآن. الشهر الأول بعد النشر مجاني.</value></data>
+  <data name="OwnChannel.Intro.Opened" xml:space="preserve"><value>فُتحت طلبات الويب. جهّز قائمتك وإعداداتك.</value></data>
+  <data name="OwnChannel.Intro.Ended.Title" xml:space="preserve"><value>أُغلقت طلبات الويب</value></data>
+  <data name="OwnChannel.Intro.Ended.Text" xml:space="preserve"><value>أغلق فريق Wasla طلبات الويب، ولا يمكنك فتحها من هنا مجددًا. قائمتك وإعداداتك محفوظة.</value></data>
+  <data name="OwnChannel.Intro.Ended.Contact" xml:space="preserve"><value>لإعادة فتحها راسلنا:</value></data>
+  <data name="OwnChannel.Intro.Preview" xml:space="preserve"><value>معاينة صفحة الطلبات الخاصة بك</value></data>
+  <data name="OwnChannel.Intro.Preview.Phone" xml:space="preserve"><value>معاينة صفحة الطلبات على الهاتف</value></data>
+  <data name="OwnChannel.Intro.From.Menu" xml:space="preserve"><value>المنتجات مأخوذة من قائمتك.</value></data>
+  <data name="OwnChannel.Intro.From.Orders" xml:space="preserve"><value>المنتجات مأخوذة من طلباتك السابقة.</value></data>
+  <data name="OwnChannel.Intro.From.Example" xml:space="preserve"><value>المنتجات والأسعار أمثلة.</value></data>
+  <data name="OwnChannel.Intro.OwnPrices" xml:space="preserve"><value>أنت تحدد أسعار صفحتك.</value></data>
+  <data name="OwnChannel.Intro.Logo" xml:space="preserve"><value>ارفع شعارك من {0} ليظهر هنا أيضًا.</value></data>
+  <data name="OwnChannel.Intro.Logo.Link" xml:space="preserve"><value>إعدادات الحساب</value></data>
+  <data name="OwnChannel.Intro.BestSellers" xml:space="preserve"><value>الأكثر مبيعًا</value></data>
+  <data name="OwnChannel.Intro.Example.Wraps" xml:space="preserve"><value>لفائف</value></data>
+  <data name="OwnChannel.Intro.Example.Grill" xml:space="preserve"><value>مشويات</value></data>
+  <data name="OwnChannel.Intro.Example.Sweets" xml:space="preserve"><value>حلويات ومشروبات</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaWrap" xml:space="preserve"><value>لفافة أضنة</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaWrap.Text" xml:space="preserve"><value>لحم مفروم يدويًا، فلفل مشوي، بصل بالسماق</value></data>
+  <data name="OwnChannel.Intro.Example.UrfaWrap" xml:space="preserve"><value>لفافة أورفا</value></data>
+  <data name="OwnChannel.Intro.Example.UrfaWrap.Text" xml:space="preserve"><value>لحم مفروم غير حار، طماطم، بقدونس</value></data>
+  <data name="OwnChannel.Intro.Example.ChickenWrap" xml:space="preserve"><value>لفافة شيش دجاج</value></data>
+  <data name="OwnChannel.Intro.Example.ChickenWrap.Text" xml:space="preserve"><value>دجاج متبّل، خس، زبادي بالثوم</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaPlate" xml:space="preserve"><value>كباب أضنة</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaPlate.Text" xml:space="preserve"><value>برغل، طماطم وفلفل مشويان</value></data>
+  <data name="OwnChannel.Intro.Example.MixedGrill" xml:space="preserve"><value>مشويات مشكلة</value></data>
+  <data name="OwnChannel.Intro.Example.MixedGrill.Text" xml:space="preserve"><value>أضنة، شيش لحم غنم، أجنحة دجاج وكفتة</value></data>
+  <data name="OwnChannel.Intro.Example.Kunefe" xml:space="preserve"><value>كنافة</value></data>
+  <data name="OwnChannel.Intro.Example.Kunefe.Text" xml:space="preserve"><value>جبن هاتاي، فستق</value></data>
+  <data name="OwnChannel.Intro.Example.Ayran" xml:space="preserve"><value>عيران</value></data>
+  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>أقسام طلبات الويب</value></data>
   <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>صفحة الطلبات</value></data>
   <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>القائمة</value></data>
   <data name="OwnChannel.State.Title" xml:space="preserve"><value>الحالة</value></data>
@@ -6047,10 +6130,22 @@
   <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>أكمل ما يلي قبل النشر:</value></data>
   <data name="OwnChannel.State.Stopped" xml:space="preserve"><value>متوقفة</value></data>
   <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>كل شيء جاهز. لا تصل طلبات جديدة حتى تنشر الصفحة.</value></data>
+  <data name="OwnChannel.State.Ready" xml:space="preserve"><value>غير منشورة</value></data>
+  <data name="OwnChannel.State.Ready.Text" xml:space="preserve"><value>كل شيء جاهز. عند الضغط على «نشر» يصل طلبك إلى فريق Wasla، وتُفتح صفحتك بعد الموافقة.</value></data>
+  <data name="OwnChannel.State.Waiting" xml:space="preserve"><value>بانتظار الموافقة</value></data>
+  <data name="OwnChannel.State.Waiting.Text" xml:space="preserve"><value>وصلنا طلب النشر، وسنرسل إليك بريدًا إلكترونيًا عند فتح صفحتك.</value></data>
+  <data name="OwnChannel.State.Waiting.Note" xml:space="preserve"><value>يمكنك تعديل قائمتك وإعداداتك في هذه الأثناء. لا يُحصَّل الدفع عبر Wasla بعد.</value></data>
+  <data name="OwnChannel.State.Waiting.Missing" xml:space="preserve"><value>أكمل ما يلي حتى يمكن فتح صفحتك:</value></data>
   <data name="OwnChannel.Publish" xml:space="preserve"><value>نشر</value></data>
   <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>هل تريد النشر دون حفظ؟</value></data>
   <data name="OwnChannel.Publish.Done" xml:space="preserve"><value>نُشرت صفحة الطلبات.</value></data>
   <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>لم تُنشر الصفحة. أكمل ما ينقص.</value></data>
+  <data name="OwnChannel.Publish.Requested" xml:space="preserve"><value>أُرسل طلب النشر.</value></data>
+  <data name="OwnChannel.Publish.Charge.Monthly" xml:space="preserve"><value>لا دفع الآن. بعد النشر تكون صفحتك مجانية حتى دفعتك الشهرية التالية. بعدها تُضاف إليها {0} شهريًا، شاملة ضريبة القيمة المضافة.</value></data>
+  <data name="OwnChannel.Publish.Charge.Yearly" xml:space="preserve"><value>لا دفع الآن. بعد النشر يكون الشهر الأول مجانيًا. بعده {0} شهريًا، شاملة ضريبة القيمة المضافة، تُدفع كل شهر بشكل منفصل عن باقتك السنوية.</value></data>
+  <data name="OwnChannel.Publish.Declined" xml:space="preserve"><value>لم تتم الموافقة على طلب النشر:</value></data>
+  <data name="OwnChannel.Publish.Declined.Again" xml:space="preserve"><value>يمكنك إرساله مجددًا بعد التصحيح.</value></data>
+  <data name="OwnChannel.Publish.OwnerOnly" xml:space="preserve"><value>يطلب مالك النشاط التجاري نشر الصفحة للمرة الأولى.</value></data>
   <data name="OwnChannel.Stop" xml:space="preserve"><value>إيقاف استقبال الطلبات</value></data>
   <data name="OwnChannel.Stop.ConfirmTitle" xml:space="preserve"><value>هل تريد إيقاف استقبال الطلبات؟</value></data>
   <data name="OwnChannel.Stop.ConfirmBody" xml:space="preserve"><value>تُغلق الصفحة فورًا ولا تصل طلبات جديدة. يمكنك متابعة طلباتك المفتوحة حتى تكتمل.</value></data>
@@ -6071,6 +6166,9 @@
   <data name="OwnChannel.Address.Title" xml:space="preserve"><value>عنوان صفحتك</value></data>
   <data name="OwnChannel.Address.Description" xml:space="preserve"><value>شارك هذا العنوان ورمز QR مع عملائك.</value></data>
   <data name="OwnChannel.Address.NotYet" xml:space="preserve"><value>ما دامت الصفحة غير منشورة فلن تظهر القائمة في هذا العنوان.</value></data>
+  <data name="OwnChannel.Preview" xml:space="preserve"><value>شاهد صفحتك</value></data>
+  <data name="OwnChannel.Preview.Note" xml:space="preserve"><value>هذه معاينة. يمكنك تجربة صفحتك، ولا يُرسل أي طلب من هنا.</value></data>
+  <data name="OwnChannel.Preview.NoProduct" xml:space="preserve"><value>لا توجد في قائمتك منتجات لعرضها بعد.</value></data>
   <data name="OwnChannel.Address.Copy" xml:space="preserve"><value>نسخ العنوان</value></data>
   <data name="OwnChannel.Address.Copied" xml:space="preserve"><value>نُسخ العنوان.</value></data>
   <data name="OwnChannel.Address.CopyFailed" xml:space="preserve"><value>تعذّر النسخ. حدّد العنوان وانسخه يدويًا.</value></data>
@@ -6166,6 +6264,7 @@
   <data name="OwnChannel.Import.Copy.Empty" xml:space="preserve"><value>لا توجد منتجات في قائمتك على Trendyol Go by Uber Eats.</value></data>
   <data name="OwnChannel.Import.Copy.TooLarge" xml:space="preserve"><value>قائمتك على Trendyol Go by Uber Eats أكبر من أن تُنسخ دفعة واحدة. ارفعها من Excel أو أدخل المنتجات واحدًا واحدًا.</value></data>
   <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>لم تعد القائمة مفتوحة ولم يُضف أي شيء إلى قائمتك. ابدأ من جديد.</value></data>
+  <data name="OwnChannel.Import.Restoring" xml:space="preserve"><value>تُفتح قائمتك من جديد…</value></data>
   <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>تُضاف الآن قائمة أخرى إلى قائمتك. وافق مرة أخرى بعد قليل.</value></data>
   <data name="OwnChannel.Import.Added" xml:space="preserve"><value>أُضيف {0} منتج إلى قائمتك.</value></data>
   <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>أُضيف {0} منتج إلى قائمتك. {1} منتج مستبعد من القائمة ولم يُضف.</value></data>
@@ -6517,6 +6616,8 @@
   <data name="Admin.Ops.Todo.Yemeksepeti.Hint" xml:space="preserve"><value>قدّم النشاط التجاري بياناته والخطوة التالية عليك</value></data>
   <data name="Admin.Ops.Todo.StoreChanges" xml:space="preserve"><value>طلبات تغيير المتجر</value></data>
   <data name="Admin.Ops.Todo.StoreChanges.Hint" xml:space="preserve"><value>يريد النشاط التجاري الانتقال إلى متجر آخر</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>طلب نشر طلبات الويب</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>يريد النشاط التجاري نشر صفحة طلباته</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications" xml:space="preserve"><value>رسائل التواصل</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications.Hint" xml:space="preserve"><value>لم يصلك إشعار البريد الإلكتروني</value></data>
   <data name="Admin.Ops.Unit.Businesses" xml:space="preserve"><value>إجمالًا</value></data>
@@ -6820,7 +6921,7 @@
   <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>يمنع تنبيهًا سبق أن رنّ من الرنين مجددًا، وإشعارًا أغلقته من الظهور من جديد.</value></data>
   <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>يُحذف عند إغلاق علامة التبويب.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>آخر حالة للصفحة</value></data>
-  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>يفتح الطلب نفسه عند إعادة تحميل الصفحة، والفترة الزمنية نفسها في التقارير.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>يفتح الطلب نفسه عند إعادة تحميل الصفحة، والفترة الزمنية نفسها في التقارير. وعند نقل قائمة الطعام يحتفظ بتعديلاتك إلى أن توافق أو تلغي.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>يُحذف عند إغلاق علامة التبويب.</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>إعداد الطابعة</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>يتيح متابعة إعداد الطابعة غير المكتمل من حيث توقف.</value></data>

@@ -56,7 +56,7 @@ public sealed class ReceiptPayloadPlatformNameTests
         {
             [FoodPlatform.Yemeksepeti] = "Yemeksepeti",
             [FoodPlatform.TrendyolYemek] = "Trendyol Go by Uber Eats",
-            [FoodPlatform.OwnChannel] = "Kendi Kanalı"
+            [FoodPlatform.OwnChannel] = "Web Sipariş"
         };
 
         Assert.Equal(expected.Keys.Order(), Enum.GetValues<FoodPlatform>().Order());

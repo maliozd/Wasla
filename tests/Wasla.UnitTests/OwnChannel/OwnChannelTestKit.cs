@@ -1,10 +1,19 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.OwnChannel;
+using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Email;
+using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.OwnChannel;
+using Wasla.Infrastructure.Persistence.Central;
+using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Auth;
 
 namespace Wasla.UnitTests.OwnChannel;
@@ -78,15 +87,43 @@ internal static class OwnChannelTestKit
         ]
     };
 
-    /// <summary>Gives the restaurant the right and publishes its page.</summary>
+    /// <summary>Gives the restaurant the right and publishes its page, which the Wasla team approved.</summary>
     public static async Task OpenAsync(TenantSessionWebHost host, Guid tenantId, bool published = true)
     {
         await SetRightAsync(host, tenantId, true);
+        if (published)
+        {
+            await using var central = host.Central.CreateContext();
+            central.OwnChannelRequests.Add(Request(tenantId, OwnChannelRequestStatus.Approved));
+            await central.SaveChangesAsync();
+        }
+
         host.Tenants.Seed(tenantId, db =>
         {
             db.OwnChannelSettings.Add(Settings(published));
             db.CatalogCategories.Add(Menu());
         });
+    }
+
+    /// <summary>A stored request to publish, as <see cref="IOwnChannelPublishingService.RequestAsync"/> and the team's answer leave it.</summary>
+    public static OwnChannelRequest Request(Guid tenantId, OwnChannelRequestStatus status = OwnChannelRequestStatus.Open, DateTime? atUtc = null, Guid? userId = null)
+    {
+        var at = atUtc ?? DateTime.UtcNow.AddHours(-1);
+        return new OwnChannelRequest
+        {
+            Id = Guid.NewGuid(), TenantId = tenantId, Kind = OwnChannelRequestKind.Publish, Status = status, Payment = OwnChannelPaymentState.NotCollected,
+            RequestedByUserId = userId ?? Guid.NewGuid(), RequestedAtUtc = at, DecidedAtUtc = status == OwnChannelRequestStatus.Open ? null : at
+        };
+    }
+
+    public static async Task PayYearlyAsync(TenantSessionWebHost host, Guid tenantId)
+    {
+        await using var central = host.Central.CreateContext();
+        if (await central.TenantMemberships.FirstOrDefaultAsync(m => m.TenantId == tenantId) is { } membership)
+            membership.BillingPeriod = BillingSubscription.YearlyPeriod;
+        else
+            central.TenantMemberships.Add(new TenantMembership { TenantId = tenantId, BillingPeriod = BillingSubscription.YearlyPeriod });
+        await central.SaveChangesAsync();
     }
 
     public static async Task SetRightAsync(TenantSessionWebHost host, Guid tenantId, bool granted)
@@ -111,11 +148,52 @@ internal static class OwnChannelTestKit
         [new OwnChannelCartLine(Pizza, 1, [Large, Cheese], "Az pişmiş"), new OwnChannelCartLine(Ayran, 2, null, null)]);
 }
 
+/// <summary>The channel's emails as they would be sent: kept here, or refused while <see cref="Fail"/> is set.</summary>
+internal sealed class RecordedMail : IEmailSender
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<EmailMessage> _sent = new();
+
+    public IReadOnlyList<EmailMessage> Sent => _sent.ToList();
+    public bool Fail { get; set; }
+
+    public Task SendAsync(EmailMessage message, CancellationToken ct)
+    {
+        if (Fail)
+            throw new InvalidOperationException("Synthetic SMTP failure.");
+        _sent.Enqueue(message);
+        return Task.CompletedTask;
+    }
+
+    public OwnChannelMail Channel()
+    {
+        var renderer = new EmailTemplateRenderer(Options.Create(new TenantOnboardingOptions { ApplicationBaseDomain = "app.wasla.test" }));
+        var options = Options.Create(new EmailOptions
+        {
+            Senders = new EmailSendersOptions
+            {
+                Support = new EmailSenderOptions { FromEmail = "destek@wasla.test", FromName = "Wasla Destek" },
+                Info = new EmailSenderOptions { FromEmail = "info@wasla.test", FromName = "Wasla" }
+            }
+        });
+        return new OwnChannelMail(
+            new OwnChannelEmailFactory(renderer, new StoreChangeRequestEmailFactory(renderer, options), options), this, NullLogger<OwnChannelMail>.Instance);
+    }
+}
+
+/// <summary>The channel's release settings as the running app has them.</summary>
+internal sealed class OwnChannelRelease(bool released = true) : IOptionsMonitor<OwnChannelOptions>
+{
+    public OwnChannelOptions CurrentValue { get; } = new() { Enabled = released, CustomerPrivacyNoticeUrl = OwnChannelTestKit.NoticeUrl };
+    public OwnChannelOptions Get(string? name) => CurrentValue;
+    public IDisposable? OnChange(Action<OwnChannelOptions, string?> listener) => null;
+}
+
 /// <summary>A restaurant without the own channel, for tests that call a screen's action directly.</summary>
 internal sealed class NoOwnChannel : IOwnChannelStorefront
 {
     public Task<bool> TakesOrdersAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(false);
     public Task<StorefrontView?> ReadAsync(Guid tenantId, CancellationToken ct) => Task.FromResult<StorefrontView?>(null);
+    public Task<StorefrontView> PreviewAsync(Guid tenantId, CancellationToken ct) => throw new NotSupportedException();
     public Task<StorefrontOrderResult> PlaceOrderAsync(Guid tenantId, StorefrontOrderRequest request, CancellationToken ct) =>
         Task.FromResult(new StorefrontOrderResult(StorefrontOrderOutcome.Closed));
     public Task<StorefrontOrderStatus?> ReadOrderAsync(Guid tenantId, string? statusKey, CancellationToken ct) => Task.FromResult<StorefrontOrderStatus?>(null);

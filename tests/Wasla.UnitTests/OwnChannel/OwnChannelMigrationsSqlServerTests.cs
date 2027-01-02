@@ -2,12 +2,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging.Abstractions;
+using Wasla.Application.Abstractions.Admin;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.OwnChannel;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.OwnChannel;
+using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Billing;
 using Wasla.UnitTests.Orders;
@@ -34,17 +36,82 @@ public sealed class OwnChannelMigrationsSqlServerTests(SqlServerCentralDatabase 
 
         await using var other = central.Open();
         var results = await Task.WhenAll(new[] { db, other }.Select(context => Task.Run(() =>
-            new OwnChannelRightService(context, TimeProvider.System, NullLogger<OwnChannelRightService>.Instance).SetAsync(id, true, Guid.NewGuid(), Ct), Ct)));
+            Right(context).SetAsync(id, true, Guid.NewGuid(), Ct), Ct)));
         Assert.Equal([OwnChannelRightOutcome.Changed, OwnChannelRightOutcome.Unchanged], results.Select(r => r.Outcome).Order());
         Assert.True((await db.OwnChannelRightChanges.AsNoTracking().SingleAsync(c => c.TenantId == id, Ct)).Granted);
 
         // A tenant of the other product gets none, but one it already has can be ended.
         await db.Tenants.Where(t => t.Id == id).ExecuteUpdateAsync(s => s.SetProperty(t => t.Product, TenantProduct.Pos), Ct);
-        var service = new OwnChannelRightService(db, TimeProvider.System, NullLogger<OwnChannelRightService>.Instance);
-        Assert.False(await new OwnChannelGate(db).IsOpenAsync(id, Ct));
+        var service = Right(db);
+        Assert.False(await new OwnChannelGate(db, new OwnChannelRelease()).IsOpenAsync(id, Ct));
         Assert.Equal(OwnChannelRightOutcome.Changed, (await service.SetAsync(id, false, Guid.NewGuid(), Ct)).Outcome);
         Assert.Equal(OwnChannelRightOutcome.NotOrdersTenant, (await service.SetAsync(id, true, Guid.NewGuid(), Ct)).Outcome);
     }
+
+    /// <summary>
+    /// WAS-410: nobody is asked or opened by the update. Two presses of "open" are one record, two presses of "publish" are one
+    /// request and one notice, and of an approval and a decline at the same moment one counts.
+    /// </summary>
+    [Fact]
+    public async Task ThePublishingMigration_AsksNobody_AndOfTwoPressesAtOnceOneCounts()
+    {
+        await using var db = central.Open();
+        await ReapplyAsync(db, "AddOwnChannelPublishing");
+        Assert.False(await db.OwnChannelRequests.AnyAsync(Ct));
+        await using (var own = tenant.Open())
+        {
+            await own.OwnChannelSettings.ExecuteDeleteAsync(Ct);
+            own.AddRange(OwnChannelTestKit.Settings(published: false), new CatalogCategory { Name = "Yayın", Products = [new CatalogProduct { Name = "Çorba", Price = 90m }] });
+            await own.SaveChangesAsync(Ct);
+        }
+
+        for (var round = 0; round < 5; round++)
+        {
+            var id = Guid.NewGuid();
+            db.Tenants.Add(new Tenant { Id = id, Name = "Kurgu", Slug = $"kurgu-{round}", PrimaryDomain = $"kurgu-{round}.app.wasla.local", DatabaseName = $"Wasla_Tenant_kurgu_{round}", EncryptedConnectionString = "fake" });
+            await db.SaveChangesAsync(Ct);
+
+            Assert.All(await AtOnceAsync(own => Right(own).OpenAsync(id, Guid.NewGuid(), Ct)), Assert.True);
+            Assert.Single(await db.OwnChannelRightChanges.AsNoTracking().Where(c => c.TenantId == id).ToListAsync(Ct));
+
+            var mail = new RecordedMail();
+            var asked = await AtOnceAsync(own => Publishing(own, mail).RequestAsync(id, Guid.NewGuid(), Ct));
+            Assert.All(asked, a => Assert.Equal(OwnChannelPublishOutcome.Requested, a.Outcome));
+            var request = Assert.Single(await db.OwnChannelRequests.AsNoTracking().Where(r => r.TenantId == id).ToListAsync(Ct));
+            Assert.Equal(2, mail.Sent.Count);
+
+            var (approve, turn) = (Requests(db), 0);
+            var answers = await AtOnceAsync(own => Interlocked.Increment(ref turn) == 1
+                ? Requests(own).ApproveAsync(request.Id, Guid.NewGuid(), Ct)
+                : Requests(own).DeclineAsync(request.Id, Guid.NewGuid(), "Menü eksik", Ct));
+            Assert.Equal([AdminOwnChannelOutcome.Done, AdminOwnChannelOutcome.NotOpen], answers.Select(a => a.Outcome).Order());
+            Assert.Equal(AdminOwnChannelOutcome.NotOpen, (await approve.ApproveAsync(request.Id, Guid.NewGuid(), Ct)).Outcome);
+
+            await Right(db).SetAsync(id, false, Guid.NewGuid(), Ct);
+            Assert.All(await AtOnceAsync(own => Right(own).OpenAsync(id, Guid.NewGuid(), Ct)), Assert.False);
+        }
+    }
+
+    /// <summary>The same call twice at the same moment, each on its own connection.</summary>
+    private async Task<T[]> AtOnceAsync<T>(Func<CentralDbContext, Task<T>> call)
+    {
+        using var start = new Barrier(2);
+        return await Task.WhenAll(new[] { "A", "B" }.Select(name => Task.Run(async () =>
+        {
+            await using var own = central.Open(name);
+            start.SignalAndWait(Ct);
+            return await call(own);
+        }, Ct)));
+    }
+
+    private static OwnChannelRightService Right(CentralDbContext db) => new(
+        db, new OwnChannelGate(db, new OwnChannelRelease()), TimeProvider.System, NullLogger<OwnChannelRightService>.Instance);
+
+    private OwnChannelPublishingService Publishing(CentralDbContext db, RecordedMail mail) => new(
+        db, tenant.Instance("Publishing"), new NoOwnChannelPaymentYet(), new OwnChannelRelease(), mail.Channel(), TimeProvider.System, NullLogger<OwnChannelPublishingService>.Instance);
+
+    private CentralAdminOwnChannelRequestService Requests(CentralDbContext db) => new(
+        db, tenant.Instance("Requests"), new OwnChannelRelease(), new RecordedMail().Channel(), TimeProvider.System, NullLogger<CentralAdminOwnChannelRequestService>.Instance);
 
     [Fact]
     public async Task TheTenantMigration_LeavesTheOrders_AndRemovingAProductKeepsAnOrder()

@@ -266,6 +266,12 @@ test("the script only displays the server's answer: no request, no realtime tran
     assert.equal(source.includes(copy), false, copy);
 });
 
+test("just after midnight in Türkiye, Turkish shows an order of the evening before with its short date, the day without a leading zero", () => {
+  // 02:10 on 2 January; the order came at 23:10 on 1 January.
+  assert.equal(status.formatSyncTime("2027-01-01T20:10:00Z", "2027-01-01T23:10:00Z", "tr-TR", "Europe/Istanbul"), "1.01.2027 23:10");
+  assert.equal(status.formatSyncTime("2027-01-01T22:10:00Z", "2027-01-01T23:10:00Z", "tr-TR", "Europe/Istanbul"), "01:10");
+});
+
 test("sync times use the Gregorian calendar in every culture, chosen explicitly for Arabic (WAS-130)", () => {
   const original = Intl.DateTimeFormat;
   const requested = [];
@@ -290,7 +296,7 @@ test("sync times use the Gregorian calendar in every culture, chosen explicitly 
     assert.equal(r.options.calendar, "gregory", String(r.locales));
 
   const at = new Date("2026-10-12T05:00:00Z");
-  const options = { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" };
+  const options = { timeZone: "Europe/Istanbul", numberingSystem: "latn", dateStyle: "short", timeStyle: "short" };
   assert.equal(shownByCulture["ar-SA"], new Intl.DateTimeFormat("ar-SA", Object.assign({ calendar: "gregory" }, options)).format(at));
   assert.notEqual(shownByCulture["ar-SA"], new Intl.DateTimeFormat("ar-SA", Object.assign({ calendar: "islamic-umalqura" }, options)).format(at));
   for (const culture of ["tr-TR", "en-US", "ru-RU"])

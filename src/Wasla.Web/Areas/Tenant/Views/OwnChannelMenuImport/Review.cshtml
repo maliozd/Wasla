@@ -20,6 +20,7 @@
     var offSale = Model.OffSaleLeftOut();
     string OptionGroup(int g) => list.Groups[g].Name.Length > 0 ? list.Groups[g].Name : L["OwnChannel.Import.NoName"].Value;
     string Named(IReadOnlyList<string> names) => string.Join(", ", names.Take(namedOptions)) + (names.Count > namedOptions ? " " + L["OwnChannel.Import.AndMore", names.Count - namedOptions].Value : "");
+    var lowers = Model.PercentLowers ?? Model.Percent <= 0m;
     var anyActive = Model.Questions.Any(q => q.IsActive);
     var messages = new
     {
@@ -46,7 +47,7 @@
     them the menu as it will be. Every press posts the whole form, so the page works without its scripts.
 *@
 <div class="wasla-own-channel wasla-settings-page" data-menu-import="@list.Source">
-    <a class="wasla-btn wasla-settings-link wasla-pc-back" href="@Url.Action("Index", "OwnChannelMenu", new { area = "Tenant" })">
+    <a class="wasla-btn wasla-settings-link wasla-pc-back" href="@Url.Action("Index", "OwnChannelMenu", new { area = "Tenant" })" data-import-leave>
         <i class="bi bi-chevron-left wasla-pc-back__icon" aria-hidden="true"></i><span>@L["OwnChannel.Menu.Title"]</span>
     </a>
     <header class="wasla-page-header">
@@ -95,8 +96,8 @@
                 <p id="importPercentHint">@L["OwnChannel.Import.Percent.Text"]</p>
                 <div class="wasla-own-channel__percent">
                     <select class="form-select form-control wasla-account-input" name="@MenuImportForm.PercentDirection" aria-label="@L["OwnChannel.Import.Percent.Direction"]">
-                        <option value="@MenuImportForm.Lower" selected="@(Model.Percent <= 0m)">@L["OwnChannel.Import.Percent.Lower"]</option>
-                        <option value="@MenuImportForm.Raise" selected="@(Model.Percent > 0m)">@L["OwnChannel.Import.Percent.Raise"]</option>
+                        <option value="@MenuImportForm.Lower" selected="@lowers">@L["OwnChannel.Import.Percent.Lower"]</option>
+                        <option value="@MenuImportForm.Raise" selected="@(!lowers)">@L["OwnChannel.Import.Percent.Raise"]</option>
                     </select>
                     <input type="text" class="form-control wasla-account-input" name="@MenuImportForm.Percent" value="@(Model.PercentText ?? (Model.Percent == 0m ? null : OwnChannelAmount.Format(Math.Abs(Model.Percent))))" inputmode="decimal" dir="ltr" maxlength="6" autocomplete="off"
                            aria-label="@L["OwnChannel.Import.Percent.Label"]" aria-describedby="importPercentHint importPercentError" aria-invalid="@(Model.PercentError is null ? null : "true")" data-import-percent />
@@ -206,7 +207,7 @@
             <p role="status">@if (Model.Questions.Count > 0)
                 {<a href="#questions" data-import-status hidden="@(Model.Open == 0)">@L["OwnChannel.Import.Ask.Title", Model.Open]</a>}</p>
             <div class="wasla-own-channel__buttons">
-                <a class="wasla-settings-link" href="@Url.Action("Index", "OwnChannelMenu", new { area = "Tenant" })">@L["Common.Cancel"]</a>
+                <a class="wasla-settings-link" href="@Url.Action("Index", "OwnChannelMenu", new { area = "Tenant" })" data-import-leave>@L["Common.Cancel"]</a>
                 <button type="submit" class="btn btn-primary wasla-settings-primary" name="@MenuImportForm.Action" value="@MenuImportForm.Approve" data-import-approve>@L["OwnChannel.Import.Approve", Model.Selected]</button>
             </div>
         </div>
@@ -219,4 +220,5 @@
     </script>
     <script src="~/js/own-channel/own-channel-page.js" asp-append-version="true"></script>
     <script src="~/js/own-channel/menu-import.js" asp-append-version="true"></script>
+    <script src="~/js/own-channel/menu-import-kept.js" asp-append-version="true"></script>
 }
