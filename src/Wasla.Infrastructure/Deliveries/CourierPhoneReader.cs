@@ -87,11 +87,6 @@ internal sealed class CourierPhoneReader(CentralDbContext central, ITenantDbCont
                     order.MealCardForm,
                     ItemCount = db.OrderItems.Where(i => i.OrderId == order.Id).Sum(i => (int?)i.Quantity) ?? 0,
                     Report = db.CourierOperations.FirstOrDefault(o => o.DeliveryId == delivery.Id && o.State == CourierOperationState.Waiting),
-                    // How it ended; the restaurant's later closing of an undelivered order is not the end of the delivery.
-                    Last = db.DeliveryEvents.Where(e => e.DeliveryId == delivery.Id && e.Kind != DeliveryEventKind.Closed)
-                        .OrderByDescending(e => e.Id)
-                        .Select(e => new { e.ActorKind, e.OccurredAt })
-                        .FirstOrDefault(),
                     Customer = delivery.Status == DeliveryStatus.Assigned || delivery.Status == DeliveryStatus.OnTheWay
                         ? new
                         {
@@ -120,10 +115,23 @@ internal sealed class CourierPhoneReader(CentralDbContext central, ITenantDbCont
             .ToListAsync(ct)
             .ConfigureAwait(false);
 
+        // How they ended, in a statement of its own: inside the one above the database goes through every event there is. The
+        // restaurant's later closing of an undelivered order is not the end of the delivery.
+        var ended = rows.Where(r => !IsHeld(r.delivery)).Select(r => r.delivery.Id).ToList();
+        var events = ended.Count == 0
+            ? []
+            : await db.DeliveryEvents.AsNoTracking()
+                .Where(e => ended.Contains(e.DeliveryId) && e.Kind != DeliveryEventKind.Closed)
+                .Select(e => new { e.DeliveryId, e.Id, e.ActorKind, e.OccurredAt })
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+        var ends = events.GroupBy(e => e.DeliveryId).ToDictionary(own => own.Key, own => own.MaxBy(e => e.Id)!);
+
         return rows.Select(r =>
         {
             var delivery = r.delivery;
-            var held = delivery.Status is DeliveryStatus.Assigned or DeliveryStatus.OnTheWay;
+            var held = IsHeld(delivery);
+            var last = ends.GetValueOrDefault(delivery.Id);
             var code = OrderCodeDisplay.For(r.WaslaOrderNumber, r.ExternalOrderCode, r.ShortOrderCode, r.ExternalOrderId);
             return new CarriedPackage(
                 delivery.Id,
@@ -146,7 +154,7 @@ internal sealed class CourierPhoneReader(CentralDbContext central, ITenantDbCont
                 held
                     ? null
                     : new CarriedPackageEnd(
-                        r.Last?.OccurredAt ?? delivery.UpdatedAt, r.Last?.ActorKind ?? DeliveryActorKind.System,
+                        last?.OccurredAt ?? delivery.UpdatedAt, last?.ActorKind ?? DeliveryActorKind.System,
                         delivery.Recipient, delivery.UndeliveredReason, delivery.RefusalReason),
                 held && r.Customer is { } customer
                     ? new CourierCustomer(
@@ -173,6 +181,8 @@ internal sealed class CourierPhoneReader(CentralDbContext central, ITenantDbCont
                     : null);
         }).ToList();
     }
+
+    private static bool IsHeld(Delivery delivery) => delivery.Status is DeliveryStatus.Assigned or DeliveryStatus.OnTheWay;
 
     private static string? Trimmed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

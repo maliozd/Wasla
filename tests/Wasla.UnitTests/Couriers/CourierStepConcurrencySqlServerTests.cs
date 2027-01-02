@@ -216,6 +216,40 @@ public abstract class CourierStepConcurrencyTests(SqlServerTenantDatabase databa
         Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(orderId));
     }
 
+    /// <summary>The phone's list as SQL Server reads it: every group of it, and for what has ended who ended it and when.</summary>
+    [Fact]
+    public async Task ThePhonesList_IsReadOnSqlServer()
+    {
+        var courier = await _kit.CourierAsync();
+        var (_, delivered) = await _kit.OnTheRoadAsync(courier);
+        var (undeliveredOrder, undelivered) = await _kit.OnTheRoadAsync(courier);
+        var (_, reported) = await _kit.OnTheRoadAsync(courier);
+        var given = await _kit.AssignAsync(courier, await _kit.OrderAsync());
+        var refused = await _kit.AssignAsync(courier, await _kit.OrderAsync());
+        await _kit.Steps().RefuseAsync(_kit.Step(courier), refused, DeliveryRefusalReason.VehicleProblem, Ct);
+        await _kit.Steps().DeliverAsync(_kit.Step(courier), delivered, DeliveryRecipient.SecurityOrDoorman, Ct);
+        await _kit.Steps().ReportUndeliveredAsync(_kit.Step(courier), undelivered, UndeliveredReason.AddressNotFound, Ct);
+        await _kit.FinishReportsAsync(ahead: Ahead);
+        // The restaurant closes the order that came back. That is not how the courier's delivery ended.
+        Assert.Equal(DeliveryOutcome.Done, await _kit.Deliveries().CloseUndeliveredAsync(_kit.TenantId, undeliveredOrder, _kit.UserId, Ct));
+        var report = _kit.Step(courier);
+        await _kit.Steps().DeliverAsync(report, reported, null, Ct);
+
+        var round = await _kit.PhoneReader().GetRoundAsync(_kit.Phone(courier), Ct);
+
+        Assert.Equal([given, reported], round.Packages.Take(2).Select(p => p.Id));
+        Assert.All(round.Packages.Take(2), p => Assert.Equal((null, "Deneme Sokağı 1"), (p.End, p.Customer!.Address.Text)));
+        Assert.Equal(report.OperationId, round.Packages[1].Report!.OperationId);
+        var ended = round.Packages.Skip(2).ToDictionary(p => p.Id);
+        Assert.Equal(new[] { delivered, undelivered }.Order(), ended.Keys.Order());
+        Assert.All(ended.Values, p => Assert.Equal((DeliveryActorKind.Courier, null), (p.End!.By, p.Customer)));
+        Assert.Equal((await _kit.ReadDeliveryAsync(delivered)).DeliveredAt, ended[delivered].End!.AtUtc);
+        Assert.Equal((DeliveryRecipient.SecurityOrDoorman, UndeliveredReason.AddressNotFound), (ended[delivered].End!.Recipient, ended[undelivered].End!.UndeliveredReason));
+
+        var earlier = (await _kit.PhoneReader().FindPackageAsync(_kit.Phone(courier), refused, Ct))!;
+        Assert.Equal((DeliveryStatus.Refused, DeliveryActorKind.Courier, DeliveryRefusalReason.VehicleProblem), (earlier.Status, earlier.End!.By, earlier.End.RefusalReason));
+    }
+
     /// <summary>The indexes and the check refuse what the service never writes, whoever writes it.</summary>
     [Fact]
     public async Task TheDatabaseItself_RefusesANumberTwice_AndASecondWaitingReport()
