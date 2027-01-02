@@ -11,11 +11,12 @@ public class CourierPhonePlugin: NSObject, FlutterPlugin {
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "clock":
-      result([
+      let reading: [String: Any] = [
         "elapsedMs": PhoneClock.elapsedMs(),
         "boot": PhoneClock.boot() as Any? ?? NSNull(),
         "wallMs": Int(Date().timeIntervalSince1970 * 1000),
-      ])
+      ]
+      result(reading)
     case "privateFolder":
       do {
         result(try privateFolder().path)

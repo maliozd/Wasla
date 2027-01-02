@@ -14,7 +14,7 @@ import workmanager_apple
       GeneratedPluginRegistrant.register(with: registry)
     }
     WorkmanagerPlugin.registerPeriodicTask(
-      withIdentifier: "tr.wasla.courier.watch", earliestBeginInSeconds: 15 * 60)
+      withIdentifier: "tr.wasla.courier.watch", earliestBeginInSeconds: NSNumber(value: 15 * 60))
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
