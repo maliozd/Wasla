@@ -133,8 +133,15 @@
     return {
       show: show,
       bind: bind,
-      /** The phone's second tab was opened: the page is as tall as it can be only now. */
-      shown: function () { const api = pageIn(shownIn(frame)); if (api) api.apply(api.state(), hint); }
+      /** The phone's second tab was opened: the page is as tall as it can be only now. A page that was pressed on since stays as it is. */
+      shown: function () {
+        const api = pageIn(shownIn(frame));
+        const state = api && api.state();
+        if (!state) return;
+        api.apply(state, state.status === null ? hint : null);
+        // The one that is on its way still needs it.
+        if (!frame.querySelector("iframe[data-next]")) hint = null;
+      }
     };
   }
 

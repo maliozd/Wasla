@@ -22,3 +22,10 @@
         <p><a class="sf-link" href="@Url.Storefront("Status")">@L["OwnChannel.Store.LastOrder"]</a></p>
     }
 </main>
+@section Scripts {
+    @if (Model.IsPreview)
+    {
+        @* A link in the preview, such as a language, must not change the panel around it. *@
+        <script src="~/js/storefront/storefront-preview.js" asp-append-version="true"></script>
+    }
+}

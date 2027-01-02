@@ -110,29 +110,39 @@
     return new Promise(function (resolve) { canvas.toBlob(resolve, "image/jpeg", 0.9); });
   }
 
+  // The card that was drawn last. The setup page replaces its left side with every press: the same card is there at once, so nothing moves.
+  let drawn = null;
+
+  function show(figure, card) {
+    const share = figure.querySelector("[data-card-share]");
+    figure.querySelector("img").src = card.address;
+    figure.querySelector("[data-card-download]").href = card.address;
+    share.hidden = !(root.navigator.canShare && root.navigator.canShare({ files: [card.file] }));
+    share.addEventListener("click", function () {
+      root.navigator.share({ files: [card.file] }).catch(function (error) {
+        // Closing the phone's own window is no failure.
+        if (error.name !== "AbortError") root.WaslaToast.error((root.waslaOwnChannelMessages || {}).cardFailed);
+      });
+    });
+    figure.hidden = false;
+  }
+
   function bind(scope) {
     const figure = scope.querySelector("[data-share-card]");
     if (!figure) return;
-    const image = figure.querySelector("img");
-    const share = figure.querySelector("[data-card-share]");
-    const download = figure.querySelector("[data-card-download]");
-    const messages = root.waslaOwnChannelMessages || {};
-
-    draw(JSON.parse(figure.getAttribute("data-share-card"))).then(function (blob) {
-      if (!blob || !figure.isConnected) return;
-      const address = root.URL.createObjectURL(blob);
-      const file = new root.File([blob], download.getAttribute("download"), { type: blob.type });
-      image.addEventListener("load", function () { figure.hidden = false; }, { once: true });
-      image.src = address;
-      download.href = address;
-      const canShare = !!root.navigator.canShare && root.navigator.canShare({ files: [file] });
-      share.hidden = !canShare;
-      share.addEventListener("click", function () {
-        root.navigator.share({ files: [file] }).catch(function (error) {
-          // Closing the phone's own window is no failure.
-          if (error.name !== "AbortError") root.WaslaToast.error(messages.cardFailed);
-        });
-      });
+    const text = figure.getAttribute("data-share-card");
+    if (drawn && drawn.text === text) {
+      show(figure, drawn);
+      return;
+    }
+    draw(JSON.parse(text)).then(function (blob) {
+      if (!blob) return;
+      if (drawn) root.URL.revokeObjectURL(drawn.address);
+      drawn = {
+        text: text, address: root.URL.createObjectURL(blob),
+        file: new root.File([blob], figure.querySelector("[data-card-download]").getAttribute("download"), { type: blob.type })
+      };
+      if (figure.isConnected) show(figure, drawn);
     }, function () { /* without a canvas the address alone is shared */ });
   }
 

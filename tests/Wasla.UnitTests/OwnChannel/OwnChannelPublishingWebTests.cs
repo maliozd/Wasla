@@ -151,6 +151,13 @@ public sealed class OwnChannelPublishingWebTests : IAsyncLifetime
         var page = await BodyAsync(await owner.GetAsync(Page));
         Assert.Equal("Waiting", State(page));
         Assert.Contains("data-missing=\"NoProduct\"", page, StringComparison.Ordinal);
+
+        // The team turns it down instead. The setup is open again, and it still says why: no email does.
+        await TeamAsync(t => t.DeclineAsync(request.Id, Guid.NewGuid(), "Menü boş", Ct));
+        page = await BodyAsync(await owner.GetAsync(Page));
+        Assert.Equal("Setup", State(page));
+        Assert.Contains("data-publish-declined", page, StringComparison.Ordinal);
+        Assert.Contains("Menü boş", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
     }
 
     /// <summary>An ended right closes the request; given again, the page is asked for again.</summary>

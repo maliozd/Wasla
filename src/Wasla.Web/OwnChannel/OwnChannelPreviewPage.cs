@@ -88,7 +88,7 @@ public sealed class OwnChannelPreviewPage(
         if (photo == true)
             photos.Add(new StorefrontPhoto(id, DraftPhoto));
         return (page with { Menu = menu, Photos = photos },
-            new StorefrontPreview { Target = isWritten ? id : null, Pale = stored is null ? new HashSet<Guid> { id } : new HashSet<Guid>(), Priceless = isPriced ? null : id });
+            new StorefrontPreview { Target = isWritten ? id : null, Pale = stored is null or { IsHidden: true } ? new HashSet<Guid> { id } : new HashSet<Guid>(), Priceless = isPriced ? null : id });
     }
 
     /// <param name="categoryId">Null for a new category, which shows nothing before it has a product.</param>

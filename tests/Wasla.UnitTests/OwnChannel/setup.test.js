@@ -40,6 +40,27 @@ test("a photo that does not fit is left out rather than the words", () => {
   assert.deepEqual(setup.readKept(win), { "product-new": [["Name", "Künefe"]] });
 });
 
+test("what one person typed is not for the next one in the same tab", () => {
+  const win = tab();
+  setup.claim(win, "ayse");
+  setup.keep(win, "phone", [["ContactPhone", "0212"]]);
+  setup.claim(win, "ayse");
+  assert.deepEqual(setup.readKept(win).phone, [["ContactPhone", "0212"]]);
+  setup.claim(win, "mehmet");
+  assert.deepEqual(setup.readKept(win), { user: "mehmet" });
+});
+
+test("a step keeps only what was changed, and that stands over what is stored by then", () => {
+  const served = [["OffersPickup", "true"], ["PickupAddress", "Old"], ["DeliveryFee", "40"], ["MealCards", "1"], ["MealCards", "2"]];
+  const typed = [["PickupAddress", "New"], ["DeliveryFee", "40"], ["MealCards", "1"]];
+  const kept = setup.changedFields(served, typed);
+  assert.deepEqual(kept, [["OffersPickup", null], ["PickupAddress", "New"], ["MealCards", "1"]]);
+  // A colleague changed the fee and the address meanwhile.
+  const stored = [["OffersPickup", "true"], ["PickupAddress", "Theirs"], ["DeliveryFee", "55"], ["MealCards", "1"], ["MealCards", "2"]];
+  assert.deepEqual(setup.over(stored, kept), [["DeliveryFee", "55"], ["PickupAddress", "New"], ["MealCards", "1"]]);
+  assert.deepEqual(setup.changedFields(served, served), []);
+});
+
 test("what cannot be read is nothing that was typed", () => {
   for (const text of ["", "null", "7", "{"]) {
     const win = tab();
@@ -99,7 +120,7 @@ test("the live screen shows a closed page until it was opened again, whatever an
   const at = (minute, stopped) => ({ serverTimeUtc: `2027-01-02T10:0${minute}:00Z`, ownPageStopped: stopped });
   assert.equal(live.isClosed(at(1, true), null), true);
   assert.equal(live.isClosed(at(1, false), null), false);
-  const reopened = Date.parse(at(2).serverTimeUtc);
+  const reopened = live.momentOf({ headers: new Headers({ Date: "Sat, 02 Jan 2027 10:01:58 GMT" }) });
   assert.equal(live.isClosed(at(1, true), reopened), false);
   assert.equal(live.isClosed(at(2, true), reopened), false);
   // Somebody closed it once more.

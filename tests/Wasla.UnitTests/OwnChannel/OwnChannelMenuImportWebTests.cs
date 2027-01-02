@@ -151,6 +151,31 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
     }
 
     /// <summary>The list belongs to the restaurant: its own connection is read, and its sealed list opens nowhere else.</summary>
+    /// <summary>
+    /// The list is only in the page until it is added, so nothing else that is sent stands beside it on a page that is published: no
+    /// button that stops the page, and no card. They are back when the list is over.
+    /// </summary>
+    [Fact]
+    public async Task OnAPublishedPage_TheListStandsAlone()
+    {
+        await StartAsync();
+        _web.Tenants.Seed(_web.AlphaId, db =>
+        {
+            db.OwnChannelSettings.Add(OwnChannelTestKit.Settings());
+            db.CatalogCategories.Add(OwnChannelTestKit.Menu());
+        });
+
+        var page = await PageAsync(Step);
+        Assert.Contains("data-stop", page, StringComparison.Ordinal);
+        Assert.Contains("data-share-card", page, StringComparison.Ordinal);
+
+        page = await PageAsync(Copy);
+        Assert.Contains("data-import-review", page, StringComparison.Ordinal);
+        Assert.Contains("data-setup-step=\"Phone\"", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-stop", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-share-card", page, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task AnotherRestaurant_ReadsItsOwnMenu_AndCannotUseTheList()
     {

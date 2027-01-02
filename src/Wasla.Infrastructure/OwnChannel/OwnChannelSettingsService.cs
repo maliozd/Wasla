@@ -5,6 +5,7 @@ using Wasla.Application.OwnChannel;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Services;
 
 namespace Wasla.Infrastructure.OwnChannel;
 
@@ -26,6 +27,7 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
 
         await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
         var settings = await db.OwnChannelSettings.FirstOrDefaultAsync(s => s.Id == OwnChannelSettings.SingletonId, ct).ConfigureAwait(false);
+        var isFirst = settings is null;
         if (settings is null)
             db.OwnChannelSettings.Add(settings = new OwnChannelSettings { Id = OwnChannelSettings.SingletonId });
 
@@ -56,7 +58,16 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
         if (Incomplete(settings).Where(OfStep).ToList() is { Count: > 0 } missing)
             return new OwnChannelSettingsResult(missing);
 
-        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (isFirst && BillingSubscriptionStore.IsUniqueViolation(ex))
+        {
+            // Somebody saved another step at the same moment and made the row; this step goes into it.
+            return await SaveAsync(tenantId, step, input, ct).ConfigureAwait(false);
+        }
+
         return Done;
     }
 

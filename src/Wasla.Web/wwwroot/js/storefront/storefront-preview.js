@@ -126,7 +126,7 @@
   /** The order as the page shows it goes to the panel, which answers with the customer's status page; it is stored nowhere. */
   async function order(body, lines, fee, token, address) {
     const response = await fetch(address, {
-      method: "POST", headers: { "Content-Type": "application/json", "RequestVerificationToken": token },
+      method: "POST", headers: { "Content-Type": "application/json", "RequestVerificationToken": token, "X-Requested-With": "XMLHttpRequest" },
       body: JSON.stringify({ mode: body.mode, payment: body.payment, brand: body.brand, cashGiven: body.cashGiven, deliveryFee: fee, lines: lines })
     }).catch(function () { return null; });
     if (!response || !response.ok) return false;
