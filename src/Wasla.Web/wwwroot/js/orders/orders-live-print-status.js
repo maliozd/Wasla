@@ -4,13 +4,14 @@
 // snapshot whose reading is clean. A snapshot without the section (the server could not read it) and a failed poll
 // change nothing: the warning keeps what it showed. No request is sent and nothing is inferred.
 (function (root, factory) {
-  var api = factory();
+  var api = factory(
+    (root && root.WaslaLocale) || (typeof require === "function" ? require("../wasla-locale.js") : null));
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root && root.document && root.WaslaOrders && !root.WaslaLivePrintStatus) {
     root.WaslaLivePrintStatus = api;
     api.boot(root.document, root.WaslaOrders);
   }
-})(typeof window !== "undefined" ? window : globalThis, function () {
+})(typeof window !== "undefined" ? window : globalThis, function (locales) {
   "use strict";
 
   var STATUS_ID = "ordersLiveDisplayPrintStatus";
@@ -47,7 +48,7 @@
   /** A count in the page's culture, as the Live Screen's other counts; plain digits when the culture is unknown. */
   function numberFormatter(culture) {
     try {
-      var format = new Intl.NumberFormat(culture || "tr-TR");
+      var format = new Intl.NumberFormat(locales.withLatinDigits(culture));
       return function (value) { return format.format(value); };
     } catch (e) {
       return String;

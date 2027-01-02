@@ -231,7 +231,7 @@
         var receipt = document.getElementById("pbSceneDevice");
         if (!receipt) return;
         if (!connectedAt) connectedAt = new Date();
-        var time = new Intl.DateTimeFormat((document.documentElement.lang || "tr") + "-u-nu-latn", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(connectedAt);
+        var time = new Intl.DateTimeFormat(window.WaslaLocale.withLatinDigits(document.documentElement.lang), { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(connectedAt);
         var shown = name.length > 12 ? name.slice(0, 11).trim() + "…" : name;
         receipt.textContent = shown ? shown + " · " + time : time;
     }
@@ -431,11 +431,11 @@
             var sameDay = d.getFullYear() === now.getFullYear()
                 && d.getMonth() === now.getMonth()
                 && d.getDate() === now.getDate();
-            var time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            var time = d.toLocaleTimeString([], { numberingSystem: "latn", hour: "2-digit", minute: "2-digit" });
             if (sameDay) {
                 return (messages.lastSeen || "Last seen") + ": " + (messages.today || "Today") + " " + time;
             }
-            return (messages.lastSeen || "Last seen") + ": " + d.toLocaleString([], { calendar: "gregory", dateStyle: "short", timeStyle: "short" });
+            return (messages.lastSeen || "Last seen") + ": " + d.toLocaleString([], { calendar: "gregory", numberingSystem: "latn", dateStyle: "short", timeStyle: "short" });
         } catch (_) {
             return messages.lastSeenNever || "—";
         }

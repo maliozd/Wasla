@@ -1463,9 +1463,28 @@ label.receipt-timing-option:hover:not(:has(.receipt-timing-option__radio:disable
   }
 }
 
-.wasla-receipt-preview-card {
-  position: sticky;
-  top: 1rem;
+/* Beside the editor, the preview stays in view while the editor scrolls, and stops at the end of their row. Its column is
+   as tall as the row, which is the room it moves in. A preview taller than the window scrolls inside its card. */
+@media (min-width: 992px) {
+  .wasla-receipt-editor-layout > :has(> .wasla-receipt-preview-card) {
+    align-self: stretch;
+  }
+
+  .wasla-receipt-preview-card {
+    position: sticky;
+    top: 1rem;
+    height: auto !important;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  /* overflow-x: hidden makes body a scroll container that never scrolls (the window does), and sticky would follow it.
+     Clip makes none, as on the menu page (wasla-foundation.css). */
+  body:has(.wasla-receipt-preview-card) {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
 }
 
 .wasla-receipt-preview {

@@ -23,9 +23,10 @@ internal static class SupportedCultures
     /// <summary>
     /// The request cultures. Every language uses the Gregorian calendar: ar-SA keeps its language and right-to-left
     /// layout but not its default Umm al-Qura calendar, so dates mean the same day on every page and in every language.
+    /// It also writes numbers with Latin digits and separators (<see cref="LatinNumbers"/>).
     /// </summary>
     public static readonly IReadOnlyList<CultureInfo> AllCultureInfos =
-        All.Select(c => GregorianCulture.For(new CultureInfo(c))).ToList();
+        All.Select(c => LatinNumbers.For(GregorianCulture.For(new CultureInfo(c)))).ToList();
 
     public static bool IsSupported(string? culture) =>
         !string.IsNullOrWhiteSpace(culture) &&

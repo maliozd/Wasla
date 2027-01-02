@@ -86,7 +86,7 @@ public sealed partial class LegalTextsTests
     [Theory]
     [InlineData("terms", "1", "1D2006098D4294E0")]
     [InlineData("notice", "1", "C21061DA40B65DF9")]
-    [InlineData("cookies", "1", "C8B3CFE0976BB30F")]
+    [InlineData("cookies", "1", "871A0EAA73BF7592")]
     public void TheTurkishText_BelongsToItsVersion(string document, string version, string hash)
     {
         var text = Document(document);

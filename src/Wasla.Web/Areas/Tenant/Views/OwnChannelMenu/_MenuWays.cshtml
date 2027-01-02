@@ -1,4 +1,5 @@
 @model Wasla.Web.Models.OwnChannel.OwnChannelMenuViewModel
+@using Wasla.Web.Areas.Tenant.Controllers
 @*
     The ways to fill the menu (WAS-425, WAS-426). An empty menu starts with them; a menu with products keeps the two imports as quiet
     links. The copy from Trendyol Go is there only when the deployment allows it and the restaurant has the connection.
@@ -6,6 +7,12 @@
 @{
     var copy = Url.Action("TrendyolGo", "OwnChannelMenuImport", new { area = "Tenant" });
     var excel = Url.Action("Excel", "OwnChannelMenuImport", new { area = "Tenant" });
+}
+@if (TempData[OwnChannelMenuImportController.Over] is not null)
+{
+    @* The list was added or is gone, so the tab forgets what it kept of it. *@
+    <span hidden data-import-over></span>
+    <script src="~/js/own-channel/menu-import-kept.js" asp-append-version="true"></script>
 }
 @if (Model.Categories.Any(c => c.Products.Count > 0))
 {

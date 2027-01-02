@@ -52,7 +52,7 @@
     const host = dialog ? dialog.querySelector("[data-removal-host]") : null;
     if (!host || !global.bootstrap || !global.WaslaConfirm) return;
 
-    const money = new Intl.NumberFormat((O.opts && O.opts.displayCulture) || document.documentElement.lang || "tr-TR", {
+    const money = new Intl.NumberFormat(global.WaslaLocale.withLatinDigits((O.opts && O.opts.displayCulture) || document.documentElement.lang), {
       style: "currency", currency: "TRY", currencyDisplay: "narrowSymbol", minimumFractionDigits: 2, maximumFractionDigits: 2
     });
     /** The order whose dialog is being opened, open or being sent; null otherwise. */

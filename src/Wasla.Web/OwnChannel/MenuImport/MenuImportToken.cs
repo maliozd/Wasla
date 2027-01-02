@@ -9,8 +9,9 @@ namespace Wasla.Web.OwnChannel.MenuImport;
 
 /// <summary>
 /// Carries the list as it was read through the review page (WAS-425, WAS-426). Nothing is stored on the server before the
-/// restaurant approves, so the page brings the list back, sealed for its tenant: the browser can neither change it nor bring
-/// another restaurant's. It survives a restart of Web and needs no clean-up.
+/// restaurant approves, so the page brings the list back, sealed for its tenant and the person who read it: the browser can
+/// neither change it nor bring another restaurant's, and whoever signs in next in the same browser cannot open what it kept
+/// (menu-import-kept.js). It survives a restart of Web and needs no clean-up.
 /// </summary>
 public sealed class MenuImportToken(IDataProtectionProvider dataProtection)
 {
@@ -20,25 +21,25 @@ public sealed class MenuImportToken(IDataProtectionProvider dataProtection)
     private static readonly JsonSerializerOptions Json = new() { IgnoreReadOnlyProperties = true };
 
     /// <summary>The token, or null when the list holds too much text for the page.</summary>
-    public string? Seal(Guid tenantId, MenuImportList list)
+    public string? Seal(Guid tenantId, Guid userId, MenuImportList list)
     {
         using var packed = new MemoryStream();
         using (var brotli = new BrotliStream(packed, CompressionLevel.Optimal, leaveOpen: true))
             JsonSerializer.Serialize(brotli, list, Json);
 
-        var token = WebEncoders.Base64UrlEncode(Protector(tenantId).Protect(packed.ToArray()));
+        var token = WebEncoders.Base64UrlEncode(Protector(tenantId, userId).Protect(packed.ToArray()));
         return token.Length <= MaxLength ? token : null;
     }
 
-    /// <summary>The list, or null when the token is not this tenant's, was changed or can no longer be read.</summary>
-    public MenuImportList? Open(Guid tenantId, string? token)
+    /// <summary>The list, or null when the token is not this tenant's and this person's, was changed or can no longer be read.</summary>
+    public MenuImportList? Open(Guid tenantId, Guid userId, string? token)
     {
         if (string.IsNullOrEmpty(token) || token.Length > MaxLength)
             return null;
 
         try
         {
-            using var packed = new MemoryStream(Protector(tenantId).Unprotect(WebEncoders.Base64UrlDecode(token)));
+            using var packed = new MemoryStream(Protector(tenantId, userId).Unprotect(WebEncoders.Base64UrlDecode(token)));
             using var brotli = new BrotliStream(packed, CompressionMode.Decompress);
             return JsonSerializer.Deserialize<MenuImportList>(brotli, Json);
         }
@@ -48,6 +49,6 @@ public sealed class MenuImportToken(IDataProtectionProvider dataProtection)
         }
     }
 
-    private IDataProtector Protector(Guid tenantId) =>
-        dataProtection.CreateProtector("Wasla.OwnChannel.MenuImport.v1", tenantId.ToString("N"));
+    private IDataProtector Protector(Guid tenantId, Guid userId) =>
+        dataProtection.CreateProtector("Wasla.OwnChannel.MenuImport.v1", tenantId.ToString("N"), userId.ToString("N"));
 }

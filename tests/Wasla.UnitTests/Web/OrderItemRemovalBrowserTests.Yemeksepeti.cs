@@ -293,10 +293,10 @@ public sealed partial class OrderItemRemovalBrowserTests
         await using var browser = await BrowserAsync(culture, width, 900, theme, place == "focus" ? "focus" : "board");
         await OpenAsync(browser, place, id);
 
-        // 450 and 470 are 920, read as the numbers they show, whatever the language's digits.
+        // 450 and 470 are 920, read as the numbers they show.
         Assert.Equal("450,470", await browser.EvaluateAsync<string>($$"""
             [...document.querySelectorAll('{{Scope(place)}} :is(.wasla-od-item__amount, .wasla-focus-item__amount)')].filter(e => e.getClientRects().length)
-              .map(e => e.textContent.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).match(/\d+/)[0]).join()
+              .map(e => e.textContent.match(/\d+/)[0]).join()
             """, Ct));
         var row = await browser.EvaluateAsync<JsonElement>($$"""
             (() => {

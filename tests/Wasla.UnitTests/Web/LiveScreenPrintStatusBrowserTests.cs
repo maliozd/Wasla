@@ -55,9 +55,7 @@ public sealed class LiveScreenPrintStatusBrowserTests
             waiting: marker('YS-48190'),
             clean: marker('TY-77310'),
             dir: document.documentElement.getAttribute('dir'),
-            overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-            // "1" as the page writes counts in its culture (Arabic-Indic digits in ar-SA).
-            one: new Intl.NumberFormat(WaslaOrders.opts.displayCulture || document.documentElement.lang || 'tr-TR').format(1)
+            overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth
           };
         })()
         """;
@@ -75,9 +73,8 @@ public sealed class LiveScreenPrintStatusBrowserTests
 
         var state = await StateAsync(browser, host, ct);
 
-        var one = state.GetProperty("one").GetString()!;
-        if (culture == "ar-SA")
-            Assert.NotEqual("1", one);
+        // Latin digits in every language, Arabic too.
+        const string one = "1";
         var expected = string.Join(" · ",
             Resource(culture, "Orders.LiveDisplay.PrintStatus.Failed").Replace("{0}", one, StringComparison.Ordinal),
             Resource(culture, "Orders.LiveDisplay.PrintStatus.Stuck").Replace("{0}", one, StringComparison.Ordinal),

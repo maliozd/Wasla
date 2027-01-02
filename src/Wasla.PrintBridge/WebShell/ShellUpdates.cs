@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
+using Wasla.Application.Printing;
 using Wasla.PrintBridge.Configuration;
 using Wasla.PrintBridge.Hosting;
 using Wasla.PrintBridge.Ipc;
@@ -228,7 +229,7 @@ public sealed class ShellUpdates : IDisposable
                 return View(update, ShellUpdateStages.Downloading, new StageText(_localizer.GetString("Shell.Update.Downloading.Title", target), _localizer["Shell.Update.PrintingContinues"]), busy, cancel) with
                 {
                     DownloadPercent = percent,
-                    Progress = percent is { } value ? (value / 100.0).ToString("P0", _culture.CurrentCulture) : null
+                    Progress = percent is { } value ? (value / 100.0).ToString("P0", LatinNumbers.For(_culture.CurrentCulture)) : null
                 };
             }
 

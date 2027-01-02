@@ -14,7 +14,7 @@
 
   const menu = JSON.parse(document.getElementById("storefrontMenu").textContent);
   const texts = JSON.parse(document.getElementById("storefrontTexts").textContent);
-  const money = new Intl.NumberFormat(document.documentElement.lang + "-u-nu-latn", { style: "currency", currency: "TRY", currencyDisplay: "narrowSymbol" });
+  const money = new Intl.NumberFormat(window.WaslaLocale.withLatinDigits(document.documentElement.lang), { style: "currency", currency: "TRY", currencyDisplay: "narrowSymbol" });
 
   const productDialog = document.getElementById("productDialog");
   const cartDialog = document.getElementById("cartDialog");
@@ -35,9 +35,7 @@
   }
 
   function price(kurus) {
-    return money.formatToParts(kurus / 100).map(function (part) {
-      return part.type === "decimal" ? menu.decimalSeparator : part.type === "group" ? menu.groupSeparator : part.value;
-    }).join("");
+    return money.format(kurus / 100);
   }
 
   /** Storage may be off (private browsing); the page then works without remembering. */

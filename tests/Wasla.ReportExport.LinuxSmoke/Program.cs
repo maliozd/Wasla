@@ -78,7 +78,7 @@ try
 
     foreach (var (name, culture, restaurant, report, minimumPages, formats) in cases)
     {
-        var requestCulture = GregorianCulture.For(new CultureInfo(culture));
+        var requestCulture = LatinNumbers.For(GregorianCulture.For(new CultureInfo(culture)));
         CultureInfo.CurrentCulture = requestCulture;
         CultureInfo.CurrentUICulture = requestCulture;
         var document = new ReportExportBuilder(localizer).Build(report, restaurant);
