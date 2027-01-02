@@ -51,7 +51,8 @@ public static class SignupDraftResponses
             {
                 Complete = draft.Plan is not null,
                 PlanCode = draft.Plan?.PlanCode,
-                BillingPeriod = draft.Plan?.BillingPeriod
+                BillingPeriod = draft.Plan?.BillingPeriod,
+                WantsOwnChannel = draft.Plan?.WantsOwnChannel ?? false
             },
             Restaurant = restaurant is null
                 ? new SignupDraftRestaurantState()

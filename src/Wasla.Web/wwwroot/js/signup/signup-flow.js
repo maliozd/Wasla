@@ -194,6 +194,7 @@
         }
         if (values.plan.billingPeriod) {
             checkRadio("BillingPeriod", values.plan.billingPeriod);
+            checkRadio("OwnChannel", String(values.plan.wantsOwnChannel));
         }
 
         if (!source || !source.exists) {
@@ -308,7 +309,7 @@
 
     function saveSection(id) {
         if (id === "plan") {
-            return api.savePlan(Draft.planRequest({ planCode: valueOf("PlanCode"), billingPeriod: valueOf("BillingPeriod") }));
+            return api.savePlan(Draft.planRequest({ planCode: valueOf("PlanCode"), billingPeriod: valueOf("BillingPeriod"), ownChannel: valueOf("OwnChannel") }));
         }
         if (id === "restaurant") {
             return api.saveRestaurant(Draft.restaurantRequest(restaurantValues()));
@@ -397,6 +398,10 @@
 
         Array.prototype.forEach.call(shell.querySelectorAll("[data-su-progress]"), function (segment) {
             segment.setAttribute("data-state", statusOf(segment.getAttribute("data-su-progress")));
+        });
+
+        Array.prototype.forEach.call(shell.querySelectorAll("[data-su-own-channel-chosen]"), function (element) {
+            element.hidden = valueOf("OwnChannel") !== "true";
         });
 
         shell.setAttribute("data-su-period-shown", isYearly() ? "Yearly" : "Monthly");

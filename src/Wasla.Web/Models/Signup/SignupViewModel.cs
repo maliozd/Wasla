@@ -176,4 +176,8 @@ public sealed class SignupViewModel
     /// <summary>The support address the page shows (<c>Wasla:Signup:SupportEmail</c>, default <c>destek@wasla.tr</c>).</summary>
     [BindNever]
     public string SupportEmail { get; set; } = string.Empty;
+
+    /// <summary>True while the own order channel is released: the plan step then asks for it (WAS-410).</summary>
+    [BindNever]
+    public bool OffersOwnChannel { get; set; }
 }

@@ -56,6 +56,13 @@
             <span class="su-receipt__vat" data-su-text="vat">@Model.Vat</span>
         </div>
         <p class="su-receipt__period" data-su-text="periodNote">@Model.PeriodNote</p>
+        @if (Model.OwnChannelPrice is not null)
+        {
+            <div class="su-receipt__extra" data-su-own-channel-chosen hidden="@(Model.OwnChannelChosen ? null : "hidden")">
+                <p class="su-receipt__extra-row"><strong>@L["Signup.OwnChannel.Name"]</strong> <span><bdi>@Model.OwnChannelPrice</bdi></span></p>
+                <p>@L["Signup.OwnChannel.ReceiptNote"]</p>
+            </div>
+        }
     </div>
     }
 </section>

@@ -93,7 +93,10 @@ test("section requests send ids as numbers and empty optional text as null; the 
     assert.equal(body.streetId, null);
     assert.equal(body.businessEmail, null);
     assert.equal(body.floor, null);
-    assert.deepEqual(draft.planRequest({ planCode: "Pro", billingPeriod: "" }), { planCode: "Pro", billingPeriod: null });
+    assert.deepEqual(draft.planRequest({ planCode: "Pro", billingPeriod: "" }), { planCode: "Pro", billingPeriod: null, wantsOwnChannel: false });
+    // The radios of the web orders question; without it on the page there is no such value.
+    assert.equal(draft.planRequest({ planCode: "Pro", billingPeriod: "Monthly", ownChannel: "true" }).wantsOwnChannel, true);
+    assert.equal(draft.planRequest({ planCode: "Pro", billingPeriod: "Monthly", ownChannel: "false" }).wantsOwnChannel, false);
 });
 
 test("the owner request carries a password only when one was typed, so the stored hash is kept", () => {

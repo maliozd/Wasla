@@ -96,7 +96,7 @@
         var restaurant = (draft && draft.restaurant) || {};
         var owner = (draft && draft.owner) || {};
         return {
-            plan: { planCode: plan.planCode || null, billingPeriod: plan.billingPeriod || null },
+            plan: { planCode: plan.planCode || null, billingPeriod: plan.billingPeriod || null, wantsOwnChannel: !!plan.wantsOwnChannel },
             restaurant: {
                 businessName: text(restaurant.businessName),
                 businessTypeCodes: (restaurant.businessTypeCodes || []).slice(),
@@ -127,9 +127,13 @@
         };
     }
 
-    // PUT /signup/draft/plan.
+    // PUT /signup/draft/plan. The own order page is asked for only on some pages; no answer is "no".
     function planRequest(values) {
-        return { planCode: nullable(values.planCode), billingPeriod: nullable(values.billingPeriod) };
+        return {
+            planCode: nullable(values.planCode),
+            billingPeriod: nullable(values.billingPeriod),
+            wantsOwnChannel: values.ownChannel === "true"
+        };
     }
 
     // PUT /signup/draft/restaurant. Ids are numbers or null; empty optional text is null. The server normalizes and

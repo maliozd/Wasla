@@ -123,6 +123,7 @@ internal sealed class CheckoutTestHarness : IDisposable
                 sms,
                 PilotInvitationTestServices.Completion(Db),
                 signupOptions,
+                new OwnChannel.OwnChannelRelease(),
                 TimeProvider.System,
                 NullLogger<RegistrationDraftService>.Instance),
             new RegistrationPhoneVerificationService(
@@ -138,6 +139,7 @@ internal sealed class CheckoutTestHarness : IDisposable
             new BillingPlanPriceReader(Db, TimeProvider.System),
             _options,
             signupOptions,
+            new OwnChannel.OwnChannelRelease(),
             new KeyEchoLocalizer(),
             new TestWebHostEnvironment(environmentName),
             _dataProtection,

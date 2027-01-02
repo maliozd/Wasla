@@ -563,6 +563,7 @@ public sealed class PilotInvitationServiceTests : IDisposable
             new FakeSmsSender(_outbox, _clock),
             PilotInvitationTestServices.Completion(db, _clock, _tenants, emails),
             Options.Create(new SignupOptions()),
+            new OwnChannel.OwnChannelRelease(),
             _clock,
             NullLogger<RegistrationDraftService>.Instance);
     }
