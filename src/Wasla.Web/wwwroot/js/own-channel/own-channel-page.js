@@ -1,11 +1,14 @@
-// What the own order channel's pages share (WAS-412, WAS-415). Every page works without it: it keeps the focus after a press in
-// the menu, sends a form once, asks before stopping or removing, copies the address and says when a day ends on the next one.
+// What the own order channel's pages share (WAS-412, WAS-415). Every page works without it: it sends a form once, copies the address, says
+// when a day ends on the next one and opens a refused form at the field to correct.
 (function (root, factory) {
   "use strict";
 
   const api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
-  if (root && root.document) api.bind(root.document);
+  if (root && root.document) {
+    root.WaslaOwnChannelPage = api;
+    api.bind(root.document);
+  }
 })(typeof window !== "undefined" ? window : globalThis, function (root) {
   "use strict";
 
@@ -15,30 +18,8 @@
     return closes === opens ? "allDay" : "nextDay";
   }
 
-  /** Where the focus goes when a moved entry reached an end and its button does nothing now: to the opposite one. */
-  function oppositeKey(key) {
-    if (key.endsWith("-up")) return key.slice(0, -2) + "down";
-    return key.endsWith("-down") ? key.slice(0, -4) + "up" : null;
-  }
-
   function messages() {
     return root.waslaOwnChannelMessages || {};
-  }
-
-  /** Asks before the form is sent. options() is read at the press; null sends it without a question. */
-  function confirmFirst(form, options) {
-    let confirmed = false;
-    form.addEventListener("submit", function (event) {
-      const question = confirmed ? null : options();
-      confirmed = false;
-      if (!question) return;
-      event.preventDefault();
-      root.WaslaConfirm.ask(Object.assign({ trigger: event.submitter }, question)).then(function (yes) {
-        if (!yes) return;
-        confirmed = true;
-        form.requestSubmit();
-      });
-    });
   }
 
   function setBusy(form, busy) {
@@ -57,16 +38,8 @@
     root.WaslaRequests.submissionStopped(function () { setBusy(form, false); });
   }
 
-  /** After a press in the menu the page is loaded again: the same button has the focus, so it can be pressed again. */
-  function restoreMenuFocus(doc, key) {
-    if (!key) return;
-    const button = function (name) { return name && doc.querySelector("[data-menu-key=\"" + name + "\"]:not(:disabled)"); };
-    const target = button(key) || button(oppositeKey(key));
-    if (target) target.focus({ preventScroll: true });
-  }
-
-  function bindDays(doc) {
-    doc.querySelectorAll("[data-day]").forEach(function (day) {
+  function bindDays(scope) {
+    scope.querySelectorAll("[data-day]").forEach(function (day) {
       const opens = day.querySelector("[data-opens]");
       const closes = day.querySelector("[data-closes]");
       const note = day.querySelector("[data-day-note]");
@@ -87,48 +60,22 @@
     });
   }
 
-  function bindState(doc) {
-    const settings = doc.querySelector("[data-own-channel-form]");
-    if (!settings) return;
-    // A refused form shows values that are not saved.
-    let unsaved = !!settings.querySelector("[data-form-refused]");
-    settings.addEventListener("input", function () { unsaved = true; });
-
-    const stop = doc.querySelector("[data-own-channel-state-form='stop']");
-    if (stop) confirmFirst(stop, function () {
-      const m = messages();
-      return { title: m.confirmStopTitle, body: m.confirmStopBody, hint: unsaved ? m.unsaved : "", confirmLabel: m.stop, confirmClass: "btn-danger" };
-    });
-    const publish = doc.querySelector("[data-own-channel-state-form='publish']");
-    if (publish) confirmFirst(publish, function () {
-      const m = messages();
-      return unsaved ? { title: m.confirmPublishTitle, body: m.unsaved, confirmLabel: m.publish } : null;
-    });
+  /** The parts that the setup page puts in anew with every state (setup.js). */
+  function bindParts(scope) {
+    bindDays(scope);
+    scope.querySelectorAll("[data-copy]").forEach(bindCopy);
   }
 
   function bind(doc) {
-    bindState(doc);
-    const remove = doc.querySelector("[data-product-remove]");
-    if (remove) confirmFirst(remove, function () {
-      const m = messages();
-      return { title: m.confirmRemoveTitle, body: m.confirmRemoveBody, identity: { primary: remove.getAttribute("data-product-remove") }, confirmLabel: m.remove, confirmClass: "btn-danger" };
-    });
-    bindDays(doc);
-    doc.querySelectorAll("[data-copy]").forEach(bindCopy);
-
-    // On the document, so it runs after a form's own question.
     doc.addEventListener("submit", sendOnce);
     root.addEventListener("pageshow", function (event) {
       if (event.persisted) doc.querySelectorAll(".wasla-own-channel form[aria-busy]").forEach(function (form) { setBusy(form, false); });
     });
-
-    const menu = doc.querySelector("[data-own-channel-menu]");
-    if (menu) restoreMenuFocus(doc, menu.getAttribute("data-menu-focus"));
-    // A refused form opens at the field to correct. A list under review can have many, so it opens at the summary that links to them.
+    // A list under review can have many fields to correct, so it opens at the summary that links to them.
     const field = doc.querySelector("[data-menu-import]") ? null : doc.querySelector(".wasla-own-channel [aria-invalid='true']");
     const refused = field || doc.querySelector(".wasla-own-channel [data-form-refused]");
     if (refused) refused.focus();
   }
 
-  return { hoursNote: hoursNote, oppositeKey: oppositeKey, bind: bind };
+  return { hoursNote: hoursNote, bindParts: bindParts, bind: bind };
 });

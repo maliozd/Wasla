@@ -12,6 +12,12 @@
                 {
                     <span class="wasla-dash-work__note">@note</span>
                 }
+                @if (item.ReopensOwnPage)
+                {
+                    <form method="post" asp-area="Tenant" asp-controller="OwnChannel" asp-action="Reopen" asp-antiforgery="true">
+                        <button type="submit" class="wasla-dash-work__reopen">@L["OwnChannel.Reopen"]</button>
+                    </form>
+                }
                 @if (item.Link is { } link)
                 {
                     <a class="wasla-dash-link" href="@link.Href">@link.Text</a>
@@ -19,5 +25,8 @@
             </li>
         }
     </ul>
-    <a class="btn @(Model.ActionIsPrimary ? "btn-primary" : "btn-outline-secondary") wasla-dash-button" href="@DashboardPresenter.LiveScreenPath"><i class="bi bi-display" aria-hidden="true"></i>@Model.ActionText</a>
+    @if (Model.ActionText is not null)
+    {
+        <a class="btn @(Model.ActionIsPrimary ? "btn-primary" : "btn-outline-secondary") wasla-dash-button" href="@DashboardPresenter.LiveScreenPath"><i class="bi bi-display" aria-hidden="true"></i>@Model.ActionText</a>
+    }
 </section>

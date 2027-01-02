@@ -13,6 +13,7 @@ using Wasla.Web.DevelopmentTools;
 using Wasla.Web.Legal;
 using Wasla.Web.Localization;
 using Wasla.Web.Middleware;
+using Wasla.Web.OwnChannel;
 using Wasla.Web.Realtime;
 using Wasla.Web.Reports.Export;
 using Wasla.Web.Routing;
@@ -79,6 +80,7 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();
 builder.Services.AddScoped<ITenantNavigationAuthorizationService, TenantNavigationAuthorizationService>();
 builder.Services.AddScoped<Wasla.Web.Ui.NoPlatformReader>();
+builder.Services.AddWaslaOwnChannelPages();
 // Post-login destination: a safe ReturnUrl the user may open, otherwise the role's landing page (WAS-113).
 builder.Services.AddWaslaTenantLandingPages();
 // Print Bridge updates (WAS-63): the release offered to devices is the downloadable setup and its metadata.

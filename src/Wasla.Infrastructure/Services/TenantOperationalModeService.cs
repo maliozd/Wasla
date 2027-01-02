@@ -37,7 +37,10 @@ public static class TenantOperationalModes
             .Where(settings => settings.Id == SettingsId)
             .Select(settings => new TenantAutomationStatus(
                 settings.AutoApproveNewOrders,
-                settings.AutoPrintReceiptOnAutoApprove))
+                settings.AutoPrintReceiptOnAutoApprove)
+            {
+                OwnPageIsOff = db.OwnChannelSettings.Any(page => !page.IsPublished)
+            })
             .FirstOrDefaultAsync(ct)
             .ConfigureAwait(false);
         return status ?? TenantAutomationStatus.WithoutSettings;

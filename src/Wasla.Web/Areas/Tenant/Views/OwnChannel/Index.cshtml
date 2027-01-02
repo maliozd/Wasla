@@ -1,165 +1,96 @@
-@model Wasla.Web.Models.OwnChannel.OwnChannelPageViewModel
+@model Wasla.Web.Models.OwnChannel.OwnChannelSetupViewModel
 @using System.Text.Json
-@using Wasla.Application.Abstractions.OwnChannel
-@using Wasla.Application.OwnChannel
-@using Wasla.Web.Formatting
+@using Wasla.Web.Areas.Tenant.Controllers
 @using Wasla.Web.Models.OwnChannel
 @using Wasla.Web.OwnChannel
 @{
     ViewData["Title"] = L["OwnChannel.PageTitle"];
-
-    // Published, but something that is not in this form was taken away later: customers see no menu they can order from.
-    var closedAlthoughPublished = Model.IsPublished && Model.Missing.Count > 0;
-    var (tone, icon, state) = Model switch
-    {
-        { IsPublished: true, Missing.Count: > 0 } => ("warning", "bi-exclamation-triangle", "OwnChannel.State.PublishedIncomplete"),
-        { IsPublished: true } => ("success", "bi-check-circle", "OwnChannel.State.Published"),
-        { Publishing.WaitingSinceUtc: not null } => ("warning", "bi-hourglass-split", "OwnChannel.State.Waiting"),
-        { Missing.Count: > 0 } => ("neutral", "bi-pencil", "OwnChannel.State.Incomplete"),
-        { Publishing.IsApproved: false } => ("neutral", "bi-pencil", "OwnChannel.State.Ready"),
-        _ => ("neutral", "bi-pause-circle", "OwnChannel.State.Stopped")
-    };
-    var waits = state == "OwnChannel.State.Waiting";
-    // The first time the Owner asks the Wasla team; an approved page is opened and closed right here.
-    var firstTime = !Model.IsPublished && !waits && !Model.Publishing.IsApproved;
-
-    string? PlaceOf(OwnChannelProblem problem) => problem == OwnChannelProblem.NoProduct
-        ? Url.Action("Index", "OwnChannelMenu", new { area = "Tenant" })
-        : OwnChannelPageViewModel.FieldOf(problem) is { } field ? $"#{field}" : null;
-
-    var options = new
+    var (eye, seen) = Model.Eye(L);
+    var review = Model.Review is not null;
+    var messages = new
     {
         confirmStopTitle = L["OwnChannel.Stop.ConfirmTitle"].Value,
         confirmStopBody = L["OwnChannel.Stop.ConfirmBody"].Value,
         stop = L["OwnChannel.Stop"].Value,
-        confirmPublishTitle = L["OwnChannel.Publish.ConfirmTitle"].Value,
-        publish = L["OwnChannel.Publish"].Value,
-        unsaved = L["OwnChannel.Unsaved"].Value,
+        confirmRemoveTitle = L["OwnChannel.Product.RemoveConfirmTitle"].Value,
+        confirmRemoveBody = L["OwnChannel.Product.RemoveConfirmBody"].Value,
+        remove = L["OwnChannel.Product.Remove"].Value,
         copied = L["OwnChannel.Address.Copied"].Value,
         copyFailed = L["OwnChannel.Address.CopyFailed"].Value,
         nextDay = L["OwnChannel.Hours.NextDay"].Value,
-        allDay = L["OwnChannel.Hours.AllDay"].Value
+        allDay = L["OwnChannel.Hours.AllDay"].Value,
+        fetching = L["OwnChannel.Setup.Menu.Fetching"].Value,
+        failed = L["OwnChannel.Setup.Failed"].Value,
+        cardFailed = L["OwnChannel.Card.Failed"].Value
     };
 }
 <link rel="stylesheet" href="~/css/wasla-deliveries.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/wasla-own-channel.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-own-channel-setup.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-product-photo.css" asp-append-version="true" />
 
 @*
-    The restaurant's own order page (WAS-412): its state, its address with a QR code, and what it offers. Publish and Stop act on
-    the saved settings, so they stand apart from the settings form. The first publishing waits for the Wasla team (WAS-410).
+    The setup of the restaurant's own order page (WAS-410): four steps on the left, and beside them the page as its customers see
+    it, with what is typed right now. Every state has an address and every press is a link or a form, so the left side works
+    without setup.js; the script only keeps the rest of the page where it is, follows the typing and remembers what is not saved.
 *@
-<div class="wasla-own-channel wasla-settings-page" data-own-channel-page>
-    <header class="wasla-page-header">
-        <div class="wasla-page-header__main">
-            <h1 class="wasla-page-header__title">@L["OwnChannel.PageTitle"]</h1>
-            <p class="wasla-page-header__description">@L["OwnChannel.PageDescription"]</p>
+<div class="wasla-own-channel wasla-settings-page wasla-setup" data-setup="@Url.Action("Index", "OwnChannel")" data-preview-url="@Url.Action("Index", "OwnChannelPreview")">
+    <div class="wasla-setup__main">
+        <header class="wasla-page-header">
+            <div class="wasla-page-header__main">
+                <h1 class="wasla-page-header__title">@L["OwnChannel.PageTitle"]</h1>
+            </div>
+        </header>
+        <nav class="wasla-setup__views" aria-label="@L["OwnChannel.TabsLabel"]">
+            <div class="wasla-delivery-tabs">
+                <a href="#setup" aria-current="page" data-setup-view="edit">@L["OwnChannel.Menu.Edit"]</a>
+                <a href="#setupStage" data-setup-view="page">@if (Model.LogoUrl is not null)
+                    {<img src="@Model.LogoUrl" alt="" width="22" height="22" />}@L["OwnChannel.Setup.YourPage"]</a>
+            </div>
+        </nav>
+        @if (TempData[OwnChannelMenuImportController.Over] is not null)
+        {
+            @* The list was added or is gone, so the tab forgets what it kept of it. *@
+            <span hidden data-import-over></span>
+        }
+        <div id="setup" data-setup-body>
+            <partial name="_Setup.cshtml" model="Model" />
         </div>
-        <partial name="_OwnChannelTabs" model="@("page")" />
-    </header>
+    </div>
 
-    <section class="wasla-settings-group" aria-labelledby="ownChannelStateTitle">
-        <div class="wasla-settings-group__header">
-            <h2 class="wasla-settings-group__title" id="ownChannelStateTitle">@L["OwnChannel.State.Title"]</h2>
+    <aside class="wasla-setup__stage" id="setupStage" aria-label="@L["OwnChannel.Setup.YourPage"]">
+        <div class="wasla-setup__seen">
+            <span data-seen><i class="bi @eye" aria-hidden="true"></i><span>@seen</span></span>
+            <button type="button" data-setup-enlarge hidden><i class="bi bi-arrows-angle-expand" aria-hidden="true"></i>@L["OwnChannel.Setup.Enlarge"]</button>
         </div>
-        <div class="wasla-settings-panel">
-            <div class="wasla-settings-row" data-own-channel-state="@(Model.IsPublished ? "published" : waits ? "waiting" : Model.Missing.Count > 0 ? "incomplete" : firstTime ? "ready" : "stopped")">
-                <div class="wasla-settings-row__text">
-                    <span class="wasla-pc-badge" data-tone="@tone"><i class="bi @icon" aria-hidden="true"></i>@L[state]</span>
-                    <p class="wasla-settings-row__description" id="ownChannelStateText">@L[$"{state}.Text"]</p>
-                    @if (waits)
-                    {
-                        <p class="wasla-settings-row__description">@L["OwnChannel.State.Waiting.Note"]</p>
-                        if (Model.Missing.Count > 0)
-                        {
-                            <p class="wasla-settings-row__description">@L["OwnChannel.State.Waiting.Missing"]</p>
-                        }
-                    }
-                    @if (Model.Missing.Count > 0)
-                    {
-                        <ul class="wasla-own-channel__missing" id="ownChannelMissing">
-                            @foreach (var problem in Model.Missing)
-                            {
-                                <li data-missing="@problem">
-                                    @if (PlaceOf(problem) is { } place)
-                                    {
-                                        <a href="@place">@L.Text(problem)</a>
-                                    }
-                                    else
-                                    {
-                                        @L.Text(problem)
-                                    }
-                                </li>
-                            }
-                        </ul>
-                    }
-                    @if (firstTime && Model.Publishing.DeclineNote is { } note)
-                    {
-                        <div class="wasla-own-channel__declined" data-publish-declined>
-                            <p><strong>@L["OwnChannel.Publish.Declined"]</strong> <span dir="auto">@note</span></p>
-                            @if (Model.MayRequest)
-                            {
-                                <p>@L["OwnChannel.Publish.Declined.Again"]</p>
-                            }
-                        </div>
-                    }
-                    @if (firstTime && Model.MayRequest)
-                    {
-                        <p class="wasla-settings-row__description" id="ownChannelCharge">@L[Model.Publishing.PaysYearly ? "OwnChannel.Publish.Charge.Yearly" : "OwnChannel.Publish.Charge.Monthly", PlanPriceText.Amount(OwnChannelPrice.Monthly, L)]</p>
-                    }
-                    else if (firstTime)
-                    {
-                        <p class="wasla-settings-row__description" data-publish-owner-only>@L["OwnChannel.Publish.OwnerOnly"]</p>
-                    }
-                </div>
-                <div class="wasla-settings-row__control">
-                    @if (Model.IsPublished)
-                    {
-                        <form method="post" asp-area="Tenant" asp-controller="OwnChannel" asp-action="Stop" asp-antiforgery="true" data-own-channel-state-form="stop">
-                            <button type="submit" class="wasla-settings-action">@L["OwnChannel.Stop"]</button>
-                        </form>
-                    }
-                    else if (firstTime ? Model.MayRequest : !waits)
-                    {
-                        var description = $"{(Model.Missing.Count > 0 ? "ownChannelMissing" : null)} {(firstTime ? "ownChannelCharge" : null)}".Trim();
-                        <form method="post" asp-area="Tenant" asp-controller="OwnChannel" asp-action="@(firstTime ? "RequestPublishing" : "Publish")" asp-antiforgery="true" data-own-channel-state-form="publish">
-                            <button type="submit" class="btn btn-primary wasla-settings-primary" disabled="@(Model.Missing.Count > 0)" aria-describedby="@(description.Length > 0 ? description : null)">@L["OwnChannel.Publish"]</button>
-                        </form>
-                    }
-                </div>
+        <div class="wasla-setup__frame" data-setup-frame>
+            <p class="wasla-setup__frame-address" dir="ltr">@Model.Page.Text</p>
+            <div class="wasla-setup__frame-page" data-preview-place>
+                <iframe src="@Url.Action("Index", "OwnChannelPreview")" title="@L["OwnChannel.Setup.YourPage"]"></iframe>
             </div>
         </div>
-    </section>
+    </aside>
 
-    <section class="wasla-settings-group" aria-labelledby="ownChannelAddressTitle">
-        <div class="wasla-settings-group__header">
-            <h2 class="wasla-settings-group__title" id="ownChannelAddressTitle">@L["OwnChannel.Address.Title"]</h2>
-            <p class="wasla-settings-group__description">@L[Model.IsPublished && !closedAlthoughPublished ? "OwnChannel.Address.Description" : "OwnChannel.Address.NotYet"]</p>
-        </div>
-        <div class="wasla-settings-panel wasla-own-channel__address">
-            <div class="wasla-own-channel__link">
-                <a href="@Model.OrderPageUrl" target="_blank" rel="noopener noreferrer" dir="ltr" data-order-page-link>@Model.OrderPageUrl<span class="visually-hidden"> (@L["Common.OpensInNewTab"])</span></a>
-                <div class="wasla-own-channel__buttons">
-                    <a class="wasla-settings-action" asp-area="Tenant" asp-controller="OwnChannelPreview" asp-action="Index" target="_blank" data-order-page-preview>
-                        <i class="bi bi-eye" aria-hidden="true"></i><span>@L["OwnChannel.Preview"]<span class="visually-hidden"> (@L["Common.OpensInNewTab"])</span></span>
-                    </a>
-                    <button type="button" class="wasla-settings-action" data-copy="@Model.OrderPageUrl">
-                        <i class="bi bi-copy" aria-hidden="true"></i><span>@L["OwnChannel.Address.Copy"]</span>
-                    </button>
-                    <a class="wasla-settings-action" asp-area="Tenant" asp-controller="OwnChannel" asp-action="QrCode" download>
-                        <i class="bi bi-download" aria-hidden="true"></i><span>@L["OwnChannel.Address.DownloadQr"]</span>
-                    </a>
-                </div>
-            </div>
-            <img class="wasla-own-channel__qr" src="@Model.QrImage" alt="@L["OwnChannel.Address.QrAlt"]" width="160" height="160" />
-        </div>
-    </section>
-
-    <partial name="_Settings" model="Model.Form" />
+    <dialog class="wasla-setup__window" aria-label="@L["OwnChannel.Setup.YourPage"]" data-setup-window>
+        <div><span dir="ltr">@Model.Page.Text</span><button type="button" aria-label="@L["Common.Close"]" data-setup-window-close><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>
+        <div class="wasla-setup__window-page" data-window-place></div>
+    </dialog>
 </div>
 
 @section Scripts {
     <script>
-        window.waslaOwnChannelMessages = @Html.Raw(JsonSerializer.Serialize(options));
+        window.waslaOwnChannelMessages = @Html.Raw(JsonSerializer.Serialize(messages));
     </script>
+    <script src="~/js/own-channel/choice-rule.js" asp-append-version="true"></script>
+    <script src="~/js/own-channel/product-form.js" asp-append-version="true"></script>
+    <script src="~/js/own-channel/product-photo.js" asp-append-version="true"></script>
     <script src="~/js/own-channel/own-channel-page.js" asp-append-version="true"></script>
+    @if (review)
+    {
+        <script src="~/js/own-channel/menu-import.js" asp-append-version="true"></script>
+    }
+    <script src="~/js/own-channel/menu-import-kept.js" asp-append-version="true"></script>
+    <script src="~/js/own-channel/share-card.js" asp-append-version="true"></script>
+    <script src="~/js/own-channel/setup-preview.js" asp-append-version="true"></script>
+    <script src="~/js/own-channel/setup.js" asp-append-version="true"></script>
 }

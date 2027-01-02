@@ -3453,6 +3453,52 @@ a.wasla-live-print-status__chip:focus-visible {
   color: var(--color-danger);
 }
 
+/* WAS-410: the restaurant stopped its own order page (orders-live-own-page.js). Quiet, because it is its own decision, but not to be forgotten. */
+.wasla-live-own-page {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.wasla-live-own-page > :not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 1.875rem;
+  padding: 2px .75rem;
+  border-radius: 1rem;
+  background: var(--wasla-surface-muted);
+  color: var(--wasla-text);
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.wasla-live-own-page > :has(> form) {
+  padding-inline-end: 2px;
+}
+
+.wasla-live-own-page form {
+  margin: 0;
+}
+
+.wasla-live-own-page button {
+  min-height: 1.625rem;
+  padding-inline: .75rem;
+  border: 1px solid var(--wasla-border-strong);
+  border-radius: 1rem;
+  background: var(--wasla-surface);
+  color: inherit;
+  font: inherit;
+}
+
+@media (pointer: coarse) {
+  .wasla-live-own-page > :not([hidden]),
+  .wasla-live-own-page button {
+    min-height: 2.75rem;
+    border-radius: 1.375rem;
+  }
+}
+
 /* Board card: the markers' own line under the head (pickup, receipt problem), empty for every other order. */
 .wasla-live-card__fulfillment {
   display: flex;
@@ -5622,7 +5668,7 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 
 /* Links (Wasla buttons rendered as links, the menu screen's platform links, the Orders status chips and the links of the
    Live Screen Focus panel keep their own colors) */
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip):not(:where(.wasla-focus-order a, .wasla-od a, .wasla-refund-go, .wasla-deliveries a, .wasla-delivery-tabs a, .wasla-delivery-btn, .wasla-dashboard a)) {
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip):not(:where(.wasla-focus-order a, .wasla-od a, .wasla-refund-go, .wasla-deliveries a, .wasla-delivery-tabs a, .wasla-delivery-btn, .wasla-dashboard a, .wasla-setup a)) {
   color: color-mix(in srgb, var(--color-accent) 88%, #fff);
 }
 

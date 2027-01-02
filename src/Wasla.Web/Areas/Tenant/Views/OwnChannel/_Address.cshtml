@@ -1,0 +1,57 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelSetupViewModel
+@using System.Text.Json
+@using Wasla.Application.OwnChannel
+@using Wasla.Web.Models.OwnChannel
+@using Wasla.Web.OwnChannel
+@* The page's address with its sharing card, and once the page was public also whether it takes orders. *@
+@{
+    var stopped = Model.State == OwnChannelSetupState.Stopped;
+    var incomplete = Model.State == OwnChannelSetupState.PublishedIncomplete;
+    var (name, rest) = (Model.Page.Text.Split('.')[0], Model.Page.Text[Model.Page.Text.Split('.')[0].Length..]);
+    var card = new { name = Model.RestaurantName, page = name, rest, logo = Model.LogoUrl, photo = Model.CardPhotoUrl };
+}
+<section class="wasla-setup__address" aria-label="@L["OwnChannel.Address.Title"]">
+    <div class="wasla-setup__address-text">
+        @if (Model.IsLive)
+        {
+            <div class="wasla-setup__status" data-own-channel-state="@(stopped ? "stopped" : incomplete ? "incomplete" : "published")">
+                <span class="wasla-pc-badge" data-tone="@(stopped ? "neutral" : incomplete ? "warning" : "success")"><i class="bi @(stopped ? "bi-pause-circle" : incomplete ? "bi-exclamation-triangle" : "bi-check-circle")" aria-hidden="true"></i>@L[stopped ? "OwnChannel.Setup.State.Closed" : incomplete ? "OwnChannel.State.PublishedIncomplete" : "OwnChannel.Setup.State.Open"]</span>
+                @if (stopped)
+                {
+                    <button type="submit" form="setupActions" class="wasla-settings-action" formaction="@Url.Action("Publish", "OwnChannel")" disabled="@(Model.Missing.Count > 0)" aria-describedby="@(Model.Missing.Count > 0 ? "setupMissing" : null)" data-reopen data-from="state">@L["OwnChannel.Reopen"]</button>
+                }
+                else
+                {
+                    <button type="submit" form="setupActions" class="wasla-setup__quiet" formaction="@Url.Action("Stop", "OwnChannel")" data-stop data-from="state">@L["OwnChannel.Stop"]</button>
+                }
+            </div>
+            if (Model.Missing.Count > 0)
+            {
+                <ul class="wasla-own-channel__missing" id="setupMissing">
+                    @foreach (var problem in Model.Missing)
+                    {
+                        <li data-missing="@problem">@if (OwnChannelSetup.StepOf(problem) is { } step)
+                            {<a href="@Url.OwnChannelStep(step)">@L.Text(problem)</a>}
+                            else
+                            {@L.Text(problem)}</li>
+                    }
+                </ul>
+            }
+        }
+        else
+        {
+            <h3 class="wasla-setup__label">@L["OwnChannel.Setup.Address.Ready"]</h3>
+        }
+        <div class="wasla-setup__address-name">
+            <p dir="ltr" style="--length: @Model.Page.Text.Length" data-order-page-link>@name<span>@rest</span></p>
+            <button type="button" class="wasla-setup__copy" data-copy="@Model.PageUrl"><i class="bi bi-copy" aria-hidden="true"></i><span>@L["OwnChannel.Setup.Copy"]</span></button>
+        </div>
+    </div>
+    <figure class="wasla-setup__card" data-share-card="@JsonSerializer.Serialize(card)" hidden>
+        <img alt="@L["OwnChannel.Card.Alt"]" width="176" height="313" />
+        <figcaption>
+            <button type="button" data-card-share hidden><i class="bi bi-share" aria-hidden="true"></i>@L["OwnChannel.Card.Share"]</button>
+            <a download="@L["OwnChannel.Card.File"]" data-card-download><i class="bi bi-download" aria-hidden="true"></i>@L["OwnChannel.Card.Download"]</a>
+        </figcaption>
+    </figure>
+</section>

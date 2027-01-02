@@ -1,0 +1,354 @@
+/* The setup of the restaurant's own order page (WAS-410, OwnChannel/Index.cshtml): four steps on one side, and beside them the page as its
+   customers see it. Colours are the panel's tokens, so the night palette applies; the large words are in the order page's own typeface. */
+
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 600 800; font-display: swap; src: url("../fonts/bricolage-grotesque/bricolage-grotesque-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 600 800; font-display: swap; src: url("../fonts/bricolage-grotesque/bricolage-grotesque-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+2000-206F, U+2212; }
+
+.wasla-setup {
+  --setup-display: "Bricolage Grotesque", system-ui, "Segoe UI", sans-serif;
+  --setup-stage: #ebe5dc;
+  --setup-number: #9e4122;
+  --setup-indent: 2.125rem;
+  color: var(--wasla-text);
+}
+[data-bs-theme="dark"] .wasla-setup { --setup-stage: var(--wasla-surface-muted); --setup-number: var(--wasla-accent-hover); }
+:root[dir="rtl"] .wasla-setup { --setup-display: system-ui, "Segoe UI", Tahoma, Arial, sans-serif; }
+body.wasla-tenant.wasla-app .wasla-settings-page.wasla-setup { max-width: none; }
+.wasla-setup :is(p, ul, ol, h2, h3, legend, figure) { margin: 0; padding: 0; list-style: none; }
+.wasla-setup :is(summary) { list-style: none; cursor: pointer; }
+.wasla-setup summary::-webkit-details-marker { display: none; }
+body.wasla-tenant.wasla-app .wasla-setup [tabindex="-1"]:is(:focus, :focus-visible) { outline: 0; }
+.wasla-setup__pane[aria-busy="true"], .wasla-setup [data-setup-body][aria-busy="true"] { cursor: progress; }
+
+/* --- Words and buttons --- */
+
+body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__title { font: 700 3.375rem/1.04 var(--setup-display); letter-spacing: -0.028em; text-wrap: balance; }
+:root[dir="rtl"] body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__title { line-height: 1.3; letter-spacing: 0; }
+.wasla-setup__intro { font-size: 1.125rem; line-height: 1.45; }
+.wasla-setup__lead { font-size: 1.0625rem; line-height: 1.5; text-wrap: pretty; }
+.wasla-setup__note { color: var(--wasla-text-secondary); font-size: 0.875rem; line-height: 1.45; }
+.wasla-setup__note:empty { display: none; }
+body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__label { color: var(--wasla-text-secondary); font-size: 0.875rem; font-weight: 500; line-height: 1.45; }
+.wasla-setup__optional { font-weight: 400; color: var(--wasla-text-secondary); }
+.wasla-setup .wasla-setup__error { flex: 0 0 100%; margin-top: 1rem; color: var(--wasla-danger); font-size: 0.9375rem; font-weight: 500; }
+
+body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__go { min-height: 3.125rem; padding-inline: 1.625rem; font-size: 1rem; }
+.wasla-setup__go { display: inline-flex; align-items: center; justify-content: center; }
+.wasla-setup__go.is-fetching { pointer-events: none; opacity: 0.75; }
+.wasla-setup__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 1.625rem; margin-top: 1.375rem; }
+.wasla-setup__ways { display: flex; flex-wrap: wrap; gap: 0.25rem 1.375rem; }
+body.wasla-tenant.wasla-app .wasla-setup :is(.wasla-setup__quiet, .wasla-setup__ways a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wasla-text-secondary);
+  font-size: 0.9375rem;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: var(--wasla-border-strong);
+  text-underline-offset: 4px;
+}
+body.wasla-tenant.wasla-app .wasla-setup :is(.wasla-setup__quiet, .wasla-setup__ways a):hover { color: var(--wasla-text); text-decoration-color: currentColor; }
+.wasla-setup :is(a, button, summary):focus-visible { outline: 2px solid var(--wasla-accent-hover); outline-offset: 2px; border-radius: 4px; }
+
+.wasla-setup__price b { display: block; font: 700 1.25rem/1.2 var(--setup-display); }
+.wasla-setup__price b small { margin-inline-start: 0.125rem; color: var(--wasla-text-secondary); font: 400 0.875rem/1 "Segoe UI", system-ui, sans-serif; }
+.wasla-setup__price span { color: var(--wasla-text-secondary); font-size: 0.875rem; line-height: 1.45; }
+.wasla-setup .wasla-setup__received { display: flex; gap: 0.6875rem; max-width: 30em; margin-top: 1.25rem; font-size: 1rem; line-height: 1.5; }
+.wasla-setup__received .bi { flex: none; color: var(--wasla-success); font-size: 1.25rem; }
+.wasla-setup .wasla-own-channel__declined { margin-top: 1rem; }
+.wasla-setup .wasla-setup__title ~ .wasla-setup__lead { margin-top: 1.25rem; }
+
+/* --- The steps --- */
+
+.wasla-setup .wasla-setup__steps { margin-top: 1.375rem; }
+.wasla-setup__step { border-top: 1px solid var(--wasla-border); }
+.wasla-setup__step:last-child { border-bottom: 1px solid var(--wasla-border); }
+body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__step > a, .wasla-setup__step.is-last {
+  display: grid;
+  grid-template-columns: var(--setup-indent) 9.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 3.375rem;
+  color: var(--wasla-text);
+  font-size: 1rem;
+  text-decoration: none;
+}
+.wasla-setup__step b { font-weight: 600; }
+.wasla-setup__number, .wasla-setup__value { color: var(--wasla-text-secondary); }
+.wasla-setup__value { min-width: 0; font-size: 0.9375rem; overflow-wrap: anywhere; }
+.wasla-setup__step.is-done .wasla-setup__value { color: var(--wasla-text); font-size: 1rem; }
+.wasla-setup__step.is-done .wasla-setup__number { color: var(--wasla-success); font-size: 1.125rem; }
+.wasla-setup__step u { margin-inline-start: 0.875rem; color: var(--wasla-text-secondary); font-size: 0.875rem; text-decoration-color: var(--wasla-border-strong); text-underline-offset: 4px; }
+.wasla-setup__step > a:hover u { color: var(--wasla-text); text-decoration-color: currentColor; }
+.wasla-setup__step.is-last b { color: var(--wasla-text-secondary); }
+.wasla-setup__step.is-open { padding-block: 1.5rem 1.25rem; scroll-margin-top: 1rem; }
+body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__step.is-open > h2 { display: grid; grid-template-columns: var(--setup-indent) minmax(0, 1fr); font: 700 2.625rem/1.06 var(--setup-display); letter-spacing: -0.026em; }
+:root[dir="rtl"] body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__step.is-open > h2 { line-height: 1.3; letter-spacing: 0; }
+.wasla-setup__step.is-open > h2 > span { color: var(--setup-number); font-size: 0.72em; letter-spacing: 0; line-height: 1.47; }
+.wasla-setup__step.is-open > h2 > span .bi { color: var(--wasla-success); }
+.wasla-setup__content { display: grid; padding-inline-start: var(--setup-indent); animation: wasla-setup-open 0.34s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.wasla-setup__content > div { min-width: 0; min-height: 0; padding-top: 0.75rem; }
+.is-still .wasla-setup__content { animation: none; }
+@keyframes wasla-setup-open { from { opacity: 0; transform: translateY(-0.5rem); } }
+
+/* The button of the open step stays in reach while its content is longer than the window. */
+.wasla-setup__content .wasla-setup__actions { position: sticky; bottom: 0; z-index: 1; margin-top: 0.75rem; margin-inline: -3px; padding: 0.625rem 3px; background: var(--wasla-bg); container-type: scroll-state; }
+@container scroll-state(stuck: bottom) {
+  .wasla-setup__actions::before { content: ""; position: absolute; inset: 0 3px auto; border-top: 1px solid var(--wasla-border-strong); }
+}
+
+/* --- The menu --- */
+
+.wasla-setup__list { container: setup-list / inline-size; margin-top: 0.375rem; }
+.wasla-setup__list section + section { margin-top: 0.625rem; }
+.wasla-setup__category { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__category h3 { min-width: 0; font-size: 1rem; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+body.wasla-tenant.wasla-app .wasla-setup__category h3 a { display: inline-flex; align-items: center; min-height: 2rem; color: inherit; text-decoration: none; }
+.wasla-setup__category h3 a:hover { text-decoration: underline; text-decoration-color: var(--wasla-border-strong); text-underline-offset: 4px; }
+.wasla-setup__list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-bottom: 1px solid var(--wasla-border); }
+.wasla-setup__list li.is-open { display: block; border-bottom: 0; }
+body.wasla-tenant.wasla-app .wasla-setup__product { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; color: var(--wasla-text); font-size: 0.9375rem; text-decoration: none; }
+.wasla-setup__product > span:first-child { display: grid; min-width: 0; padding-block: 0.4375rem; overflow-wrap: anywhere; }
+.wasla-setup__product > span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wasla-setup__product small { color: var(--wasla-text-secondary); font-size: 0.84375rem; line-height: 1.35; }
+.wasla-setup__product:hover > span:first-child > span { text-decoration: underline; text-decoration-color: var(--wasla-border-strong); text-underline-offset: 4px; }
+body.wasla-tenant.wasla-app .wasla-setup .is-out .wasla-setup__product { color: var(--wasla-text-secondary); }
+.wasla-setup__acts { display: flex; flex: none; justify-content: flex-end; }
+body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__acts .wasla-setup__quiet { min-height: 2.75rem; margin-inline-start: 1.125rem; font-size: 0.875rem; white-space: nowrap; }
+.wasla-setup__acts .wasla-setup__quiet + .wasla-setup__quiet { min-width: 2.375rem; justify-content: flex-end; }
+.is-live .wasla-setup__acts .wasla-setup__quiet + .wasla-setup__quiet { min-width: 5.125rem; }
+body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__category .wasla-setup__quiet { min-height: 2rem; }
+.wasla-setup__category .wasla-setup__quiet:only-child { margin-inline-end: 3.5rem; }
+.is-live .wasla-setup__category .wasla-setup__quiet:only-child { margin-inline-end: 6.25rem; }
+body.wasla-tenant.wasla-app .wasla-setup__add { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.625rem; color: var(--wasla-text-secondary); font-size: 0.9375rem; text-decoration: none; }
+.wasla-setup__add .bi, .wasla-setup__new > summary .bi { margin-inline-start: 1px; font-size: 0.8125rem; }
+body.wasla-tenant.wasla-app .wasla-setup__add:hover { color: var(--wasla-text); }
+.wasla-setup__add:hover > span { text-decoration: underline; text-decoration-color: var(--wasla-border-strong); text-underline-offset: 4px; }
+.wasla-setup .wasla-setup__list-end { margin-top: 0.375rem; border-top: 1px solid var(--wasla-border); }
+@container setup-list (max-width: 27.5rem) {
+  .wasla-setup__list li { grid-template-columns: minmax(0, 1fr); }
+  .wasla-setup__product { align-items: baseline; }
+  body.wasla-tenant.wasla-app .wasla-setup__product { min-height: 2.5rem; }
+  .wasla-setup__product > span:first-child { padding-block: 0.6875rem 0.0625rem; }
+  .wasla-setup__list li > .wasla-setup__acts { justify-content: flex-start; gap: 1.25rem; }
+  body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__list li > .wasla-setup__acts .wasla-setup__quiet { min-width: 0; margin-inline-start: 0; }
+  body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__category .wasla-setup__quiet { min-height: 2.75rem; }
+  .wasla-setup__category .wasla-setup__quiet:only-child { margin-inline-end: 0; }
+}
+
+/* What was just saved shows itself once. */
+.is-saved { scroll-margin: 5rem 0 9rem; animation: wasla-setup-saved 1.8s ease-out; }
+@keyframes wasla-setup-saved { from { background: var(--wasla-accent-soft); } }
+
+.wasla-setup__name { max-width: 32.5rem; padding-block: 0.5rem 0.75rem; scroll-margin: 5rem 0 1.5rem; }
+.wasla-setup__lead + .wasla-setup__name { margin-top: 1rem; }
+.wasla-setup__name > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.875rem; margin-top: 0.375rem; }
+.wasla-setup .wasla-setup__name .form-control { flex: 1 1 12.5rem; width: auto; min-width: 0; }
+body.wasla-tenant.wasla-app .wasla-setup :is(.wasla-setup__name, .wasla-setup__form-end) .btn { min-height: 2.75rem; padding-inline: 1.5rem; font-size: 0.9375rem; }
+.wasla-setup__name + .wasla-setup__ways { margin-top: 0.5rem; }
+.wasla-setup__move { display: inline-flex; }
+
+/* --- The product form --- */
+
+.wasla-setup__form { container: setup-form / inline-size; margin-block: 0.5rem 0.625rem; padding: 1rem 1.125rem 0.875rem; border: 1px solid var(--wasla-border-strong); border-radius: 0.75rem; background: var(--wasla-surface); scroll-margin: 5rem 0 1rem; }
+.wasla-setup .wasla-account-field { max-width: none; }
+.wasla-setup__form-top { display: grid; gap: 0.875rem; }
+.wasla-setup__fields { display: grid; gap: 0.75rem; align-content: start; }
+.wasla-setup__price-category { display: grid; grid-template-columns: 6.75rem minmax(0, 1fr); gap: 0 0.875rem; }
+.wasla-setup__price-category > :not(.wasla-account-field) { grid-column: 1 / -1; }
+.wasla-setup__options { margin-top: 0.875rem; border-top: 1px solid var(--wasla-border); scroll-margin-top: 5rem; }
+.wasla-setup__options > summary { display: flex; align-items: center; gap: 0.875rem; min-height: 3rem; font-size: 0.9375rem; }
+.wasla-setup__options > summary b { font-weight: 600; white-space: nowrap; }
+.wasla-setup__options > summary > span { flex: 1; min-width: 0; color: var(--wasla-text-secondary); font-size: 0.875rem; text-align: end; overflow-wrap: anywhere; }
+.wasla-setup__options > summary .bi { color: var(--wasla-text-secondary); font-size: 0.8125rem; transition: rotate 0.15s; }
+.wasla-setup__options[open] > summary .bi { rotate: 180deg; }
+.wasla-setup__options[open] > summary > span { visibility: hidden; }
+.wasla-setup .form-text { margin: 0; color: var(--wasla-text-secondary); font-size: 0.875rem; line-height: 1.45; }
+.wasla-setup__options .wasla-own-channel__groups { display: grid; gap: 0.75rem; margin-block: 0.75rem; }
+.wasla-setup__options .wasla-own-channel__groups:empty { display: none; }
+.wasla-setup__options .wasla-own-channel__group { padding: 0.875rem 1rem 0.375rem; border-radius: 0.625rem; background: var(--wasla-bg); box-shadow: none; }
+.wasla-setup__options > .wasla-settings-action { margin-bottom: 0.25rem; }
+.wasla-setup__form-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.375rem; margin-top: 0.875rem; }
+.wasla-setup__form-end .wasla-setup__move { margin-inline-start: auto; }
+body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__remove:hover { color: var(--wasla-danger); }
+@container setup-form (min-width: 31rem) {
+  .wasla-setup__form-top { grid-template-columns: 9.875rem minmax(0, 1fr); gap: 1.25rem; }
+  .wasla-setup__price-category { grid-template-columns: 7.75rem minmax(0, 1fr); }
+}
+
+/* --- A list under review --- */
+
+.wasla-setup .wasla-own-channel__import { margin-top: 0.875rem; }
+.wasla-setup .wasla-own-channel__import .wasla-own-channel__category { padding-inline: 0; }
+/* Under the "Düzenle" of the products below it. */
+.wasla-setup__rename:not([open]) { margin-inline-end: 4.6875rem; }
+.wasla-setup__rename[open] { order: 1; flex-basis: 100%; }
+.wasla-own-channel__category-head > h3 { margin-inline-end: auto; }
+.wasla-setup__rename > summary, .wasla-setup__new > summary { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; color: var(--wasla-text-secondary); font-size: 0.9375rem; }
+.wasla-setup__rename > summary { font-size: 0.875rem; text-decoration: underline; text-decoration-color: var(--wasla-border-strong); text-underline-offset: 4px; }
+.wasla-setup :is(.wasla-setup__rename, .wasla-setup__new) > summary:hover { color: var(--wasla-text); }
+.wasla-setup__rename label { display: grid; gap: 0.375rem; max-width: 24rem; }
+.wasla-own-channel__category-head:has(.wasla-setup__rename) { flex-wrap: wrap; justify-content: flex-start; }
+.wasla-setup__new > div:not(.wasla-setup__name) { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: 0.75rem 0.875rem; margin-bottom: 0.75rem; padding: 0.875rem 1rem; border: 1px solid var(--wasla-border-strong); border-radius: 0.75rem; background: var(--wasla-surface); }
+.wasla-setup__new > div:not(.wasla-setup__name) > :nth-child(n + 3) { grid-column: 1 / -1; }
+.wasla-setup__new > div:not(.wasla-setup__name) > button { justify-self: start; }
+.wasla-setup__new label:not([for]) { display: grid; gap: 0.375rem; align-content: start; }
+.wasla-setup .wasla-setup__item-description { grid-column: 1 / -1; }
+
+/* --- Delivery, payment, phone and hours --- */
+
+.wasla-setup__set { min-width: 0; margin: 0; padding: 0; border: 0; }
+.wasla-setup__set + .wasla-setup__set { margin-top: 1.125rem; }
+.wasla-setup__set legend { float: none; width: auto; font-size: 1rem; font-weight: 600; line-height: 1.5; }
+.wasla-setup__set .wasla-own-channel__check { min-height: 2.5rem; padding-block: 0.45rem; font-size: 1rem; }
+.wasla-setup__under { display: grid; gap: 0.75rem; padding: 0.125rem 0 0.75rem; padding-inline-start: 1.875rem; }
+.wasla-setup__set > div:has(> label > input:not(:checked)) > .wasla-setup__under { display: none; }
+.wasla-setup__pair { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 0.875rem; }
+.wasla-setup textarea.form-control { resize: vertical; }
+.wasla-setup__beside { display: flex; flex-wrap: wrap; gap: 0 1.875rem; }
+.wasla-setup__brands { display: flex; flex-wrap: wrap; gap: 0 1rem; padding-inline-start: 1.875rem; }
+.wasla-setup__brands .wasla-own-channel__check { gap: 0.5rem; font-size: 0.9375rem; }
+.wasla-setup__set:has(#TakesMealCards:not(:checked)) .wasla-setup__brands { display: none; }
+.wasla-setup .wasla-setup__single { max-width: 18.75rem; margin-top: 1.125rem; }
+body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__single .form-control { height: 3.125rem; font-size: 1.125rem; }
+.wasla-setup__same { margin-top: 0.625rem; font-size: 1rem; }
+.wasla-setup__times { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; }
+body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__times .form-control { width: auto; min-width: 7.25rem; }
+.wasla-setup__every { margin-top: 0.375rem; }
+body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__every .form-control { min-width: 8.5rem; height: 3.125rem; font-size: 1.125rem; }
+.wasla-setup__day-note { color: var(--wasla-text-secondary); font-size: 0.875rem; white-space: nowrap; }
+.wasla-setup__hours:has([data-same-hours]:checked) .wasla-setup__week, .wasla-setup__hours:has([data-same-hours]:not(:checked)) .wasla-setup__every { display: none; }
+.wasla-setup__week > [data-day] { display: grid; grid-template-columns: 6.5rem 6.5rem minmax(0, 1fr); align-items: center; min-height: 3.375rem; border-bottom: 1px solid var(--wasla-border); font-size: 0.9375rem; }
+.wasla-setup__week b { font-weight: 500; }
+.wasla-setup__week > [data-day] > .wasla-account-field__error { grid-column: 1 / -1; padding-bottom: 0.5rem; }
+.wasla-setup__week > [data-day]:has(> label > input:checked) .wasla-setup__times { display: none; }
+
+/* --- The address and its card --- */
+
+.wasla-setup__status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.125rem; min-height: 2.5rem; }
+.wasla-setup__address { margin-top: 2.5rem; }
+.wasla-setup__address:has(.wasla-setup__status) { margin-top: 0; }
+.wasla-setup__address-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 0.875rem; margin-top: 0.25rem; }
+.wasla-setup__status ~ .wasla-setup__address-name { margin-top: 0.75rem; }
+.wasla-setup__address-name p { flex: 0 0 100%; font: 700 2.0625rem/1.15 var(--setup-display); font-size: clamp(1.125rem, calc(200cqi / var(--length)), 2.0625rem); letter-spacing: -0.025em; overflow-wrap: anywhere; text-align: start; }
+:root[dir="rtl"] .wasla-setup__address-name p { text-align: end; }
+.wasla-setup__address-name p span { color: var(--wasla-text-secondary); font-weight: 600; }
+.wasla-setup__copy { display: inline-flex; align-items: center; gap: 0.4375rem; min-height: 2.5rem; padding-inline: 0.875rem; border: 1px solid var(--wasla-border-strong); border-radius: 0.5rem; background: var(--wasla-surface); color: var(--wasla-text); font-size: 0.875rem; font-weight: 500; }
+.wasla-setup__copy:hover { border-color: var(--wasla-text-secondary); }
+.wasla-setup .wasla-setup__card { display: flex; align-items: end; gap: 1.5rem; margin-top: 1.25rem; }
+.wasla-setup__card[hidden] { display: none; }
+.wasla-setup__card img { display: block; width: 11rem; height: auto; border: 1px solid var(--wasla-border); border-radius: 0.625rem; box-shadow: 0 12px 30px -14px rgba(41, 31, 23, 0.4); }
+.wasla-setup__card figcaption { display: flex; flex-direction: column; font-size: 0.875rem; }
+body.wasla-tenant.wasla-app .wasla-setup__card figcaption > :is(a, button):not([hidden]) { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding: 0; border: 0; background: none; color: var(--wasla-text); text-decoration: none; }
+.wasla-setup__card figcaption > :hover { text-decoration: underline; text-underline-offset: 4px; }
+.wasla-setup__card figcaption i { color: var(--wasla-text-secondary); font-size: 0.9375rem; }
+.wasla-setup__after { margin-top: 2.5rem; }
+.wasla-setup .wasla-setup__after .wasla-setup__steps { margin-top: 0.375rem; }
+
+/* --- The page beside it --- */
+
+.wasla-setup__views { display: none; }
+.wasla-setup__views img { width: 1.375rem; height: 1.375rem; margin-inline-end: 0.5rem; object-fit: contain; }
+.wasla-setup__seen { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; color: var(--wasla-text-secondary); font-size: 0.875rem; line-height: 1.45; }
+.wasla-setup__seen :is(span[data-seen], button):not([hidden]) { display: inline-flex; align-items: center; gap: 0.4375rem; }
+.wasla-setup__seen button { min-height: 2rem; padding: 0; border: 0; background: none; color: inherit; white-space: nowrap; }
+.wasla-setup__seen button:hover { color: var(--wasla-text); }
+.wasla-setup__frame { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--wasla-border-strong); background: #f7f4ee; }
+[data-bs-theme="dark"] .wasla-setup__frame { background: #1b1916; }
+.wasla-setup__frame-address { flex: none; overflow: hidden; padding: 0.5625rem 1rem; border-bottom: 1px solid var(--wasla-border); background: var(--wasla-surface); color: var(--wasla-text-secondary); font-size: 0.8125rem; line-height: 1.4; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.wasla-setup .wasla-setup__frame-address { padding: 0.5625rem 1rem; }
+.wasla-setup :is(.wasla-setup__frame-page, .wasla-setup__window-page) { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.wasla-setup iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; color-scheme: light; }
+[data-bs-theme="dark"] .wasla-setup iframe { color-scheme: dark; }
+.wasla-setup iframe[data-next] { visibility: hidden; }
+
+.wasla-setup__window { width: min(73.75rem, 100vw - 2rem); max-width: none; height: calc(100dvh - 2rem); max-height: none; padding: 0; overflow: hidden; border: 0; border-radius: 1rem; background: #f7f4ee; }
+[data-bs-theme="dark"] .wasla-setup__window { background: #1b1916; }
+.wasla-setup__window[open] { display: flex; flex-direction: column; }
+.wasla-setup__window::backdrop { background: rgba(27, 25, 22, 0.6); }
+.wasla-setup__window > div:first-child { position: relative; display: flex; align-items: center; justify-content: center; padding: 0.5rem 3.75rem; border-bottom: 1px solid var(--wasla-border); background: var(--wasla-surface); color: var(--wasla-text-secondary); font-size: 0.875rem; line-height: 1.75rem; }
+.wasla-setup__window > div:first-child button { position: absolute; inset-inline-end: 0.5rem; width: 2.5rem; height: 2.5rem; border: 0; background: none; color: inherit; font-size: 1.0625rem; }
+
+@media (min-width: 768px) {
+  /* The stage reaches the edges of the window and stays while the steps scroll, which needs the page itself as its scroller. */
+  body.wasla-app.wasla-tenant-shell:has(.wasla-setup) { overflow: visible; }
+  body:has(.wasla-setup) #tenant-main :is(.app-content, .container-fluid) { overflow: visible; }
+  body.wasla-app:has(.wasla-setup) #tenant-main { padding-bottom: 0; }
+  .wasla-setup { display: grid; grid-template-columns: minmax(0, 41.25rem) minmax(25.625rem, 1fr); gap: 3.25rem; }
+  .wasla-setup__main { container: setup-main / inline-size; padding-bottom: 2.5rem; }
+  body.wasla-tenant.wasla-app .wasla-setup .wasla-page-header { margin-bottom: 2rem; }
+  .wasla-setup__stage { position: sticky; top: 0; display: flex; flex-direction: column; align-self: start; height: 100vh; margin: -1rem; margin-inline-start: 0; margin-inline-end: -1.25rem; padding-top: 1.125rem; overflow: hidden; background: var(--setup-stage); }
+  .wasla-setup__stage > * { width: 23.125rem; margin-inline: auto; }
+  .wasla-setup__seen { margin-bottom: 0.75rem; }
+  .wasla-setup__frame { flex: 1; min-height: 0; border-bottom: 0; border-radius: 1.625rem 1.625rem 0 0; box-shadow: 0 18px 50px -14px rgba(41, 31, 23, 0.34); }
+  /* The page is drawn at a phone's width of 390 and made a little smaller. */
+  .wasla-setup__frame-page { --scale: 0.9462; }
+  .wasla-setup__frame-page > iframe { width: calc(100% / var(--scale)); height: calc(100% / var(--scale)); transform: scale(var(--scale)); transform-origin: 0 0; }
+  :root[dir="rtl"] .wasla-setup__frame-page > iframe { transform-origin: 100% 0; }
+
+  .wasla-setup__address { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; column-gap: 2.75rem; }
+  .wasla-setup__address-text { min-width: 0; container-type: inline-size; }
+  .wasla-setup .wasla-setup__card { display: block; grid-column: 2; margin-top: 0; }
+  .wasla-setup__card[hidden] { display: none; }
+  .wasla-setup__card figcaption { flex-direction: row; justify-content: space-between; margin-top: 0.375rem; }
+  .wasla-setup__address:has(.wasla-setup__card) ~ .wasla-setup__after { margin-top: 1.25rem; }
+  @container setup-main (max-width: 30rem) {
+    .wasla-setup__address { display: block; }
+    .wasla-setup .wasla-setup__card:not([hidden]) { display: flex; margin-top: 1.25rem; }
+    .wasla-setup__card figcaption { flex-direction: column; }
+    .wasla-setup .wasla-setup__after { margin-top: 2.25rem; }
+    body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__step > a, .wasla-setup__step.is-last { grid-template-columns: var(--setup-indent) minmax(0, 1fr) auto; align-content: center; gap: 1px 0; min-height: 3.5rem; padding-block: 0.5rem; }
+    .wasla-setup__step:not(.is-open) .wasla-setup__value { grid-area: 2 / 2; }
+    .wasla-setup__step > a > u { grid-area: 1 / 3 / span 2; }
+  }
+}
+@media (max-width: 1100px) and (min-width: 768px) {
+  .wasla-setup { grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.5rem; }
+  .wasla-setup__stage > * { width: 19rem; }
+  .wasla-setup__frame-page { --scale: 0.775; }
+}
+
+@media (max-width: 767.98px) {
+  .wasla-setup { --setup-indent: 1.75rem; }
+  body.wasla-tenant.wasla-app .wasla-setup .wasla-page-header { margin-bottom: 0.5rem; }
+  body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__title { font-size: 2.5rem; }
+  body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__step.is-open > h2 { font-size: 2.125rem; }
+  .wasla-setup__views { display: block; position: sticky; top: 0; z-index: 3; margin-inline: -0.75rem; padding: 0.5rem 0.75rem; background: var(--wasla-bg); }
+  .wasla-setup__views .wasla-delivery-tabs { display: flex; }
+  .wasla-setup__views .wasla-delivery-tabs > a { flex: 1; justify-content: center; }
+  .wasla-setup [data-setup-body] { padding-top: 1.125rem; }
+  .wasla-setup__stage { display: none; }
+  .wasla-setup.is-page .wasla-setup__stage { display: block; margin-inline: -0.75rem; }
+  .wasla-setup.is-page [data-setup-body] { display: none; }
+  .wasla-setup__seen { padding: 0 0.75rem 0.5rem; }
+  .wasla-setup__frame { height: calc(100dvh - 13.5rem); min-height: 26.25rem; border-width: 1px 0 0; }
+  .wasla-setup__intro, .wasla-setup__lead { font-size: 1rem; }
+  .wasla-setup .wasla-setup__steps { margin-top: 1rem; }
+  .wasla-setup__step.is-open { padding-block: 1.25rem 0.875rem; scroll-margin-top: 4.5rem; }
+  .wasla-setup__content { padding-inline-start: 0; }
+  body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__step > a, .wasla-setup__step.is-last { grid-template-columns: var(--setup-indent) minmax(0, 1fr) auto; align-content: center; gap: 1px 0; min-height: 3.5rem; padding-block: 0.5rem; }
+  .wasla-setup__step:not(.is-open) .wasla-setup__value { grid-area: 2 / 2; font-size: 0.90625rem; }
+  .wasla-setup__step > a > u { grid-area: 1 / 3 / span 2; }
+  .wasla-setup__actions { gap: 0.25rem 1.375rem; }
+  .wasla-setup__actions > form, body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__go { width: 100%; }
+  body.wasla-tenant.wasla-app .wasla-setup :is(.form-control, .wasla-own-channel__check) { font-size: 1rem; }
+  .wasla-setup__form { padding: 0.875rem 0.875rem 0.75rem; }
+  body.wasla-tenant.wasla-app .wasla-setup__add { min-height: 2.875rem; }
+  .wasla-setup__under, .wasla-setup__brands { padding-inline-start: 0; }
+  .wasla-setup__options .wasla-own-channel__group { padding: 0.75rem 0.75rem 0.25rem; }
+  body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__every .form-control { min-width: 7.75rem; }
+  .wasla-setup__week > [data-day] { grid-template-columns: minmax(0, 1fr) auto; padding-block: 0.25rem 0.625rem; }
+  .wasla-setup__week .wasla-setup__times { grid-column: 1 / -1; }
+  .wasla-setup__address { container-type: inline-size; }
+  .wasla-setup__card img { width: 11.875rem; }
+  .wasla-setup__window { width: 100vw; height: 100dvh; border-radius: 0; }
+  .wasla-setup__new > div:not(.wasla-setup__name) { grid-template-columns: minmax(0, 1fr) 6.5rem; padding: 0.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wasla-setup__content, .is-saved { animation: none; }
+  .wasla-setup__options > summary .bi { transition: none; }
+}

@@ -40,6 +40,7 @@ public sealed class StorefrontController(
     ICurrentTenantService currentTenant,
     IOwnChannelStorefront storefront,
     IOwnChannelGate gate,
+    IOwnChannelPublishingService publishing,
     IRestaurantLogoService logos,
     IOptions<TenantOnboardingOptions> onboarding,
     IWebHostEnvironment environment,
@@ -59,7 +60,7 @@ public sealed class StorefrontController(
         if (await storefront.ReadAsync(tenant.Id, ct) is not { } page)
         {
             Response.StatusCode = StatusCodes.Status404NotFound;
-            return View("Closed", await HeaderAsync(tenant, ct));
+            return View("Closed", new StorefrontClosedModel(await HeaderAsync(tenant, ct), (await publishing.GetStoppedAsync(tenant.Id, ct))?.ContactPhone));
         }
 
         return View(new StorefrontPageModel(await HeaderAsync(tenant, ct) with { Hours = localizer.TodayText(page.Today) }, page));

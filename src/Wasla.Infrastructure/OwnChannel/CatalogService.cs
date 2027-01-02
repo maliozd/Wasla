@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.OwnChannel;
+using Wasla.Application.OwnChannel.MenuImport;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Infrastructure.Persistence.Tenant;
 
@@ -24,10 +25,12 @@ internal sealed class CatalogService(ITenantDbContextFactory tenants) : ICatalog
 
     public async Task<CatalogResult> AddCategoryAsync(Guid tenantId, string? name, CancellationToken ct)
     {
-        if (NameProblem(name, OwnChannelLimits.CategoryName) is { } problem)
+        if (CatalogRules.CategoryProblem(name) is { } problem)
             return new CatalogResult(problem);
 
         await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        if (await IsNameTakenAsync(db, null, name, ct).ConfigureAwait(false))
+            return new CatalogResult(CatalogProblem.NameTaken);
         if (await db.CatalogCategories.CountAsync(ct).ConfigureAwait(false) >= OwnChannelLimits.Categories)
             return new CatalogResult(CatalogProblem.TooMany);
 
@@ -40,10 +43,12 @@ internal sealed class CatalogService(ITenantDbContextFactory tenants) : ICatalog
 
     public async Task<CatalogResult> RenameCategoryAsync(Guid tenantId, Guid categoryId, string? name, CancellationToken ct)
     {
-        if (NameProblem(name, OwnChannelLimits.CategoryName) is { } problem)
+        if (CatalogRules.CategoryProblem(name) is { } problem)
             return new CatalogResult(problem);
 
         await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        if (await IsNameTakenAsync(db, categoryId, name, ct).ConfigureAwait(false))
+            return new CatalogResult(CatalogProblem.NameTaken);
         var trimmed = name!.Trim();
         var rows = await db.CatalogCategories.Where(c => c.Id == categoryId)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.Name, trimmed).SetProperty(c => c.UpdatedAt, DateTime.UtcNow), ct)
@@ -79,7 +84,7 @@ internal sealed class CatalogService(ITenantDbContextFactory tenants) : ICatalog
 
     public async Task<CatalogResult> SaveProductAsync(Guid tenantId, CatalogProductInput input, CancellationToken ct)
     {
-        if (ProductProblem(input) is { } problem)
+        if (CatalogRules.ProductProblem(input) is { } problem)
             return new CatalogResult(problem);
 
         await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
@@ -117,7 +122,6 @@ internal sealed class CatalogService(ITenantDbContextFactory tenants) : ICatalog
         product.Name = input.Name!.Trim();
         product.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
         product.Price = input.Price!.Value;
-        product.IsHidden = input.IsHidden;
         WriteOptions(db, product, input.OptionGroups);
 
         try
@@ -167,6 +171,17 @@ internal sealed class CatalogService(ITenantDbContextFactory tenants) : ICatalog
         return Found(
             await db.CatalogProducts.Where(p => p.Id == productId)
                 .ExecuteUpdateAsync(s => s.SetProperty(p => p.IsSoldOut, soldOut).SetProperty(p => p.UpdatedAt, DateTime.UtcNow), ct)
+                .ConfigureAwait(false),
+            productId);
+    }
+
+    /// <summary>Like <see cref="SetSoldOutAsync"/>, and for the same reason it leaves the version alone.</summary>
+    public async Task<CatalogResult> SetHiddenAsync(Guid tenantId, Guid productId, bool hidden, CancellationToken ct)
+    {
+        await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        return Found(
+            await db.CatalogProducts.Where(p => p.Id == productId)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.IsHidden, hidden).SetProperty(p => p.UpdatedAt, DateTime.UtcNow), ct)
                 .ConfigureAwait(false),
             productId);
     }
@@ -244,38 +259,6 @@ internal sealed class CatalogService(ITenantDbContextFactory tenants) : ICatalog
         db.CatalogOptionGroups.RemoveRange(oldGroups);
     }
 
-    private static CatalogProblem? ProductProblem(CatalogProductInput input)
-    {
-        if (NameProblem(input.Name, OwnChannelLimits.ProductName) is { } nameProblem)
-            return nameProblem;
-        if (input.Description?.Trim().Length > OwnChannelLimits.ProductDescription)
-            return CatalogProblem.DescriptionTooLong;
-        if (input.Price is not > 0m || !OwnChannelSettingsService.IsAmount(input.Price.Value))
-            return CatalogProblem.PriceInvalid;
-        if (input.OptionGroups.Count > OwnChannelLimits.OptionGroups)
-            return CatalogProblem.TooMany;
-
-        foreach (var group in input.OptionGroups)
-        {
-            if (NameProblem(group.Name, OwnChannelLimits.OptionName) is not null || group.Options.Count == 0)
-                return CatalogProblem.OptionGroupInvalid;
-            if (group.Options.Count > OwnChannelLimits.OptionsPerGroup)
-                return CatalogProblem.TooMany;
-            if (group.Options.Any(o => NameProblem(o.Name, OwnChannelLimits.OptionName) is not null || !OwnChannelSettingsService.IsAmount(o.ExtraPrice ?? 0m)))
-                return CatalogProblem.OptionInvalid;
-            // A customer must be able to fulfil the rule with the options there are.
-            if (group.MinChoices < 0 || group.MaxChoices < 1 || group.MinChoices > group.MaxChoices || group.MaxChoices > group.Options.Count)
-                return CatalogProblem.ChoiceRuleInvalid;
-        }
-
-        return null;
-    }
-
-    private static CatalogProblem? NameProblem(string? name, int maxLength) =>
-        string.IsNullOrWhiteSpace(name) ? CatalogProblem.NameRequired
-        : name.Trim().Length > maxLength ? CatalogProblem.NameTooLong
-        : null;
-
     /// <summary>Swaps the found entry with its neighbour and numbers all again. False when it is not in the list.</summary>
     private static bool Move<T>(List<T> ordered, Predicate<T> isMoved, bool up, Action<T, int> setPlace)
     {
@@ -297,7 +280,7 @@ internal sealed class CatalogService(ITenantDbContextFactory tenants) : ICatalog
     /// </summary>
     internal static CatalogProblem? AddNewProduct(TenantDbContext db, CatalogProductInput input, int sequence, bool isSoldOut)
     {
-        if (ProductProblem(input) is { } problem)
+        if (CatalogRules.ProductProblem(input) is { } problem)
             return problem;
 
         var product = new CatalogProduct
@@ -308,12 +291,19 @@ internal sealed class CatalogService(ITenantDbContextFactory tenants) : ICatalog
             Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim(),
             Price = input.Price!.Value,
             Sequence = sequence,
-            IsHidden = input.IsHidden,
             IsSoldOut = isSoldOut
         };
         db.CatalogProducts.Add(product);
         WriteOptions(db, product, input.OptionGroups);
         return null;
+    }
+
+    /// <summary>Two categories of one name look like a mistake to the customer. Names are compared as the import compares them.</summary>
+    private static async Task<bool> IsNameTakenAsync(TenantDbContext db, Guid? except, string? name, CancellationToken ct)
+    {
+        var key = MenuImportNames.Key(name);
+        var others = await db.CatalogCategories.Where(c => c.Id != except).Select(c => c.Name).ToListAsync(ct).ConfigureAwait(false);
+        return others.Any(other => MenuImportNames.Key(other) == key);
     }
 
     private static CatalogResult Found(int rows, Guid id) => rows > 0 ? new CatalogResult(null, id) : new CatalogResult(CatalogProblem.NotFound);

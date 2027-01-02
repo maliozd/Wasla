@@ -106,9 +106,11 @@ public sealed record DashboardStartPlatform(string Title, string? Note);
 /// <param name="IsConnected">It has its tick; without one it was connected before and is not now.</param>
 public sealed record DashboardStartPrinter(string Title, bool IsConnected);
 
-public sealed record DashboardWork(DashboardTone Tone, IReadOnlyList<DashboardWorkItem> Items, string ActionText, bool ActionIsPrimary);
+/// <param name="ActionText">The button to the Live Screen; null when nothing waits there.</param>
+public sealed record DashboardWork(DashboardTone Tone, IReadOnlyList<DashboardWorkItem> Items, string? ActionText, bool ActionIsPrimary);
 
-public sealed record DashboardWorkItem(string Icon, DashboardTone Tone, string Title, string? Note = null, DashboardLink? Link = null);
+/// <param name="ReopensOwnPage">The restaurant's own order page is stopped and the user may open it again here.</param>
+public sealed record DashboardWorkItem(string Icon, DashboardTone Tone, string Title, string? Note = null, DashboardLink? Link = null, bool ReopensOwnPage = false);
 
 public sealed record DashboardLink(string Href, string Text);
 

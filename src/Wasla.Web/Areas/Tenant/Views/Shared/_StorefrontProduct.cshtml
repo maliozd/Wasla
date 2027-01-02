@@ -3,7 +3,7 @@
 @{
     var product = Model.Product;
 }
-<li class="sf-product@(product.IsSoldOut ? " sf-product--sold-out" : null)">
+<li class="sf-product@(product.IsSoldOut ? " sf-product--sold-out" : null)@(Model.IsPale ? " sf-product--pale" : null)">
     <div class="sf-product__words">
         <h3 id="product-@product.Id"><bdi>@product.Name</bdi></h3>
         @if (product.Description is not null)
@@ -16,14 +16,14 @@
         }
         else
         {
-            <p class="sf-product__foot"><span>@OrderUiHelper.FormatMoney(product.Price)</span> <span class="sf-tag" data-in-cart="@product.Id" hidden></span></p>
+            <p class="sf-product__foot"><span>@(Model.HasPrice ? OrderUiHelper.FormatMoney(product.Price) : L["OwnChannel.Preview.First.Price"])</span> <span class="sf-tag" data-in-cart="@product.Id" hidden></span></p>
         }
     </div>
     @if (Model.PhotoUrl is not null)
     {
         <img class="sf-product__photo" src="@Model.PhotoUrl" alt="" width="@ProductPhotoRules.SmallSide" height="@ProductPhotoRules.SmallSide" loading="lazy" decoding="async" />
     }
-    @if (!product.IsSoldOut)
+    @if (!product.IsSoldOut && Model.HasPrice)
     {
         <button type="button" class="sf-add" id="add-@product.Id" data-product="@product.Id" aria-label="@L["OwnChannel.Store.Add"]" aria-labelledby="add-@product.Id product-@product.Id" disabled="@(!Model.IsOpen)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
     }

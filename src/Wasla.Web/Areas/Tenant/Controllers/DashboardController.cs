@@ -42,7 +42,7 @@ public sealed class DashboardController : BaseController
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index([FromServices] IOrderRefundReader refunds, [FromServices] NoPlatformReader noPlatform, CancellationToken ct)
+    public async Task<IActionResult> Index([FromServices] IOrderRefundReader refunds, [FromServices] NoPlatformReader noPlatform, [FromServices] OwnChannelStoppedReader ownPage, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
@@ -58,7 +58,7 @@ public sealed class DashboardController : BaseController
             MayApprove: await MayAsync(TenantPolicies.CanManageOrders),
             MayManageConnections: await MayAsync(TenantPolicies.CanManageTenantSettings),
             MayOpenDevices: await MayAsync(TenantPolicies.CanManagePrintBridgeDevices));
-        var model = new DashboardPresenter(_localizer, user).Build(panel, await NextStartStepAsync(tenant.Id, ct), waitingRefunds, refundStates);
+        var model = new DashboardPresenter(_localizer, user).Build(panel, await NextStartStepAsync(tenant.Id, ct), waitingRefunds, refundStates, await ownPage.ReadAsync(User, tenant.Id, ct));
         // The reader also knows the restaurant's own order page; asked only when the notice would be shown.
         if (model.NoPlatform is not null && await noPlatform.ReadAsync(User, tenant.Id, ct) is null)
             model.NoPlatform = null;

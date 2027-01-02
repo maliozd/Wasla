@@ -61,6 +61,7 @@
                             <i class="wasla-live-display-status__icon bi" aria-hidden="true" hidden></i>
                             <span data-sync-status-text>@L["Common.Loading"]</span>
                         </span>
+                        <partial name="_LiveOwnPageStatus" model="navPermissions.CanManageOrderSettings" />
                         <partial name="_LivePrintStatus" model="navPermissions.CanManagePrintBridgeDevices" />
                         @* Refund requests that wait for an answer (WAS-379, orders-refund-notice.js). In the bar, because the List has
                            no counts row. *@
@@ -645,6 +646,7 @@
     <script src="~/js/orders/orders-item-removal.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-print-status.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-live-own-page.js" asp-append-version="true"></script>
     <partial name="_LiveConnectionScripts" />
     @if (navPermissions.CanManualPrint)
     {
