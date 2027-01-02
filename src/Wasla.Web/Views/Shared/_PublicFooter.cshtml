@@ -112,7 +112,14 @@
         </div>
         <div class="wm-footer__bottom">
             <p class="m-0">@L["Marketing.Footer.Copyright", DateTime.UtcNow.Year]</p>
-            @if (new LegalTexts(LegalOptions, Environment).ContactNoticeIsOpen)
+            @{
+                var texts = new LegalTexts(LegalOptions, Environment);
+            }
+            @foreach (var entry in LegalFramePages.FullSiteOnly(texts))
+            {
+                <a class="wm-footer__legal" href="@entry.Path">@L[entry.TitleKey]</a>
+            }
+            @if (texts.ContactNoticeIsOpen)
             {
                 <a class="wm-footer__legal" href="@PublicSiteUrls.PrivacyNoticePath">@L["Marketing.PrivacyNotice.Title"]</a>
             }

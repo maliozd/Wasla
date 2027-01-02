@@ -19,11 +19,7 @@ public static partial class LegalTextHtml
 
         var html = new HtmlContentBuilder();
         if (text.LeadKey is { } leadKey)
-        {
-            var lead = new TagBuilder("strong");
-            lead.InnerHtml.Append(localizer[leadKey].Value);
-            html.AppendHtml(lead).Append(" ");
-        }
+            html.AppendHtml(Strong(localizer[leadKey].Value)).Append(" ");
 
         html.AppendHtml(Format(localizer[text.Key].Value, [.. text.Arguments.Select(a => Write(localizer, a))]));
         foreach (var name in text.Names)
@@ -51,6 +47,9 @@ public static partial class LegalTextHtml
     {
         LegalArgument.Fact fact => WriteFact(localizer, fact),
         LegalArgument.Link link => Link(link.Href, localizer[link.TextKey].Value),
+        LegalArgument.Strong strong => Strong(localizer[strong.TextKey].Value),
+        LegalArgument.Unverified { Done: true } => HtmlString.Empty,
+        LegalArgument.Unverified mark => new HtmlContentBuilder().Append(" ").AppendHtml(Blank(localizer[mark.LabelKey].Value)),
         _ => throw new ArgumentOutOfRangeException(nameof(argument))
     };
 
@@ -92,15 +91,26 @@ public static partial class LegalTextHtml
         return html.Append(text[position..]);
     }
 
+    private static TagBuilder Strong(string text)
+    {
+        var strong = new TagBuilder("strong");
+        strong.InnerHtml.Append(text);
+        return strong;
+    }
+
+    /// <summary>What a draft still waits for, in brackets.</summary>
+    private static TagBuilder Blank(string label)
+    {
+        var blank = new TagBuilder("mark");
+        blank.AddCssClass("wm-legal__blank");
+        blank.InnerHtml.Append($"[{label}]");
+        return blank;
+    }
+
     private static IHtmlContent WriteFact(IStringLocalizer localizer, LegalArgument.Fact fact)
     {
         if (string.IsNullOrWhiteSpace(fact.Value))
-        {
-            var blank = new TagBuilder("mark");
-            blank.AddCssClass("wm-legal__blank");
-            blank.InnerHtml.Append($"[{localizer[fact.LabelKey].Value}]");
-            return blank;
-        }
+            return Blank(localizer[fact.LabelKey].Value);
 
         var value = fact.Value.Trim();
         var element = new TagBuilder("bdi");
