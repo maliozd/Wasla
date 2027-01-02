@@ -1,4 +1,4 @@
-// Tenant order operational settings: auto approve, order numbering, receipt creation timing, copy count.
+// Tenant order operational settings: auto approve, preparation time, order numbering, receipt creation timing, copy count.
 // A save sends only the setting that was changed, and its answer shows every setting as it is saved now. A save without a
 // clear answer is never reported as "not saved" from memory: the saved settings are read, and if that fails too, the page
 // says that it does not know.
@@ -71,6 +71,19 @@
     });
   }
 
+  // The value in use is always shown: one that is not among the page's choices is added to them.
+  function setPreparationMinutes(minutes) {
+    const select = document.getElementById("preparationMinutesSelect");
+    if (!select || !minutes) return;
+    select.value = String(minutes);
+    if (select.value === String(minutes)) return;
+    const option = document.createElement("option");
+    option.value = String(minutes);
+    option.textContent = String(O.getMessage("preparationMinutes") || "{0}").replace("{0}", String(minutes));
+    select.appendChild(option);
+    select.value = option.value;
+  }
+
   function toSettings(settings) {
     const timing = resolveTimingFromSettings(settings);
     return {
@@ -78,7 +91,8 @@
       autoPrintReceiptOnAutoApprove: timing === TIMING_ON_ACCEPTED,
       receiptCreationTiming: timing,
       receiptPrintCopyCount: settings.receiptPrintCopyCount || 1,
-      orderNumbering: settings.orderNumbering || null
+      orderNumbering: settings.orderNumbering || null,
+      trendyolGoPreparationMinutes: settings.trendyolGoPreparationMinutes || null
     };
   }
 
@@ -98,6 +112,7 @@
       setTimingRadio(timing);
     }
     if (copyCountSelect) copyCountSelect.value = String(copyCount);
+    setPreparationMinutes(cachedSettings.trendyolGoPreparationMinutes);
 
     if (autoApproveBadge) {
       autoApproveBadge.textContent = autoApproveEnabled
@@ -140,6 +155,8 @@
     if (copyCountSelect && copyCountSelect.value) controls.receiptPrintCopyCount = parseInt(copyCountSelect.value, 10) || 1;
     const numberingRadio = document.querySelector("input[name=\"orderNumbering\"]:checked");
     if (numberingRadio) controls.orderNumbering = numberingRadio.value;
+    const preparationSelect = document.getElementById("preparationMinutesSelect");
+    if (preparationSelect) controls.trendyolGoPreparationMinutes = parseInt(preparationSelect.value, 10);
     return controls;
   }
 
@@ -148,7 +165,8 @@
     const names = control.name === "orderNumbering" ? ["orderNumbering"]
       : control.name === "receiptCreationTiming" ? ["receiptCreationTiming", "autoPrintReceiptOnAutoApprove"]
         : control.id === "receiptPrintCopyCountSelect" ? ["receiptPrintCopyCount"]
-          : ["autoApproveNewOrders"];
+          : control.id === "preparationMinutesSelect" ? ["trendyolGoPreparationMinutes"]
+            : ["autoApproveNewOrders"];
     const change = {};
     names.forEach(function (name) { change[name] = controls[name]; });
     return change;
@@ -164,12 +182,13 @@
     }
     if (copyCountSelect && "receiptPrintCopyCount" in controls) copyCountSelect.value = String(controls.receiptPrintCopyCount);
     if (controls.orderNumbering) setNumberingRadio(controls.orderNumbering);
+    setPreparationMinutes(controls.trendyolGoPreparationMinutes);
   }
 
   // Remembers exactly what the controls show, "nothing chosen yet" included, and returns what puts it back.
   function rememberControls() {
     const shown = Array.from(document.querySelectorAll(
-      "#autoApproveToggle, #receiptPrintCopyCountSelect, input[name=\"receiptCreationTiming\"], input[name=\"orderNumbering\"]"
+      "#autoApproveToggle, #preparationMinutesSelect, #receiptPrintCopyCountSelect, input[name=\"receiptCreationTiming\"], input[name=\"orderNumbering\"]"
     )).map(function (el) {
       const property = el.type === "checkbox" || el.type === "radio" ? "checked" : "value";
       return { el: el, property: property, value: el[property] };
@@ -212,9 +231,9 @@
       el.disabled = !!disabled;
     });
     if (copyCountSelect) copyCountSelect.disabled = !!disabled;
-    // The switch and the numbering choices stay enabled so they keep keyboard focus; a change while saving is undone
-    // (see bind).
-    [autoApproveToggle, document.getElementById("orderNumberingChoices")].forEach(function (el) {
+    // The switch, the preparation time and the numbering choices stay enabled so they keep keyboard focus; a change while
+    // saving is undone (see bind).
+    [autoApproveToggle, document.getElementById("preparationMinutesSelect"), document.getElementById("orderNumberingChoices")].forEach(function (el) {
       if (!el) return;
       if (disabled) el.setAttribute("aria-busy", "true");
       else el.removeAttribute("aria-busy");
@@ -356,6 +375,8 @@
       el.addEventListener("change", onChange);
     });
     if (copyCountSelect) copyCountSelect.addEventListener("change", onChange);
+    const preparationSelect = document.getElementById("preparationMinutesSelect");
+    if (preparationSelect) preparationSelect.addEventListener("change", onChange);
     document.querySelectorAll("input[name=\"orderNumbering\"]").forEach(function (el) {
       el.addEventListener("change", onChange);
     });
