@@ -99,7 +99,7 @@ Owner's decisions of 2026-12-27. Thirty days after an order ended, the personal 
 
 | | |
 | --- | --- |
-| **Removed** from the order | `CustomerName`, `CustomerPhone`, `CustomerCallCode`, `CustomerAddress` with its [parts and location](#address-parts-and-location-was-365), `CustomerAddressDirections`, `CustomerDoorCode`, `CustomerNote`, `PickupCode`, `RawPayloadJson`, and `OrderItem.Notes` |
+| **Removed** from the order | `CustomerName`, `CustomerPhone`, `CustomerCallCode`, `CustomerAddress` with its [parts and location](#address-parts-and-location-was-365), `CustomerAddressDirections`, `CustomerDoorCode`, `CustomerNote`, `CashGiven` (what the customer of the own order page said they would hand over), `PickupCode`, `RawPayloadJson`, and `OrderItem.Notes` |
 | **Removed** from every stored receipt of the order | The same data inside `PrintJob.PayloadJson` (`ReceiptPayloadCustomerData`); the rest of the receipt stays |
 | **Removed** from what the Trendyol GO webhook pilot left | The body of each `ProviderWebhookEvent`, 30 days after it was received. Nothing writes these rows since WAS-175; the table goes in a later release. Webhook events are stored in CentralDb without a body or anything about the customer |
 | **Kept** | Order numbers and codes, earlier package ids (`OrderPreviousPackages`), platform, items with options and amounts, products taken out of the order, totals, payment method, times, statuses, how the order ended, `UpdatedAt` and `ChangeVersion` |

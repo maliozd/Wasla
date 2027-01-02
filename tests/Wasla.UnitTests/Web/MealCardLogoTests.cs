@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
+using Wasla.Application.OwnChannel;
 using Wasla.Domain.Enums;
 using Wasla.UnitTests.Admin;
 using Wasla.UnitTests.Orders;
@@ -31,6 +32,8 @@ public sealed class MealCardLogoTests
     public void EveryBrand_HasALogo_OrIsKnownToHaveNone()
     {
         Assert.Equal(WithoutLogo, Enum.GetValues<MealCardBrand>().Where(b => MealCardLogos.Get(b) is null));
+        // The restaurant's own order page offers the others (WAS-410).
+        Assert.Equal(Enum.GetValues<MealCardBrand>().Except(WithoutLogo), OwnChannelMealCards.Brands.Order());
         var used = Enum.GetValues<MealCardBrand>().Select(MealCardLogos.Get).OfType<MealCardLogo>().Select(l => Path.GetFileName(l.Path)).Order();
         Assert.Equal(used, Directory.GetFiles(Path.Combine(Folder, "images", "meal-cards")).Select(f => Path.GetFileName(f)!).Order());
     }

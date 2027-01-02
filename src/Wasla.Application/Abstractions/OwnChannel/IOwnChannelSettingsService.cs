@@ -1,4 +1,5 @@
 using Wasla.Application.OwnChannel;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Application.Abstractions.OwnChannel;
 
@@ -14,11 +15,13 @@ public interface IOwnChannelSettingsService
     Task<OwnChannelSettingsResult> SaveAsync(Guid tenantId, OwnChannelSettingsInput input, CancellationToken ct);
 }
 
+/// <param name="MealCards">The brands taken, of <see cref="OwnChannelMealCards.Brands"/>; none means no meal card.</param>
 public sealed record OwnChannelSettingsInput(
     bool OffersPickup,
     bool OffersDelivery,
     bool AcceptsCash,
     bool AcceptsCard,
+    IReadOnlyList<MealCardBrand> MealCards,
     string? ContactPhone,
     string? PickupAddress,
     decimal DeliveryFee,

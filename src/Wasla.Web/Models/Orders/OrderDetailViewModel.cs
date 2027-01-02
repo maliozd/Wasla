@@ -87,6 +87,7 @@ public sealed class OrderDetailViewModel
     public PaymentStatus PaymentStatus { get; set; }
     public MealCardBrand? MealCardBrand { get; set; }
     public MealCardForm? MealCardForm { get; set; }
+    public CashHandover? Cash { get; set; }
 
     /// <summary>The provider's creation time; null when it sent none (WAS-125).</summary>
     public DateTime? CreatedAtPlatformUtc { get; set; }

@@ -43,6 +43,13 @@ body.wasla-tenant.wasla-app .wasla-own-channel__link > a { color: var(--wasla-te
 body.wasla-tenant.wasla-app .wasla-own-channel__check .form-check-input { float: none; flex: none; width: 1.25rem; height: 1.25rem; margin: 0.125rem 0 0; border-color: var(--wasla-border-strong); }
 body.wasla-tenant.wasla-app .wasla-own-channel__check .form-check-input:checked { border-color: var(--wasla-action, var(--wasla-accent)); background-color: var(--wasla-action, var(--wasla-accent)); }
 
+.wasla-own-channel__meal-cards { margin-top: 0.5rem; }
+.wasla-own-channel__meal-cards-title { margin: 0; color: var(--wasla-text); font-size: 0.9375rem; font-weight: 500; }
+.wasla-own-channel__meal-cards .form-text { margin: 0.125rem 0 0.25rem; }
+.wasla-own-channel__brands { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0 1rem; max-width: 32rem; }
+.wasla-own-channel__brands .wasla-own-channel__check { align-items: center; }
+.wasla-own-channel__brands .wasla-payment__logo { margin: 0; }
+
 .wasla-own-channel__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.25rem; width: 100%; max-width: 40rem; }
 
 .wasla-own-channel__week { padding: 0.25rem 1.5rem; }

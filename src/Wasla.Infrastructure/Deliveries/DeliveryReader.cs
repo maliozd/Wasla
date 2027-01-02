@@ -268,6 +268,7 @@ internal sealed class DeliveryReader(ICourierModuleGate module, ITenantDbContext
             order.PaymentStatus,
             order.MealCardBrand,
             order.MealCardForm,
+            CashHandover.For(order.PaymentMethod, order.PaymentStatus, order.CashGiven, order.TotalIsUnknown ? null : order.TotalAmount),
             last,
             undelivered,
             gap);
@@ -300,11 +301,13 @@ internal sealed class DeliveryReader(ICourierModuleGate module, ITenantDbContext
     private sealed record OrderFacts(
         Guid Id, int? WaslaOrderNumber, string ExternalOrderCode, FoodPlatform Platform, OrderStatus InternalStatus, OrderStatus? ProviderCallTarget,
         DateTime OrderedAt, string CustomerAddress, string? Street, string? HouseNumber, string? Area, string CustomerPhone, string? CustomerCallCode,
-        PaymentMethod PaymentMethod, PaymentStatus PaymentStatus, MealCardBrand? MealCardBrand, MealCardForm? MealCardForm)
+        PaymentMethod PaymentMethod, PaymentStatus PaymentStatus, MealCardBrand? MealCardBrand, MealCardForm? MealCardForm,
+        decimal? CashGiven, decimal TotalAmount, bool TotalIsUnknown)
     {
         public static readonly Expression<Func<Order, OrderFacts>> From = o => new OrderFacts(
             o.Id, o.WaslaOrderNumber, o.ExternalOrderCode, o.Platform, o.InternalStatus, o.ProviderCallTarget,
             o.OrderedAt, o.CustomerAddress, o.CustomerAddressStreet, o.CustomerAddressHouseNumber, o.CustomerAddressArea, o.CustomerPhone, o.CustomerCallCode,
-            o.PaymentMethod, o.PaymentStatus, o.MealCardBrand, o.MealCardForm);
+            o.PaymentMethod, o.PaymentStatus, o.MealCardBrand, o.MealCardForm,
+            o.CashGiven, o.TotalAmount, o.ItemRemovalState == OrderItemRemovalState.AmountsUnknown);
     }
 }

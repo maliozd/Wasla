@@ -147,6 +147,7 @@ internal static class OrderCustomerDataRemover
                 .SetProperty(o => o.CustomerAddressMapUrl, (string?)null)
                 .SetProperty(o => o.CustomerDoorCode, (string?)null)
                 .SetProperty(o => o.CustomerNote, (string?)null)
+                .SetProperty(o => o.CashGiven, (decimal?)null)
                 .SetProperty(o => o.PickupCode, (string?)null)
                 .SetProperty(o => o.RawPayloadJson, string.Empty), ct)
             .ConfigureAwait(false);

@@ -738,6 +738,8 @@
   <data name="PaymentMethod.OnlinePayment.Logo" xml:space="preserve">
     <value>Online Payment {0}</value>
   </data>
+  <data name="Orders.Payment.CashGiven" xml:space="preserve"><value>The customer gives</value></data>
+  <data name="Orders.Payment.Change" xml:space="preserve"><value>Change</value></data>
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>Unknown</value>
   </data>
@@ -4419,6 +4421,8 @@
   <data name="OwnChannel.Store.Error.Field.Mode" xml:space="preserve"><value>Choose how you get your order.</value></data>
   <data name="OwnChannel.Store.Error.Field.Note" xml:space="preserve"><value>Shorten your note.</value></data>
   <data name="OwnChannel.Store.Error.Field.Payment" xml:space="preserve"><value>Choose how you pay.</value></data>
+  <data name="OwnChannel.Store.Error.Field.MealCard" xml:space="preserve"><value>Choose your meal card.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CashGiven" xml:space="preserve"><value>Enter an amount that is not less than the order total, for example 500. You can also leave it empty.</value></data>
   <data name="OwnChannel.Store.Error.Invalid" xml:space="preserve"><value>Your order was not sent. Check the details below.</value></data>
   <data name="OwnChannel.Store.Error.MenuChanged" xml:space="preserve"><value>The menu or the prices changed, so your order was not sent. Check your cart and send it again.</value></data>
   <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>The restaurant is closed right now. Your order was not placed.</value></data>
@@ -4436,9 +4440,15 @@
   <data name="OwnChannel.Store.OutsideHours" xml:space="preserve"><value>The restaurant is closed right now. You can look at the menu, but no orders are taken.</value></data>
   <data name="OwnChannel.Store.PageOld" xml:space="preserve"><value>The page was open for a long time, so your order was not sent. Check it and send it again.</value></data>
   <data name="OwnChannel.Store.Payment" xml:space="preserve"><value>Payment</value></data>
-  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>Card</value></data>
+  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>Credit/debit card</value></data>
   <data name="OwnChannel.Store.Payment.Cash" xml:space="preserve"><value>Cash</value></data>
   <data name="OwnChannel.Store.Payment.Hint" xml:space="preserve"><value>You pay when you receive your order.</value></data>
+  <data name="OwnChannel.Store.Payment.MealCard" xml:space="preserve"><value>Meal card</value></data>
+  <data name="OwnChannel.Store.Payment.MealCard.Which" xml:space="preserve"><value>Which meal card?</value></data>
+  <data name="OwnChannel.Store.CashGiven" xml:space="preserve"><value>How much cash will you pay with?</value></data>
+  <data name="OwnChannel.Store.CashGiven.Hint" xml:space="preserve"><value>Optional. It helps to have your change ready.</value></data>
+  <data name="OwnChannel.Store.CashGiven.Yours" xml:space="preserve"><value>You pay with</value></data>
+  <data name="OwnChannel.Store.Change" xml:space="preserve"><value>Your change</value></data>
   <data name="OwnChannel.Store.Phone" xml:space="preserve"><value>Phone</value></data>
   <data name="OwnChannel.Store.PickupAddress" xml:space="preserve"><value>Pickup address</value></data>
   <data name="OwnChannel.Store.Privacy" xml:space="preserve"><value>Your name, phone number and, if given, address go to the restaurant for your order.</value></data>
@@ -6193,7 +6203,9 @@
   <data name="OwnChannel.Payment.Title" xml:space="preserve"><value>Payment on receipt</value></data>
   <data name="OwnChannel.Payment.Description" xml:space="preserve"><value>You take the payment when you hand over the order.</value></data>
   <data name="OwnChannel.Payment.Cash" xml:space="preserve"><value>Cash</value></data>
-  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>Card</value></data>
+  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>Credit/debit card</value></data>
+  <data name="OwnChannel.Payment.MealCards" xml:space="preserve"><value>Meal cards</value></data>
+  <data name="OwnChannel.Payment.MealCardsHint" xml:space="preserve"><value>Tick the cards you take. Your customers can choose only these.</value></data>
   <data name="OwnChannel.Contact.Title" xml:space="preserve"><value>Contact</value></data>
   <data name="OwnChannel.Contact.Phone" xml:space="preserve"><value>Phone</value></data>
   <data name="OwnChannel.Contact.PhoneHint" xml:space="preserve"><value>Customers call this number about their order.</value></data>

@@ -281,6 +281,12 @@ public class Order : BaseEntity
     /// <summary>What the customer shows at the door, beside <see cref="MealCardBrand"/>; null for an online payment and when the platform did not say.</summary>
     public MealCardForm? MealCardForm { get; set; }
 
+    /// <summary>
+    /// The cash the customer said they will hand over, so that change is brought along; null when they said nothing. Only an
+    /// order of the restaurant's own page has it. The change is not stored (<c>CashHandover</c>).
+    /// </summary>
+    public decimal? CashGiven { get; set; }
+
     // --- Timestamps (all UTC) ---
 
     /// <summary>

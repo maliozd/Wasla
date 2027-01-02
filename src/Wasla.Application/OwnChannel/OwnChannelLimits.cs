@@ -26,6 +26,9 @@ public static class OwnChannelLimits
     public const int Address = 400;
     public const int AddressDirections = 300;
 
+    /// <summary>The most cash a customer can say they will hand over.</summary>
+    public const decimal CashGiven = MaxPrice;
+
     /// <summary>Orders one phone number may have waiting for the restaurant's answer.</summary>
     public const int WaitingOrdersPerPhone = 2;
 

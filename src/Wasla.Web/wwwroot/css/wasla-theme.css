@@ -3263,6 +3263,14 @@ body.wasla-orders-live-display.wasla-orders-view-kitchen .wasla-live-display-car
   background: #fff;
 }
 
+/* Under the payment: the cash the customer will hand over, and the change to bring. Each stays whole on its line. */
+.wasla-payment__cash {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75em;
+  font-variant-numeric: tabular-nums;
+}
+
 /* A pre-order beside the platform, with the time it is wanted. The page's own text and surface colours swapped, so it
    stands out in both themes and is never read as a status, a pickup or a receipt problem. */
 .wasla-preorder-badge {

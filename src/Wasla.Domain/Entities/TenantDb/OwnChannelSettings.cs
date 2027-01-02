@@ -18,9 +18,12 @@ public sealed class OwnChannelSettings : BaseEntity
     /// <summary>Delivery by the restaurant's own courier.</summary>
     public bool OffersDelivery { get; set; }
 
-    /// <summary>Payment is made when the order is received; at least one of the two is offered.</summary>
+    /// <summary>Payment is made when the order is received; at least one way is offered: cash, a bank card or a meal card.</summary>
     public bool AcceptsCash { get; set; } = true;
     public bool AcceptsCard { get; set; }
+
+    /// <summary>The meal card brands the restaurant takes (<c>OwnChannelMealCards</c>); empty means none.</summary>
+    public string MealCards { get; set; } = string.Empty;
 
     /// <summary>The restaurant's phone number the customer sees.</summary>
     public string ContactPhone { get; set; } = string.Empty;

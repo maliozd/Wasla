@@ -33,6 +33,7 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
         settings.OffersDelivery = input.OffersDelivery;
         settings.AcceptsCash = input.AcceptsCash;
         settings.AcceptsCard = input.AcceptsCard;
+        settings.MealCards = OwnChannelMealCards.Join(input.MealCards);
         settings.ContactPhone = input.ContactPhone?.Trim() ?? string.Empty;
         settings.PickupAddress = input.PickupAddress?.Trim() ?? string.Empty;
         settings.DeliveryFee = input.DeliveryFee;
@@ -59,6 +60,7 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
         s.OffersDelivery,
         s.AcceptsCash,
         s.AcceptsCard,
+        OwnChannelMealCards.Parse(s.MealCards),
         s.ContactPhone,
         s.PickupAddress,
         s.DeliveryFee,
@@ -90,7 +92,7 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
         var missing = new List<OwnChannelProblem>();
         if (!s.OffersPickup && !s.OffersDelivery)
             missing.Add(OwnChannelProblem.NoFulfillment);
-        if (!s.AcceptsCash && !s.AcceptsCard)
+        if (!s.AcceptsCash && !s.AcceptsCard && OwnChannelMealCards.Parse(s.MealCards).Count == 0)
             missing.Add(OwnChannelProblem.NoPayment);
         if (s.ContactPhone.Length == 0)
             missing.Add(OwnChannelProblem.NoContactPhone);
