@@ -12,7 +12,7 @@ using Wasla.Infrastructure.Persistence.Central;
 namespace Wasla.Infrastructure.Persistence.Central.Migrations
 {
     [DbContext(typeof(CentralDbContext))]
-    [Migration("20270102095609_AddOwnChannelDomainRequest")]
+    [Migration("20270102125027_AddOwnChannelDomainRequest")]
     partial class AddOwnChannelDomainRequest
     {
         /// <inheritdoc />
@@ -1836,6 +1836,11 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int>("Package")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(2);
+
                     b.Property<string>("PrimaryDomain")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -1949,6 +1954,39 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                         .HasDatabaseName("IX_TenantMemberships_TenantId");
 
                     b.ToTable("TenantMemberships", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.Central.TenantPackageChange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ActorKind")
+                        .HasColumnType("int");
+
+                    b.Property<int>("After")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Before")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Id");
+
+                    b.ToTable("TenantPackageChanges", (string)null);
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.Central.TermsAcceptance", b =>
