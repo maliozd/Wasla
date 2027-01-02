@@ -78,6 +78,18 @@ for (const view of ["board", "list"]) {
   });
 }
 
+test("the question names the order as the last read has it, without a code it no longer has", async () => {
+  for (const view of ["board", "list"]) {
+    const page = await openLiveScreen({ view, orders: [order(1, "New", 5, { waslaOrderNumber: 41, shortOrderCode: "K7" })] });
+    page.answer = false;
+    const asked = async () => { await page.later(15000); await page.press(page.action(1, "approve")); const { primary, codes } = page.questions.pop().identity; return [primary, codes || ""]; };
+    assert.deepEqual(await asked(), ["41", "TY-1 · K7"]);
+    await page.next([order(1, "New", 5, { waslaOrderNumber: null })]);
+    assert.deepEqual(await asked(), ["TY-1", ""], view);
+    assert.equal(page.posts.length, 0, "the answer was no");
+  }
+});
+
 test("a deadline that comes closer does not redraw under a finger, nor while an action is being sent", async () => {
   const soon = more => order(1, "New", 5, Object.assign({ acceptDeadline: { warnAtUtc: "2026-09-23T08:00:04Z", ringAtUtc: "2026-09-23T08:02:00Z", dueAtUtc: "2026-09-23T08:04:00Z" } }, more));
   const page = await openLiveScreen({ orders: [soon(), order(2, "New", 3)] });
