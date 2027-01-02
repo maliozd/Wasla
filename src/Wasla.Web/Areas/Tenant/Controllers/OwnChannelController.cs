@@ -29,7 +29,7 @@ public sealed class OwnChannelController(
     IStringLocalizer<SharedResource> localizer) : BaseController
 {
     /// <summary>The customers' order page on the restaurant's own host.</summary>
-    private const string OrderPagePath = "/order";
+    internal const string OrderPagePath = "/order";
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)

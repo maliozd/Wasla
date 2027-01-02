@@ -1,0 +1,96 @@
+/* The introduction of the own order channel (WAS-410, OwnChannelIntroduction/Index.cshtml): words on one side, the order page in
+   a computer's and a phone's frame on the other. Colours are the panel's tokens, so the night palette applies; the large
+   words are in the order page's own typeface. The frames hold the real order page, drawn at its own width and made smaller. */
+
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 600 800; font-display: swap; src: url("../fonts/bricolage-grotesque/bricolage-grotesque-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 600 800; font-display: swap; src: url("../fonts/bricolage-grotesque/bricolage-grotesque-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+2000-206F, U+2212; }
+
+.wasla-own-intro {
+  --intro-display: "Bricolage Grotesque", system-ui, "Segoe UI", sans-serif;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  color: var(--wasla-text);
+}
+body.wasla-tenant.wasla-app .wasla-settings-page.wasla-own-intro { max-width: none; }
+:root[dir="rtl"] .wasla-own-intro { --intro-display: system-ui, "Segoe UI", Tahoma, Arial, sans-serif; }
+.wasla-own-intro :is(p, ul) { margin: 0; padding: 0; list-style: none; }
+body.wasla-tenant.wasla-app .wasla-own-intro .wasla-page-header { margin-bottom: 1.125rem; }
+
+body.wasla-tenant.wasla-app .wasla-own-intro .wasla-own-intro__title { margin: 0; color: var(--wasla-text); font: 700 2.375rem/1.06 var(--intro-display); letter-spacing: -0.025em; text-wrap: balance; }
+:root[dir="rtl"] body.wasla-tenant.wasla-app .wasla-own-intro .wasla-own-intro__title { line-height: 1.3; letter-spacing: 0; }
+.wasla-own-intro .wasla-own-intro__lead { margin-top: 0.75rem; font-size: 1.0625rem; line-height: 1.5; text-wrap: balance; }
+.wasla-own-intro .wasla-own-intro__points { margin-top: 0.5rem; color: var(--wasla-text-secondary); font-size: 0.9375rem; line-height: 1.5; }
+.wasla-own-intro__points li + li { margin-top: 0.125rem; }
+.wasla-own-intro__offer { margin-top: 1.375rem; }
+.wasla-own-intro__price { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.5rem; }
+.wasla-own-intro__price b { font: 700 1.875rem/1.1 var(--intro-display); letter-spacing: -0.02em; }
+:root[dir="rtl"] .wasla-own-intro__price b { letter-spacing: 0; }
+.wasla-own-intro__price span { color: var(--wasla-text-secondary); font-size: 0.9375rem; }
+body.wasla-tenant.wasla-app .wasla-own-intro .wasla-own-intro__send { width: 100%; min-height: 3.125rem; margin-block: 0.875rem 0.75rem; padding-inline: 1.75rem; font-size: 1rem; }
+.wasla-own-intro__small,
+.wasla-own-intro__note { color: var(--wasla-text-secondary); font-size: 0.8125rem; line-height: 1.5; }
+.wasla-own-intro__price + .wasla-own-intro__small { margin-top: 0.5rem; }
+body.wasla-tenant.wasla-app .wasla-own-intro__note a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.wasla-own-intro__beside { display: none; }
+.wasla-own-intro__below { margin-top: -0.875rem; text-align: center; text-wrap: balance; }
+
+/* The frames: --width is the page's own width, --scale makes it smaller, --height is how much of it shows. */
+.wasla-own-intro__stage { display: flex; justify-content: center; }
+.wasla-own-intro__stage[hidden] { display: none; }
+.wasla-own-intro__frame { --width: 390; --scale: 1; --height: 574; flex: none; width: calc(var(--width) * var(--scale) * 1px); max-width: 100%; overflow: hidden; border: 1px solid var(--wasla-border-strong); border-radius: 1.625rem; background: #f7f4ee; }
+.wasla-own-intro__frame--phone { --width: 350; box-shadow: 0 18px 50px -14px rgba(41, 31, 23, 0.42); }
+.wasla-own-intro__frame--wide { display: none; }
+.wasla-own-intro .wasla-own-intro__address { overflow: hidden; padding: 0.5625rem 1rem; border-bottom: 1px solid var(--wasla-border); background: var(--wasla-surface); color: var(--wasla-text-secondary); font-size: 0.8125rem; line-height: 1.125rem; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.wasla-own-intro__page { height: calc(var(--height) * var(--scale) * 1px); overflow: hidden; }
+/* Light or dark inside a frame follows the frame's own colour scheme. */
+.wasla-own-intro__page iframe { display: block; width: calc(var(--width) * 1px); height: calc(var(--height) * 1px); border: 0; transform: scale(var(--scale)); transform-origin: 0 0; color-scheme: light; opacity: 0; transition: opacity 0.2s; }
+.wasla-own-intro__page iframe[data-ready] { opacity: 1; }
+:root[dir="rtl"] .wasla-own-intro__page iframe { transform-origin: 100% 0; }
+[data-bs-theme="dark"] .wasla-own-intro__frame { background: #1b1916; }
+[data-bs-theme="dark"] .wasla-own-intro__page iframe { color-scheme: dark; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wasla-own-intro__page iframe { transition: none; }
+}
+
+/* Words beside a phone. */
+@media (min-width: 768px) {
+  .wasla-own-intro { grid-template-columns: minmax(0, 23.25rem) minmax(0, 1fr); gap: 2rem; }
+  .wasla-own-intro .wasla-own-intro__lead { margin-top: 1.5rem; font-size: 1.25rem; }
+  .wasla-own-intro .wasla-own-intro__points { margin-top: 0.75rem; }
+  .wasla-own-intro__offer { margin-top: 2.75rem; }
+  body.wasla-tenant.wasla-app .wasla-own-intro .wasla-own-intro__send { width: auto; }
+  .wasla-own-intro__beside { display: block; }
+  .wasla-own-intro__beside .wasla-own-intro__note { margin-top: 1.75rem; padding-top: 1rem; border-top: 1px solid var(--wasla-border-strong); }
+  .wasla-own-intro__below { display: none; }
+  /* The widest phone that still fits beside the words and the sidebar at 992 px. */
+  .wasla-own-intro__frame--phone { --width: 390; --scale: 0.72; --height: 900; }
+}
+
+/* Words beside a computer with the phone in front of it. The picture goes on to the edge of the window, sideways and down. */
+@media (min-width: 1200px) {
+  body.wasla-tenant-shell:has(.wasla-own-intro) { overflow-x: clip; }
+  body.wasla-tenant-shell:has(.wasla-own-intro) :is(#tenant-main .app-content, #tenant-main .container-fluid) { overflow: visible; }
+  .wasla-own-intro { grid-template-columns: 23.25rem minmax(0, 1fr); gap: 3.5rem; }
+  body.wasla-tenant.wasla-app .wasla-own-intro .wasla-page-header { margin-bottom: 7.25rem; }
+  body.wasla-tenant.wasla-app .wasla-own-intro .wasla-own-intro__title { font-size: 3.75rem; }
+  /* The system's letters are wider than the typeface above. */
+  :root[dir="rtl"] body.wasla-tenant.wasla-app .wasla-own-intro .wasla-own-intro__title { font-size: 3.25rem; }
+  body.wasla-tenant.wasla-app .wasla-own-intro .wasla-own-intro__title:lang(ru) { font-size: 3rem; }
+  .wasla-own-intro__stage { position: relative; display: block; height: max(884px, 100vh - 1rem); margin-block-end: -1.75rem; margin-inline-end: -1.25rem; overflow: hidden; }
+  .wasla-own-intro__frame { position: absolute; max-width: none; }
+  .wasla-own-intro__frame--wide { --width: 770; --scale: 0.9195; --height: 2200; display: block; inset-block-start: 8px; inset-inline-start: 0; border-radius: 1rem; }
+  .wasla-own-intro .wasla-own-intro__frame--wide .wasla-own-intro__address { text-align: start; }
+  .wasla-own-intro__frame--phone { --scale: 0.86; --height: 2200; inset-block-start: 339px; inset-inline-start: min(100% - 377px, 363px); }
+}
+
+@media (min-width: 1680px) {
+  .wasla-own-intro__frame--wide { --scale: 1.25; }
+  .wasla-own-intro__frame--phone { --scale: 1; inset-block-start: 400px; inset-inline-start: 550px; }
+}
+
+@media (min-width: 1880px) {
+  .wasla-own-intro__frame--wide { --scale: 1.45; }
+  .wasla-own-intro__frame--phone { --scale: 1.1; inset-block-start: 440px; inset-inline-start: 660px; }
+}
