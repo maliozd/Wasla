@@ -6951,7 +6951,7 @@
   <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Stops an alert that has rung from ringing again and a notice you closed from opening again.</value></data>
   <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Deleted when the tab closes.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Last state of the page</value></data>
-  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Opens the same order when the page is reloaded, and the same date range in the reports. While you copy or upload your menu, it keeps your corrections until you approve or cancel.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Opens the same order when the page is reloaded, and the same date range in the reports. While you copy or upload your menu, it keeps your corrections until you approve or cancel. While you prepare your web orders page, it also keeps what you have not saved yet and the trial basket in the preview.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Deleted when the tab closes.</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Printer setup</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Lets an unfinished printer setup continue from where it stopped.</value></data>

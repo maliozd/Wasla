@@ -120,7 +120,7 @@ public sealed partial class LegalTextsTests
     [Theory]
     [InlineData("terms", "1", "1D2006098D4294E0")]
     [InlineData("notice", "1", "C21061DA40B65DF9")]
-    [InlineData("cookies", "1", "871A0EAA73BF7592")]
+    [InlineData("cookies", "1", "62191F78F0FC4D69")]
     [InlineData("delivery", "1", "EA9366A99770CA9C")]
     [InlineData("sales", "1", "F62978F8AC2FF2F0")]
     [InlineData("about", null, "DDB1A83BF54332C9")]
