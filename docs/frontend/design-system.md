@@ -518,13 +518,24 @@ Tests: `Signup/RegistrationStatusPagesRenderedTests` (state-dependent actions, o
 
 Tests: `OwnChannel/StorefrontWebTests`, `OwnChannel/ProductPhotoWebTests`, `Web/ProductPhotoBrowserTests` (a phone, light and dark, Arabic), `OwnChannel/storefront-cart.test.js`, `OwnChannel/product-photo.test.js`, `OwnChannel/product-form.test.js`. The rest of the look was checked in a browser only.
 
+### Introduction in the panel (WAS-410)
+
+`/own-channel/introduction`, drawing "A" (owner, 2027-01-01). Styles: `wwwroot/css/wasla-own-channel-intro.css`, only for this page.
+
+- **Words and one button** at the start, the order page at the end: a computer's frame with a phone in front of it from 1200 px, a phone alone from 768 px and, on a phone, under the words. On a computer the picture goes on to the edge of the window. No cards, no icons and no list of advantages.
+- **Type.** The title and the price are in Bricolage Grotesque, the order page's typeface, and the system's in Arabic; the rest is the panel's.
+- **The frames** hold the order page itself (`OwnChannelIntroduction/Preview.cshtml`: its stylesheet and its product row), drawn at its own width and scaled. They cannot be focused or pressed and have one name for a screen reader. Light or dark follows the panel, through the frame's `color-scheme`.
+- **Signup's question** (`.su-extra` in `wasla-signup.css`) is a quiet block under the plans with the two answers as the page's own segments, and adds a line to the summary slip.
+
+Tests: `OwnChannel/OwnChannelIntroductionWebTests`, `OwnChannel/OwnChannelPreviewReaderTests`, `OwnChannel/own-channel-intro.test.js`, `Signup/SignupOwnChannelTests`. The look was checked in a browser only.
+
 ## Central Admin
 
 **Owns:** the look of `/admin`: the menu on every page, and the overview and the tenant page, from the drawing the owner approved on 2026-12-28. The other Admin pages have the menu and the colours and keep their earlier layout until they are redrawn. What the pages show is in [../operations/tenant-operations-center.md](../operations/tenant-operations-center.md).
 
 - **One look with the restaurant panel (owner, 2026-12-27).** No colour and no design direction of its own. `_AdminLayout` puts Admin on the panel's shell: `body.wasla-app.wasla-tenant.wasla-tenant-shell.wasla-admin`, the foundation's tokens, the night palette, the sidebar's classes and its script (`sidebar-toggle.js`: the collapsible rail and the phone drawer). A change to the shell therefore changes Admin too.
 - **The mark.** What says "this is Admin" is one chip with a shield, "Central Management", under the logo and at the end of the phone bar (`_AdminMark`): graphite (`--wasla-ready-action`) in light mode, the selection stone in dark mode.
-- **Menu** (`AdminSidebarViewComponent`). General (Dashboard, Businesses), Waiting work (pending registrations, Yemeksepeti setups, store changes, contact messages), Settings (plan prices); the public site, logout, language and theme in the foot. A link with waiting work has its number at the end in a small outlined pill; the collapsed rail hides the number and keeps its text for screen readers.
+- **Menu** (`AdminSidebarViewComponent`). General (Dashboard, Businesses), Waiting work (pending registrations, Yemeksepeti setups, store changes, web orders, contact messages), Settings (plan prices); the public site, logout, language and theme in the foot. A link with waiting work has its number at the end in a small outlined pill; the collapsed rail hides the number and keeps its text for screen readers.
 - **Pages** (`wasla-admin-operations.css`, every rule under `.wasla-admin-ops`, no colour of its own). Panels are the border-first cards at 0.75rem. The overview starts with what waits, one line each with its number, how long it has waited and one button (the first one graphite), then totals with their parts as a thin bar and a named list; the bar is hidden from screen readers. The tenant page starts with what needs attention, then orders, connections and devices beside the account facts. Technical details are a closed `<details>` that opens by itself when the database needs attention. Tables become blocks below 768 px.
 - **Tests.** `AdminMobileNavigationBrowserTests` (the drawer, focus, scroll lock and long values), `AdminRtlLayoutBrowserTests` (no sideways scroll on any page, Arabic and English), `AdminTenantOperationsWebTests`.
 
