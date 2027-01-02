@@ -1,0 +1,4 @@
+# The phone app is built on Linux, macOS and Windows; one line ending everywhere.
+* text=auto eol=lf
+*.png binary
+*.ttf binary
