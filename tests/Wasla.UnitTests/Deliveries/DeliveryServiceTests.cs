@@ -690,7 +690,7 @@ public sealed class DeliveryServiceTests : IDisposable
 
         Assert.False(await gate.IsOpenAsync(tenantId, Ct));
         await using (var db = central.CreateContext())
-            await db.Tenants.Where(t => t.Id == tenantId).ExecuteUpdateAsync(s => s.SetProperty(t => t.CourierPackage, CourierPackage.Basic), Ct);
+            await db.Tenants.Where(t => t.Id == tenantId).ExecuteUpdateAsync(s => s.SetProperty(t => t.CourierPackage, CourierPackage.Open), Ct);
         Assert.True(await gate.IsOpenAsync(tenantId, Ct));
         Assert.Contains(services, s => s.ServiceType == typeof(IDeliveryService));
     }

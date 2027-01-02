@@ -886,13 +886,14 @@ public sealed class CourierStepServiceTests : IDisposable
     /// </summary>
     [Theory]
     [InlineData(CourierPackage.Closed, false, false)]
-    [InlineData(CourierPackage.Basic, false, true)]
+    [InlineData(CourierPackage.Open, false, true)]
+    [InlineData((CourierPackage)2, false, true)] // A retired second level counts as open.
     [InlineData(CourierPackage.Closed, true, true)]
     public async Task TheWorker_OpensOnlyTheTenantsWithAPackage(CourierPackage package, bool closedToday, bool opened)
     {
         using var centralDatabase = new CentralTestDatabase();
         var central = new CourierTestKit(_kit, _ => centralDatabase.CreateContext());
-        await central.OpenPackageAsync(closedToday ? CourierPackage.Basic : package);
+        await central.OpenPackageAsync(closedToday ? CourierPackage.Open : package);
         if (closedToday)
         {
             await using var db = central.OpenCentral();

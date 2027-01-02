@@ -60,7 +60,7 @@ public sealed class DeliveryWebTests
     [Fact]
     public async Task WhoeverManagesOrders_ReachesTheAssignment_AndOnlyTheOwnerSeesCouriers()
     {
-        await using var web = await StartAsync(CourierPackage.Basic);
+        await using var web = await StartAsync(CourierPackage.Open);
         foreach (var role in new[] { UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier })
         {
             using var client = await SignInAsync(web, role);
@@ -136,7 +136,7 @@ public sealed class DeliveryWebTests
     /// <summary>The notice stands on the Orders list until the order is closed; a second press finds nothing to close.</summary>
     [Theory]
     [InlineData(CourierPackage.Closed)]
-    [InlineData(CourierPackage.Basic)]
+    [InlineData(CourierPackage.Open)]
     public async Task AnUndeliveredOrder_IsClosed_WithAndWithoutThePackage(CourierPackage package)
     {
         await using var web = await StartAsync(package);
@@ -166,14 +166,14 @@ public sealed class DeliveryWebTests
     [Fact]
     public async Task Delivered_IsQuiet_OnlyWhileAnUndeliveredOrderWaits()
     {
-        await using var web = await StartAsync(CourierPackage.Basic);
+        await using var web = await StartAsync(CourierPackage.Open);
         using var owner = await SignInAsync(web, UserRole.Owner);
         async Task<IReadOnlyList<string>> LooksAsync(Guid orderId, string address) =>
             Regex.Matches(await BodyAsync(await owner.GetAsync(string.Format(System.Globalization.CultureInfo.InvariantCulture, address, orderId))),
                     "class=\"btn (btn-[a-z-]+) [^\"]*\"\\s+data-order-action=\"mark-delivered\"")
                 .Select(m => m.Groups[1].Value).Distinct().ToList();
 
-        foreach (var package in new[] { CourierPackage.Basic, CourierPackage.Closed })
+        foreach (var package in new[] { CourierPackage.Open, CourierPackage.Closed })
         {
             SetPackage(web, web.AlphaId, package);
             foreach (var address in new[] { "/orders/details/{0}", "/orders/{0}/detail-panel?view=window" })
@@ -183,7 +183,7 @@ public sealed class DeliveryWebTests
             }
         }
 
-        SetPackage(web, web.AlphaId, CourierPackage.Basic);
+        SetPackage(web, web.AlphaId, CourierPackage.Open);
         var token = await owner.AntiforgeryTokenAsync(Page);
         Assert.Equal(HttpStatusCode.OK, (await AssignAsync(owner, token, Emre, CameBack)).StatusCode);
         Assert.Equal(["btn-primary"], await LooksAsync(CameBack, "/orders/details/{0}"));
@@ -193,8 +193,8 @@ public sealed class DeliveryWebTests
     [Fact]
     public async Task AnotherBusiness_TouchesNothing()
     {
-        await using var web = await StartAsync(CourierPackage.Basic);
-        SetPackage(web, web.BetaId, CourierPackage.Basic);
+        await using var web = await StartAsync(CourierPackage.Open);
+        SetPackage(web, web.BetaId, CourierPackage.Open);
         using var beta = await SignInAsync(web, UserRole.Owner, web.BetaId);
         var token = await beta.AntiforgeryTokenAsync(Page);
 
@@ -212,7 +212,7 @@ public sealed class DeliveryWebTests
     [Fact]
     public async Task EachOrder_IsAnsweredOnItsOwn()
     {
-        await using var web = await StartAsync(CourierPackage.Basic);
+        await using var web = await StartAsync(CourierPackage.Open);
         using var first = await SignInAsync(web, UserRole.Manager);
         using var second = await SignInAsync(web, UserRole.Cashier);
         var (firstToken, secondToken) = (await first.AntiforgeryTokenAsync(Page), await second.AntiforgeryTokenAsync(Page));
@@ -246,7 +246,7 @@ public sealed class DeliveryWebTests
     [Fact]
     public async Task NotDelivered_NeedsOneOfTheReasons()
     {
-        await using var web = await StartAsync(CourierPackage.Basic);
+        await using var web = await StartAsync(CourierPackage.Open);
         using var owner = await SignInAsync(web, UserRole.Owner);
         var token = await owner.AntiforgeryTokenAsync(Page);
         Task<HttpResponseMessage> ReportAsync(string reason) =>

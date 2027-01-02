@@ -60,7 +60,7 @@ public sealed class CourierAppApiTests : IAsyncLifetime
             settings[key] = value;
         _api = await TenantSessionApiHost.StartAsync(_web, _keys, settings, CourierTestKit.UseTestKey);
         _restaurant = new DeliveryTestKit(_web.Tenants) { TenantId = _web.AlphaId };
-        ChangeTenant(_web.AlphaId, t => t.CourierPackage = CourierPackage.Basic);
+        ChangeTenant(_web.AlphaId, t => t.CourierPackage = CourierPackage.Open);
     }
 
     // ---- One whole trip ------------------------------------------------------------------------------------------------
@@ -290,7 +290,7 @@ public sealed class CourierAppApiTests : IAsyncLifetime
     public async Task SomebodyElsesPackage_IsNotFound_OnEveryAddress()
     {
         await StartAsync();
-        ChangeTenant(_web.BetaId, t => t.CourierPackage = CourierPackage.Basic);
+        ChangeTenant(_web.BetaId, t => t.CourierPackage = CourierPackage.Open);
         var (_, token) = await ConnectedAsync(_web.AlphaId);
         var colleague = await _restaurant.CourierAsync("Emre Örnek");
         var colleagues = (await _restaurant.OnTheRoadAsync(colleague)).DeliveryId;

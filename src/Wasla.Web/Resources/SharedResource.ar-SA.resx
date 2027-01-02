@@ -6624,8 +6624,7 @@
   <data name="Deliveries.Open.Open" xml:space="preserve"><value>فتح الطلب</value></data>
   <data name="Deliveries.BackToDeliveries" xml:space="preserve"><value>العودة إلى التوصيلات</value></data>
   <data name="Admin.CourierPackage.Closed" xml:space="preserve"><value>مغلقة</value></data>
-  <data name="Admin.CourierPackage.Basic" xml:space="preserve"><value>المندوب</value></data>
-  <data name="Admin.CourierPackage.WithLocation" xml:space="preserve"><value>المندوب والموقع</value></data>
+  <data name="Admin.CourierPackage.Open" xml:space="preserve"><value>المندوب</value></data>
   <data name="Admin.CourierPackage.Saved" xml:space="preserve"><value>تم حفظ باقة المندوبين: {0}.</value></data>
   <data name="Admin.Nav.General" xml:space="preserve"><value>عام</value></data>
   <data name="Admin.Nav.Waiting" xml:space="preserve"><value>أعمال بانتظارك</value></data>
@@ -6695,8 +6694,7 @@
   <data name="Admin.Ops.Guidance.AllClear.Title" xml:space="preserve"><value>كل شيء على ما يرام</value></data>
   <data name="Admin.CourierPackage.Title" xml:space="preserve"><value>باقة المندوبين</value></data>
   <data name="Admin.CourierPackage.Closed.Text" xml:space="preserve"><value>لا يرى النشاط التجاري أي شيء عن المندوبين.</value></data>
-  <data name="Admin.CourierPackage.Basic.Text" xml:space="preserve"><value>إضافة المندوبين وإسناد الطلبات إليهم.</value></data>
-  <data name="Admin.CourierPackage.WithLocation.Text" xml:space="preserve"><value>كل ما في باقة المندوب، مع الموقع المباشر وتقرير التوصيل.</value></data>
+  <data name="Admin.CourierPackage.Open.Text" xml:space="preserve"><value>إضافة المندوبين وإسناد الطلبات إليهم. تشمل الباقة أيضًا تطبيق المندوبين والموقع المباشر وتقرير التوصيل، وهذه الأجزاء ليست جاهزة بعد.</value></data>
   <data name="Admin.Package.SavedOnly" xml:space="preserve"><value>محفوظة كمفعّلة، وليست ضمن الباقة</value></data>
   <data name="Admin.Package.StarterConfirm.AutoApproveOn" xml:space="preserve"><value>الموافقة التلقائية مفعّلة الآن لهذا النشاط التجاري.</value></data>
   <data name="Admin.Package.StarterConfirm.Orders" xml:space="preserve"><value>بعد ذلك يوافق النشاط التجاري على كل طلب بنفسه. تلغي Yemeksepeti بعد فترة الطلب الذي لم يوافق عليه أحد. أخبر النشاط التجاري أولًا.</value></data>
@@ -6714,7 +6712,7 @@
   <data name="Admin.Package.Starter.Text" xml:space="preserve"><value>الطلبات والشاشة المباشرة وطباعة الإيصالات وسجل الطلبات.</value></data>
   <data name="Admin.Package.Starter" xml:space="preserve"><value>Starter</value></data>
   <data name="Admin.Package.Title" xml:space="preserve"><value>الباقة</value></data>
-  <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>يسري التغيير فورًا. عند الإغلاق يتوقف تطبيق المندوبين عن العمل، وتبقى بياناتهم وسجلاتهم محفوظة وتعود عند إعادة الفتح. يُنهي النشاط التجاري الطلبات التي في الطريق من شاشات الطلبات.</value></data>
+  <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>خدمة إضافية منفصلة عن Starter وPro وEnterprise. يسري التغيير فورًا. عند الإغلاق يتوقف تطبيق المندوبين عن العمل، وتبقى بياناتهم وسجلاتهم محفوظة وتعود عند إعادة الفتح. يُنهي النشاط التجاري الطلبات التي في الطريق من شاشات الطلبات.</value></data>
   <data name="Admin.CourierPackage.NotOrders" xml:space="preserve"><value>لا تُفتح باقة المندوبين إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
   <data name="Orders.Refund.Title" xml:space="preserve"><value>طلب استرداد</value></data>
   <data name="Orders.Refund.LeftHours" xml:space="preserve"><value>متبقٍ {0} س {1} د</value></data>

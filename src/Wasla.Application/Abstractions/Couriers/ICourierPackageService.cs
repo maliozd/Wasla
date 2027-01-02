@@ -3,8 +3,8 @@ using Wasla.Domain.Enums;
 namespace Wasla.Application.Abstractions.Couriers;
 
 /// <summary>
-/// The one operation that opens, changes or closes a business's courier package (WAS-381), upwards or downwards, at any
-/// time. Whoever decides about the package calls it: a Central Admin today, a verified payment later.
+/// The one operation that opens or closes a business's courier package (WAS-381), at any time. Whoever decides about the
+/// package calls it: a Central Admin today, a verified payment later.
 /// </summary>
 /// <remarks>
 /// It takes effect with the next courier operation in every process (<see cref="Deliveries.ICourierModuleGate"/>).

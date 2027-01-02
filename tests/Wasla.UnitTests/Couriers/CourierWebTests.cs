@@ -66,7 +66,7 @@ public sealed class CourierWebTests
     [Fact]
     public async Task OnlyTheOwner_OfTheBusiness_ReachesTheCouriers()
     {
-        await using var web = await StartAsync(CourierPackage.Basic);
+        await using var web = await StartAsync(CourierPackage.Open);
         foreach (var role in new[] { UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer })
         {
             using var client = await SignInAsync(web, role);
@@ -84,7 +84,7 @@ public sealed class CourierWebTests
         AssertRedirect("/auth/login", await elsewhere.GetAsync(Page));
 
         // Beta has the package as well. Its Owner knows the id and still gets nothing.
-        SetPackage(web, web.BetaId, CourierPackage.Basic);
+        SetPackage(web, web.BetaId, CourierPackage.Open);
         using var beta = await SignInAsync(web, UserRole.Owner, web.BetaId);
         var betaToken = await beta.AntiforgeryTokenAsync(AccessDenied);
         Assert.Equal(HttpStatusCode.Conflict, (await SendAsync(beta, $"POST {Page}/{CourierId}/remove", betaToken)).StatusCode);
@@ -123,7 +123,7 @@ public sealed class CourierWebTests
         await AssertClosedAsync();
         Assert.Null(ReadCourier(web).RemovedAt);
 
-        SetPackage(web, web.AlphaId, CourierPackage.WithLocation);
+        SetPackage(web, web.AlphaId, CourierPackage.Open);
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync(Page)).StatusCode);
         Assert.Contains("href=\"/deliveries\"", await BodyAsync(await owner.GetAsync("/settings/account")), StringComparison.Ordinal);
 
@@ -154,7 +154,7 @@ public sealed class CourierWebTests
     [Fact]
     public async Task AWriteWithoutTheToken_IsRefused()
     {
-        await using var web = await StartAsync(CourierPackage.Basic);
+        await using var web = await StartAsync(CourierPackage.Open);
         using var owner = await SignInAsync(web, UserRole.Owner);
         foreach (var address in Addresses.Where(a => a.StartsWith("POST", StringComparison.Ordinal)))
             Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(owner, address, token: null)).StatusCode);
@@ -165,7 +165,7 @@ public sealed class CourierWebTests
     [Fact]
     public async Task TheOwner_Adds_Connects_AndRemovesACourier()
     {
-        await using var web = await StartAsync(CourierPackage.Basic);
+        await using var web = await StartAsync(CourierPackage.Open);
         using var owner = await SignInAsync(web, UserRole.Owner);
         var token = await owner.AntiforgeryTokenAsync(Page);
 

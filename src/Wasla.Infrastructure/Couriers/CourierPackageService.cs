@@ -24,11 +24,11 @@ internal sealed class CourierPackageService(CentralDbContext central, TimeProvid
                 .ConfigureAwait(false);
             if (tenant is null)
                 return new CourierPackageResult(CourierPackageOutcome.TenantNotFound);
-            if (tenant.CourierPackage == package)
+            if (tenant.CourierPackage.IsOpen() == package.IsOpen())
                 return new CourierPackageResult(CourierPackageOutcome.Unchanged, tenant.Name);
 
             // An open package must not wait for a tenant that comes to Orders later.
-            if (package != CourierPackage.Closed && tenant.Product != TenantProduct.Orders)
+            if (package.IsOpen() && tenant.Product != TenantProduct.Orders)
                 return new CourierPackageResult(CourierPackageOutcome.NotOrdersTenant, tenant.Name);
 
             var nowUtc = time.GetUtcNow().UtcDateTime;

@@ -232,7 +232,7 @@ public sealed class DeliveryPageBrowserTests
     private static async Task<TenantVisualWebHost> StartHostAsync(bool busy = true)
     {
         var host = await TenantVisualWebHost.StartAsync(seed: (db, now) => Fill(db, now, busy));
-        await SetPackageAsync(host, CourierPackage.Basic);
+        await SetPackageAsync(host, CourierPackage.Open);
         return host;
     }
 
