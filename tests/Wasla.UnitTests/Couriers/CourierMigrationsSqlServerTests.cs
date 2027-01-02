@@ -24,7 +24,7 @@ public sealed class CourierMigrationsSqlServerTests(SqlServerCentralDatabase cen
         var migrator = db.GetService<IMigrator>();
         var previous = Before(db.Database.GetMigrations(), "AddCourierPackageAndPhones");
         var id = Guid.NewGuid();
-        db.Tenants.Add(new Tenant { Id = id, Name = "Kurgu", Slug = "kurgu", PrimaryDomain = "kurgu.app.wasla.local", DatabaseName = "Wasla_Tenant_kurgu", EncryptedConnectionString = "fake", CourierPackage = CourierPackage.Basic });
+        db.Tenants.Add(new Tenant { Id = id, Name = "Kurgu", Slug = "kurgu", PrimaryDomain = "kurgu.app.wasla.local", DatabaseName = "Wasla_Tenant_kurgu", EncryptedConnectionString = "fake", CourierPackage = CourierPackage.Open });
         db.CourierPhones.Add(new CourierPhone { TenantId = id, CourierId = Guid.NewGuid(), CodeExpiresAtUtc = DateTime.UtcNow });
         await db.SaveChangesAsync(Ct);
 

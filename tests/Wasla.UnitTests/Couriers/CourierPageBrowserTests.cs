@@ -141,7 +141,7 @@ public sealed class CourierPageBrowserTests
     private static async Task<TenantVisualWebHost> StartHostAsync(CancellationToken ct)
     {
         var host = await TenantVisualWebHost.StartAsync();
-        await SetPackageAsync(host, CourierPackage.Basic, ct);
+        await SetPackageAsync(host, CourierPackage.Open, ct);
         return host;
     }
 

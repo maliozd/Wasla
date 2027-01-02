@@ -57,7 +57,7 @@ Do not rename these to Tenant. Conversely, a member that holds a tenant id or a 
 - **Courier** (`Courier`): one of the restaurant's own couriers, not a panel user. The platform's courier is always called the platform's courier.
 - **Delivery** (`Delivery`): one order given to one courier. An order given again has several. It is not the order and not its status.
 - **Trip** (`DeliveryTrip`): one round of a courier with one or more packages.
-- **Courier package** (`CourierPackage`): what of Wasla Kurye a business has: closed, courier, or courier and location. Not a parcel; a parcel a courier carries is a package only in the texts about deliveries.
+- **Courier package** (`CourierPackage`): whether a business has Wasla Kurye: closed or open. There is one package. Not a parcel; a parcel a courier carries is a package only in the texts about deliveries.
 - **Courier's phone** (`CourierPhone`): the phone connected to a courier with a one-time code. It is an access of the courier, not a sign-in to the panel.
 
 The product is **Wasla Kurye**; code says `Courier` and `Delivery`. The person at the door stays the order Customer. Rules: [../orders/lifecycle.md](../orders/lifecycle.md#courier-deliveries-was-373).

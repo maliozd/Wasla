@@ -6612,8 +6612,7 @@
   <data name="Deliveries.Open.Open" xml:space="preserve"><value>Open order</value></data>
   <data name="Deliveries.BackToDeliveries" xml:space="preserve"><value>Back to Deliveries</value></data>
   <data name="Admin.CourierPackage.Closed" xml:space="preserve"><value>Closed</value></data>
-  <data name="Admin.CourierPackage.Basic" xml:space="preserve"><value>Courier</value></data>
-  <data name="Admin.CourierPackage.WithLocation" xml:space="preserve"><value>Courier and location</value></data>
+  <data name="Admin.CourierPackage.Open" xml:space="preserve"><value>Courier</value></data>
   <data name="Admin.CourierPackage.Saved" xml:space="preserve"><value>Courier package saved: {0}.</value></data>
   <data name="Admin.Nav.General" xml:space="preserve"><value>General</value></data>
   <data name="Admin.Nav.Waiting" xml:space="preserve"><value>Waiting work</value></data>
@@ -6683,8 +6682,7 @@
   <data name="Admin.Ops.Guidance.AllClear.Title" xml:space="preserve"><value>Everything is fine</value></data>
   <data name="Admin.CourierPackage.Title" xml:space="preserve"><value>Courier package</value></data>
   <data name="Admin.CourierPackage.Closed.Text" xml:space="preserve"><value>The business sees nothing about couriers.</value></data>
-  <data name="Admin.CourierPackage.Basic.Text" xml:space="preserve"><value>Adding couriers and giving them orders.</value></data>
-  <data name="Admin.CourierPackage.WithLocation.Text" xml:space="preserve"><value>Everything in Courier, plus live location and the delivery report.</value></data>
+  <data name="Admin.CourierPackage.Open.Text" xml:space="preserve"><value>Adding couriers and giving them orders. The courier app, live location and the delivery report are also part of this package, but they are not ready yet.</value></data>
   <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>The change takes effect at once. When closed, the couriers’ app stops working; couriers and records are kept and come back when it is opened again. The business finishes orders on the way from its order screens.</value></data>
   <data name="Admin.CourierPackage.NotOrders" xml:space="preserve"><value>The courier package can only be opened for a business that uses Wasla Orders.</value></data>
   <data name="Orders.Refund.Title" xml:space="preserve"><value>Refund request</value></data>

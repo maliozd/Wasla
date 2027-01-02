@@ -351,7 +351,7 @@ Their calls do not exist and answer 404. The app must not expect them before the
 | --- | --- |
 | 10, notifications | A call that registers the phone's push address, under `/connection` |
 | 11, photos | A call under `/packages/{id}`, so that a handover does not wait for a picture |
-| 12, location and map | A call of its own under `/trips`. Only the package "Courier and location" has it |
+| 12, location and map | A call of its own under `/trips`. It belongs to the one courier package |
 | 13, report, tips, history | Calls of their own. `GET /packages/{id}` already answers for earlier trips |
 | 14, taking a package by its number | A step like the others, with an `operationId` |
 

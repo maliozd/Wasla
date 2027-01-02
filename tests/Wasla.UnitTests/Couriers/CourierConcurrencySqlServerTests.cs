@@ -161,7 +161,7 @@ public abstract class CourierConcurrencyTests(SqlServerCentralDatabase central, 
         await using var after = _kit.OpenCentral();
         var changes = await after.CourierPackageChanges.Where(c => c.TenantId == _kit.TenantId).OrderBy(c => c.Id).ToListAsync(Ct);
         Assert.NotEmpty(changes);
-        Assert.Equal(changes.Select(c => c.Before), changes.Select(c => c.After).Prepend(CourierPackage.Basic).SkipLast(1));
+        Assert.Equal(changes.Select(c => c.Before), changes.Select(c => c.After).Prepend(CourierPackage.Open).SkipLast(1));
         Assert.Equal(changes[^1].After, await after.Tenants.Where(t => t.Id == _kit.TenantId).Select(t => t.CourierPackage).SingleAsync(Ct));
     }
 

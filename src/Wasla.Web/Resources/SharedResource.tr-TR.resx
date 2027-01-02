@@ -6612,8 +6612,7 @@
   <data name="Deliveries.Open.Open" xml:space="preserve"><value>Siparişi aç</value></data>
   <data name="Deliveries.BackToDeliveries" xml:space="preserve"><value>Teslimatlara dön</value></data>
   <data name="Admin.CourierPackage.Closed" xml:space="preserve"><value>Kapalı</value></data>
-  <data name="Admin.CourierPackage.Basic" xml:space="preserve"><value>Kurye</value></data>
-  <data name="Admin.CourierPackage.WithLocation" xml:space="preserve"><value>Kurye ve konum</value></data>
+  <data name="Admin.CourierPackage.Open" xml:space="preserve"><value>Kurye</value></data>
   <data name="Admin.CourierPackage.Saved" xml:space="preserve"><value>Kurye paketi kaydedildi: {0}.</value></data>
   <data name="Admin.Nav.General" xml:space="preserve"><value>Genel</value></data>
   <data name="Admin.Nav.Waiting" xml:space="preserve"><value>Bekleyen işler</value></data>
@@ -6683,8 +6682,7 @@
   <data name="Admin.Ops.Guidance.AllClear.Title" xml:space="preserve"><value>Her şey yolunda</value></data>
   <data name="Admin.CourierPackage.Title" xml:space="preserve"><value>Kurye paketi</value></data>
   <data name="Admin.CourierPackage.Closed.Text" xml:space="preserve"><value>İşletme kuryeyle ilgili hiçbir şey görmez.</value></data>
-  <data name="Admin.CourierPackage.Basic.Text" xml:space="preserve"><value>Kurye ekleme ve siparişi kuryeye verme.</value></data>
-  <data name="Admin.CourierPackage.WithLocation.Text" xml:space="preserve"><value>Kurye paketindeki her şey, canlı konum ve teslimat raporu.</value></data>
+  <data name="Admin.CourierPackage.Open.Text" xml:space="preserve"><value>Kurye ekleme ve siparişi kuryeye verme. Kurye uygulaması, canlı konum ve teslimat raporu da bu pakete dahil, ama henüz hazır değil.</value></data>
   <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>Değişiklik hemen geçerli olur. Kapatınca kuryelerin uygulaması çalışmaz; kuryeler ve kayıtlar silinmez, yeniden açınca geri gelir. Yoldaki siparişleri işletme sipariş ekranından bitirir.</value></data>
   <data name="Admin.CourierPackage.NotOrders" xml:space="preserve"><value>Kurye paketi yalnızca Wasla Orders kullanan işletmeye açılır.</value></data>
   <data name="Orders.Refund.Title" xml:space="preserve"><value>İade talebi</value></data>

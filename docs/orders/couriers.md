@@ -8,19 +8,22 @@
 
 ## The package
 
-`Tenants.CourierPackage` in CentralDb (`CourierPackage`) is the one record of it.
+There is one package with everything in it, the live location and the delivery report included, for 399 TL a month, VAT included (owner, 2027-01-02). The price stands only here and in [billing.md](../architecture/billing.md#plans-and-packaging); no code knows it, and nothing bills it yet. `Tenants.CourierPackage` in CentralDb (`CourierPackage`) is the one record of who has the package.
 
 | Value | Name on screen (English, Turkish) | Meaning |
 | --- | --- | --- |
 | `Closed` (0) | Closed, Kapalı | The database default, for every existing and new business. No courier page, link, text or operation |
-| `Basic` (1) | Courier, Kurye | Own couriers and their deliveries |
-| `WithLocation` (2) | Courier and location, Kurye ve konum | Also the live location and the delivery report. Nothing tells it from `Basic` yet: those parts are not built |
+| `Open` (1) | Courier, Kurye | The whole module. The courier app, the live location and the delivery report belong to it and are not built yet |
 
-- **One operation sets it:** `ICourierPackageService.SetAsync`, upwards or downwards, at any time. It stores a `CourierPackageChanges` row in the same transaction: the package before and after, who or what changed it (`CourierPackageActorKind`) and when. No price or payment is stored.
+2 was a second level and is retired; the number is never used again. A row that still holds it counts as open (`CourierPackages.IsOpen`), and nobody can choose it. So code asks whether a package is `Closed` or not, never whether it equals `Open`.
+
+The text beside the choice in Central Admin (`Admin.CourierPackage.Open.Text`) says which parts are not ready. Whoever delivers one of them changes that text.
+
+- **One operation sets it:** `ICourierPackageService.SetAsync` opens or closes it, at any time. It stores a `CourierPackageChanges` row in the same transaction: the package before and after, who or what changed it (`CourierPackageActorKind`) and when. No price or payment is stored.
 - **Who calls it.** Today only a Central Admin, on the business's page (`_CourierPackage.cshtml`, `POST /admin/restaurants/{id}/courier-package`, `CourierPackagesController`). A business that is not on Wasla Orders is offered none, and the operation refuses to open one for it; closing always works. Later the business buys the package itself in its panel (owner, 2026-12-28), and a verified payment calls the same operation. There is no "ask for the package" step in between: a closed business sees nothing.
 - **When it counts.** `ICourierModuleGate` (`CourierModuleGate`) reads CentralDb on every call and caches nothing, so a change counts from the next operation in Web, Api and Worker. It is open only for an active tenant assigned to Wasla Orders whose package is not `Closed`.
 - **Who asks.** Every operation of `ICourierManagementService`, `ICourierPhoneAccess` and `IDeliveryService` except `CloseUndeliveredAsync`, before anything else. In Web `[CourierModuleRequired]` also answers 404 on every address under `/deliveries`, and the sidebar asks it for every user who may manage orders, one CentralDb read per page; when that read fails the link is hidden and the page still opens.
-- **Closing or lowering it deletes nothing.** Couriers, connected phones and deliveries stay and work again when it opens. While it is closed the couriers' phones get nothing and no order can be given to a courier. **One thing still works** (owner, 2026-12-28): an order whose package came back can be [closed as failed](#an-undelivered-order-until-somebody-closes-it), because nobody else could end it. Orders themselves do not ask the module: the restaurant finishes them with "Courier left" and "Mark delivered", and their deliveries follow. Lowering it to `Basic` changes nothing today.
+- **Closing it deletes nothing.** Couriers, connected phones and deliveries stay and work again when it opens. While it is closed the couriers' phones get nothing and no order can be given to a courier. **One thing still works** (owner, 2026-12-28): an order whose package came back can be [closed as failed](#an-undelivered-order-until-somebody-closes-it), because nobody else could end it. Orders themselves do not ask the module: the restaurant finishes them with "Courier left" and "Mark delivered", and their deliveries follow.
 - No package limits the number of couriers or phones.
 
 ## Couriers

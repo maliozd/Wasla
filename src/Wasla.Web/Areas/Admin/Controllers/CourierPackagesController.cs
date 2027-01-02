@@ -10,7 +10,7 @@ using Wasla.Web.Security;
 namespace Wasla.Web.Areas.Admin.Controllers;
 
 /// <summary>
-/// A Central Admin opens, changes or closes a business's courier package (WAS-381), from the business's page
+/// A Central Admin opens or closes a business's courier package (WAS-381), from the business's page
 /// (<c>Tenants/_CourierPackage.cshtml</c>).
 /// </summary>
 [Area(AreaNames.Admin)]
