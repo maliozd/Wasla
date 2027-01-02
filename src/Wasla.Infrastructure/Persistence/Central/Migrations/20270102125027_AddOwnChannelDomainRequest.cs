@@ -28,8 +28,13 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            // A release without this migration takes every request for one to publish.
-            migrationBuilder.Sql("DELETE FROM [OwnChannelRequests] WHERE [Kind] = 2;");
+            // The name would be lost, and in the release before it the team's page takes every request for one to publish. Refuse
+            // while a request for a domain exists; nothing is changed when this stops.
+            migrationBuilder.Sql(
+                """
+                IF EXISTS (SELECT 1 FROM [OwnChannelRequests] WHERE [Kind] = 2)
+                    THROW 50424, 'WAS-424: requests for a domain exist that the previous build takes for requests to publish. Roll forward instead of rolling back AddOwnChannelDomainRequest.', 1;
+                """);
 
             migrationBuilder.DropColumn(
                 name: "DomainName",

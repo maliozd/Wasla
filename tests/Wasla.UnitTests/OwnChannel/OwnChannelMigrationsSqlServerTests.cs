@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -116,9 +117,12 @@ public sealed class OwnChannelMigrationsSqlServerTests(SqlServerCentralDatabase 
         var asked = Assert.Single(await db.OwnChannelRequests.AsNoTracking().Where(r => r.TenantId == id && r.Kind == OwnChannelRequestKind.Domain).ToListAsync(Ct));
         Assert.Equal("kurguocakbaşı.com", OwnDomainName.TextOf(asked.DomainName!));
 
-        // Taken back, it leaves no domain request that the release before would publish a page for.
+        // The release before would publish a page for it, so the way back is refused while it exists, and nothing is lost.
+        Assert.Equal(50424, (await Assert.ThrowsAsync<SqlException>(() => ReapplyAsync(db, "AddOwnChannelDomainRequest"))).Number);
+        Assert.Equal(2, await db.OwnChannelRequests.CountAsync(r => r.TenantId == id, Ct));
+        await db.OwnChannelRequests.Where(r => r.Kind == OwnChannelRequestKind.Domain).ExecuteDeleteAsync(Ct);
         await ReapplyAsync(db, "AddOwnChannelDomainRequest");
-        Assert.Equal(publish.Id, Assert.Single(await db.OwnChannelRequests.AsNoTracking().Where(r => r.TenantId == id).ToListAsync(Ct)).Id);
+        Assert.Equal(publish.Id, (await db.OwnChannelRequests.AsNoTracking().SingleAsync(r => r.TenantId == id, Ct)).Id);
         Assert.Equal(2, mail.Sent.Count);
     }
 
