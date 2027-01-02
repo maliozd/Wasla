@@ -62,7 +62,7 @@ public sealed class PendingRegistrationService : IPendingRegistrationService
     public async Task<bool> IsSlugAvailableAsync(string slug, CancellationToken ct)
     {
         var normalized = RegistrationNameNormalizer.NormalizeSlug(slug);
-        if (!RegistrationNameNormalizer.IsValidSlugFormat(normalized) || RegistrationNameNormalizer.IsReservedSlug(normalized))
+        if (!RegistrationNameNormalizer.IsValidSlugFormat(normalized) || RegistrationNameNormalizer.IsReservedRootName(normalized))
             return false;
 
         var primaryDomain = RegistrationNameNormalizer.BuildPrimaryDomain(normalized, _options.ApplicationBaseDomain);
@@ -115,7 +115,7 @@ public sealed class PendingRegistrationService : IPendingRegistrationService
 
         // A reserved name is never a tenant address (WAS-66); it is answered like a taken one.
         var primaryDomain = RegistrationNameNormalizer.BuildPrimaryDomain(slug, _options.ApplicationBaseDomain);
-        if (RegistrationNameNormalizer.IsReservedSlug(slug) || await IsSlugOrDomainTakenAsync(slug, primaryDomain, ct))
+        if (RegistrationNameNormalizer.IsReservedRootName(slug) || await IsSlugOrDomainTakenAsync(slug, primaryDomain, ct))
         {
             return new PendingRegistrationResult(false, null, null, null, null, PendingRegistrationError.DuplicateSlug);
         }
@@ -187,6 +187,7 @@ public sealed class PendingRegistrationService : IPendingRegistrationService
             OwnerPhoneVerifiedAtUtc = verified.OwnerPhoneVerifiedAtUtc,
             PasswordHash = verified.PasswordHash,
             EmailLanguage = verified.EmailLanguage is { } language && Enum.IsDefined(language) ? language : null,
+            WantsOwnChannel = verified.WantsOwnChannel,
             Status = PendingRegistrationStatus.AwaitingPayment,
             CreatedAtUtc = now,
             ExpiresAtUtc = now.AddDays(expiryDays)
@@ -590,6 +591,8 @@ internal sealed record VerifiedRegistration(
     DateTime OwnerPhoneVerifiedAtUtc)
 {
     public EmailLanguage? EmailLanguage { get; init; }
+
+    public bool WantsOwnChannel { get; init; }
 
     public override string ToString() => nameof(VerifiedRegistration);
 }

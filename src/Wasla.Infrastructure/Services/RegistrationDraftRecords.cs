@@ -90,7 +90,7 @@ internal static class RegistrationDraftRecords
     public static RegistrationDraftView View(RegistrationDraft draft, PhoneVerificationStatus phone)
     {
         RegistrationDraftPlan? plan = draft.PlanSavedAtUtc is not null && draft.PlanCode is not null && draft.BillingPeriod is not null
-            ? new RegistrationDraftPlan(draft.PlanCode, draft.BillingPeriod)
+            ? new RegistrationDraftPlan(draft.PlanCode, draft.BillingPeriod, draft.WantsOwnChannel)
             : null;
 
         RegistrationDraftRestaurant? restaurant = draft.RestaurantSavedAtUtc is not null && draft.BusinessName is not null
@@ -208,6 +208,34 @@ internal static class RegistrationDraftRecords
         }
 
         return errors;
+    }
+
+    /// <summary>
+    /// The record that the submit accepted the terms of use (WAS-314), inside the submit's transaction, so there is no
+    /// registration without it and no acceptance of a submit that failed. Null, while no terms are published, writes nothing.
+    /// </summary>
+    public static async Task StoreAcceptanceAsync(
+        CentralDbContext central,
+        AcceptedLegalTexts? accepted,
+        Guid registrationId,
+        string primaryDomain,
+        PendingRegistrationRequest request,
+        DateTime now,
+        CancellationToken ct)
+    {
+        if (accepted is null)
+            return;
+
+        central.TermsAcceptances.Add(TermsAcceptance.Create(
+            registrationId,
+            request.BusinessName,
+            primaryDomain,
+            request.OwnerFullName,
+            PendingRegistrationService.StoredOwnerEmail(request.OwnerEmail),
+            accepted.TermsVersion,
+            accepted.PrivacyNoticeVersion,
+            now));
+        await central.SaveChangesAsync(ct);
     }
 
     /// <summary>

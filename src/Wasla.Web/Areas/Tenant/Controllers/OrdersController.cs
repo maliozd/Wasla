@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.Orders;
+using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.Abstractions.PlatformConnections;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Setup;
@@ -160,7 +161,8 @@ public sealed class OrdersController : BaseController
             receiptCreationTiming = ReceiptCreationTimingCodes.FromAutoPrintReceiptSetting(r.AutoPrintReceiptOnAutoApprove),
             receiptPrintCopyCount = r.ReceiptPrintCopyCount,
             orderNumbering = r.OrderNumbering.ToString(),
-            orderNumberingPending = OrderNumberingText.Pending(r, _localizer)
+            orderNumberingPending = OrderNumberingText.Pending(r, _localizer),
+            trendyolGoPreparationMinutes = r.TrendyolGoPreparationMinutes
         };
 
     /// <summary>
@@ -174,6 +176,7 @@ public sealed class OrdersController : BaseController
         [FromForm] bool? autoApproveNewOrders,
         [FromForm] bool? autoPrintReceiptOnAutoApprove,
         [FromForm] int? receiptPrintCopyCount,
+        [FromForm] int? trendyolGoPreparationMinutes,
         CancellationToken ct = default)
     {
         var tenant = _currentTenant.CurrentTenant;
@@ -181,7 +184,8 @@ public sealed class OrdersController : BaseController
 
         // A value that could not be read, or a form that names no setting, would otherwise be answered as saved.
         if (!ModelState.IsValid
-            || (autoApproveNewOrders is null && autoPrintReceiptOnAutoApprove is null && receiptPrintCopyCount is null))
+            || (autoApproveNewOrders is null && autoPrintReceiptOnAutoApprove is null && receiptPrintCopyCount is null
+                && trendyolGoPreparationMinutes is null))
         {
             return BadRequest(new { message = _localizer["Orders.OrderSettingsUpdateFailed"].Value });
         }
@@ -189,7 +193,8 @@ public sealed class OrdersController : BaseController
         var command = new UpdateTenantOrderSettingsCommand(
             autoApproveNewOrders,
             autoPrintReceiptOnAutoApprove,
-            receiptPrintCopyCount);
+            receiptPrintCopyCount,
+            trendyolGoPreparationMinutes);
 
         var validation = await _orderSettingsValidator.ValidateAsync(command, ct);
         if (!validation.IsValid)
@@ -381,6 +386,7 @@ public sealed class OrdersController : BaseController
         [FromServices] IYemeksepetiOrderIntakeReader yemeksepetiIntake,
         [FromServices] ILiveScreenPrintStatusReader printStatus,
         [FromServices] IOrderRefundReader refunds,
+        [FromServices] IOwnChannelStorefront ownChannel,
         CancellationToken ct = default)
     {
         var tenant = _currentTenant.CurrentTenant;
@@ -414,7 +420,13 @@ public sealed class OrdersController : BaseController
             var intake = connections.Any(connection => connection.Platform == FoodPlatform.Yemeksepeti)
                 ? await yemeksepetiIntake.GetAsync(tenant.Id, ct)
                 : null;
-            snapshot = snapshot with { Sync = LiveScreenSyncRules.Evaluate(connections, intake, snapshot.ServerTimeUtc) };
+            // The restaurant's own orders are stored in Wasla at once, so without a platform its published page is enough.
+            snapshot = snapshot with
+            {
+                Sync = connections.Count == 0 && await ownChannel.TakesOrdersAsync(tenant.Id, ct)
+                    ? new LiveScreenSyncStatus(LiveScreenSyncState.Live, LastSuccessfulSyncUtc: null, Platforms: [])
+                    : LiveScreenSyncRules.Evaluate(connections, intake, snapshot.ServerTimeUtc)
+            };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -744,6 +756,7 @@ public sealed class OrdersController : BaseController
             PaymentStatus = order.PaymentStatus,
             MealCardBrand = order.MealCardBrand,
             MealCardForm = order.MealCardForm,
+            Cash = order.Cash,
             CreatedAtPlatformUtc = order.CreatedAtPlatformUtc,
             PlatformModifiedAtUtc = order.PlatformModifiedAtUtc,
             OrderedAtUtc = order.OrderedAtUtc,
@@ -754,6 +767,7 @@ public sealed class OrdersController : BaseController
             AcceptedAtLocal = acceptedLocal,
             DeliveredAtUtc = order.DeliveredAtUtc,
             CancelledAtUtc = order.CancelledAtUtc,
+            CancellationOrigin = order.CancellationOrigin,
             BackUrl = OrderListUrlHelper.ListPath,
             ReceiptPrintInProgress = printState.HasActiveJob,
             ReceiptCanReprint = printState.CanReprint,

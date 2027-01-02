@@ -11,6 +11,7 @@ using Wasla.Application.Abstractions.Billing;
 using Wasla.Application.Abstractions.Branches;
 using Wasla.Application.Abstractions.Dashboard;
 using Wasla.Application.Abstractions.Couriers;
+using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.DevelopmentTools;
 using Wasla.Application.Abstractions.Notifications;
@@ -32,6 +33,7 @@ using Wasla.Application.Abstractions.Signup;
 using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Infrastructure.Couriers;
+using Wasla.Infrastructure.OwnChannel;
 using Wasla.Infrastructure.Deliveries;
 using Wasla.Infrastructure.Diagnostics;
 using Wasla.Infrastructure.Options;
@@ -170,6 +172,21 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDeliveryOrderSteps>(sp => sp.GetRequiredService<OrderActionService>());
         services.AddScoped<IDeliveryService, DeliveryService>();
         services.AddScoped<IDeliveryReader, DeliveryReader>();
+        // The restaurant's own order channel (WAS-410): closed until Wasla:OwnChannel is set, the right is given and the
+        // restaurant publishes its page.
+        services.AddOptions<OwnChannelOptions>().Bind(configuration.GetSection(OwnChannelOptions.SectionName));
+        services.AddScoped<IOwnChannelGate, OwnChannelGate>();
+        services.AddScoped<IOwnChannelRightService, OwnChannelRightService>();
+        services.AddScoped<IOwnChannelPublishingService, OwnChannelPublishingService>();
+        services.AddScoped<ICentralAdminOwnChannelRequestService, CentralAdminOwnChannelRequestService>();
+        services.AddSingleton<IOwnChannelPaymentStep, NoOwnChannelPaymentYet>();
+        services.AddScoped<IOwnChannelPreviewReader, OwnChannelPreviewReader>();
+        services.AddScoped<IOwnChannelSettingsService, OwnChannelSettingsService>();
+        services.AddScoped<ICatalogService, CatalogService>();
+        services.AddOwnChannelMenuImport(configuration);
+        services.AddScoped<IProductPhotoService, ProductPhotoService>();
+        services.AddSingleton(_ => OwnChannelOrderKeys.FromMasterKey());
+        services.AddScoped<IOwnChannelStorefront, OwnChannelStorefront>();
         services.AddScoped<IOrderPackageFollowUp>(sp => sp.GetRequiredService<OrderActionService>());
         // Reads the platform's orders again after a request to take products out; it starts no polling (WAS-375).
         services.TryAddScoped<OrderSyncService>();

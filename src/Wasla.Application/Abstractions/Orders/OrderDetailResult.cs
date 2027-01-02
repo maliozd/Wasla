@@ -69,6 +69,9 @@ public sealed class OrderDetailResult
     public MealCardBrand? MealCardBrand { get; init; }
     public MealCardForm? MealCardForm { get; init; }
 
+    /// <summary>What the customer said they will hand over in cash, with the change; null when there is nothing to say (WAS-410).</summary>
+    public CashHandover? Cash { get; init; }
+
     public required OrderStatus Status { get; init; }
     public required string PlatformStatus { get; init; }
 
@@ -113,6 +116,9 @@ public sealed class OrderDetailResult
     public required DateTime? AcceptedAtUtc { get; init; }
     public required DateTime? DeliveredAtUtc { get; init; }
     public required DateTime? CancelledAtUtc { get; init; }
+
+    /// <summary>Who ended a cancelled order, as far as Wasla knows (WAS-200); null when unknown or not cancelled.</summary>
+    public OrderCancellationOrigin? CancellationOrigin { get; init; }
 
     public required IReadOnlyList<ItemResult> Items { get; init; }
 

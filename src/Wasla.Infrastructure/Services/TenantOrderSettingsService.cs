@@ -92,19 +92,21 @@ public sealed class TenantOrderSettingsService : ITenantOrderSettingsService
         row.AutoApproveNewOrders = command.AutoApproveNewOrders ?? row.AutoApproveNewOrders;
         row.AutoPrintReceiptOnAutoApprove = command.AutoPrintReceiptOnAutoApprove ?? row.AutoPrintReceiptOnAutoApprove;
         row.ReceiptPrintCopyCount = command.ReceiptPrintCopyCount ?? row.ReceiptPrintCopyCount;
+        row.TrendyolGoPreparationMinutes = command.TrendyolGoPreparationMinutes ?? row.TrendyolGoPreparationMinutes;
         row.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
         _logger.LogInformation(
-            "Order settings updated. TenantId={TenantId}, AutoApproveNewOrders={AutoApproveNewOrders}, AutoPrintReceiptOnAutoApprove={AutoPrintReceiptOnAutoApprove}, ReceiptPrintCopyCount={ReceiptPrintCopyCount}",
+            "Order settings updated. TenantId={TenantId}, AutoApproveNewOrders={AutoApproveNewOrders}, AutoPrintReceiptOnAutoApprove={AutoPrintReceiptOnAutoApprove}, ReceiptPrintCopyCount={ReceiptPrintCopyCount}, TrendyolGoPreparationMinutes={TrendyolGoPreparationMinutes}",
             tenantId,
             row.AutoApproveNewOrders,
             row.AutoPrintReceiptOnAutoApprove,
-            row.ReceiptPrintCopyCount);
+            row.ReceiptPrintCopyCount,
+            row.TrendyolGoPreparationMinutes);
 
-        // Saved: open Live Screens read their snapshot again now. The copy count is not on that screen, and a save that
-        // switched neither setting changed nothing there.
+        // Saved: open Live Screens read their snapshot again now. The copy count and the preparation time are not on that
+        // screen, and a save that switched neither setting changed nothing there.
         if (automationBefore != (row.AutoApproveNewOrders, row.AutoPrintReceiptOnAutoApprove))
             await TenantChangePublisher.PublishAsync(_notifier, tenantId, new AutomationSettingsChanged(), _logger).ConfigureAwait(false);
 
@@ -157,7 +159,8 @@ public sealed class TenantOrderSettingsService : ITenantOrderSettingsService
         new(row.AutoApproveNewOrders, row.AutoPrintReceiptOnAutoApprove, row.ReceiptPrintCopyCount)
         {
             OrderNumbering = row.OrderNumbering,
-            OrderNumberingChangesAtUtc = Numbering(row).PendingChangeAt(_time.GetUtcNow().UtcDateTime)
+            OrderNumberingChangesAtUtc = Numbering(row).PendingChangeAt(_time.GetUtcNow().UtcDateTime),
+            TrendyolGoPreparationMinutes = row.TrendyolGoPreparationMinutes ?? TrendyolGoPreparationTime.DefaultMinutes
         };
 
     private static OrderNumberingChoice Numbering(TenantOperationalSettings row) =>

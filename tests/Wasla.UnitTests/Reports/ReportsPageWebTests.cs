@@ -181,7 +181,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
     [InlineData("?platform=3%20")]
     [InlineData("?platform=%2B3")]
     [InlineData("?platform=-3")]
-    [InlineData("?platform=4")]
+    [InlineData("?platform=5")]
     [InlineData("?preset=%20custom&startDate=2026-10-01&endDate=2026-10-05")]
     [InlineData("?preset=CUSTOM%20&startDate=2026-10-01&endDate=2026-10-05")]
     [InlineData("?preset=CUSTOM&startDate=2026-10-01")]
@@ -233,6 +233,22 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         var next = html.IndexOf("</li>", at, StringComparison.Ordinal);
         var row = html[at..(next < 0 ? html.Length : next)];
         return Regex.Matches(row, "<bdi>([^<]*)</bdi>")[index].Groups[1].Value;
+    }
+
+    /// <summary>WAS-414 and WAS-417: the own channel's reasons have their words, and an unanswered order is no rejection and misses nothing.</summary>
+    [Fact]
+    public async Task Cancellations_OfTheOwnChannel_NameItsReasons_AndTheUnansweredOrders()
+    {
+        Reset(ReportMode.OwnChannel);
+        var html = await PageAsync("/reports?preset=last7days&section=cancellations");
+
+        Assert.Equal("1", Figure(html, "data-rpt-ending=\"known-rejected\""));
+        Assert.Equal("2", Figure(html, "data-rpt-ending=\"known-cancelled\""));
+        Assert.Equal("2", Figure(html, "data-rpt-unanswered"));
+        Assert.Contains("Cancelled because it was not answered", html, StringComparison.Ordinal);
+        Assert.Contains("Item unavailable", html, StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"Web orders\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-rpt-missing-data-note", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -682,7 +698,8 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         Large,
         Fail,
         MixedEndings,
-        AllUnknown
+        AllUnknown,
+        OwnChannel
     }
 
     public sealed class Hosts : IAsyncLifetime
@@ -844,6 +861,11 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
                 groups.Add(new(Trendyol, OrderStatus.Cancelled, day, 1, 10m));
                 groups.Add(new(FoodPlatform.Yemeksepeti, OrderStatus.Cancelled, day, 2, 20m));
                 groups.Add(new(FoodPlatform.Yemeksepeti, OrderStatus.Delivered, day, 3, 90m));
+            }
+            else if (Mode == ReportMode.OwnChannel)
+            {
+                groups.Add(new(FoodPlatform.OwnChannel, OrderStatus.Cancelled, day, 1, 10m, OrderCancellationOrigin.OperatorRejected, FoodPlatform.OwnChannel, 2));
+                groups.Add(new(FoodPlatform.OwnChannel, OrderStatus.Cancelled, day, 2, 20m, OrderCancellationOrigin.NotAnswered));
             }
             else if (Mode == ReportMode.Large)
             {

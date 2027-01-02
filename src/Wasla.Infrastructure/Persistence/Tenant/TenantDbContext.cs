@@ -45,6 +45,12 @@ public class TenantDbContext : DbContext
     public DbSet<DeliveryTrip> DeliveryTrips => Set<DeliveryTrip>();
     public DbSet<Delivery> Deliveries => Set<Delivery>();
     public DbSet<DeliveryEvent> DeliveryEvents => Set<DeliveryEvent>();
+    public DbSet<OwnChannelSettings> OwnChannelSettings => Set<OwnChannelSettings>();
+    public DbSet<CatalogCategory> CatalogCategories => Set<CatalogCategory>();
+    public DbSet<CatalogProduct> CatalogProducts => Set<CatalogProduct>();
+    public DbSet<CatalogOptionGroup> CatalogOptionGroups => Set<CatalogOptionGroup>();
+    public DbSet<CatalogOption> CatalogOptions => Set<CatalogOption>();
+    public DbSet<CatalogProductPhoto> CatalogProductPhotos => Set<CatalogProductPhoto>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -80,6 +86,12 @@ public class TenantDbContext : DbContext
         modelBuilder.ApplyConfiguration(new DeliveryTripConfiguration());
         modelBuilder.ApplyConfiguration(new DeliveryConfiguration());
         modelBuilder.ApplyConfiguration(new DeliveryEventConfiguration());
+        modelBuilder.ApplyConfiguration(new OwnChannelSettingsConfiguration());
+        modelBuilder.ApplyConfiguration(new CatalogCategoryConfiguration());
+        modelBuilder.ApplyConfiguration(new CatalogProductConfiguration());
+        modelBuilder.ApplyConfiguration(new CatalogOptionGroupConfiguration());
+        modelBuilder.ApplyConfiguration(new CatalogOptionConfiguration());
+        modelBuilder.ApplyConfiguration(new CatalogProductPhotoConfiguration());
     }
 
     /// <summary>

@@ -130,6 +130,10 @@ internal sealed class AdminWebHost : IAsyncDisposable
         services.AddScoped<ICentralAdminSessionValidator, CentralAdminSessionValidator>();
         services.AddScoped<ICentralAdminTenantService, CentralAdminTenantService>();
         services.AddScoped<Wasla.Application.Abstractions.Couriers.ICourierPackageService, Wasla.Infrastructure.Couriers.CourierPackageService>();
+        services.AddScoped<Wasla.Application.Abstractions.OwnChannel.IOwnChannelRightService, Wasla.Infrastructure.OwnChannel.OwnChannelRightService>();
+        services.AddScoped<Wasla.Application.Abstractions.OwnChannel.IOwnChannelGate, Wasla.Infrastructure.OwnChannel.OwnChannelGate>();
+        services.AddScoped<Wasla.Application.Abstractions.Admin.ICentralAdminOwnChannelRequestService, Wasla.Infrastructure.OwnChannel.CentralAdminOwnChannelRequestService>();
+        services.AddSingleton<Microsoft.Extensions.Options.IOptionsMonitor<Wasla.Infrastructure.Options.OwnChannelOptions>>(new OwnChannel.OwnChannelRelease());
         services.AddScoped<ICentralAdminTenantOperationsService, CentralAdminTenantOperationsService>();
         services.AddScoped<ICentralAdminWaitingWorkService, CentralAdminWaitingWorkService>();
         services.AddScoped<ICentralAdminPendingRegistrationService, CentralAdminPendingRegistrationService>();
@@ -186,7 +190,7 @@ internal sealed class AdminWebHost : IAsyncDisposable
 
     public AdminBrowser NewBrowser() => new(BaseAddress);
 
-    /// <summary>Whether a CentralDb statement is one of the four behind the menu's waiting counts, which every Admin page runs.</summary>
+    /// <summary>Whether a CentralDb statement is one of the five behind the menu's waiting counts, which every Admin page runs.</summary>
     public static bool IsMenuCount(string sql) => sql.Contains(CentralAdminWaitingWorkService.QueryTag, StringComparison.Ordinal);
 
     /// <summary>

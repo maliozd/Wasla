@@ -254,6 +254,11 @@
                 ["ordersRejecting"] = L["Orders.Rejecting"].Value,
                 ["ordersActionChecking"] = L["Orders.ActionChecking"].Value,
                 ["ordersActionStillWaiting"] = L["Orders.ActionStillWaiting"].Value,
+                ["ordersOwnChannelApproveConfirmMessage"] = L["Orders.ApproveConfirmMessage.OwnChannel"].Value,
+                ["ordersOwnChannelMarkReadyConfirmMessage"] = L["Orders.MarkReadyConfirmMessage.OwnChannel"].Value,
+                ["ordersOwnChannelHandToCourierConfirmMessage"] = L["Orders.HandToCourierConfirmMessage.OwnChannel"].Value,
+                ["ordersOwnChannelMarkDeliveredConfirmMessage"] = L["Orders.MarkDeliveredConfirmMessage.OwnChannel"].Value,
+                ["ordersOwnChannelActionStillWaiting"] = L["Orders.ActionStillWaiting.OwnChannel"].Value,
                 ["ordersActionUnverified"] = L["Orders.ActionUnverified"].Value,
                 ["ordersConfirmStale"] = L["Orders.ConfirmStale"].Value,
                 ["ordersConfirmGone"] = L["Orders.ConfirmGone"].Value,
@@ -284,6 +289,7 @@
             }))
         };
     </script>
+    <script src="~/js/wasla-locale.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-core.js" asp-append-version="true"></script>
     <script src="~/js/wasla-press-hold.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-courier-arrival.js" asp-append-version="true"></script>

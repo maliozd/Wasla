@@ -32,6 +32,7 @@ public sealed class AdminOverviewViewModel
             new("Migrations", new WaitingWorkItem(overview.Tenants.MigrationFailed, overview.Tenants.OldestMigrationFailureAtUtc), "/admin/restaurants?migration=failed"),
             new("Yemeksepeti", waiting.YemeksepetiSetups, "/admin/yemeksepeti"),
             new("StoreChanges", waiting.StoreChanges, "/admin/store-change-requests"),
+            new("OwnChannelRequests", waiting.OwnChannelRequests, "/admin/own-channel-requests"),
             new("ContactNotifications", waiting.ContactNotifications, "/admin/contact-messages?kind=attention")
         ];
         return lines

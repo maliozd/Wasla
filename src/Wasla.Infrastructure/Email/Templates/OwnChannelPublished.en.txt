@@ -1,0 +1,14 @@
+Hello {{FullName}},
+
+The order page of {{BusinessName}} is live.
+
+Your customers can now order from you at this address:
+{{OrderPageUrl}}
+
+The address and its QR code are in your panel too. You can close and open the page there at any time.
+Open Web orders in your panel: {{PageUrl}}
+
+{{Charge}}
+
+This email was sent automatically by Wasla.
+{{FromName}}

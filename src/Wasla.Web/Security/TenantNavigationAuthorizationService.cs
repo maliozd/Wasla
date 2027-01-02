@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Wasla.Application.Abstractions.Deliveries;
+using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.Abstractions.Tenant;
 
 namespace Wasla.Web.Security;
@@ -29,7 +30,13 @@ public sealed record TenantNavigationPermissions(
     bool CanOpenAccountSettings = false,
     // Deliveries: whoever may manage orders, in a tenant whose courier module is open. Every entry point checks both again,
     // and the Couriers tab also asks for the Owner (WAS-381).
-    bool CanOpenDeliveries = false)
+    bool CanOpenDeliveries = false,
+    // The restaurant's own order page (WAS-412): Owner and Manager, in a tenant that has the right. Every entry point checks
+    // both again.
+    bool CanManageOwnChannel = false,
+    // The introduction of the own order page (WAS-410): the Owner, while the channel is released and the tenant has no right,
+    // also after the Wasla team ended it. The page checks it again.
+    bool CanOpenOwnChannel = false)
 {
     /// <summary>The sidebar's "Receipt printing" group: Print Bridge devices, device setup, receipt and printer settings.</summary>
     public bool CanViewAnyReceiptPrintingLink => CanManagePrintBridgeDevices || CanManageDeviceSecurity || CanManageTenantSettings;
@@ -47,6 +54,7 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
     private readonly IAuthorizationService _authorization;
     private readonly ICurrentTenantService? _currentTenant;
     private readonly ICourierModuleGate? _courierModule;
+    private readonly IOwnChannelGate? _ownChannel;
     private readonly ILogger? _logger;
 
     /// <param name="currentTenant">
@@ -57,15 +65,18 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
     /// Asked for a user who may manage orders, one CentralDb read per page: a business without the courier package must not see
     /// the link, and a change of the package shows with the next page. Without it the link is hidden.
     /// </param>
+    /// <param name="ownChannel">The same for the own order channel, asked for an Owner or a Manager, and with the same one read for the Owner's introduction.</param>
     public TenantNavigationAuthorizationService(
         IAuthorizationService authorization,
         ICurrentTenantService? currentTenant = null,
         ICourierModuleGate? courierModule = null,
+        IOwnChannelGate? ownChannel = null,
         ILogger<TenantNavigationAuthorizationService>? logger = null)
     {
         _authorization = authorization;
         _currentTenant = currentTenant;
         _courierModule = courierModule;
+        _ownChannel = ownChannel;
         _logger = logger;
     }
 
@@ -85,7 +96,11 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
         var canManagePlatformStoreAndMenu = _currentTenant?.CurrentTenant is not null
             && await IsAuthorizedAsync(user, TenantPolicies.CanManagePlatformStoreAndMenu).ConfigureAwait(false);
 
-        var canOpenDeliveries = canManageOrders && await IsCourierModuleOpenAsync().ConfigureAwait(false);
+        var canOpenDeliveries = canManageOrders && _courierModule is not null
+            && await AskAsync(_courierModule.IsOpenAsync, "courier package").ConfigureAwait(false);
+        var ownChannel = canManageOrderSettings && _ownChannel is not null
+            ? await AskAsync(_ownChannel.GetAccessAsync, "own channel right").ConfigureAwait(false)
+            : OwnChannelAccess.None;
 
         return new TenantNavigationPermissions(
             canViewReports,
@@ -100,23 +115,26 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
             canManageOrderSettings,
             canManagePlatformStoreAndMenu,
             canOpenAccountSettings,
-            canOpenDeliveries);
+            canOpenDeliveries,
+            CanManageOwnChannel: ownChannel == OwnChannelAccess.Open,
+            CanOpenOwnChannel: canManageTenantSettings && ownChannel is (OwnChannelAccess.Offered or OwnChannelAccess.Ended));
     }
 
     /// <summary>A CentralDb that does not answer hides the link; it must not take every page down with it.</summary>
-    private async Task<bool> IsCourierModuleOpenAsync()
+    private async Task<T> AskAsync<T>(Func<Guid, CancellationToken, Task<T>> ask, string addOn)
+        where T : struct
     {
-        if (_courierModule is null || _currentTenant?.CurrentTenant is not { } tenant)
-            return false;
+        if (_currentTenant?.CurrentTenant is not { } tenant)
+            return default;
 
         try
         {
-            return await _courierModule.IsOpenAsync(tenant.Id, CancellationToken.None).ConfigureAwait(false);
+            return await ask(tenant.Id, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or TimeoutException)
         {
-            _logger?.LogWarning("The courier package could not be read for the navigation ({ExceptionType}). TenantId={TenantId}", ex.GetType().Name, tenant.Id);
-            return false;
+            _logger?.LogWarning("The {AddOn} could not be read for the navigation ({ExceptionType}). TenantId={TenantId}", addOn, ex.GetType().Name, tenant.Id);
+            return default;
         }
     }
 

@@ -212,7 +212,7 @@ public sealed class LiveScreenSettingsLayoutBrowserTests
               const data = await (await fetch('/orders/live-data', { headers: { Accept: 'application/json' } })).json();
               const activeStatuses = ['New', 'Preparing', 'ReadyForPickup', 'OnTheWay'];
               const active = data.orders.filter(o => !o.isDemo && activeStatuses.includes(o.status)).length;
-              const format = new Intl.NumberFormat(document.documentElement.lang);
+              const format = new Intl.NumberFormat(document.documentElement.lang + '-u-nu-latn');
               const row = document.querySelector('.wasla-live-summary');
               const metrics = [...row.querySelectorAll('.wasla-live-summary__metric')];
               const box = e => e.getBoundingClientRect();

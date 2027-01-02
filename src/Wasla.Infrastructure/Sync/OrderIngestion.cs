@@ -137,7 +137,7 @@ internal sealed class OrderIngestion
             order.ChangeVersion = OrderChangeVersions.Initial;
             var tooOldForAutomation = IsTooOldForAutomation(order.Platform, order.CreatedAtPlatform, order.ReceivedAt);
             await SetNewOrderAutomationAsync(tenantId, db, order, tooOldForAutomation, ct).ConfigureAwait(false);
-            if (await TryInsertNewOrderAsync(db, order, ct).ConfigureAwait(false))
+            if (await TryInsertNewOrderAsync(db, order, _time, ct).ConfigureAwait(false))
             {
                 // The new order is committed: open Live Screens read their snapshot again.
                 await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(order.Id, order.ChangeVersion), _logger)
@@ -791,13 +791,13 @@ internal sealed class OrderIngestion
     /// the state it had before the insert, with no transaction open, so the caller can read the winner's order and
     /// update it on the same context.
     /// </remarks>
-    private async Task<bool> TryInsertNewOrderAsync(TenantDbContext db, Order order, CancellationToken ct)
+    internal static async Task<bool> TryInsertNewOrderAsync(TenantDbContext db, Order order, TimeProvider time, CancellationToken ct)
     {
         if (db.Database.CurrentTransaction is not null)
             throw new InvalidOperationException("A new order is inserted in its own transaction, not inside the caller's.");
 
         await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await OrderNumberAssigner.AssignAsync(db, order, _time, ct).ConfigureAwait(false);
+        await OrderNumberAssigner.AssignAsync(db, order, time, ct).ConfigureAwait(false);
         db.Orders.Add(order);
         try
         {
@@ -1290,12 +1290,19 @@ internal sealed class OrderIngestion
     /// provider call or a receipt (WAS-345): a Due approval by the order's age, a pending receipt by the time since the
     /// acceptance, or by the order's age when that time is unknown. A Calling approval is still resolved.
     /// </summary>
-    internal async Task RecoverPendingAutomationAsync(Guid tenantId, TenantDbContext db, CancellationToken ct)
+    /// <param name="ownChannelOnly">
+    /// A pass that reads no connection recovers only the restaurant's own channel (WAS-413), whose orders wait for no
+    /// provider status; platform orders keep waiting for a pass that reads their connection.
+    /// </param>
+    internal async Task RecoverPendingAutomationAsync(Guid tenantId, TenantDbContext db, CancellationToken ct, bool ownChannelOnly = false)
     {
         try
         {
-            var approvals = await db.Orders
-                .AsNoTracking()
+            var orders = db.Orders.AsNoTracking();
+            if (ownChannelOnly)
+                orders = orders.Where(o => o.Platform == FoodPlatform.OwnChannel);
+
+            var approvals = await orders
                 .Where(o => o.AutoApproveState == OrderAutoApproveState.Due || o.AutoApproveState == OrderAutoApproveState.Calling)
                 .OrderBy(o => o.ReceivedAt)
                 .ThenBy(o => o.Id)
@@ -1320,8 +1327,7 @@ internal sealed class OrderIngestion
             }
 
             // A New order's receipt waits for its acceptance, so only accepted or ended orders are read.
-            var receipts = await db.Orders
-                .AsNoTracking()
+            var receipts = await orders
                 .Where(o => o.FirstReceiptDue && o.InternalStatus != OrderStatus.New)
                 .OrderBy(o => o.ReceivedAt)
                 .ThenBy(o => o.Id)
@@ -1349,8 +1355,7 @@ internal sealed class OrderIngestion
             }
 
             // WAS-375: the new receipt of a changed order, left by a stop or by an old receipt that was being printed.
-            var changed = await db.Orders
-                .AsNoTracking()
+            var changed = await orders
                 .Where(o => o.ChangedReceiptDue)
                 .OrderBy(o => o.ReceivedAt)
                 .ThenBy(o => o.Id)

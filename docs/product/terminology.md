@@ -20,6 +20,7 @@ Examples:
 
 - Central registry row (`Wasla.Domain.Entities.Central.Tenant`)
 - Host `{slug}.app.wasla.local` / production tenant domain `{slug}.app.wasla.tr`
+- Order page host `{slug}.wasla.local` / production `{slug}.wasla.tr`
 - Owner of one dedicated tenant database
 
 A business that operates several restaurants uses a separate tenant for each location. A future grouping above those tenants is not implemented. See [tenancy.md](../architecture/tenancy.md).

@@ -1,0 +1,35 @@
+Wasla Print Bridge - third-party software
+=========================================
+
+Wasla Print Bridge contains the software below. The licence texts are in this folder.
+
+.NET 8 runtime, Windows Forms and the Microsoft.Extensions and System libraries
+  Copyright (c) .NET Foundation and Contributors
+  MIT License: dotnet-LICENSE.txt
+  Software they contain: dotnet-THIRD-PARTY-NOTICES.txt
+
+ASP.NET Core SignalR client
+  Copyright (c) .NET Foundation and Contributors
+  MIT License: dotnet-LICENSE.txt
+  Software it contains: aspnetcore-THIRD-PARTY-NOTICES.txt
+
+Microsoft Edge WebView2 SDK
+  Copyright (C) Microsoft Corporation. All rights reserved.
+  Licence: WebView2-LICENSE.txt
+  Software it contains: WebView2-NOTICE.txt
+
+Serilog, Serilog.Extensions.Logging, Serilog.Sinks.File
+  Copyright (c) Serilog Contributors
+  Apache License 2.0: the text in SixLabors.Fonts-Apache-2.0.txt
+
+FluentValidation
+  Copyright (c) Jeremy Skinner, .NET Foundation, and contributors
+  Apache License 2.0: the text in SixLabors.Fonts-Apache-2.0.txt
+
+SixLabors.Fonts
+  Copyright (c) Six Labors
+  Apache License 2.0: SixLabors.Fonts-Apache-2.0.txt
+
+IBM Plex Sans and IBM Plex Sans Arabic
+  Copyright (c) IBM Corp.
+  SIL Open Font License 1.1: IBMPlex-OFL.txt

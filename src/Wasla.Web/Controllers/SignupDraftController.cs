@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Auth;
@@ -15,6 +16,7 @@ using Wasla.Application.Onboarding;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Security.RateLimiting;
+using Wasla.Web.Legal;
 using Wasla.Web.Models.Signup;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
@@ -57,6 +59,7 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
     private readonly SignupDraftCookie _draftCookie;
     private readonly SignupRegistrationOwnership _ownership;
     private readonly ISignupCompletionTokenService _signInLinks;
+    private readonly LegalTexts _legalTexts;
     private readonly IDevelopmentSmsOutbox? _developmentSmsOutbox;
 
     public SignupDraftController(
@@ -71,8 +74,10 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
         IDataProtectionProvider dataProtection,
         TimeProvider time,
         ISignupCompletionTokenService signInLinks,
+        IOptions<LegalTextOptions> legalTexts,
         IDevelopmentSmsOutbox? developmentSmsOutbox = null)
     {
+        _legalTexts = new LegalTexts(legalTexts, environment);
         _signInLinks = signInLinks;
         _drafts = drafts;
         _phone = phone;
@@ -116,7 +121,7 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
     public Task<IActionResult> SavePlan([FromBody] SignupPlanSectionRequest? body, CancellationToken ct) =>
         body is null
             ? Task.FromResult(Error(SignupErrorCodes.DraftInvalidRequest))
-            : SaveAsync(id => _drafts.SavePlanAsync(id, new RegistrationPlanInput(body.PlanCode, body.BillingPeriod), ct), ct);
+            : SaveAsync(id => _drafts.SavePlanAsync(id, new RegistrationPlanInput(body.PlanCode, body.BillingPeriod, body.WantsOwnChannel), ct), ct);
 
     /// <summary>As <see cref="SavePlan"/>. A taken or reserved address is the field error <c>Signup.SlugUnavailable</c> on <c>slug</c>. Keeps the phone proof.</summary>
     [ValidateAntiForgeryToken]
@@ -172,8 +177,9 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
             }, ct), ct);
 
     /// <summary>
-    /// Creates the payment-pending registration from the stored, verified draft only (the request body is ignored); the
-    /// page's UI language is kept as the owner's email language.
+    /// Creates the payment-pending registration from the stored, verified draft only; the page's UI language is kept as
+    /// the owner's email language. The body says only which version of the terms of use was accepted: while the terms are
+    /// published, a submit without the current version is refused (400 <c>Signup.Terms.NotAccepted</c>, WAS-314).
     /// 200 <see cref="SignupSubmitResponse"/>, with the ownership cookie granted and the draft cookie cleared; a repeated
     /// submit returns the same registration. 409 <c>Signup.Draft.Missing</c>, <c>Signup.Draft.Incomplete</c>,
     /// <c>Signup.Phone.NotVerified</c> or <c>Signup.SlugUnavailable</c>; 400 <c>Signup.Draft.ValidationFailed</c>;
@@ -184,14 +190,23 @@ public sealed class SignupDraftController : Controller, IAuthenticationRateLimit
     [AuthenticationRateLimit(AuthenticationRateLimitPolicies.SignupSubmission)]
     [RequestSizeLimit(MaxRequestBodyBytes)]
     [HttpPost("draft/submit")]
-    public async Task<IActionResult> Submit(CancellationToken ct)
+    public async Task<IActionResult> Submit(
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] SignupSubmitRequest? body, CancellationToken ct)
     {
         if (DraftIdOrMissing() is not { } draftId)
             return Error(SignupErrorCodes.DraftMissing);
 
+        AcceptedLegalTexts? accepted = null;
+        if (_legalTexts.UserTextsAreOpen)
+        {
+            if (!string.Equals(body?.AcceptedTermsVersion, LegalTexts.TermsVersion, StringComparison.Ordinal))
+                return Error(SignupErrorCodes.TermsNotAccepted);
+            accepted = new AcceptedLegalTexts(LegalTexts.TermsVersion, LegalTexts.UserNoticeVersion);
+        }
+
         // The page's UI language becomes the owner's starting email language (WAS-300); Russian has no email templates
         // and stores none.
-        var result = await _drafts.SubmitAsync(draftId, EmailLanguages.FromCultureName(CultureInfo.CurrentUICulture.Name), ct);
+        var result = await _drafts.SubmitAsync(draftId, EmailLanguages.FromCultureName(CultureInfo.CurrentUICulture.Name), ct, accepted);
         if (result.Succeeded && result.PilotSignIn is { } signIn)
         {
             // A completed pilot invitation: the owner account is active; a one-time link signs it in on the restaurant's

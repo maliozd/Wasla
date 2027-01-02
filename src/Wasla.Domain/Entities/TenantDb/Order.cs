@@ -281,6 +281,12 @@ public class Order : BaseEntity
     /// <summary>What the customer shows at the door, beside <see cref="MealCardBrand"/>; null for an online payment and when the platform did not say.</summary>
     public MealCardForm? MealCardForm { get; set; }
 
+    /// <summary>
+    /// The cash the customer said they will hand over, so that change is brought along; null when they said nothing. Only an
+    /// order of the restaurant's own page has it. The change is not stored (<c>CashHandover</c>).
+    /// </summary>
+    public decimal? CashGiven { get; set; }
+
     // --- Timestamps (all UTC) ---
 
     /// <summary>
@@ -341,7 +347,8 @@ public class Order : BaseEntity
     public FoodPlatform? CancellationReasonPlatform { get; set; }
 
     /// <summary>
-    /// The platform's own reason code, for example Trendyol GO 621. With <see cref="OrderCancellationOrigin.OperatorRejected"/>
+    /// The platform's own reason code, for example Trendyol GO 621, or Wasla's for an order of the restaurant's own channel.
+    /// With <see cref="OrderCancellationOrigin.OperatorRejected"/> and <see cref="OrderCancellationOrigin.OperatorCancelled"/>
     /// it is the reason the operator chose; with any other origin it is the reason the provider reported. A number on
     /// purpose: free-text reasons and customer data have no place here. Null when no reason is known.
     /// </summary>

@@ -1,0 +1,12 @@
+@model Wasla.Domain.Enums.MealCardBrand
+@using Wasla.Application.Orders
+@using Wasla.Web.Ui
+@* A meal card brand's logo where its name would stand; the name takes its place when it has none or it does not load. *@
+@if (MealCardLogos.Get(Model) is { } logo)
+{
+    <img class="wasla-payment__logo" src="@logo.Path" asp-append-version="true" alt="@MealCardNames.Get(Model)" width="@logo.Width" height="@logo.Height" onerror="this.replaceWith(this.alt)" />
+}
+else
+{
+    <span>@MealCardNames.Get(Model)</span>
+}

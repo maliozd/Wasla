@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Contact;
 using Wasla.Infrastructure.Security.RateLimiting;
+using Wasla.Web.Legal;
 using Wasla.Web.Models.Marketing;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
@@ -13,15 +15,17 @@ using Wasla.Web.Security;
 namespace Wasla.Web.Controllers;
 
 /// <summary>
-/// The public contact page. A message is stored in CentralDb and emailed to the Wasla team
-/// (<see cref="IContactMessageService"/>); Central Admin lists it. After a stored message the page redirects to itself
-/// and shows the thank-you state, so a reload does not send it again. The page is part of the full marketing site and
-/// answers 404, for GET and POST, until it is published (<see cref="MarketingSiteOptions"/>), and on every host but the
+/// The public contact page: who runs Wasla and how to reach them (WAS-314), and a form on the full marketing site
+/// (<see cref="MarketingSiteOptions"/>). The page is shown once its facts are published
+/// (<see cref="LegalTexts.ContactDetailsAreOpen"/>) or the full site is, and answers 404 before and on every host but the
 /// marketing host (<see cref="MarketingHostRequiredAttribute"/>), so no tenant address repeats it or takes a message.
+/// A message is stored in CentralDb and emailed to the Wasla team (<see cref="IContactMessageService"/>); Central Admin
+/// lists it. After a stored message the page redirects to itself and shows the thank-you state, so a reload does not send
+/// it again. Without the full site, or while the form's privacy notice lacks a fact
+/// (<see cref="LegalTexts.ContactNoticeIsOpen"/>), there is no form and a post answers 404.
 /// </summary>
 [AllowAnonymous]
 [MarketingHostRequired]
-[FullMarketingSiteRequired]
 public sealed class ContactController : Controller, IAuthenticationRateLimitResponder
 {
     /// <summary>The TempData flag the redirect after a stored message carries to the page.</summary>
@@ -31,34 +35,49 @@ public sealed class ContactController : Controller, IAuthenticationRateLimitResp
 
     private readonly IContactMessageService _messages;
     private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly LegalTexts _legalTexts;
+    private readonly bool _fullSite;
     private readonly ILogger<ContactController> _logger;
 
     public ContactController(
         IContactMessageService messages,
         IStringLocalizer<SharedResource> localizer,
+        IOptions<LegalTextOptions> legalTexts,
+        IOptions<MarketingSiteOptions> marketingSite,
+        IWebHostEnvironment environment,
         ILogger<ContactController> logger)
     {
         _messages = messages;
         _localizer = localizer;
+        _legalTexts = new LegalTexts(legalTexts, environment);
+        _fullSite = marketingSite.Value.FullSiteEnabled;
         _logger = logger;
     }
 
     [HttpGet(PublicSiteUrls.ContactPath)]
     public IActionResult Index()
     {
+        if (!_fullSite && !_legalTexts.ContactDetailsAreOpen)
+            return NotFound();
+
         var model = new ContactFormViewModel
         {
+            Closed = !FormIsOpen,
             Sent = TempData[SentTempDataKey] is true
         };
         return View(model);
     }
 
     // Limited per client network before anything is stored or sent (AuthenticationRateLimiting:ContactSubmission).
+    [FullMarketingSiteRequired]
     [ValidateAntiForgeryToken]
     [AuthenticationRateLimit(AuthenticationRateLimitPolicies.ContactSubmission)]
     [HttpPost(PublicSiteUrls.ContactPath)]
     public async Task<IActionResult> Index(ContactFormViewModel model, CancellationToken ct)
     {
+        if (!FormIsOpen)
+            return NotFound();
+
         // A filled honeypot is an automated submission: it is answered like a stored message and nothing is kept.
         if (!string.IsNullOrWhiteSpace(model.Website))
         {
@@ -106,6 +125,9 @@ public sealed class ContactController : Controller, IAuthenticationRateLimitResp
         result.StatusCode = StatusCodes.Status429TooManyRequests;
         return Task.FromResult<IActionResult>(result);
     }
+
+    /// <summary>No message is taken without the notice that says what happens to it.</summary>
+    private bool FormIsOpen => _fullSite && _legalTexts.ContactNoticeIsOpen;
 
     private void Validate(ContactFormViewModel model)
     {

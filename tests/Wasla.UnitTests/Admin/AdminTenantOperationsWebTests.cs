@@ -116,9 +116,9 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
         // rows by key (WAS-205).
         Assert.Equal(5, overviewCommands.Count(sql => !IsSessionValidation(sql) && !AdminWebHost.IsMenuCount(sql)));
         Assert.Equal(4, listCommands.Count(sql => !IsSessionValidation(sql) && !AdminWebHost.IsMenuCount(sql)));
-        // Plus the menu's four waiting counts, read once even on the overview, which also lists them.
-        Assert.Equal(4, overviewCommands.Count(AdminWebHost.IsMenuCount));
-        Assert.Equal(4, listCommands.Count(AdminWebHost.IsMenuCount));
+        // Plus the menu's five waiting counts, read once even on the overview, which also lists them.
+        Assert.Equal(5, overviewCommands.Count(AdminWebHost.IsMenuCount));
+        Assert.Equal(5, listCommands.Count(AdminWebHost.IsMenuCount));
         // Plus the per-request Central Admin session revalidation.
         Assert.Equal(1, overviewCommands.Count(IsSessionValidation));
         Assert.Equal(1, listCommands.Count(IsSessionValidation));
@@ -538,6 +538,10 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
                 "admin/contact-messages/{id:guid}/status",
                 "admin/login",
                 "admin/logout",
+                "admin/own-channel-requests",
+                "admin/own-channel-requests/{id:guid}",
+                "admin/own-channel-requests/{id:guid}/approve",
+                "admin/own-channel-requests/{id:guid}/decline",
                 "admin/pending-registrations",
                 "admin/pending-registrations/{id:guid}",
                 "admin/pending-registrations/{id:guid}/provision",
@@ -546,6 +550,7 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
                 "admin/restaurants/{id:guid}/activate",
                 "admin/restaurants/{id:guid}/courier-package",
                 "admin/restaurants/{id:guid}/deactivate",
+                "admin/restaurants/{id:guid}/own-channel",
                 // Store change requests (WAS-347): the Wasla team's decisions, not a second home for restaurant pages.
                 "admin/store-change-requests",
                 "admin/store-change-requests/{id:guid}",

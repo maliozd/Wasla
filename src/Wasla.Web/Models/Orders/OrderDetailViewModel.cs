@@ -87,6 +87,7 @@ public sealed class OrderDetailViewModel
     public PaymentStatus PaymentStatus { get; set; }
     public MealCardBrand? MealCardBrand { get; set; }
     public MealCardForm? MealCardForm { get; set; }
+    public CashHandover? Cash { get; set; }
 
     /// <summary>The provider's creation time; null when it sent none (WAS-125).</summary>
     public DateTime? CreatedAtPlatformUtc { get; set; }
@@ -116,6 +117,9 @@ public sealed class OrderDetailViewModel
 
     /// <summary>When the order was cancelled, as stored on the order; null otherwise.</summary>
     public DateTime? CancelledAtUtc { get; set; }
+
+    /// <summary>Who ended a cancelled order, as far as Wasla knows; null when unknown.</summary>
+    public OrderCancellationOrigin? CancellationOrigin { get; set; }
 
     /// <summary>
     /// The order's newest receipt jobs, newest first, for the details page's history (WAS-348). Empty on the Live Screen

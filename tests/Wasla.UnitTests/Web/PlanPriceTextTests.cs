@@ -30,7 +30,7 @@ public sealed class PlanPriceTextTests
         using var _ = new CultureScope(culture);
         var monthly = Quote("Monthly", 1200m, vatIncluded: true);
         var yearly = Quote("Yearly", 12345.50m, vatIncluded: false);
-        var c = CultureInfo.GetCultureInfo(culture);
+        var c = PageCulture.Of(culture);
 
         Assert.Equal(
             string.Format(c, L["Pricing.PricePerMonth"].Value, 1200m.ToString("N0", c) + " " + L["Billing.CurrencyTry"].Value),
@@ -95,7 +95,7 @@ public sealed class PlanPriceTextTests
 
         public CultureScope(string culture)
         {
-            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+            CultureInfo.CurrentCulture = PageCulture.Of(culture);
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
         }
 

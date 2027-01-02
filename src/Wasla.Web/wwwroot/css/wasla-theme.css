@@ -1463,9 +1463,28 @@ label.receipt-timing-option:hover:not(:has(.receipt-timing-option__radio:disable
   }
 }
 
-.wasla-receipt-preview-card {
-  position: sticky;
-  top: 1rem;
+/* Beside the editor, the preview stays in view while the editor scrolls, and stops at the end of their row. Its column is
+   as tall as the row, which is the room it moves in. A preview taller than the window scrolls inside its card. */
+@media (min-width: 992px) {
+  .wasla-receipt-editor-layout > :has(> .wasla-receipt-preview-card) {
+    align-self: stretch;
+  }
+
+  .wasla-receipt-preview-card {
+    position: sticky;
+    top: 1rem;
+    height: auto !important;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  /* overflow-x: hidden makes body a scroll container that never scrolls (the window does), and sticky would follow it.
+     Clip makes none, as on the menu page (wasla-foundation.css). */
+  body:has(.wasla-receipt-preview-card) {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
 }
 
 .wasla-receipt-preview {
@@ -2928,6 +2947,17 @@ body.wasla-tenant.wasla-app .table thead th {
   background: color-mix(in srgb, var(--wasla-surface) 88%, transparent);
 }
 
+/* The restaurant's own channel has no logo: a shop sign and its name in the colour of the text around it, without a frame. */
+body .platform-badge.platform-badge--own.platform-badge--own {
+  gap: .35em;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+
 /* The steps after preparation on the Orders list, in its side window and on the order page. The Live Screen colours its own
    (wasla-live-screen.css). */
 body.wasla-tenant.wasla-app :is(.wasla-orders-page, .wasla-od) .wasla-orders-actions .btn-primary:is([data-order-action="mark-ready"], [data-order-action="hand-to-courier"], [data-order-action="mark-delivered"]) {
@@ -3231,6 +3261,14 @@ body.wasla-orders-live-display.wasla-orders-view-kitchen .wasla-live-display-car
   padding: 3px 6px;
   border-radius: 5px;
   background: #fff;
+}
+
+/* Under the payment: the cash the customer will hand over, and the change to bring. Each stays whole on its line. */
+.wasla-payment__cash {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75em;
+  font-variant-numeric: tabular-nums;
 }
 
 /* A pre-order beside the platform, with the time it is wanted. The page's own text and surface colours swapped, so it

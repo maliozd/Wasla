@@ -118,6 +118,7 @@ public sealed class PilotInvitationServiceTests : IDisposable
 
     [Theory]
     [InlineData("admin", "Starter", "Sakarya")]
+    [InlineData("mail", "Starter", "Sakarya")]
     [InlineData("Hardal Burger!", "Starter", "Sakarya")]
     [InlineData("hardal-burger", "Enterprise", "Sakarya")]
     [InlineData("hardal-burger", "Gold", "Sakarya")]
@@ -563,6 +564,7 @@ public sealed class PilotInvitationServiceTests : IDisposable
             new FakeSmsSender(_outbox, _clock),
             PilotInvitationTestServices.Completion(db, _clock, _tenants, emails),
             Options.Create(new SignupOptions()),
+            new OwnChannel.OwnChannelRelease(),
             _clock,
             NullLogger<RegistrationDraftService>.Instance);
     }

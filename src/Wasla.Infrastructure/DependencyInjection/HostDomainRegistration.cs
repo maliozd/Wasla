@@ -46,6 +46,9 @@ public static class HostDomainRegistration
         {
             CheckPublicDomain(section, nameof(TenantOnboardingOptions.MarketingBaseDomain), "wasla.tr", environment, failures);
             CheckPublicDomain(section, nameof(TenantOnboardingOptions.ApplicationBaseDomain), "app.wasla.tr", environment, failures);
+            // Optional: without it the order pages stay on the panels' addresses.
+            if (!string.IsNullOrWhiteSpace(options.OrderPageBaseDomain))
+                CheckPublicDomain(section, nameof(TenantOnboardingOptions.OrderPageBaseDomain), "wasla.tr", environment, failures);
         }
 
         var result = new TenantOnboardingOptionsValidator().Validate(name: null, options);

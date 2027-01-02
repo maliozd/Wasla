@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Wasla.Application.Printing;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.PrintBridge.Printing;
 
@@ -81,6 +82,25 @@ public sealed class ReceiptPaymentTests
                 Assert.All(lines, l => Assert.True(l.Length <= LineWidth, l));
             }
         }
+    }
+
+    /// <summary>WAS-410: the cash and the change under the payment. The text receipt breaks its lines elsewhere, but no amount.</summary>
+    [Theory]
+    [InlineData("tr", "₺1.500,00", "₺1.355,00")]
+    [InlineData("en", "₺1,500.00", "₺1,355.00")]
+    [InlineData("ar", "₺1,500.00", "₺1,355.00")]
+    [InlineData("ru", "₺1\u00A0500,00", "₺1\u00A0355,00")]
+    public void TheCashAndTheChange_ArePrintedWhole(string language, string given, string change)
+    {
+        var text = ReceiptPaymentTexts.For(
+            new Order { PaymentMethod = PaymentMethod.Cash, PaymentStatus = PaymentStatus.Pending, TotalAmount = 145m, CashGiven = 1500m }, language)!;
+
+        var lines = Lines(text, language);
+
+        var printed = string.Join(' ', lines).ReplaceLineEndings(" ");
+        Assert.Contains(text.ReplaceLineEndings(" "), printed, StringComparison.Ordinal);
+        Assert.Contains(given, printed, StringComparison.Ordinal);
+        Assert.Contains(change, printed, StringComparison.Ordinal);
     }
 
     [Fact]

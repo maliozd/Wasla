@@ -367,7 +367,7 @@ public sealed class LiveScreenSnapshotTests : IDisposable
         var controller = CreateController(new FixedTenant(new ResolvedTenantDto(tenantId, "Sushi M", "sushi-m", "sushi-m.app.wasla.local")), orders);
 
         var modes = new Wasla.UnitTests.Web.TenantWebFakes.FakeTenantModes();
-        var result = await controller.LiveData(operationalModes: modes, platformConnections: new FakePlatformConnections(), yemeksepetiIntake: new FakeYemeksepetiOrderIntake(), printStatus: new FakeLiveScreenPrintStatus(), refunds: new FakeOrderRefunds(), CancellationToken.None);
+        var result = await controller.LiveData(operationalModes: modes, platformConnections: new FakePlatformConnections(), yemeksepetiIntake: new FakeYemeksepetiOrderIntake(), printStatus: new FakeLiveScreenPrintStatus(), refunds: new FakeOrderRefunds(), ownChannel: new OwnChannel.NoOwnChannel(), CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var snapshot = Assert.IsType<LiveScreenSnapshotResult>(ok.Value);
@@ -377,10 +377,10 @@ public sealed class LiveScreenSnapshotTests : IDisposable
         Assert.Equal([tenantId], modes.ReadTenants);
 
         var missingTenant = CreateController(new FixedTenant(null), orders);
-        Assert.IsType<NotFoundResult>(await missingTenant.LiveData(operationalModes: modes, platformConnections: new FakePlatformConnections(), yemeksepetiIntake: new FakeYemeksepetiOrderIntake(), printStatus: new FakeLiveScreenPrintStatus(), refunds: new FakeOrderRefunds(), CancellationToken.None));
+        Assert.IsType<NotFoundResult>(await missingTenant.LiveData(operationalModes: modes, platformConnections: new FakePlatformConnections(), yemeksepetiIntake: new FakeYemeksepetiOrderIntake(), printStatus: new FakeLiveScreenPrintStatus(), refunds: new FakeOrderRefunds(), ownChannel: new OwnChannel.NoOwnChannel(), CancellationToken.None));
 
         orders.Failure = new InvalidOperationException("database unavailable");
-        await Assert.ThrowsAsync<InvalidOperationException>(() => controller.LiveData(operationalModes: modes, platformConnections: new FakePlatformConnections(), yemeksepetiIntake: new FakeYemeksepetiOrderIntake(), printStatus: new FakeLiveScreenPrintStatus(), refunds: new FakeOrderRefunds(), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => controller.LiveData(operationalModes: modes, platformConnections: new FakePlatformConnections(), yemeksepetiIntake: new FakeYemeksepetiOrderIntake(), printStatus: new FakeLiveScreenPrintStatus(), refunds: new FakeOrderRefunds(), ownChannel: new OwnChannel.NoOwnChannel(), CancellationToken.None));
         Assert.Equal([tenantId], modes.ReadTenants);
     }
 

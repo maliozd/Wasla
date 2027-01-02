@@ -4,7 +4,7 @@
     "expiresInSeconds": null,
     "submitted": false,
     "registrationUrl": null,
-    "plan": { "complete": false, "planCode": null, "billingPeriod": null },
+    "plan": { "complete": false, "planCode": null, "billingPeriod": null, "wantsOwnChannel": false },
     "restaurant": {
       "complete": false, "businessName": null, "businessTypeCodes": [], "businessPhoneType": null, "businessPhone": null,
       "businessEmail": null, "slug": null, "country": null, "cityId": null, "districtId": null, "neighborhoodId": null,
@@ -21,7 +21,7 @@
     "expiresInSeconds": 86357,
     "submitted": false,
     "registrationUrl": null,
-    "plan": { "complete": true, "planCode": "Pro", "billingPeriod": "Monthly" },
+    "plan": { "complete": true, "planCode": "Pro", "billingPeriod": "Monthly", "wantsOwnChannel": false },
     "restaurant": {
       "complete": true, "businessName": "Burger House", "businessTypeCodes": ["burger"], "businessPhoneType": "Landline",
       "businessPhone": "212 555 12 34", "businessEmail": null, "slug": "burger-house", "country": "Türkiye", "cityId": 34,

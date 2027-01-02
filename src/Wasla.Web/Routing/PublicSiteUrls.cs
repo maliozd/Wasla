@@ -18,7 +18,7 @@ public static class PublicSiteUrls
     /// <summary>The marketing page of Wasla POS.</summary>
     public const string PosPath = "/pos";
 
-    /// <summary>The contact page: the contact form and the direct channels.</summary>
+    /// <summary>The contact page: who runs Wasla and how to reach them, and the contact form on the full site.</summary>
     public const string ContactPath = "/contact";
 
     /// <summary>The privacy notice (KVKK Aydınlatma Metni) of the contact form.</summary>
@@ -29,6 +29,18 @@ public static class PublicSiteUrls
 
     /// <summary>The privacy notice (KVKK Aydınlatma Metni) of the pilot application form.</summary>
     public const string PilotPrivacyNoticePath = "/pilot/privacy-notice";
+
+    /// <summary>The terms of use (<c>LegalController</c>, WAS-314).</summary>
+    public const string TermsPath = "/terms";
+
+    /// <summary>The data processing terms, the annex of the terms of use (<c>LegalController</c>).</summary>
+    public const string DataProcessingPath = "/data-processing-terms";
+
+    /// <summary>The cookie policy of the site and the panel (<c>LegalController</c>).</summary>
+    public const string CookiePolicyPath = "/cookie-policy";
+
+    /// <summary>The privacy notice (KVKK Aydınlatma Metni) for business owners and staff (<c>LegalController</c>).</summary>
+    public const string UserPrivacyNoticePath = "/user-privacy-notice";
 
     /// <summary>The Trendyol GO Yemek integration page (<c>IntegrationsController</c>).</summary>
     public const string TrendyolGoIntegrationPath = "/integrations/trendyol-go";
@@ -60,12 +72,6 @@ public static class PublicSiteUrls
     /// <summary>The published contact email address.</summary>
     public const string ContactEmail = "iletisim@wasla.tr";
 
-    /// <summary>The published contact phone number, as shown.</summary>
-    public const string ContactPhoneDisplay = "+90 544 669 56 91";
-
-    /// <summary>The published contact phone number as a <c>tel:</c> link.</summary>
-    public const string ContactPhoneHref = "tel:+905446695691";
-
     /// <summary>
     /// The absolute canonical URL of <paramref name="path"/> on the configured marketing domain (the apex, WAS-66): the
     /// request's scheme, its port only in Development and Staging, and no query string or fragment. The host never comes
@@ -96,5 +102,21 @@ public static class PublicSiteUrls
         };
 
         return builder.Uri.AbsoluteUri;
+    }
+
+    /// <summary>
+    /// A marketing page for a link on another host, in <paramref name="culture"/>. The language cookie is host-only, so
+    /// the link goes through <c>/culture/set</c> of the marketing host; without that the page would open in Turkish.
+    /// </summary>
+    public static string BuildUrlInLanguage(
+        HttpRequest request,
+        IWebHostEnvironment environment,
+        string marketingBaseDomain,
+        string path,
+        string culture)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        var setLanguage = BuildCanonicalUrl(request, environment, marketingBaseDomain, "/culture/set");
+        return $"{setLanguage}?culture={Uri.EscapeDataString(culture)}&returnUrl={Uri.EscapeDataString(path)}";
     }
 }

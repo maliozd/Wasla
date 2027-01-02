@@ -136,14 +136,14 @@ Conventions:
 | Method and route | Antiforgery | Network limit | Request | Success | Errors |
 |------------------|-------------|---------------|---------|---------|--------|
 | `GET /signup/draft` | No | — | — | `200` draft state (`exists: false` without a draft; an invalid cookie is cleared) | — |
-| `PUT /signup/draft/plan` | Yes | `SignupDraftSave` (+ `SignupDraftCreation` when creating) | `{ planCode, billingPeriod }` | `200` draft state; creates the draft and its cookie when there is none | `400 Signup.Draft.InvalidRequest`, `400 Signup.Draft.ValidationFailed` (`Validation.PlanInvalid`, `Signup.EnterpriseContactOnly`, `Validation.BillingPeriodInvalid`), `409 Signup.Draft.Missing`, `409 Signup.Draft.Submitted`, `429` |
+| `PUT /signup/draft/plan` | Yes | `SignupDraftSave` (+ `SignupDraftCreation` when creating) | `{ planCode, billingPeriod, wantsOwnChannel? }` | `200` draft state; creates the draft and its cookie when there is none | `400 Signup.Draft.InvalidRequest`, `400 Signup.Draft.ValidationFailed` (`Validation.PlanInvalid`, `Signup.EnterpriseContactOnly`, `Validation.BillingPeriodInvalid`), `409 Signup.Draft.Missing`, `409 Signup.Draft.Submitted`, `429` |
 | `PUT /signup/draft/restaurant` | Yes | As above | `SignupRestaurantSectionRequest` | `200` draft state; keeps the phone proof | As above, with the restaurant field codes; a taken or reserved address is `Signup.SlugUnavailable` on `slug` |
 | `PUT /signup/draft/owner` | Yes | As above | `{ fullName, email, mobilePhone, password, confirmPassword }` | `200` draft state; a changed number clears the proof | As above, with the owner field codes |
 | `GET /signup/draft/phone` | No | — | — | `200` phone status | `409 Signup.Draft.Missing` |
 | `POST /signup/draft/phone/send` | Yes | `SignupPhoneSend` | — | `200` phone status `codeSent` | `409 Signup.Draft.Missing`, `Signup.Draft.Submitted`, `Signup.Phone.OwnerIncomplete`, `Signup.Phone.AlreadyVerified`; `429 Signup.Phone.ResendNotAvailable`, `Signup.Phone.Locked`, `Signup.Phone.SendLimitReached`, `Signup.TooManyAttempts`; `502 Signup.Phone.DeliveryFailed`; `503 Signup.Phone.Unavailable`, `Signup.Phone.CapacityReached` |
 | `POST /signup/draft/phone/verify` | Yes | `SignupPhoneVerify` | `{ code }` | `200` phone status `verified` | `400 Signup.Draft.InvalidRequest`, `Signup.Phone.CodeFormatInvalid`, `Signup.Phone.CodeIncorrect`, `Signup.Phone.CodeExpired`; `409 Signup.Draft.Missing`, `Signup.Draft.Submitted`, `Signup.Phone.OwnerIncomplete`, `Signup.Phone.NoActiveCode`, `Signup.Phone.AlreadyVerified`; `429 Signup.Phone.Locked`, `Signup.TooManyAttempts` |
 | `PUT /signup/draft/phone` | Yes | `SignupDraftSave` | `{ mobilePhone }` | `200` phone status (`notSent` for a new number) | `400 Signup.Draft.InvalidRequest`, `Signup.Draft.ValidationFailed` (`owner.mobilePhone`); `409 Signup.Draft.Missing`, `Signup.Draft.Submitted`, `Signup.Phone.OwnerIncomplete`; `429` |
-| `POST /signup/draft/submit` | Yes | `SignupSubmission` | — (any body is ignored) | `200 { registrationId, redirectUrl }`; ownership cookie granted, draft cookie cleared; a repeated submit returns the same registration | `409 Signup.Draft.Missing`, `Signup.Draft.Incomplete` (`missingSections`), `Signup.Phone.NotVerified`, `Signup.SlugUnavailable` (field `restaurant.slug`); `400 Signup.Draft.ValidationFailed`; `429 Signup.TooManyAttempts`; `500 Signup.ProvisioningFailed` |
+| `POST /signup/draft/submit` | Yes | `SignupSubmission` | `{ acceptedTermsVersion }` while the terms of use are published; otherwise any body is ignored | `200 { registrationId, redirectUrl }`; ownership cookie granted, draft cookie cleared; a repeated submit returns the same registration | `409 Signup.Draft.Missing`, `Signup.Draft.Incomplete` (`missingSections`), `Signup.Phone.NotVerified`, `Signup.SlugUnavailable` (field `restaurant.slug`); `400 Signup.Terms.NotAccepted`, `Signup.Draft.ValidationFailed`; `429 Signup.TooManyAttempts`; `500 Signup.ProvisioningFailed` |
 | `GET /signup/address-availability?slug=` | No | `SignupAddressAvailability` | query `slug` | `200 { slug, status }`, status `available`, `taken` (also reserved) or `invalid`; advisory only, never a reservation | `429` |
 | `GET /signup/draft/phone/fake-outbox` | No | — | — | Development with `Fake` only: `200 { messages: [{ maskedPhone, code, sentAtUtc }] }` | `404` everywhere else |
 
@@ -218,6 +218,14 @@ Error:
 
 The address lookups `/signup/districts`, `/neighborhoods` and `/streets` stay as they are. After a load the page puts the draft's saved address back through them, for at most 15 seconds. A Continue on the restaurant step waits for that instead of reporting a field that is still empty. If the time runs out, the lookups are cancelled, the page says so, and Continue tries again. From the start of the restore, a street the visitor types or clears is kept, and choosing another city or district drops the saved address and cancels its lookups. A neighbourhood the visitor types is kept too: the city and district they did not touch still come back, the typed neighbourhood gets the id of the district's neighbourhood with that name, if any, and the saved street, which belongs to the saved neighbourhood, is not put under it. A lookup answer is used only for the newest choice of its level, so an answer for an earlier city, district or neighbourhood is ignored. The lists only suggest names: when a neighbourhood or street lookup fails, the saved neighbourhood and street stay in their fields with the ids the server stored for them, and the next save is validated by the server as usual. There is no form `POST /signup` any more (it answers 405 and creates nothing); the page submits only through `POST /signup/draft/submit`. The page that does so is WAS-194's, shipped together with this change.
 
+### Web orders question
+
+Under the plans the page asks whether the restaurant also wants web orders, its [own order page](../orders/own-channel.md#the-right) (WAS-410). "No" is chosen when the page opens, and the summary then has no line for it. "Yes" adds one, with the monthly price, to the summary and the review, and changes nothing about today's payment.
+
+- The answer is saved with the plan step (`wantsOwnChannel`, `RegistrationDrafts.WantsOwnChannel`) and copied to `PendingRegistrations.WantsOwnChannel` at submit. Provisioning gives the new tenant the right in the transaction that creates it, so the setup is open on the first day; a retry changes nothing. A registration without an answer counts as no.
+- Until the plan step is saved, a pressed answer stands in the page's address (`ownPage`), so a reload or a change of language keeps it. Nothing is stored in the browser.
+- The question is there only while the channel is released, and never for a pilot invitation, which has no plan step. The server follows the same rule: without the release a "yes" is refused (`Signup.Draft.InvalidRequest`), and one that was saved before is not carried to the registration.
+
 ### Address fields
 
 City, district, neighbourhood and street use one searchable list control (`signup-combobox.js`, with the matching in `signup-address-search.js`), an editable combobox in the WAI-ARIA pattern: focus stays in the field and the active option is named by `aria-activedescendant`.
@@ -241,7 +249,7 @@ City, district, neighbourhood and street use one searchable list control (`signu
 
 ## Submit boundary
 
-`POST /signup/draft/submit` is the only way a signup creates a `PendingRegistration`. It uses nothing from the request except the page's UI language, which becomes the email language (step 5):
+`POST /signup/draft/submit` is the only way a signup creates a `PendingRegistration`. It uses nothing from the request except the page's UI language, which becomes the email language (step 5), and the accepted version of the terms of use. While the terms are published, a submit without their current version is refused after step 1's cookie check with `Signup.Terms.NotAccepted` and creates nothing; the acceptance is stored in the transaction of step 5 (WAS-314, [legal-texts.md](../operations/legal-texts.md#the-acceptance)). While they are not, nothing is asked for or stored.
 
 1. The draft from the cookie; a submitted draft returns its registration.
 2. Every section saved (`Signup.Draft.Incomplete` with `missingSections`), the full validation of the stored values (`Signup.Draft.ValidationFailed`), a self-service plan, the panel address free and not reserved (`Signup.SlugUnavailable`).
@@ -312,6 +320,7 @@ New keys returned by the API (the page adds them in every culture):
 | `Signup.Draft.Submitted` | Bu kayıt zaten gönderildi. | This registration has already been submitted. |
 | `Signup.Draft.ValidationFailed` | Lütfen işaretli alanları düzeltin. | Please correct the highlighted fields. |
 | `Signup.Draft.Incomplete` | Devam etmeden önce tüm adımları tamamlayın. | Complete every step before you continue. |
+| `Signup.Terms.NotAccepted` | Kullanım Koşulları kabul edilmedi veya bu arada değişti. Sayfayı yenileyip yeniden deneyin. | The Terms of Use were not accepted, or they changed meanwhile. Reload the page and try again. |
 | `Signup.Draft.InvalidRequest` | İstek işlenemedi. Sayfayı yenileyip tekrar deneyin. | The request could not be processed. Reload the page and try again. |
 | `Signup.Phone.OwnerIncomplete` | Doğrulama kodu istemeden önce hesap sahibi bilgilerini kaydedin. | Save the account owner details before requesting a verification code. |
 | `Signup.Phone.AlreadyVerified` | Bu telefon numarası zaten doğrulandı. | This phone number is already verified. |

@@ -15,6 +15,8 @@ Wasla Orders owns online-order operations, including provider connections, synch
 
 The Live Screen is Wasla Orders' operational display. It must remain suitable for incoming platform orders and kitchen/order handling.
 
+The restaurant's own order page ("Web Sipariş", WAS-410) belongs to Wasla Orders: an online order that customers place with the restaurant directly goes through the same order lifecycle as a platform order, and it is not a Wasla POS sale. It is described in [own-channel.md](../orders/own-channel.md), and its orders in the [lifecycle](../orders/lifecycle.md#orders-without-a-provider-was-411).
+
 ## Wasla POS
 
 Wasla POS is intended for in-restaurant workflows such as tables, dine-in and takeaway orders, touch-based product selection, modifiers, payments, and kitchen workflows.

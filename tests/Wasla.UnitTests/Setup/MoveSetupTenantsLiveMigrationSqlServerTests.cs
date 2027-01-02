@@ -34,20 +34,14 @@ public sealed class MoveSetupTenantsLiveMigrationSqlServerTests(SqlServerTenantD
         var migrator = db.GetService<IMigrator>();
         await migrator.MigrateAsync(PreviousMigration, Ct);
         await db.TenantOperationalSettings.ExecuteDeleteAsync(Ct);
-        db.TenantOperationalSettings.Add(new TenantOperationalSettings
-        {
-            Id = TenantOperationalModes.SettingsId,
-            OperationalMode = mode,
-            AutoApproveNewOrders = autoApprove,
-            AutoPrintReceiptOnAutoApprove = autoReceipt,
-            ReceiptPrintCopyCount = 2,
-            ReceiptTemplateSettingsJson = Template,
-            SetupGuidanceCompletedAtUtc = Saved,
-            OrderNumbering = OrderNumberingMode.RestartDaily,
-            CreatedAt = Saved,
-            UpdatedAt = Saved
-        });
-        await db.SaveChangesAsync(Ct);
+        // Not through the model: it also has the columns later migrations add, which this schema does not.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO [TenantOperationalSettings] ([Id], [OperationalMode], [AutoApproveNewOrders], [AutoPrintReceiptOnAutoApprove],
+                [ReceiptPrintCopyCount], [ReceiptTemplateSettingsJson], [SetupGuidanceCompletedAtUtc], [OrderNumbering],
+                [OrderNumberingUntilChange], [CreatedAt], [UpdatedAt])
+            VALUES ({TenantOperationalModes.SettingsId}, {(int)mode}, {autoApprove}, {autoReceipt}, 2, {Template}, {Saved},
+                {(int)OrderNumberingMode.RestartDaily}, {(int)OrderNumberingMode.KeepCounting}, {Saved}, {Saved});
+            """, Ct);
 
         await migrator.MigrateAsync(Migration, Ct);
 
@@ -81,6 +75,20 @@ public sealed class MoveSetupTenantsLiveMigrationSqlServerTests(SqlServerTenantD
         Assert.Equal((false, false), (status.AutoApproveConfigured, status.AutoReceiptConfigured));
     }
 
-    private static Task<TenantOperationalSettings> StoredAsync(Wasla.Infrastructure.Persistence.Tenant.TenantDbContext db) =>
-        db.TenantOperationalSettings.AsNoTracking().SingleAsync(Ct);
+    /// <summary>The columns this migration's schema has; the whole entity would also ask for later ones.</summary>
+    private static async Task<TenantOperationalSettings> StoredAsync(Wasla.Infrastructure.Persistence.Tenant.TenantDbContext db) =>
+        await db.TenantOperationalSettings.AsNoTracking()
+            .Select(s => new TenantOperationalSettings
+            {
+                OperationalMode = s.OperationalMode,
+                AutoApproveNewOrders = s.AutoApproveNewOrders,
+                AutoPrintReceiptOnAutoApprove = s.AutoPrintReceiptOnAutoApprove,
+                ReceiptPrintCopyCount = s.ReceiptPrintCopyCount,
+                ReceiptTemplateSettingsJson = s.ReceiptTemplateSettingsJson,
+                SetupGuidanceCompletedAtUtc = s.SetupGuidanceCompletedAtUtc,
+                OrderNumbering = s.OrderNumbering,
+                CreatedAt = s.CreatedAt,
+                UpdatedAt = s.UpdatedAt
+            })
+            .SingleAsync(Ct);
 }

@@ -58,6 +58,8 @@ Product decision of 2026-11-17. The device limit and the count tiers it retires 
 
 **The courier package** (Wasla Kurye, WAS-381) is separate from these plans and is not billed by anything here. `Tenants.CourierPackage` is set by a Central Admin, with no price, payment or subscription record. Later the business buys it itself in its panel (owner, 2026-12-28); that work has its own issue and calls the same operation, `ICourierPackageService`. See [../orders/couriers.md](../orders/couriers.md#the-package).
 
+**The own order channel** (WAS-412) is an add-on of 500 TL a month, VAT included, separate from these plans as well. A restaurant opens it itself and pays nothing until its page is published (WAS-410). Nothing here bills it: no price, payment or subscription record. The amount is the constant `OwnChannelPrice.Monthly`, and the first payment that holds it is the next monthly one after the first publishing. A payment provider would take the place of `IOwnChannelPaymentStep`, which lets every request pass today and records `NotCollected`. See [../orders/own-channel.md](../orders/own-channel.md#the-charge).
+
 ### Approved target
 
 - **Packages.** The self-service plans (Starter, Pro, Pro+) and Enterprise, the highest package.

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.ReferenceData;
+using Wasla.Web.Legal;
 
 namespace Wasla.Web.Routing;
 
@@ -36,6 +37,7 @@ public sealed class PilotApplicationGate
 
     public PilotApplicationGate(
         IOptions<PilotApplicationOptions> options,
+        IOptions<LegalTextOptions> legalTexts,
         IWebHostEnvironment environment,
         IServiceScopeFactory scopes,
         TimeProvider time,
@@ -46,8 +48,15 @@ public sealed class PilotApplicationGate
         _scopes = scopes;
         _time = time;
         _logger = logger;
-        MissingNoticeFields = FindMissingFields(_options.PrivacyNotice);
+        AddressIsOnContactPage = new LegalTexts(legalTexts, environment).ContactDetailsAreOpen;
+        MissingNoticeFields = FindMissingFields(_options.PrivacyNotice, AddressIsOnContactPage);
     }
+
+    /// <summary>
+    /// The contact page is published and shows the address (WAS-314), so the notice links there and needs no address of its
+    /// own; until then <see cref="PilotPrivacyNoticeOptions.ControllerAddress"/> is required and shown.
+    /// </summary>
+    public bool AddressIsOnContactPage { get; }
 
     /// <summary>The configuration keys of the required notice facts that are empty, in notice order.</summary>
     public IReadOnlyList<string> MissingNoticeFields { get; }
@@ -121,7 +130,7 @@ public sealed class PilotApplicationGate
         }
     }
 
-    private static List<string> FindMissingFields(PilotPrivacyNoticeOptions notice)
+    private static List<string> FindMissingFields(PilotPrivacyNoticeOptions notice, bool addressIsOnContactPage)
     {
         var prefix = $"{PilotApplicationOptions.SectionName}:{nameof(PilotApplicationOptions.PrivacyNotice)}:";
         var required = new (string Name, string? Value)[]
@@ -135,7 +144,10 @@ public sealed class PilotApplicationGate
             (nameof(PilotPrivacyNoticeOptions.RequestChannel), notice.RequestChannel)
         };
 
-        return required.Where(f => string.IsNullOrWhiteSpace(f.Value)).Select(f => prefix + f.Name).ToList();
+        return required
+            .Where(f => string.IsNullOrWhiteSpace(f.Value) && !(addressIsOnContactPage && f.Name == nameof(PilotPrivacyNoticeOptions.ControllerAddress)))
+            .Select(f => prefix + f.Name)
+            .ToList();
     }
 }
 

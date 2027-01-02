@@ -50,7 +50,8 @@
 }
 else
 {
-    @if (f.UnknownOutcomeOrderCount > 0 || f.CancellationReasonMissingOrderCount > 0)
+    @* An unanswered order has no reason because there was none to choose: nothing is missing. *@
+    @if (f.UnknownOutcomeOrderCount > 0 || f.CancellationReasonMissingOrderCount > f.UnansweredOrderCount)
     {
         <div class="rpt-notice rpt-notice--info" data-rpt-missing-data-note>
             <p class="rpt-notice__text"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["Reports.MissingDataNote"]</span></p>
@@ -80,6 +81,15 @@ else
                         <span class="rpt-muted"><bdi>@ReportFormat.Percent(ending.Share)</bdi></span>
                     </span>
                     <span class="rpt-muted">@L[ending.HintKey]</span>
+                    @if (ending.Series == ReportPresenter.SeriesKnownCancelled && f.UnansweredOrderCount > 0)
+                    {
+                        <dl class="rpt-ledger rpt-ledger--plain">
+                            <div class="rpt-ledger__row" data-rpt-unanswered>
+                                <dt>@L["Orders.Details.Step.NotAnswered"]</dt>
+                                <dd><bdi>@ReportFormat.Count(f.UnansweredOrderCount)</bdi></dd>
+                            </div>
+                        </dl>
+                    }
                     @if (ending.Series == ReportPresenter.SeriesUnknownEnding && ending.Count > 0)
                     {
                         <dl class="rpt-ledger rpt-ledger--plain">

@@ -34,6 +34,7 @@ public sealed class SignupController : Controller
     private readonly IBillingPlanPriceReader _planPrices;
     private readonly TenantOnboardingOptions _options;
     private readonly SignupOptions _signupOptions;
+    private readonly IOptionsMonitor<OwnChannelOptions> _ownChannel;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly IWebHostEnvironment _environment;
     private readonly TimeProvider _time;
@@ -50,6 +51,7 @@ public sealed class SignupController : Controller
         IBillingPlanPriceReader planPrices,
         IOptions<TenantOnboardingOptions> options,
         IOptions<SignupOptions> signupOptions,
+        IOptionsMonitor<OwnChannelOptions> ownChannel,
         IStringLocalizer<SharedResource> localizer,
         IWebHostEnvironment environment,
         IDataProtectionProvider dataProtection,
@@ -64,6 +66,7 @@ public sealed class SignupController : Controller
         _planPrices = planPrices;
         _options = options.Value;
         _signupOptions = signupOptions.Value;
+        _ownChannel = ownChannel;
         _localizer = localizer;
         _environment = environment;
         _time = time;
@@ -189,6 +192,7 @@ public sealed class SignupController : Controller
         model.IsPhoneVerificationAvailable = _phoneVerification.IsAvailable;
         model.PhoneCodeLength = PhoneVerificationPolicy.CodeLength;
         model.SupportEmail = _signupOptions.SupportEmail;
+        model.OffersOwnChannel = _ownChannel.CurrentValue.IsReleased;
     }
 
     private async Task PopulateReferenceDataAsync(SignupViewModel model, CancellationToken ct)

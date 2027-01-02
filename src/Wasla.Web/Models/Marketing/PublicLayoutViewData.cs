@@ -20,4 +20,10 @@ public static class PublicLayoutViewData
     /// renders neither the shared public header nor the footer (<c>wm-site--standalone</c> on <c>body</c>).
     /// </summary>
     public const string StandalonePage = "PublicStandalonePage";
+
+    /// <summary>
+    /// The drawing of the site's not-found page (<c>Views/Error/PublicStatusPage.cshtml</c>), by its CSS scene name. The
+    /// page then uses the marketing styles without being a page of the site: no canonical address, no sharing metadata.
+    /// </summary>
+    public const string StatusPageScene = "PublicStatusPageScene";
 }

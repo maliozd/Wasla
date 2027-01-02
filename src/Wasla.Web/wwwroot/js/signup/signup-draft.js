@@ -59,6 +59,21 @@
         return null;
     }
 
+    // The answer to "your own order page too?" is saved with the plan step. Until then it stays in the page's address, like
+    // the chosen plan of a pricing link, so a reload or a change of language keeps what was pressed.
+    var OWN_PAGE_PARAMETER = "ownPage";
+
+    function ownPageFromUrl(href) {
+        var answer = new URL(href).searchParams.get(OWN_PAGE_PARAMETER);
+        return answer === "true" || answer === "false" ? answer : null;
+    }
+
+    function urlWithOwnPage(href, answer) {
+        var url = new URL(href);
+        url.searchParams.set(OWN_PAGE_PARAMETER, answer);
+        return url.toString();
+    }
+
     function text(value) {
         return value == null ? "" : String(value);
     }
@@ -96,7 +111,7 @@
         var restaurant = (draft && draft.restaurant) || {};
         var owner = (draft && draft.owner) || {};
         return {
-            plan: { planCode: plan.planCode || null, billingPeriod: plan.billingPeriod || null },
+            plan: { planCode: plan.planCode || null, billingPeriod: plan.billingPeriod || null, wantsOwnChannel: !!plan.wantsOwnChannel },
             restaurant: {
                 businessName: text(restaurant.businessName),
                 businessTypeCodes: (restaurant.businessTypeCodes || []).slice(),
@@ -127,9 +142,13 @@
         };
     }
 
-    // PUT /signup/draft/plan.
+    // PUT /signup/draft/plan. The own order page is asked for only on some pages; no answer is "no".
     function planRequest(values) {
-        return { planCode: nullable(values.planCode), billingPeriod: nullable(values.billingPeriod) };
+        return {
+            planCode: nullable(values.planCode),
+            billingPeriod: nullable(values.billingPeriod),
+            wantsOwnChannel: values.ownChannel === "true"
+        };
     }
 
     // PUT /signup/draft/restaurant. Ids are numbers or null; empty optional text is null. The server normalizes and
@@ -260,6 +279,8 @@
         currentStep: currentStep,
         isPilot: isPilot,
         initialPlan: initialPlan,
+        ownPageFromUrl: ownPageFromUrl,
+        urlWithOwnPage: urlWithOwnPage,
         formatMobile: formatMobile,
         formValues: formValues,
         planRequest: planRequest,

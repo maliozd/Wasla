@@ -18,5 +18,8 @@ public enum OrderMilestoneSource
     ObservedBySync = 2,
 
     /// <summary>Wasla's automatic approval accepted the order. The time is exact, but no person took the step.</summary>
-    AutomaticApproval = 3
+    AutomaticApproval = 3,
+
+    /// <summary>Wasla cancelled an order nobody answered in time (WAS-417). The time is exact, but no person took the step.</summary>
+    AutomaticCancellation = 4
 }

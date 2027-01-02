@@ -91,26 +91,30 @@ Central admins are created with CLI `add-central-admin`, not `CentralAdmin__Emai
 
 ## Domains and HTTPS
 
-Wasla Orders uses three host roles (WAS-66). The application implements them. DNS, the reverse proxy, the `www.wasla.tr` redirect and TLS for the single-VDS deployment are in [linux-vds-runbook.md](linux-vds-runbook.md).
+Wasla Orders uses four host roles (WAS-66, WAS-429), the last one optional. The application implements them. DNS, the reverse proxy, the `www.wasla.tr` redirect and TLS for the single-VDS deployment are in [linux-vds-runbook.md](linux-vds-runbook.md).
 
 | Role | Host | Setting |
 |------|------|---------|
 | Marketing site, signup, checkout | `wasla.tr` (and `www.wasla.tr`, which the proxy redirects permanently to the apex) | `Wasla__TenantOnboarding__MarketingBaseDomain` = `wasla.tr` |
 | Application entry (asks for the tenant address) | `app.wasla.tr` | `Wasla__TenantOnboarding__ApplicationBaseDomain` = `app.wasla.tr` |
 | Tenant | `{slug}.app.wasla.tr` | Built from `ApplicationBaseDomain` at signup and stored as the tenant's `PrimaryDomain` |
+| A restaurant's order page, for its customers | `{slug}.wasla.tr` | `Wasla__TenantOnboarding__OrderPageBaseDomain` = `wasla.tr`. Not set (the default): the page is at `/order` on the tenant host |
 
 - Set both domains for Web and Api, as bare host names (no scheme, port or path). Outside Development they refuse to start when either is not set or is a Development-only name (`localhost`, `.local`, `.localhost`, `.test`, `.example`, `.invalid`, `.internal`, `.lan`, `.home.arpa`); in every environment when either is malformed, when they are equal, when the application domain is the `www.` host, or when the marketing domain is under the application domain. The error names the key and the environment variable. The committed base `appsettings.json` names no domain; only `appsettings.Development.json` sets `wasla.local` and `app.wasla.local`. Wasla.Worker and the CLI do not need them. The full contract and the host and path policy: [../architecture/tenancy.md](../architecture/tenancy.md#host-contract-was-66).
+- Set `OrderPageBaseDomain` only after DNS, the certificate and the proxy answer for those names ([linux-vds-runbook.md](linux-vds-runbook.md#order-page-site)): from then on the old `/order` links lead there. The value follows the same rules as the other two and must not be the application domain.
 - Health probes (`/health/live`, `/health/ready`) of Web and Api answer on any host name, so a probe may use the IP, `localhost` or the public host. Everything else treats `localhost` and IP addresses as invalid hosts outside Development: Central Admin (`/admin`) and the Print Bridge API answer only on the marketing, application and tenant hosts, signup and checkout only on the marketing host, and the proxy must therefore pass the public `Host` header for every non-probe request.
 - Wasla.Api resolves tenants under the same contract: only `{slug}.app.wasla.tr` is a tenant; any other host gets 404 "Tenant not found" without a CentralDb lookup.
 - The tenant address is fixed when a registration is submitted. Changing `ApplicationBaseDomain` later does not move existing tenants; their stored `PrimaryDomain` keeps the old host, which the new contract no longer resolves.
 - Other onboarding settings are in `Wasla:TenantOnboarding`: `SqlAuth` (`trusted` or `sql:username:password`), optional `TrialDays`, `PendingRegistrationExpiryDays` and `MaxActivePendingRegistrationsPerOwnerEmail`, and `PublicSignupEnabled` (default `true`), which production sets to `false` until billing exists so that `/signup` says online registration is not open yet and creates nothing ([../architecture/tenancy.md](../architecture/tenancy.md#signup-and-checkout-access)). The tenant SQL Server is `TenantDb:ServerInstance` (see [Databases](#databases)).
 - Owner phone verification of signup (WAS-192, Web): `Wasla:Sms:Mode` selects the SMS sender. Missing, empty or `Disabled` means no sender: the owner's mobile phone cannot be verified, so no signup can reach a payment-pending registration (fail closed). `Fake` is the Development outbox; Web refuses to start with it outside Development, and with any other value. The real provider sender, its mode value and its credentials come with WAS-193; until then deployments leave the key unset (and `PublicSignupEnabled` false). `Wasla:Signup` holds the support address the signup page shows (`SupportEmail`, default `destek@wasla.tr`) and the draft, proof and verification settings (`Draft:*`, `PhoneVerification:*`), validated at startup; values, bounds and which are approved product values: [../architecture/signup-registration.md](../architecture/signup-registration.md#draft-storage-lifetimes-and-personal-data). Migration `AddRegistrationDrafts` must be applied before this Web starts ([Release order](#release-order-migrate-every-database-first)).
-- `Wasla:MarketingSite:FullSiteEnabled` (Web, default `false`) publishes the full marketing site. While it is `false`, the marketing host shows only the coming-soon page at `/` and `/pos`, `/contact` and `/privacy-notice` answer 404. No deployment sets it yet ([../frontend/design-system.md](../frontend/design-system.md#public-marketing-site)).
+- `Wasla:MarketingSite:FullSiteEnabled` (Web, default `false`) publishes the full marketing site. While it is `false`, the marketing host shows only the coming-soon page at `/`; `/pos` and `/privacy-notice` answer 404, and `/contact` has no form and opens with `Wasla:LegalTexts` (below). No deployment sets it yet ([../frontend/design-system.md](../frontend/design-system.md#public-marketing-site)).
 - `Wasla:PilotApplication:Enabled` (Web, default `false`) opens the pilot restaurant application at `/pilot` and its privacy notice, whether or not the full site is published (WAS-217). Every environment except `Development` keeps them closed until every `Wasla:PilotApplication:PrivacyNotice:*` fact (data controller, legal basis, transfers, retention, request channel) is set, and logs the missing keys; every environment keeps them closed until the CentralDb city catalog holds the 81 provinces. They are served on the marketing host only. Migrations `AddPilotApplications` and `AddPilotApplicationRetention` must be applied first. Before they open in Production, the retention wording needs the legal adviser's approval and the `pilot-applications-retention` schedule must be enabled ([WAS-222](https://linear.app/wasla-food/issue/WAS-222), [pilot-applications.md](pilot-applications.md#retention-and-deletion)). `Wasla:Contact:PilotRecipientEmail` (optional) is the team address for the notifications. See [pilot-applications.md](pilot-applications.md).
+- `Wasla:LegalTexts` (Web) holds the facts of the contact page, the terms of use, the privacy notices and the cookie policy, and one confirmation per step that makes a sentence true (WAS-314). While a value is missing the texts and the contact page are not published, signup asks for no acceptance, the contact form stays closed and Web logs the missing keys; the start never fails. Migration `AddTermsAcceptances` must be applied before the last value is set ([legal-texts.md](legal-texts.md)).
 - Platform branch and menu management (WAS-268) is open to every active Wasla Orders tenant; no setting turns it on or off (owner decision 2026-12-23, [../integrations/platform-store-management.md](../integrations/platform-store-management.md#roles-and-tenant-check), [../product/roles-and-permissions.md](../product/roles-and-permissions.md#platform-branch-and-menu-management-was-268)). Its section `Wasla:PlatformManagement` holds one optional setting:
   - `MenuRefreshInterval` (optional, default `00:00:30`, used by Web) is how soon the menu screen may read a connection's menu from the platform again after a read or a failed attempt (WAS-297). A value outside `00:00:05`–`00:00:30` stops Web, Api and Worker at startup. Leave it unset unless the owner approves a shorter interval ([../integrations/platform-store-management.md](../integrations/platform-store-management.md)).
+- `Wasla:OwnChannel:Enabled` (default `false`) and `Wasla:OwnChannel:CustomerPrivacyNoticeUrl` release the restaurants' own order channel together; with either missing no order page is open. `Wasla:OwnChannel:MenuImport:TrendyolGoCopyEnabled` (default `false`) offers the copy of a Trendyol Go menu; leave it off until the owner decides ([../orders/own-channel.md](../orders/own-channel.md#settings-of-the-deployment)).
 - The proxy must pass the original `Host` header through unchanged; tenants are resolved from it and `X-Forwarded-Host` is never applied ([Reverse proxy and client address](#reverse-proxy-and-client-address)).
-- Cookies stay host-only: the tenant session, Central Admin session, antiforgery, signup-ownership and registration draft (`__Host-Wasla.SignupDraft`, path `/`; `.Wasla.SignupDraft` only in Development over HTTP) cookies set no `Domain`, so a tenant's session is never sent to another tenant, to `app.wasla.tr` or to `wasla.tr`.
+- Cookies stay host-only: the tenant session, Central Admin session, antiforgery, signup-ownership and registration draft (`__Host-Wasla.SignupDraft`, path `/`; `.Wasla.SignupDraft` only in Development over HTTP) cookies set no `Domain`, so a tenant's session is never sent to another tenant, to its own order page host, to `app.wasla.tr` or to `wasla.tr`.
 - Production should force HTTPS (Web enables HSTS + HTTPS redirection outside Development).
 - Print Bridge and browsers need a trusted certificate chain on real domains.
 
@@ -122,6 +126,7 @@ Wasla Orders uses three host roles (WAS-66). The application implements them. DN
 | `www.wasla.tr` | The same server, redirected permanently to `wasla.tr` by the proxy |
 | `app.wasla.tr` | The Web server (application entry) |
 | `*.app.wasla.tr` | The Web server (tenant hosts) |
+| `*.wasla.tr` | The Web server (order page hosts), only with `OrderPageBaseDomain` |
 
 The tenant hosts need a wildcard certificate for `*.app.wasla.tr` in addition to `wasla.tr`, `www.wasla.tr` and `app.wasla.tr`; a wildcard covers one label only, which matches the tenant host contract. Obtaining and renewing it is part of the deployment. Until the DNS provider supports automated DNS-01 validation, the pilot uses one HTTP-01 certificate that names each tenant host; every new tenant host is added to it ([linux-vds-runbook.md](linux-vds-runbook.md#tls-certificate)).
 
@@ -265,6 +270,7 @@ OrderCustomerDataRemoval__Enabled              # Worker, default false: every ni
 OrderRefunds__Enabled                         # Worker and Web, default false: the Worker reads Trendyol GO refund requests every five minutes and Web lets a restaurant answer them (WAS-379); see orders/refund-requests.md before setting it
 Wasla__TenantOnboarding__MarketingBaseDomain   # Web and Api, required outside Development: wasla.tr in production
 Wasla__TenantOnboarding__ApplicationBaseDomain # Web and Api, required outside Development: app.wasla.tr; tenants are {slug}.app.wasla.tr
+Wasla__TenantOnboarding__OrderPageBaseDomain   # Optional, Web (Api checks it): wasla.tr puts the order pages at {slug}.wasla.tr; see linux-vds-runbook.md before setting it
 Wasla__TenantOnboarding__SqlAuth
 Wasla__ApiBaseUrl
 Wasla__TenantWebBaseUrl                      # optional, Print Bridge ServerUrl behind a proxy
@@ -272,18 +278,31 @@ Wasla__Contact__RecipientEmail               # Web, required: where contact form
 TrustedProxies__KnownProxies__0              # Web and API behind a reverse proxy
 AuthenticationRateLimiting__TenantLogin__PermitLimit   # optional; see authentication.md
 AuthenticationRateLimiting__TenantLogin__FailureLimit  # optional; see authentication.md
+AuthenticationRateLimiting__PrintBridgeDevice__FailureLimit  # optional, Web and API, default 30 per 5 minutes: wrong device tokens per network
 AuthenticationBackoff__FreeFailures                    # optional, Web and API: the account cooldown; see authentication.md#account-backoff
 Wasla__TenantOnboarding__MaxActivePendingRegistrationsPerOwnerEmail   # optional, default 3; see tenancy.md
 Wasla__TenantOnboarding__PublicSignupEnabled # Web reads it: false in production until billing exists (default true); the Linux VDS preflight requires false for every process; see tenancy.md
 Wasla__MarketingSite__FullSiteEnabled        # optional, Web, default false: only the coming-soon page is published; see design-system.md
 Wasla__PilotApplication__Enabled             # optional, Web, default false: the pilot application at /pilot; outside Development also needs every PrivacyNotice fact below; see pilot-applications.md
 Wasla__PilotApplication__PrivacyNotice__ControllerName      # Web, with the pilot form outside Development: the data controller's legal name (from the company, never invented)
-Wasla__PilotApplication__PrivacyNotice__ControllerAddress   # Web: its registered address
+Wasla__PilotApplication__PrivacyNotice__ControllerAddress   # Web: its registered address; not needed once Wasla:LegalTexts publishes the contact page
 Wasla__PilotApplication__PrivacyNotice__ControllerContact   # Web: its notice contact (email or KEP)
 Wasla__PilotApplication__PrivacyNotice__LegalBasis          # Web: the legal basis decided by the legal review
 Wasla__PilotApplication__PrivacyNotice__Transfers           # Web: providers and transfers abroad
 Wasla__PilotApplication__PrivacyNotice__Retention           # Web: retention period and deletion
 Wasla__PilotApplication__PrivacyNotice__RequestChannel      # Web: where rights requests go
+Wasla__LegalTexts__ControllerName            # Web: the data controller's name; with the keys below it publishes the contact page and the legal texts, see legal-texts.md
+Wasla__LegalTexts__ControllerAddress         # Web: its address, shown on the contact page only
+Wasla__LegalTexts__ContactEmail              # Web: the address for requests and notices
+Wasla__LegalTexts__ContactPhone              # Web: the phone number
+Wasla__LegalTexts__HostingProvider           # Web: the company whose server holds the data
+Wasla__LegalTexts__PublishedOn               # Web: the publication day, yyyy-MM-dd
+Wasla__LegalTexts__Confirmed__ServerInTurkey           # Web: true once the step in legal-texts.md is done; the same for the five below
+Wasla__LegalTexts__Confirmed__GoogleTransferContract
+Wasla__LegalTexts__Confirmed__ServerLogs90Days
+Wasla__LegalTexts__Confirmed__OrderCustomerData30Days
+Wasla__LegalTexts__Confirmed__PageFilesFromOwnServer
+Wasla__LegalTexts__Confirmed__ContactMessages90Days
 Wasla__Contact__PilotRecipientEmail          # optional, Web: team address for pilot application e-mails; default Wasla__Contact__RecipientEmail
 Wasla__Sms__Mode                             # Web: unset or Disabled fails closed (no owner phone can be verified); Fake only in Development; the real sender is WAS-193
 Wasla__Signup__SupportEmail                  # optional, Web, default destek@wasla.tr; draft and verification settings: see signup-registration.md

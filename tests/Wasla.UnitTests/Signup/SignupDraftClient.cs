@@ -34,6 +34,12 @@ internal sealed class SignupDraftClient : IDisposable
     /// <summary>The same number as typed by a Turkish user: <c>0532 123 45 67</c>.</summary>
     public string MobileTyped => "0" + MobileE164[3..6] + " " + MobileE164[6..9] + " " + MobileE164[9..11] + " " + MobileE164[11..];
 
+    /// <summary>
+    /// The box of the terms of use is ticked before the submit (WAS-314), which a host with published terms and the
+    /// Development draft ask for.
+    /// </summary>
+    public bool AcceptsTerms { get; init; }
+
     public string AntiforgeryToken => _antiforgeryToken ??= _host.IssueAntiforgeryToken(Browser, HostName);
 
     public static string NewMobileE164() =>
@@ -51,8 +57,13 @@ internal sealed class SignupDraftClient : IDisposable
     public Task<TestResponse> PostAsync(string path, object? body = null, bool antiforgery = true) =>
         Browser.SendJsonAsync(HttpMethod.Post, path, body, antiforgery ? AntiforgeryToken : null, HostName);
 
-    public Task<TestResponse> SavePlanAsync(string planCode = "Starter", string billingPeriod = "Monthly") =>
-        PutAsync("/signup/draft/plan", new Dictionary<string, object?> { ["planCode"] = planCode, ["billingPeriod"] = billingPeriod });
+    public Task<TestResponse> SavePlanAsync(string planCode = "Starter", string billingPeriod = "Monthly", bool? wantsOwnChannel = null)
+    {
+        var plan = new Dictionary<string, object?> { ["planCode"] = planCode, ["billingPeriod"] = billingPeriod };
+        if (wantsOwnChannel is not null)
+            plan["wantsOwnChannel"] = wantsOwnChannel;
+        return PutAsync("/signup/draft/plan", plan);
+    }
 
     public static Dictionary<string, object?> Restaurant(string? slug = null) => new()
     {
@@ -109,7 +120,7 @@ internal sealed class SignupDraftClient : IDisposable
         await SaveSectionsAsync(slug, email);
         await AssertOkAsync(SendCodeAsync());
         await AssertOkAsync(VerifyAsync(LatestCode()));
-        return await SubmitAsync();
+        return await SubmitAsync(AcceptsTerms ? new { acceptedTermsVersion = Wasla.Web.Legal.LegalTexts.TermsVersion } : null);
     }
 
     /// <summary>As <see cref="CompleteAsync"/>, and the submit must succeed; returns the registration id.</summary>

@@ -182,6 +182,7 @@ public sealed class RegistrationPhoneVerificationServiceTests : IDisposable
         new FakeSmsSender(_outbox, _clock),
         PilotInvitationTestServices.Completion(db, _clock),
         Options.Create(new SignupOptions()),
+        new OwnChannel.OwnChannelRelease(),
         _clock,
         NullLogger<RegistrationDraftService>.Instance);
 

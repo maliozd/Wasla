@@ -153,6 +153,13 @@ public sealed class TenantOperationsRulesTests
         Assert.False(string.IsNullOrWhiteSpace(badge.Icon));
     }
 
+    [Theory]
+    [InlineData(FoodPlatform.Yemeksepeti, "Orders.PlatformYemeksepeti")]
+    [InlineData(FoodPlatform.TrendyolYemek, "Orders.PlatformTrendyolYemek")]
+    [InlineData(FoodPlatform.OwnChannel, "Orders.PlatformOwnChannel")]
+    public void EveryPlatform_HasItsOwnName(FoodPlatform platform, string expectedKey) =>
+        Assert.Equal(expectedKey, AdminOperationsPresenter.PlatformKey(platform));
+
     [Fact]
     public void PrintBridgePresence_NeverConnectedAndDisabled_AreNotOffline()
     {
@@ -169,6 +176,20 @@ public sealed class TenantOperationsRulesTests
 
         var item = Assert.Single(guidance);
         Assert.Equal(TenantOperationsGuidanceCode.AllClear, item.Code);
+    }
+
+    /// <summary>A business whose own order page was published (WAS-412) gets orders without a platform. Having opened the setup is not enough.</summary>
+    [Theory]
+    [InlineData(false, false, TenantOperationsGuidanceCode.NoPlatformConnections)]
+    [InlineData(true, false, TenantOperationsGuidanceCode.NoPlatformConnections)]
+    [InlineData(true, true, TenantOperationsGuidanceCode.AllClear)]
+    public void Guidance_WithoutAPlatform_WarnsOnly_WithoutAPublishedPage(bool hasRight, bool published, TenantOperationsGuidanceCode expected)
+    {
+        var detail = Detail(devices: [Device(PrintBridgeConnectionStatus.Connected)]) with { OwnChannel = NoOwnChannel with { HasRight = hasRight, FirstPublishedAtUtc = published ? Now : null } };
+
+        var guidance = TenantOperationsGuidanceBuilder.Build(detail, Health() with { Connections = [] });
+
+        Assert.Equal(expected, Assert.Single(guidance).Code);
     }
 
     [Fact]
@@ -254,8 +275,10 @@ public sealed class TenantOperationsRulesTests
     private static TenantPrintBridgeDeviceSummary Device(PrintBridgeConnectionStatus status) =>
         new("Kitchen", true, Now, "1.0.0", status);
 
+    private static readonly TenantOwnChannelSummary NoOwnChannel = new(false, null, null, null, null, false, null);
+
     private static TenantOperationsDetail Detail(IReadOnlyList<TenantPrintBridgeDeviceSummary> devices) =>
-        new(Guid.NewGuid(), "Kebap", "kebap", "kebap.app.wasla.local", "Wasla_Tenant_kebap", true, TenantProduct.Orders, CourierPackage.Closed, Now, Now, true,
+        new(Guid.NewGuid(), "Kebap", "kebap", "kebap.app.wasla.local", "Wasla_Tenant_kebap", true, TenantProduct.Orders, CourierPackage.Closed, NoOwnChannel, Now, Now, true,
             TenantMigrationRecord.Succeeded, Now, null, null, new TenantPrintBridgeDevicePage(devices, 1, devices.Count),
             Counts(devices), Now);
 

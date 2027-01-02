@@ -139,6 +139,9 @@
   <data name="Platform.Yemeksepeti" xml:space="preserve">
     <value>Yemeksepeti</value>
   </data>
+  <data name="Platform.OwnChannel" xml:space="preserve">
+    <value>Веб-заказы</value>
+  </data>
   <data name="PrintHistory.Empty" xml:space="preserve">
     <value>Напечатанные чеки перечислены здесь по дням.</value>
   </data>

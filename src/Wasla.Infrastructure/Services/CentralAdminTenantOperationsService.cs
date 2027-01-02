@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Wasla.Application.Abstractions.Admin;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Admin;
+using Wasla.Application.OwnChannel;
+using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Central;
 using CentralTenant = Wasla.Domain.Entities.Central.Tenant;
@@ -230,6 +232,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
                 t.IsActive,
                 t.Product,
                 t.CourierPackage,
+                t.HasOwnChannel,
                 t.CreatedAt,
                 t.UpdatedAt,
                 t.LastMigrationAt,
@@ -286,6 +289,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
             tenant.IsActive,
             tenant.Product,
             tenant.CourierPackage,
+            await ReadOwnChannelAsync(tenant.Id, tenant.HasOwnChannel, membership, ct).ConfigureAwait(false),
             tenant.CreatedAt,
             tenant.UpdatedAt,
             tenant.DatabaseConfigured,
@@ -297,6 +301,48 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
             deviceCounts,
             now);
     }
+
+    private async Task<TenantOwnChannelSummary> ReadOwnChannelAsync(
+        Guid tenantId, bool hasRight, TenantMembershipSummary? membership, CancellationToken ct)
+    {
+        var change = await _db.OwnChannelRightChanges.AsNoTracking()
+            .Where(c => c.TenantId == tenantId)
+            .OrderByDescending(c => c.Id)
+            .FirstOrDefaultAsync(ct)
+            .ConfigureAwait(false);
+        var requests = await _db.OwnChannelRequests.AsNoTracking()
+            .Where(r => r.TenantId == tenantId && r.Kind == OwnChannelRequestKind.Publish
+                && (r.Status == OwnChannelRequestStatus.Open || r.Status == OwnChannelRequestStatus.Approved))
+            .Select(r => new { r.Id, r.Status, r.RequestedAtUtc, r.DecidedAtUtc })
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+        var open = hasRight ? requests.FirstOrDefault(r => r.Status == OwnChannelRequestStatus.Open) : null;
+        var published = requests.FirstOrDefault(r => r.Status == OwnChannelRequestStatus.Approved)?.DecidedAtUtc;
+        var paysYearly = membership?.BillingPeriod == BillingSubscription.YearlyPeriod;
+        return new TenantOwnChannelSummary(
+            hasRight,
+            change is null
+                ? null
+                : new OwnChannelRightRecord(
+                    change.Granted,
+                    change.AdminUserId is not null ? OwnChannelRightSource.Team : change.UserId is not null ? OwnChannelRightSource.Owner : OwnChannelRightSource.Signup,
+                    change.ChangedAtUtc),
+            open?.Id,
+            open?.RequestedAtUtc,
+            published,
+            paysYearly,
+            published is { } day
+                ? OwnChannelCharge.StartsAt(day, paysYearly, paysYearly ? null : await PaymentDayAsync(tenantId, membership, ct).ConfigureAwait(false))
+                : null);
+    }
+
+    /// <summary>A day on which the business's monthly payment falls due: the end of its last paid period; null when none is recorded.</summary>
+    private async Task<DateTime?> PaymentDayAsync(Guid tenantId, TenantMembershipSummary? membership, CancellationToken ct) =>
+        await _db.BillingPayments.AsNoTracking()
+            .Where(p => _db.BillingSubscriptions.Any(s => s.Id == p.SubscriptionId && s.TenantId == tenantId && s.BillingPeriod == BillingSubscription.MonthlyPeriod))
+            .MaxAsync(p => (DateTime?)p.PeriodEndUtc, ct)
+            .ConfigureAwait(false)
+        ?? membership?.CurrentPeriodEndsAtUtc;
 
     /// <summary>
     /// One page of the tenant's devices and the counts over all of them, in two statements that return at most one page of

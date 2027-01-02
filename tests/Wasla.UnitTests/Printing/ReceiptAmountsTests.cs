@@ -15,7 +15,8 @@ public sealed class ReceiptAmountsTests
     [InlineData("tr", "0.005", "₺0,01")]
     [InlineData("en", "1886.5", "₺1,886.50")]
     [InlineData("ru", "1886.5", "₺1\u00A0886,50")]
-    [InlineData("ar", "1886.5", "₺1\u066C886\u066B50")]
+    [InlineData("ar", "1886.5", "₺1,886.50")]
+    [InlineData("ar", "-50", "\u2212₺50.00")]
     [InlineData("de", "1886.5", "₺1.886,50")]
     [InlineData(null, "1886.5", "₺1.886,50")]
     public void AnAmount_IsWrittenInTheReceiptsLanguage_WhateverTheComputersCulture(string? language, string amount, string expected)

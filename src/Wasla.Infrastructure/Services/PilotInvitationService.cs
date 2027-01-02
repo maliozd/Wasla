@@ -77,7 +77,7 @@ public sealed class PilotInvitationService : IPilotInvitationService
             return Invalid(validityError);
 
         var slug = RegistrationNameNormalizer.NormalizeSlug(request.Slug ?? string.Empty);
-        if (!RegistrationNameNormalizer.IsValidSlugFormat(slug) || RegistrationNameNormalizer.IsReservedSlug(slug))
+        if (!RegistrationNameNormalizer.IsValidSlugFormat(slug) || RegistrationNameNormalizer.IsReservedRootName(slug))
             return Invalid("The panel address (--slug) must be lowercase letters, digits and hyphens, and not a reserved name.");
 
         var businessName = Trimmed(request.BusinessName);

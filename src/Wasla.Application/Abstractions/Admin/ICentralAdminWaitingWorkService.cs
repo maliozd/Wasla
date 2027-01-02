@@ -19,6 +19,7 @@ public sealed record WaitingWorkItem(int Count, DateTime? OldestSinceUtc)
 /// <param name="Registrations">Paid registrations without a tenant yet, as the overview's attention list shows them.</param>
 /// <param name="YemeksepetiSetups">Setups whose next step is the operator's (<c>YemeksepetiLinkRules.WaitsForOperator</c>).</param>
 /// <param name="StoreChanges">Open store change requests.</param>
+/// <param name="OwnChannelRequests">Requests to publish an own order page (WAS-410).</param>
 /// <param name="ContactNotifications">
 /// Contact messages whose e-mail notification needs attention (<c>ContactNotificationRetry</c>). A message has no read or
 /// answered state, so this is the only part of the contact messages that is known to wait.
@@ -27,4 +28,5 @@ public sealed record CentralAdminWaitingWork(
     WaitingWorkItem Registrations,
     WaitingWorkItem YemeksepetiSetups,
     WaitingWorkItem StoreChanges,
+    WaitingWorkItem OwnChannelRequests,
     WaitingWorkItem ContactNotifications);

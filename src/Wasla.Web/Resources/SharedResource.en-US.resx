@@ -738,6 +738,8 @@
   <data name="PaymentMethod.OnlinePayment.Logo" xml:space="preserve">
     <value>Online Payment {0}</value>
   </data>
+  <data name="Orders.Payment.CashGiven" xml:space="preserve"><value>The customer gives</value></data>
+  <data name="Orders.Payment.Change" xml:space="preserve"><value>Change</value></data>
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>Unknown</value>
   </data>
@@ -1180,6 +1182,9 @@
   <data name="Orders.ApproveConfirmMessage" xml:space="preserve">
     <value>The order is accepted on the platform and moves into preparation.</value>
   </data>
+  <data name="Orders.ApproveConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>The order is accepted and moves into preparation.</value>
+  </data>
   <data name="Orders.RejectConfirmTitle" xml:space="preserve">
     <value>Reject this order?</value>
   </data>
@@ -1206,6 +1211,9 @@
   </data>
   <data name="Orders.CancelConfirmMessage" xml:space="preserve">
     <value>The customer's order is cancelled at Trendyol Go by Uber Eats, and this cannot be undone.</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>The customer's order is cancelled, and this cannot be undone.</value>
   </data>
   <data name="Orders.CancelReasonLegend" xml:space="preserve">
     <value>Reason for cancelling</value>
@@ -1234,6 +1242,9 @@
   <data name="Orders.RejectReason.SentToPlatform" xml:space="preserve">
     <value>The reason you choose is sent to the platform with the rejection.</value>
   </data>
+  <data name="Orders.RejectReason.ShownToCustomer" xml:space="preserve">
+    <value>The customer sees the reason you choose on the status page of the order.</value>
+  </data>
   <data name="Orders.RejectReason.TrendyolYemek.621" xml:space="preserve">
     <value>Supply problem</value>
   </data>
@@ -1260,6 +1271,33 @@
   </data>
   <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
     <value>Menu or price error</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.1" xml:space="preserve">
+    <value>Too busy</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.2" xml:space="preserve">
+    <value>Item unavailable</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.3" xml:space="preserve">
+    <value>Restaurant closed</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.4" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="OwnChannel.Reason.1" xml:space="preserve">
+    <value>The restaurant is very busy right now.</value>
+  </data>
+  <data name="OwnChannel.Reason.2" xml:space="preserve">
+    <value>A product in your order is not available right now.</value>
+  </data>
+  <data name="OwnChannel.Reason.3" xml:space="preserve">
+    <value>The restaurant is closed right now.</value>
+  </data>
+  <data name="OwnChannel.Reason.4" xml:space="preserve">
+    <value>The restaurant cannot prepare your order.</value>
+  </data>
+  <data name="OwnChannel.Reason.NotAnswered" xml:space="preserve">
+    <value>The restaurant did not answer your order in time.</value>
   </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Take out a sold-out item</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Which item is sold out?</value></data>
@@ -1384,17 +1422,26 @@
   <data name="Orders.MarkReadyConfirmMessage" xml:space="preserve">
     <value>The order is marked as ready on the platform.</value>
   </data>
+  <data name="Orders.MarkReadyConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>The order is marked as ready.</value>
+  </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
     <value>Has the courier left with this order?</value>
   </data>
   <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve">
     <value>The order is marked as on the way, and the platform is told that it left.</value>
   </data>
+  <data name="Orders.HandToCourierConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>The order is marked as on the way.</value>
+  </data>
   <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve">
     <value>Was this order delivered to the customer?</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
     <value>The order is completed, and the platform is told that it was delivered.</value>
+  </data>
+  <data name="Orders.MarkDeliveredConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>The order is completed as delivered.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>Order marked as ready.</value>
@@ -1706,7 +1753,7 @@
     <value>Preview</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleOrder" xml:space="preserve">
-    <value>TY-45821</value>
+    <value>11900000001</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleCustomer" xml:space="preserve">
     <value>Jane Doe</value>
@@ -1894,6 +1941,9 @@
     <value>Trendyol Go by Uber Eats</value>
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
+  <data name="Orders.PlatformOwnChannel" xml:space="preserve">
+    <value>Web orders</value>
+  </data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>The Restoran ID (restaurant ID) in the Trendyol Go by Uber Eats panel. Fill in both fields for menu operations. If the supplier account number is left empty, Wasla also uses this value as the supplier id.</value>
   </data>
@@ -2301,6 +2351,14 @@
   <data name="Signup.StepOwner" xml:space="preserve"><value>Owner account</value></data>
   <data name="Signup.Plan" xml:space="preserve"><value>Plan</value></data>
   <data name="Signup.BillingPeriod" xml:space="preserve"><value>Billing period</value></data>
+  <data name="Signup.OwnChannel.Question" xml:space="preserve"><value>Would you also like your own order page?</value></data>
+  <data name="Signup.OwnChannel.Text" xml:space="preserve"><value>Your customers order from you directly.</value></data>
+  <data name="Signup.OwnChannel.Vat" xml:space="preserve"><value>, VAT included.</value></data>
+  <data name="Signup.OwnChannel.Later" xml:space="preserve"><value>It is set up once your panel is open. No payment for it today.</value></data>
+  <data name="Signup.OwnChannel.No" xml:space="preserve"><value>Not now</value></data>
+  <data name="Signup.OwnChannel.Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Signup.OwnChannel.Name" xml:space="preserve"><value>Your own order page</value></data>
+  <data name="Signup.OwnChannel.ReceiptNote" xml:space="preserve"><value>It is set up once your panel is open. Nothing is paid for it today.</value></data>
   <data name="Signup.BillingMonthly" xml:space="preserve"><value>Monthly</value></data>
   <data name="Signup.BillingYearly" xml:space="preserve"><value>Yearly</value></data>
   <data name="Signup.BillingNote" xml:space="preserve"><value>Payment integration is not active yet. The payment flow will be simulated on the next screen.</value></data>
@@ -3186,16 +3244,14 @@
   <data name="Marketing.Pos.TablesPoint4" xml:space="preserve"><value>Bill and payment flow</value></data>
   <data name="Marketing.Pos.TouchTitle" xml:space="preserve"><value>Fast ordering by touch.</value></data>
   <data name="Marketing.PrivacyNotice.ApplyHeading" xml:space="preserve"><value>How to apply</value></data>
-  <data name="Marketing.PrivacyNotice.ApplyTextAfter" xml:space="preserve"><value>. Depending on its nature, your request is concluded free of charge within 30 days at the latest.</value></data>
-  <data name="Marketing.PrivacyNotice.ApplyTextBefore" xml:space="preserve"><value>You can send requests about these rights by e-mail to</value></data>
   <data name="Marketing.PrivacyNotice.ControllerHeading" xml:space="preserve"><value>1. Data controller</value></data>
-  <data name="Marketing.PrivacyNotice.ControllerText" xml:space="preserve"><value>Your personal data is processed by Wasla as the data controller.</value></data>
+  <data name="Marketing.PrivacyNotice.ControllerText" xml:space="preserve"><value>The data controller is {0}, who runs Wasla (“Wasla”). You can reach Wasla at {1}. The full address and phone number are on the {2} page.</value></data>
   <data name="Marketing.PrivacyNotice.DataHeading" xml:space="preserve"><value>2. Which personal data we process</value></data>
   <data name="Marketing.PrivacyNotice.DataText" xml:space="preserve"><value>The name, restaurant name, e-mail address, phone number (if you gave one), the topic you chose and the content of your message that you share in the contact form.</value></data>
   <data name="Marketing.PrivacyNotice.Eyebrow" xml:space="preserve"><value>Legal</value></data>
   <data name="Marketing.PrivacyNotice.Intro" xml:space="preserve"><value>This notice is prepared under Article 10 of Law No. 6698 on the Protection of Personal Data (“KVKK”) to explain how the personal data you share with us through the wasla.tr contact form is processed.</value></data>
   <data name="Marketing.PrivacyNotice.LegalBasisHeading" xml:space="preserve"><value>4. How we collect data and the legal basis</value></data>
-  <data name="Marketing.PrivacyNotice.LegalBasisText" xml:space="preserve"><value>Your data is collected electronically through the contact form on wasla.tr. It is processed on the legal grounds in Article 5(2) of the KVKK: that it is directly related to the conclusion or performance of a contract (item c), and the data controller’s legitimate interest, provided that your fundamental rights and freedoms are not harmed (item f).</value></data>
+  <data name="Marketing.PrivacyNotice.LegalBasisText" xml:space="preserve"><value>Your data is collected with this form, partly by automatic means. If you write to us in order to use Wasla, the legal basis is that it is directly related to making the contract (Law Art. 5/2-c). For other messages the legal basis is our interest in answering you (Art. 5/2-f).</value></data>
   <data name="Marketing.PrivacyNotice.MetaDescription" xml:space="preserve"><value>How Wasla processes the personal data you share through its contact form, under Türkiye’s personal data protection law (KVKK).</value></data>
   <data name="Marketing.PrivacyNotice.MetaTitle" xml:space="preserve"><value>Privacy Notice — Wasla</value></data>
   <data name="Marketing.PrivacyNotice.Purpose1" xml:space="preserve"><value>To receive and answer your request and get back to you</value></data>
@@ -3203,18 +3259,12 @@
   <data name="Marketing.PrivacyNotice.Purpose3" xml:space="preserve"><value>To keep a record of the correspondence about your request</value></data>
   <data name="Marketing.PrivacyNotice.PurposesHeading" xml:space="preserve"><value>3. Why we process your data</value></data>
   <data name="Marketing.PrivacyNotice.RetentionHeading" xml:space="preserve"><value>6. How long we keep your data</value></data>
-  <data name="Marketing.PrivacyNotice.RetentionText" xml:space="preserve"><value>Your data is kept for as long as needed to answer your request and for the periods required by the applicable legislation; at the end of these periods it is deleted, destroyed or anonymised.</value></data>
-  <data name="Marketing.PrivacyNotice.Right1" xml:space="preserve"><value>To learn whether your personal data is processed and, if so, to request information about it</value></data>
-  <data name="Marketing.PrivacyNotice.Right2" xml:space="preserve"><value>To learn the purpose of processing and whether the data is used for that purpose</value></data>
-  <data name="Marketing.PrivacyNotice.Right3" xml:space="preserve"><value>To know the third parties in Türkiye or abroad to whom the data is transferred</value></data>
-  <data name="Marketing.PrivacyNotice.Right4" xml:space="preserve"><value>To ask for incomplete or incorrect data to be corrected, for data to be deleted or destroyed under the conditions in Article 7 of the KVKK, and for these actions to be notified to the third parties the data was transferred to</value></data>
-  <data name="Marketing.PrivacyNotice.Right5" xml:space="preserve"><value>To object to a result against you that arises solely from analysis by automated systems</value></data>
-  <data name="Marketing.PrivacyNotice.Right6" xml:space="preserve"><value>To claim compensation if you suffer damage because of unlawful processing</value></data>
+  <data name="Marketing.PrivacyNotice.RetentionText" xml:space="preserve"><value>We delete your message 90 days after our last correspondence. It may stay in backups for at most 30 more days. If you start using Wasla, the Privacy Notice for users applies.</value></data>
   <data name="Marketing.PrivacyNotice.RightsHeading" xml:space="preserve"><value>7. Your rights under Article 11 of the KVKK</value></data>
   <data name="Marketing.PrivacyNotice.Subtitle" xml:space="preserve"><value>About the personal data you share through the contact form</value></data>
   <data name="Marketing.PrivacyNotice.Title" xml:space="preserve"><value>Privacy Notice</value></data>
   <data name="Marketing.PrivacyNotice.TransfersHeading" xml:space="preserve"><value>5. Who we share your data with</value></data>
-  <data name="Marketing.PrivacyNotice.TransfersText" xml:space="preserve"><value>Your data may be shared, to the extent needed to answer your request, with providers we use for services such as e-mail and hosting. If these providers’ servers are outside Türkiye, the transfer is carried out in line with Article 9 of the KVKK. It may also be transferred to public authorities that are legally entitled to request it.</value></data>
+  <data name="Marketing.PrivacyNotice.TransfersText" xml:space="preserve"><value>Your message is held by our server company ({0}, Türkiye) and in our mailbox at Google. Google’s servers are abroad; the transfer is made under the standard contract of Article 9 of the Law. If the law requires it, we share it with public authorities.</value></data>
   <data name="Marketing.PrivacyNotice.Updated" xml:space="preserve"><value>Last updated · {0}</value></data>
   <data name="Marketing.Pos.TouchLead" xml:space="preserve"><value>Large touch targets, clear categories and options on one screen. Even at rush hour an order takes a few taps.</value></data>
   <data name="Marketing.Pos.TouchPoint1" xml:space="preserve"><value>Menu categories</value></data>
@@ -3538,14 +3588,8 @@
     <value>+{0} more</value>
   </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>Contact | Wasla</value></data>
-  <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>Write to us about Wasla Orders, Wasla POS or setup. Fill in the form or reach us by email, phone or Instagram.</value></data>
-  <data name="Marketing.Contact.Eyebrow" xml:space="preserve"><value>Contact</value></data>
-  <data name="Marketing.Contact.Title" xml:space="preserve"><value>Let’s talk about your restaurant.</value></data>
+  <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>How to reach Wasla: contact details for questions, support and formal requests.</value></data>
   <data name="Marketing.Contact.Lead" xml:space="preserve"><value>Do you have a question about Wasla Orders, Wasla POS or setup? Fill in the form; we will read your message and get back to you by email or phone.</value></data>
-  <data name="Marketing.Contact.ChannelsTitle" xml:space="preserve"><value>Or reach us directly</value></data>
-  <data name="Marketing.Contact.ChannelEmail" xml:space="preserve"><value>Email</value></data>
-  <data name="Marketing.Contact.ChannelPhone" xml:space="preserve"><value>Phone</value></data>
-  <data name="Marketing.Contact.ChannelInstagram" xml:space="preserve"><value>Instagram</value></data>
   <data name="Contact.Form.Title" xml:space="preserve"><value>Send a message</value></data>
   <data name="Contact.Form.RequiredHint" xml:space="preserve"><value>Fields marked with an asterisk (*) are required.</value></data>
   <data name="Contact.Form.FullName" xml:space="preserve"><value>Full name *</value></data>
@@ -3931,7 +3975,7 @@
   <data name="Reports.Ending.KnownRejected" xml:space="preserve"><value>Known rejections</value></data>
   <data name="Reports.Ending.KnownRejectedHint" xml:space="preserve"><value>Rejected through Wasla.</value></data>
   <data name="Reports.Ending.KnownCancelled" xml:space="preserve"><value>Known cancellations</value></data>
-  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Cancelled through Wasla, or reported by the platform as not coming from the business.</value></data>
+  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Cancelled through Wasla or because it was not answered, or reported by the platform as not coming from the business.</value></data>
   <data name="Reports.Ending.Unknown" xml:space="preserve"><value>Rejection or cancellation not known</value></data>
   <data name="Reports.Ending.UnknownHint" xml:space="preserve"><value>Wasla cannot tell which of the two these orders were.</value></data>
   <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>Business ended it on the platform</value></data>
@@ -4113,6 +4157,9 @@
   <data name="Orders.Rejecting" xml:space="preserve"><value>Rejecting…</value></data>
   <data name="Orders.ActionChecking" xml:space="preserve"><value>The result could not be confirmed. Checking the order…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>The result could not be confirmed. The order is still waiting; check the platform panel before trying again.</value></data>
+  <data name="Orders.ActionStillWaiting.OwnChannel" xml:space="preserve">
+    <value>The result could not be confirmed. The order is still waiting; you can try again.</value>
+  </data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>The result could not be confirmed. Check the order's status.</value></data>
   <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>You do not have permission for this action. The order was not changed.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>We could not confirm the print request. Check the receipt status before trying again.</value></data>
@@ -4337,7 +4384,113 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>Refresh status</value>
   </data>
+  <data name="OwnChannel.Store.Add" xml:space="preserve"><value>Add</value></data>
+  <data name="OwnChannel.Store.Address" xml:space="preserve"><value>Address</value></data>
+  <data name="OwnChannel.Store.Area" xml:space="preserve"><value>Neighbourhood</value></data>
+  <data name="OwnChannel.Store.Area.Choose" xml:space="preserve"><value>Choose your neighbourhood</value></data>
+  <data name="OwnChannel.Store.Cart.Added" xml:space="preserve"><value>{product} was added to the cart.</value></data>
+  <data name="OwnChannel.Store.Cart.Count" xml:space="preserve"><value>{count} items</value></data>
+  <data name="OwnChannel.Store.Cart.Dropped" xml:space="preserve"><value>Some products in your cart are no longer sold and were removed. Check the cart before you send it.</value></data>
+  <data name="OwnChannel.Store.Cart.Empty" xml:space="preserve"><value>Your cart is empty.</value></data>
+  <data name="OwnChannel.Store.Cart.Full" xml:space="preserve"><value>The cart cannot hold this many. Call the restaurant for a large order.</value></data>
+  <data name="OwnChannel.Store.Cart.Less" xml:space="preserve"><value>{product}: one less</value></data>
+  <data name="OwnChannel.Store.Cart.Locked" xml:space="preserve"><value>It is not known whether your order reached the restaurant, so the cart cannot be changed. Send it again; the same order is never placed twice.</value></data>
+  <data name="OwnChannel.Store.Cart.Missing" xml:space="preserve"><value>Add {amount} more for delivery.</value></data>
+  <data name="OwnChannel.Store.Cart.More" xml:space="preserve"><value>{product}: one more</value></data>
+  <data name="OwnChannel.Store.Cart.Open" xml:space="preserve"><value>Open cart</value></data>
+  <data name="OwnChannel.Store.Cart.Remove" xml:space="preserve"><value>{product}: remove from the cart</value></data>
+  <data name="OwnChannel.Store.Cart.Title" xml:space="preserve"><value>Your cart</value></data>
+  <data name="OwnChannel.Store.Categories" xml:space="preserve"><value>Menu sections</value></data>
+  <data name="OwnChannel.Store.Choose.Between" xml:space="preserve"><value>Choose {min} to {max}</value></data>
+  <data name="OwnChannel.Store.Choose.Exactly" xml:space="preserve"><value>Choose {count}</value></data>
+  <data name="OwnChannel.Store.Choose.UpTo" xml:space="preserve"><value>Up to {max}</value></data>
+  <data name="OwnChannel.Store.Closed.Text" xml:space="preserve"><value>You can contact the restaurant directly to order.</value></data>
+  <data name="OwnChannel.Store.Closed.Title" xml:space="preserve"><value>This page is not taking orders right now</value></data>
+  <data name="OwnChannel.Store.NotFound.Title" xml:space="preserve"><value>There is no page at this address</value></data>
+  <data name="OwnChannel.Store.CustomerName" xml:space="preserve"><value>Your full name</value></data>
+  <data name="OwnChannel.Store.CustomerPhone" xml:space="preserve"><value>Your mobile number</value></data>
+  <data name="OwnChannel.Store.CustomerPhone.Hint" xml:space="preserve"><value>The restaurant calls this number if needed.</value></data>
+  <data name="OwnChannel.Store.DeliveryFee" xml:space="preserve"><value>Delivery fee</value></data>
+  <data name="OwnChannel.Store.Directions" xml:space="preserve"><value>Directions (optional)</value></data>
+  <data name="OwnChannel.Store.Error.BelowMinimum" xml:space="preserve"><value>Your cart is below the minimum for delivery.</value></data>
+  <data name="OwnChannel.Store.Error.Closed" xml:space="preserve"><value>The restaurant stopped taking orders here. Your order was not placed.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Address" xml:space="preserve"><value>Enter your address.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Area" xml:space="preserve"><value>Choose your neighbourhood from the list.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerName" xml:space="preserve"><value>Enter your name.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerPhone" xml:space="preserve"><value>Enter a valid mobile number.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Directions" xml:space="preserve"><value>Shorten the directions.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Mode" xml:space="preserve"><value>Choose how you get your order.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Note" xml:space="preserve"><value>Shorten your note.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Payment" xml:space="preserve"><value>Choose how you pay.</value></data>
+  <data name="OwnChannel.Store.Error.Field.MealCard" xml:space="preserve"><value>Choose your meal card.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CashGiven" xml:space="preserve"><value>Enter an amount that is not less than the order total, for example 500. You can also leave it empty.</value></data>
+  <data name="OwnChannel.Store.Error.Invalid" xml:space="preserve"><value>Your order was not sent. Check the details below.</value></data>
+  <data name="OwnChannel.Store.Error.MenuChanged" xml:space="preserve"><value>The menu or the prices changed, so your order was not sent. Check your cart and send it again.</value></data>
+  <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>The restaurant is closed right now. Your order was not placed.</value></data>
+  <data name="OwnChannel.Store.Error.TooManyWaiting" xml:space="preserve"><value>Orders are still waiting for an answer, so no new one was taken. Try again shortly or call the restaurant.</value></data>
+  <data name="OwnChannel.Store.Goods" xml:space="preserve"><value>Products</value></data>
+  <data name="OwnChannel.Store.InCart" xml:space="preserve"><value>{count} in cart</value></data>
+  <data name="OwnChannel.Store.LastOrder" xml:space="preserve"><value>See the status of your last order</value></data>
+  <data name="OwnChannel.Store.LineNote" xml:space="preserve"><value>Note for this product (optional)</value></data>
+  <data name="OwnChannel.Store.Mode" xml:space="preserve"><value>How you get it</value></data>
+  <data name="OwnChannel.Store.Mode.Delivery" xml:space="preserve"><value>Deliver to my address</value></data>
+  <data name="OwnChannel.Store.Mode.Pickup" xml:space="preserve"><value>I will pick it up</value></data>
+  <data name="OwnChannel.Store.NoAnswer" xml:space="preserve"><value>The connection was lost and it is not known whether your order arrived. Send it again; the same order is never placed twice.</value></data>
+  <data name="OwnChannel.Store.NoScript" xml:space="preserve"><value>This page does not work in your browser. Call the restaurant to order:</value></data>
+  <data name="OwnChannel.Store.Note" xml:space="preserve"><value>Order note (optional)</value></data>
+  <data name="OwnChannel.Store.OutsideHours" xml:space="preserve"><value>The restaurant is closed right now. You can look at the menu, but no orders are taken.</value></data>
+  <data name="OwnChannel.Store.PageOld" xml:space="preserve"><value>The page was open for a long time, so your order was not sent. Check it and send it again.</value></data>
+  <data name="OwnChannel.Store.Payment" xml:space="preserve"><value>Payment</value></data>
+  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>Credit/debit card</value></data>
+  <data name="OwnChannel.Store.Payment.Cash" xml:space="preserve"><value>Cash</value></data>
+  <data name="OwnChannel.Store.Payment.Hint" xml:space="preserve"><value>You pay when you receive your order.</value></data>
+  <data name="OwnChannel.Store.Payment.MealCard" xml:space="preserve"><value>Meal card</value></data>
+  <data name="OwnChannel.Store.Payment.MealCard.Which" xml:space="preserve"><value>Which meal card?</value></data>
+  <data name="OwnChannel.Store.CashGiven" xml:space="preserve"><value>How much cash will you pay with?</value></data>
+  <data name="OwnChannel.Store.CashGiven.Hint" xml:space="preserve"><value>Optional. It helps to have your change ready.</value></data>
+  <data name="OwnChannel.Store.CashGiven.Yours" xml:space="preserve"><value>You pay with</value></data>
+  <data name="OwnChannel.Store.Change" xml:space="preserve"><value>Your change</value></data>
+  <data name="OwnChannel.Store.Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="OwnChannel.Store.PickupAddress" xml:space="preserve"><value>Pickup address</value></data>
+  <data name="OwnChannel.Store.Privacy" xml:space="preserve"><value>Your name, phone number and, if given, address go to the restaurant for your order.</value></data>
+  <data name="OwnChannel.Store.Privacy.Link" xml:space="preserve"><value>Privacy notice</value></data>
+  <data name="OwnChannel.Store.Quantity.Less" xml:space="preserve"><value>Decrease quantity</value></data>
+  <data name="OwnChannel.Store.Quantity.More" xml:space="preserve"><value>Increase quantity</value></data>
+  <data name="OwnChannel.Store.Send" xml:space="preserve"><value>Send order</value></data>
+  <data name="OwnChannel.Store.SendAgain" xml:space="preserve"><value>Send again</value></data>
+  <data name="OwnChannel.Store.Sending" xml:space="preserve"><value>Sending…</value></data>
+  <data name="OwnChannel.Store.SoldOut" xml:space="preserve"><value>Sold out</value></data>
+  <data name="OwnChannel.Store.Status.AnswerDue" xml:space="preserve"><value>Waiting for the restaurant's answer. Without one by {0}, the order is cancelled.</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled" xml:space="preserve"><value>Your order was cancelled</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled.Text" xml:space="preserve"><value>You were not charged. You can call the restaurant if you have a question.</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Delivery" xml:space="preserve"><value>Your order was delivered</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Pickup" xml:space="preserve"><value>You picked up your order</value></data>
+  <data name="OwnChannel.Store.Status.Menu" xml:space="preserve"><value>Back to the menu</value></data>
+  <data name="OwnChannel.Store.Status.New" xml:space="preserve"><value>Your order reached the restaurant</value></data>
+  <data name="OwnChannel.Store.Status.NoAnswer" xml:space="preserve"><value>The current status cannot be read right now. It refreshes by itself once the connection is back.</value></data>
+  <data name="OwnChannel.Store.Status.NoScript" xml:space="preserve"><value>JavaScript must be on in your browser to see the order status.</value></data>
+  <data name="OwnChannel.Store.Status.NotFound" xml:space="preserve"><value>There is no order to show for this link. The status page stays open for three days after an order.</value></data>
+  <data name="OwnChannel.Store.Status.Number" xml:space="preserve"><value>Order {0}</value></data>
+  <data name="OwnChannel.Store.Status.OnTheWay" xml:space="preserve"><value>Your order is on its way</value></data>
+  <data name="OwnChannel.Store.Status.PlacedAt" xml:space="preserve"><value>Ordered at {0}</value></data>
+  <data name="OwnChannel.Store.Status.Preparing" xml:space="preserve"><value>Your order is being prepared</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Delivery" xml:space="preserve"><value>Your order is ready and waits for the courier</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Pickup" xml:space="preserve"><value>Your order is ready to pick up</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Delivery" xml:space="preserve"><value>Delivered</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Pickup" xml:space="preserve"><value>Picked up</value></data>
+  <data name="OwnChannel.Store.Status.Step.New" xml:space="preserve"><value>Reached the restaurant</value></data>
+  <data name="OwnChannel.Store.Status.Step.OnTheWay" xml:space="preserve"><value>On its way</value></data>
+  <data name="OwnChannel.Store.Status.Step.Preparing" xml:space="preserve"><value>Being prepared</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Delivery" xml:space="preserve"><value>Ready</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Pickup" xml:space="preserve"><value>Ready</value></data>
+  <data name="OwnChannel.Store.Status.Title" xml:space="preserve"><value>Order status</value></data>
+  <data name="OwnChannel.Store.Today" xml:space="preserve"><value>Today {0}</value></data>
+  <data name="OwnChannel.Store.Today.AllDay" xml:space="preserve"><value>Open 24 hours today</value></data>
+  <data name="OwnChannel.Store.Today.Closed" xml:space="preserve"><value>Closed today</value></data>
+  <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Too many attempts in a short time. Send it again in a few minutes.</value></data>
+  <data name="OwnChannel.Store.Total" xml:space="preserve"><value>Total</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>The page may have been removed or moved, or its address may be out of date.</value></data>
+  <data name="StatusPage.Site.Body" xml:space="preserve"><value>There is no page at this address; you can continue from the homepage.</value></data>
   <data name="StatusPage.Plate.Title" xml:space="preserve"><value>This plate came back empty</value></data>
   <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>Everything is in place in your panel.</value></data>
   <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>Someone ate this slice</value></data>
@@ -4352,6 +4505,12 @@
   <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>Your panel, though, is fully stocked.</value></data>
   <data name="StatusPage.Printer.Title" xml:space="preserve"><value>The printer is speechless</value></data>
   <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>Your panel is still up and running.</value></data>
+  <data name="StatusPage.Pepper.Title" xml:space="preserve"><value>Only the pepper is&#160;left</value></data>
+  <data name="StatusPage.Pepper.Reassurance" xml:space="preserve"><value>Nothing is missing from your panel.</value></data>
+  <data name="StatusPage.Tea.Title" xml:space="preserve"><value>Tea's gone, the&#160;spoon&#160;isn't</value></data>
+  <data name="StatusPage.Tea.Reassurance" xml:space="preserve"><value>Your panel is doing just fine.</value></data>
+  <data name="StatusPage.Cloche.Title" xml:space="preserve"><value>We lifted the lid: nothing</value></data>
+  <data name="StatusPage.Cloche.Reassurance" xml:space="preserve"><value>Your panel is still in its place.</value></data>
   <data name="StatusPage.Order.Title" xml:space="preserve"><value>This order was not found</value></data>
   <data name="StatusPage.Order.Body" xml:space="preserve"><value>Check the address, or open the order from the list.</value></data>
   <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>NOT SAVED</value></data>
@@ -4427,6 +4586,7 @@
   <data name="PilotPrivacy.ControllerHeading" xml:space="preserve"><value>1. Data controller</value></data>
   <data name="PilotPrivacy.ControllerName" xml:space="preserve"><value>Legal name</value></data>
   <data name="PilotPrivacy.ControllerAddress" xml:space="preserve"><value>Address</value></data>
+  <data name="PilotPrivacy.AddressOnContactPage" xml:space="preserve"><value>On the {0} page</value></data>
   <data name="PilotPrivacy.ControllerContact" xml:space="preserve"><value>Contact</value></data>
   <data name="PilotPrivacy.DataHeading" xml:space="preserve"><value>2. Which personal data we process</value></data>
   <data name="PilotPrivacy.DataText" xml:space="preserve"><value>The business name and city, the contact person’s full name, phone number and email address, and your optional note, as you enter them in the pilot application form. The date of the application and the language of the form are also recorded.</value></data>
@@ -4498,7 +4658,7 @@
   <data name="Admin.Pilot.FindLink" xml:space="preserve"><value>Find a person’s application</value></data>
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Save</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>The retention period of your application ends {0} days after our last meaningful contact with you or the last change of its status; the application is then deleted by the next scheduled cleanup. If your business takes part in the pilot, the data needed from then on is handled under the separate customer process and its own retention rules.</value></data>
+  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>We delete your application in the first scheduled cleanup after {0} days from the day we received it. If we talk in that time or the application’s status changes, the period starts again from that day. If you join the pilot, the Privacy Notice for users applies.</value></data>
   <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>Another operation is running on this branch. Try again shortly.</value></data>
   <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>This platform connection is inactive; no change was sent.</value></data>
   <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla does not offer this operation for this platform yet.</value></data>
@@ -5715,6 +5875,9 @@
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>Cancelled {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Delivered {0}</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>No action · the order was cancelled</value></data>
+  <data name="Orders.Details.NoAction.NotAnswered" xml:space="preserve">
+    <value>No action · the order was cancelled because it was not answered</value>
+  </data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>No action · the order was delivered</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Nothing for the business to do · the platform reports the courier's steps</value></data>
   <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Nothing for the business to do · the platform reports the handover</value></data>
@@ -5791,6 +5954,10 @@
   <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Write a note to the business to turn the request down.</value></data>
   <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>The note can be at most 500 characters.</value></data>
   <data name="Orders.PlatformCodes" xml:space="preserve"><value>Platform code</value></data>
+  <data name="Orders.PreparationMinutesOutOfRange" xml:space="preserve"><value>The preparation time must be between 5 and 120 minutes.</value></data>
+  <data name="Settings.PreparationTime.Title" xml:space="preserve"><value>Average preparation time</value></data>
+  <data name="Settings.PreparationTime.Description" xml:space="preserve"><value>How many minutes your kitchen needs for an order on average. When an order is approved, this time is sent to {0} only.</value></data>
+  <data name="Settings.PreparationTime.Minutes" xml:space="preserve"><value>{0} minutes</value></data>
   <data name="Orders.OrderNumberingInvalid" xml:space="preserve"><value>The order number option is not valid.</value></data>
   <data name="Settings.OrderNumbering.Title" xml:space="preserve"><value>Order number</value></data>
   <data name="Settings.OrderNumbering.Description" xml:space="preserve"><value>Wasla gives every new order your own number. The platform's order number and short code appear below it.</value></data>
@@ -5805,6 +5972,9 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>Items: {0}</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>Payment</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Orders.Details.Step.NotAnswered" xml:space="preserve">
+    <value>Cancelled because it was not answered</value>
+  </data>
   <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>Deactivate {0}?</value></data>
   <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>Users cannot open the panel, new orders do not reach Wasla and receipts are not printed. You can activate the business again from this page.</value></data>
   <data name="Admin.DeactivateConfirm.Submit" xml:space="preserve"><value>Yes, deactivate</value></data>
@@ -5869,6 +6039,453 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>That did not work. Try again.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>No answer came from the server. It may have been done; check the list.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>Working…</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Web orders</value></data>
+  <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Open</value></data>
+  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>The business can prepare its page. The page is published when you approve its request.</value></data>
+  <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Closed</value></data>
+  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>The owner can open it from the panel.</value></data>
+  <data name="Admin.OwnChannel.State.Ended.Text" xml:space="preserve"><value>The Wasla team closed it, so the business cannot open it itself.</value></data>
+  <data name="Admin.OwnChannel.Opened.Owner" xml:space="preserve"><value>Opened by the owner in the panel</value></data>
+  <data name="Admin.OwnChannel.Opened.Signup" xml:space="preserve"><value>Asked for at signup, opened with the panel</value></data>
+  <data name="Admin.OwnChannel.Opened.Team" xml:space="preserve"><value>Opened by the Wasla team</value></data>
+  <data name="Admin.OwnChannel.Closed.Team" xml:space="preserve"><value>Closed by the Wasla team</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>An add-on of {0} a month, VAT included. Payment is not collected through Wasla yet. Closing it stops new orders; open orders can be finished.</value></data>
+  <data name="Admin.OwnChannel.Requested" xml:space="preserve"><value>A request to publish is waiting</value></data>
+  <data name="Admin.OwnChannel.FirstPublished" xml:space="preserve"><value>First published</value></data>
+  <data name="Admin.OwnChannel.Charged.From" xml:space="preserve"><value>The charge starts with the monthly payment of {0}. Free until then.</value></data>
+  <data name="Admin.OwnChannel.Charged.Unknown" xml:space="preserve"><value>The charge starts with the first monthly payment after this date. The payment day of the business is not recorded.</value></data>
+  <data name="Admin.OwnChannel.Charged.Yearly" xml:space="preserve"><value>Yearly plan: the first month is free, then it is charged every month on its own from {0}.</value></data>
+  <data name="Admin.OwnChannel.NotPublishedYet" xml:space="preserve"><value>The page is not published yet, so no charge has started.</value></data>
+  <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Open the channel</value></data>
+  <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Close the channel</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Web orders are open.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Web orders are closed.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Close web orders for {0}?</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>The order page closes at once and no new orders arrive. Open orders can be finished. The business cannot open it again itself. The menu and settings are kept; when you open it again, the page continues where it stopped.</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Web orders can only be opened for a business that uses Wasla Orders.</value></data>
+  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Web orders: requests</value></data>
+  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Businesses that want to publish their order page for the first time. Approving publishes the page and emails the business. From then on the business closes and opens it itself.</value></data>
+  <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>No request is waiting.</value></data>
+  <data name="Admin.OwnChannelRequests.SentAt" xml:space="preserve"><value>Sent</value></data>
+  <data name="Admin.OwnChannelRequests.Open" xml:space="preserve"><value>Open request</value></data>
+  <data name="Admin.OwnChannelRequests.Detail" xml:space="preserve"><value>{0}: request to publish</value></data>
+  <data name="Admin.OwnChannelRequests.Payment" xml:space="preserve"><value>Payment</value></data>
+  <data name="Admin.OwnChannelRequests.Payment.NotCollected" xml:space="preserve"><value>Not collected through Wasla yet</value></data>
+  <data name="Admin.OwnChannelRequests.Price" xml:space="preserve"><value>Price</value></data>
+  <data name="Admin.OwnChannelRequests.Price.Monthly" xml:space="preserve"><value>{0} a month, VAT included. Starts with the first monthly payment after publishing.</value></data>
+  <data name="Admin.OwnChannelRequests.Price.Yearly" xml:space="preserve"><value>{0} a month, VAT included. Its plan is yearly: starts one month after publishing and is charged every month on its own.</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Open" xml:space="preserve"><value>Waiting for a decision</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Approved" xml:space="preserve"><value>Approved</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Declined" xml:space="preserve"><value>Turned down</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Closed" xml:space="preserve"><value>Closed because web orders was closed</value></data>
+  <data name="Admin.OwnChannelRequests.DecidedAt" xml:space="preserve"><value>Decision</value></data>
+  <data name="Admin.OwnChannelRequests.Approve" xml:space="preserve"><value>Approve and publish</value></data>
+  <data name="Admin.OwnChannelRequests.Approve.Text" xml:space="preserve"><value>The conditions are checked again. If nothing is missing, the page is published at once and the business gets an email.</value></data>
+  <data name="Admin.OwnChannelRequests.Decline" xml:space="preserve"><value>Turn down</value></data>
+  <data name="Admin.OwnChannelRequests.Note" xml:space="preserve"><value>Reason for the business</value></data>
+  <data name="Admin.OwnChannelRequests.Note.Help" xml:space="preserve"><value>The business reads this on its Web orders page and can ask again. At most {0} characters.</value></data>
+  <data name="Admin.OwnChannelRequests.Done.Approved" xml:space="preserve"><value>The order page is published.</value></data>
+  <data name="Admin.OwnChannelRequests.Done.Declined" xml:space="preserve"><value>The request was turned down. The business sees the reason on its page.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NotOpen" xml:space="preserve"><value>This request is no longer open.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.Incomplete" xml:space="preserve"><value>Not published. This is missing on the page now:</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NoteRequired" xml:space="preserve"><value>Write a reason for the business.</value></data>
+  <data name="Admin.OwnChannelRequests.Error.NoteTooLong" xml:space="preserve"><value>The reason can have at most {0} characters.</value></data>
+  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Web orders</value></data>
+  <data name="OwnChannel.PageDescription" xml:space="preserve"><value>Your customers order from you directly on this page.</value></data>
+  <data name="OwnChannel.Intro.Title" xml:space="preserve"><value>Take orders under your own name</value></data>
+  <data name="OwnChannel.Intro.Text" xml:space="preserve"><value>Your customers order from you directly, on your own page.</value></data>
+  <data name="OwnChannel.Intro.LiveScreen" xml:space="preserve"><value>Orders appear on the Live Screen.</value></data>
+  <data name="OwnChannel.Intro.Payment" xml:space="preserve"><value>You take the payment yourself when you hand over the order.</value></data>
+  <data name="OwnChannel.Intro.Price" xml:space="preserve"><value>{0} a month</value></data>
+  <data name="OwnChannel.Intro.Send" xml:space="preserve"><value>Get web orders</value></data>
+  <data name="OwnChannel.Intro.Charge.Monthly" xml:space="preserve"><value>No payment now. Free until your first monthly payment after publishing.</value></data>
+  <data name="OwnChannel.Intro.Charge.Yearly" xml:space="preserve"><value>No payment now. The first month after publishing is free.</value></data>
+  <data name="OwnChannel.Intro.Opened" xml:space="preserve"><value>Web orders is open. Prepare your menu and settings.</value></data>
+  <data name="OwnChannel.Intro.Ended.Title" xml:space="preserve"><value>Web orders was closed</value></data>
+  <data name="OwnChannel.Intro.Ended.Text" xml:space="preserve"><value>The Wasla team closed web orders, so you cannot open it again from here. Your menu and settings are kept.</value></data>
+  <data name="OwnChannel.Intro.Ended.Contact" xml:space="preserve"><value>To have it opened again, write to us:</value></data>
+  <data name="OwnChannel.Intro.Preview" xml:space="preserve"><value>Preview of your order page</value></data>
+  <data name="OwnChannel.Intro.Preview.Phone" xml:space="preserve"><value>Preview of your order page on a phone</value></data>
+  <data name="OwnChannel.Intro.From.Menu" xml:space="preserve"><value>The products come from your menu.</value></data>
+  <data name="OwnChannel.Intro.From.Orders" xml:space="preserve"><value>The products come from your past orders.</value></data>
+  <data name="OwnChannel.Intro.From.Example" xml:space="preserve"><value>The products and prices are examples.</value></data>
+  <data name="OwnChannel.Intro.OwnPrices" xml:space="preserve"><value>You set the prices of your own page.</value></data>
+  <data name="OwnChannel.Intro.Logo" xml:space="preserve"><value>Upload your logo in {0} and it appears here too.</value></data>
+  <data name="OwnChannel.Intro.Logo.Link" xml:space="preserve"><value>Account settings</value></data>
+  <data name="OwnChannel.Intro.BestSellers" xml:space="preserve"><value>Best sellers</value></data>
+  <data name="OwnChannel.Intro.Example.Wraps" xml:space="preserve"><value>Wraps</value></data>
+  <data name="OwnChannel.Intro.Example.Grill" xml:space="preserve"><value>Grill</value></data>
+  <data name="OwnChannel.Intro.Example.Sweets" xml:space="preserve"><value>Desserts and drinks</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaWrap" xml:space="preserve"><value>Adana wrap</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaWrap.Text" xml:space="preserve"><value>Hand-minced meat, roasted pepper, onion with sumac</value></data>
+  <data name="OwnChannel.Intro.Example.UrfaWrap" xml:space="preserve"><value>Urfa wrap</value></data>
+  <data name="OwnChannel.Intro.Example.UrfaWrap.Text" xml:space="preserve"><value>Mild minced meat, tomato, parsley</value></data>
+  <data name="OwnChannel.Intro.Example.ChickenWrap" xml:space="preserve"><value>Chicken shish wrap</value></data>
+  <data name="OwnChannel.Intro.Example.ChickenWrap.Text" xml:space="preserve"><value>Marinated chicken, lettuce, garlic yogurt</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaPlate" xml:space="preserve"><value>Adana kebab</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaPlate.Text" xml:space="preserve"><value>Bulgur pilaf, roasted tomato and pepper</value></data>
+  <data name="OwnChannel.Intro.Example.MixedGrill" xml:space="preserve"><value>Mixed grill</value></data>
+  <data name="OwnChannel.Intro.Example.MixedGrill.Text" xml:space="preserve"><value>Adana, lamb shish, chicken wings and meatballs</value></data>
+  <data name="OwnChannel.Intro.Example.Kunefe" xml:space="preserve"><value>Künefe</value></data>
+  <data name="OwnChannel.Intro.Example.Kunefe.Text" xml:space="preserve"><value>Hatay cheese, pistachio</value></data>
+  <data name="OwnChannel.Intro.Example.Ayran" xml:space="preserve"><value>Ayran</value></data>
+  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Web orders sections</value></data>
+  <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>Order page</value></data>
+  <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>Menu</value></data>
+  <data name="OwnChannel.State.Title" xml:space="preserve"><value>Status</value></data>
+  <data name="OwnChannel.State.Published" xml:space="preserve"><value>Published</value></data>
+  <data name="OwnChannel.State.Published.Text" xml:space="preserve"><value>Customers can order during your opening hours.</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete" xml:space="preserve"><value>Published, but taking no orders</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete.Text" xml:space="preserve"><value>Customers cannot order until this is done:</value></data>
+  <data name="OwnChannel.State.Incomplete" xml:space="preserve"><value>Not published</value></data>
+  <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>Complete this before you publish:</value></data>
+  <data name="OwnChannel.State.Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>Everything is ready. No new orders arrive until you publish.</value></data>
+  <data name="OwnChannel.State.Ready" xml:space="preserve"><value>Not published</value></data>
+  <data name="OwnChannel.State.Ready.Text" xml:space="preserve"><value>Everything is ready. “Publish” sends your request to the Wasla team, and your page opens after their approval.</value></data>
+  <data name="OwnChannel.State.Waiting" xml:space="preserve"><value>Waiting for approval</value></data>
+  <data name="OwnChannel.State.Waiting.Text" xml:space="preserve"><value>We received your request to publish. We will email you when your page opens.</value></data>
+  <data name="OwnChannel.State.Waiting.Note" xml:space="preserve"><value>You can keep changing your menu and settings meanwhile. Payment is not collected through Wasla yet.</value></data>
+  <data name="OwnChannel.State.Waiting.Missing" xml:space="preserve"><value>Complete this so that your page can open:</value></data>
+  <data name="OwnChannel.Publish" xml:space="preserve"><value>Publish</value></data>
+  <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>Publish without saving?</value></data>
+  <data name="OwnChannel.Publish.Done" xml:space="preserve"><value>The order page is published.</value></data>
+  <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>Not published. Complete what is missing.</value></data>
+  <data name="OwnChannel.Publish.Requested" xml:space="preserve"><value>Your request to publish was sent.</value></data>
+  <data name="OwnChannel.Publish.Charge.Monthly" xml:space="preserve"><value>No payment now. Once published, your page is free until your next monthly payment. After that, {0} a month is added to it, VAT included.</value></data>
+  <data name="OwnChannel.Publish.Charge.Yearly" xml:space="preserve"><value>No payment now. Once published, your page is free for the first month. After that it is {0} a month, VAT included, paid every month and apart from your yearly plan.</value></data>
+  <data name="OwnChannel.Publish.Declined" xml:space="preserve"><value>Your request to publish was not approved:</value></data>
+  <data name="OwnChannel.Publish.Declined.Again" xml:space="preserve"><value>You can send it again once this is fixed.</value></data>
+  <data name="OwnChannel.Publish.OwnerOnly" xml:space="preserve"><value>The owner of the business asks to publish the page the first time.</value></data>
+  <data name="OwnChannel.Stop" xml:space="preserve"><value>Stop taking orders</value></data>
+  <data name="OwnChannel.Stop.ConfirmTitle" xml:space="preserve"><value>Stop taking orders?</value></data>
+  <data name="OwnChannel.Stop.ConfirmBody" xml:space="preserve"><value>The page closes at once and no new orders arrive. You can still finish your open orders.</value></data>
+  <data name="OwnChannel.Stop.Done" xml:space="preserve"><value>Order taking has stopped.</value></data>
+  <data name="OwnChannel.Unsaved" xml:space="preserve"><value>Changes you have not saved will be lost.</value></data>
+  <data name="OwnChannel.Problem.NotReleased" xml:space="preserve"><value>This feature is not released yet. You can publish once it is.</value></data>
+  <data name="OwnChannel.Problem.NoProduct" xml:space="preserve"><value>Add at least one product to the menu.</value></data>
+  <data name="OwnChannel.Problem.NoFulfillment" xml:space="preserve"><value>Choose at least one way to hand over orders.</value></data>
+  <data name="OwnChannel.Problem.NoPayment" xml:space="preserve"><value>Choose at least one payment method.</value></data>
+  <data name="OwnChannel.Problem.NoContactPhone" xml:space="preserve"><value>Enter the phone number customers can call.</value></data>
+  <data name="OwnChannel.Problem.NoPickupAddress" xml:space="preserve"><value>Enter the address where orders are picked up.</value></data>
+  <data name="OwnChannel.Problem.NoDeliveryArea" xml:space="preserve"><value>Enter at least one neighbourhood you deliver to.</value></data>
+  <data name="OwnChannel.Problem.NoOpeningHours" xml:space="preserve"><value>Enter opening hours for at least one day.</value></data>
+  <data name="OwnChannel.Problem.ContactPhoneInvalid" xml:space="preserve"><value>Check the phone number. Example: 0212 000 00 00</value></data>
+  <data name="OwnChannel.Problem.PickupAddressTooLong" xml:space="preserve"><value>The address can have at most {0} characters.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAreasTooMany" xml:space="preserve"><value>You can enter at most {0} neighbourhoods, each with at most {1} characters.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAmountInvalid" xml:space="preserve"><value>Enter an amount between 0 and {0}. Example: {1}</value></data>
+  <data name="OwnChannel.Address.Title" xml:space="preserve"><value>Your page’s address</value></data>
+  <data name="OwnChannel.Address.Description" xml:space="preserve"><value>Share this address and the QR code with your customers.</value></data>
+  <data name="OwnChannel.Address.NotYet" xml:space="preserve"><value>While the page is not published, this address shows no menu.</value></data>
+  <data name="OwnChannel.Preview" xml:space="preserve"><value>See your page</value></data>
+  <data name="OwnChannel.Preview.Note" xml:space="preserve"><value>This is a preview. You can try your page, no order is sent from here.</value></data>
+  <data name="OwnChannel.Preview.NoProduct" xml:space="preserve"><value>Your menu has no product to show yet.</value></data>
+  <data name="OwnChannel.Address.Copy" xml:space="preserve"><value>Copy address</value></data>
+  <data name="OwnChannel.Address.Copied" xml:space="preserve"><value>Address copied.</value></data>
+  <data name="OwnChannel.Address.CopyFailed" xml:space="preserve"><value>Could not copy. Select the address and copy it by hand.</value></data>
+  <data name="OwnChannel.Address.DownloadQr" xml:space="preserve"><value>Download QR code</value></data>
+  <data name="OwnChannel.Address.QrAlt" xml:space="preserve"><value>QR code of your order page</value></data>
+  <data name="OwnChannel.Settings.Saved" xml:space="preserve"><value>Settings saved.</value></data>
+  <data name="OwnChannel.Settings.Refused" xml:space="preserve"><value>Not saved. Correct the marked fields.</value></data>
+  <data name="OwnChannel.Settings.RefusedPublished" xml:space="preserve"><value>Not saved. While the page is published, its details must stay complete. Correct them or stop taking orders first.</value></data>
+  <data name="OwnChannel.Ways.Title" xml:space="preserve"><value>How orders are handed over</value></data>
+  <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>Choose one or both.</value></data>
+  <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>The customer picks it up</value></data>
+  <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>My own courier delivers it</value></data>
+  <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>Customers who pick up their order see this address.</value></data>
+  <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>Delivery</value></data>
+  <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>For orders your own courier delivers.</value></data>
+  <data name="OwnChannel.Delivery.Fee" xml:space="preserve"><value>Delivery fee (₺)</value></data>
+  <data name="OwnChannel.Delivery.FeeHint" xml:space="preserve"><value>0 means free delivery.</value></data>
+  <data name="OwnChannel.Delivery.Minimum" xml:space="preserve"><value>Minimum order amount (₺)</value></data>
+  <data name="OwnChannel.Delivery.MinimumHint" xml:space="preserve"><value>Without the delivery fee. 0 means no minimum.</value></data>
+  <data name="OwnChannel.Delivery.Areas" xml:space="preserve"><value>Neighbourhoods you deliver to</value></data>
+  <data name="OwnChannel.Delivery.AreasHint" xml:space="preserve"><value>Write one neighbourhood per line. The customer chooses from this list.</value></data>
+  <data name="OwnChannel.Payment.Title" xml:space="preserve"><value>Payment on receipt</value></data>
+  <data name="OwnChannel.Payment.Description" xml:space="preserve"><value>You take the payment when you hand over the order.</value></data>
+  <data name="OwnChannel.Payment.Cash" xml:space="preserve"><value>Cash</value></data>
+  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>Credit/debit card</value></data>
+  <data name="OwnChannel.Payment.MealCards" xml:space="preserve"><value>Meal cards</value></data>
+  <data name="OwnChannel.Payment.MealCardsHint" xml:space="preserve"><value>Tick the cards you take. Your customers can choose only these.</value></data>
+  <data name="OwnChannel.Contact.Title" xml:space="preserve"><value>Contact</value></data>
+  <data name="OwnChannel.Contact.Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="OwnChannel.Contact.PhoneHint" xml:space="preserve"><value>Customers call this number about their order.</value></data>
+  <data name="OwnChannel.Hours.Title" xml:space="preserve"><value>Opening hours</value></data>
+  <data name="OwnChannel.Hours.Description" xml:space="preserve"><value>Outside these hours customers see the menu but cannot order. A closing time earlier than the opening time is on the next day; the same time means open all day.</value></data>
+  <data name="OwnChannel.Hours.Closed" xml:space="preserve"><value>Closed</value></data>
+  <data name="OwnChannel.Hours.Opens" xml:space="preserve"><value>{0} opening time</value></data>
+  <data name="OwnChannel.Hours.Closes" xml:space="preserve"><value>{0} closing time</value></data>
+  <data name="OwnChannel.Hours.Invalid" xml:space="preserve"><value>Enter the opening and closing time, or mark the day as closed.</value></data>
+  <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>Closes the next day</value></data>
+  <data name="OwnChannel.Hours.AllDay" xml:space="preserve"><value>Open all day</value></data>
+  <data name="OwnChannel.Menu.Title" xml:space="preserve"><value>Order page menu</value></data>
+  <data name="OwnChannel.Menu.Description" xml:space="preserve"><value>Customers see the products in this order. Your menus on the platforms do not change.</value></data>
+  <data name="OwnChannel.Menu.Empty" xml:space="preserve"><value>Your menu is empty. Add a category first, then your products.</value></data>
+  <data name="OwnChannel.Menu.CategoryFirst" xml:space="preserve"><value>Add a category before you add a product.</value></data>
+  <data name="OwnChannel.Menu.AddCategory" xml:space="preserve"><value>New category</value></data>
+  <data name="OwnChannel.Menu.CategoryName" xml:space="preserve"><value>Category name</value></data>
+  <data name="OwnChannel.Menu.CategoryExample" xml:space="preserve"><value>For example: Pizzas</value></data>
+  <data name="OwnChannel.Menu.Add" xml:space="preserve"><value>Add</value></data>
+  <data name="OwnChannel.Menu.CategoryAdded" xml:space="preserve"><value>Category added.</value></data>
+  <data name="OwnChannel.Menu.CategoryRenamed" xml:space="preserve"><value>Category renamed.</value></data>
+  <data name="OwnChannel.Menu.CategoryRemoved" xml:space="preserve"><value>Category deleted.</value></data>
+  <data name="OwnChannel.Menu.CategoryEmpty" xml:space="preserve"><value>No products in this category. Customers do not see an empty category.</value></data>
+  <data name="OwnChannel.Menu.Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="OwnChannel.Menu.RemoveCategory" xml:space="preserve"><value>Delete the category {0}</value></data>
+  <data name="OwnChannel.Menu.MoveUp" xml:space="preserve"><value>Move up: {0}</value></data>
+  <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>Move down: {0}</value></data>
+  <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>Add product</value></data>
+  <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>Edit: {0}</value></data>
+  <data name="OwnChannel.Menu.Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>Product saved.</value></data>
+  <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>Product deleted.</value></data>
+  <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>Mark sold out</value></data>
+  <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>Put on sale</value></data>
+  <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>Sold out now</value></data>
+  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Hidden from customers</value></data>
+  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Options: {0}</value></data>
+  <data name="OwnChannel.Menu.ProductCount" xml:space="preserve"><value>Products: {0}</value></data>
+  <data name="OwnChannel.Import.WaysLabel" xml:space="preserve"><value>Other ways to add products</value></data>
+  <data name="OwnChannel.Import.StartTitle" xml:space="preserve"><value>How do you want to create your menu?</value></data>
+  <data name="OwnChannel.Import.StartText" xml:space="preserve"><value>Choose one. Afterwards you can edit every product and add or remove products.</value></data>
+  <data name="OwnChannel.Import.Way.Copy" xml:space="preserve"><value>Copy from Trendyol Go by Uber Eats</value></data>
+  <data name="OwnChannel.Import.Way.Copy.Text" xml:space="preserve"><value>Your Trendyol Go by Uber Eats menu comes into a list. You check the list and approve it. Nothing changes on Trendyol Go by Uber Eats.</value></data>
+  <data name="OwnChannel.Import.Way.Copy.Action" xml:space="preserve"><value>Get the menu</value></data>
+  <data name="OwnChannel.Import.Way.Excel" xml:space="preserve"><value>Upload from Excel</value></data>
+  <data name="OwnChannel.Import.Way.Excel.Text" xml:space="preserve"><value>Download the ready template, fill it in and upload it. You check the list and approve it.</value></data>
+  <data name="OwnChannel.Import.Way.Excel.Action" xml:space="preserve"><value>Start with Excel</value></data>
+  <data name="OwnChannel.Import.Way.Type" xml:space="preserve"><value>Type it in</value></data>
+  <data name="OwnChannel.Import.Way.Type.Text" xml:space="preserve"><value>Add a category first, then write your products.</value></data>
+  <data name="OwnChannel.Import.Way.Type.Action" xml:space="preserve"><value>Add a category</value></data>
+  <data name="OwnChannel.Import.ExcelTitle" xml:space="preserve"><value>Upload the menu from Excel</value></data>
+  <data name="OwnChannel.Import.NothingYet" xml:space="preserve"><value>Nothing is added to your menu before you approve it.</value></data>
+  <data name="OwnChannel.Import.Step.Template" xml:space="preserve"><value>1. Download the template and fill it in</value></data>
+  <data name="OwnChannel.Import.Step.Template.Text" xml:space="preserve"><value>Products go on the first sheet and options on the second. Leave the second sheet empty if you have no options. The third sheet shows a filled example.</value></data>
+  <data name="OwnChannel.Import.Step.Template.Action" xml:space="preserve"><value>Download the template</value></data>
+  <data name="OwnChannel.Import.Step.Upload" xml:space="preserve"><value>2. Upload the file you filled in</value></data>
+  <data name="OwnChannel.Import.Step.Upload.Text" xml:space="preserve"><value>An .xlsx file, at most {0} MB. You check the list after the upload.</value></data>
+  <data name="OwnChannel.Import.Step.Upload.Action" xml:space="preserve"><value>Upload and check</value></data>
+  <data name="OwnChannel.Import.File.Missing" xml:space="preserve"><value>Choose a file. The one you chose may also be empty.</value></data>
+  <data name="OwnChannel.Import.File.TooLarge" xml:space="preserve"><value>The file is too large. It can be at most {0} MB; remove any pictures and upload it again.</value></data>
+  <data name="OwnChannel.Import.File.NotExcel" xml:space="preserve"><value>This is not an Excel file (.xlsx). Download the template, fill it in and upload that file.</value></data>
+  <data name="OwnChannel.Import.File.OldOrLocked" xml:space="preserve"><value>The file is in the old Excel format (.xls) or has a password. In Excel, remove the password, save it as .xlsx and upload it again.</value></data>
+  <data name="OwnChannel.Import.File.HasMacros" xml:space="preserve"><value>The file contains macros, and such files are not accepted. Save it as .xlsx in Excel and upload it again.</value></data>
+  <data name="OwnChannel.Import.File.Damaged" xml:space="preserve"><value>The file is damaged and could not be read. Open it in Excel, save it again and upload it once more.</value></data>
+  <data name="OwnChannel.Import.File.WrongLayout" xml:space="preserve"><value>The file does not have the template's headings. Its first row must have Category, Product name and Price. Download the template and fill that in.</value></data>
+  <data name="OwnChannel.Import.File.NoProducts" xml:space="preserve"><value>The product sheet of the file has no products. What is written on the example sheet is not read.</value></data>
+  <data name="OwnChannel.Import.File.TooManyRows" xml:space="preserve"><value>The file has too many rows. One file can hold at most {0} products and {1} options.</value></data>
+  <data name="OwnChannel.Import.Copy.Empty" xml:space="preserve"><value>Your Trendyol Go by Uber Eats menu has no products.</value></data>
+  <data name="OwnChannel.Import.Copy.TooLarge" xml:space="preserve"><value>Your Trendyol Go by Uber Eats menu is too large to copy at once. Upload it from Excel or type it in.</value></data>
+  <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>The list is no longer open and nothing was added to your menu. Start again.</value></data>
+  <data name="OwnChannel.Import.Restoring" xml:space="preserve"><value>Opening your list again…</value></data>
+  <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>Another list is being added to your menu right now. Approve again in a moment.</value></data>
+  <data name="OwnChannel.Import.Added" xml:space="preserve"><value>{0} products were added to your menu.</value></data>
+  <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>{0} products were added to your menu. {1} products were left out of the list and not added.</value></data>
+  <data name="OwnChannel.Import.AlreadyAdded" xml:space="preserve"><value>This list was already added to your menu. It was not added a second time.</value></data>
+  <data name="OwnChannel.Import.NothingAdded" xml:space="preserve"><value>Nothing was added.</value></data>
+  <data name="OwnChannel.Import.NamesTaken" xml:space="preserve"><value>{0} products have a name that is already in your menu. If you still want them, press “Add” beside them.</value></data>
+  <data name="OwnChannel.Import.ReviewTitle" xml:space="preserve"><value>Check your menu</value></data>
+  <data name="OwnChannel.Import.ReadFromPlatform" xml:space="preserve"><value>Read from Trendyol Go by Uber Eats: {0}.</value></data>
+  <data name="OwnChannel.Import.ReadFromFile" xml:space="preserve"><value>Read from the file: {0}.</value></data>
+  <data name="OwnChannel.Import.CopyIsOnce" xml:space="preserve"><value>Photos and ingredient lists do not come along. If you change one of the two menus later, the other one stays as it is.</value></data>
+  <data name="OwnChannel.Import.LookAgain" xml:space="preserve"><value>Check the list again</value></data>
+  <data name="OwnChannel.Import.AndMore" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="OwnChannel.Import.LeaveOut" xml:space="preserve"><value>Leave out everything that is not complete</value></data>
+  <data name="OwnChannel.Import.Ask.Title" xml:space="preserve"><value>Still missing: {0}</value></data>
+  <data name="OwnChannel.Import.Ask.Done" xml:space="preserve"><value>Nothing is missing.</value></data>
+  <data name="OwnChannel.Import.Ask.Show" xml:space="preserve"><value>Show the answers</value></data>
+  <data name="OwnChannel.Import.Ask.More" xml:space="preserve"><value>Show the rest ({0})</value></data>
+  <data name="OwnChannel.Import.Ask.First" xml:space="preserve"><value>Fill in what is missing first.</value></data>
+  <data name="OwnChannel.Import.Ask.Category" xml:space="preserve"><value>Which category are these products in?</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryOf" xml:space="preserve"><value>Which category is {0} in?</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryLong" xml:space="preserve"><value>This category's name is too long. What is a shorter one?</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryExample" xml:space="preserve"><value>For example: Drinks</value></data>
+  <data name="OwnChannel.Import.Ask.Product" xml:space="preserve"><value>What is this product called?</value></data>
+  <data name="OwnChannel.Import.Ask.ProductLong" xml:space="preserve"><value>This product's name is too long. What is a shorter one?</value></data>
+  <data name="OwnChannel.Import.Ask.Price" xml:space="preserve"><value>How much is {0}?</value></data>
+  <data name="OwnChannel.Import.Ask.PriceUnclear" xml:space="preserve"><value>It says “{0}”, which is not a clear price. Write it like this: {1}</value></data>
+  <data name="OwnChannel.Import.Ask.Description" xml:space="preserve"><value>{0}: the description is too long. Make it shorter.</value></data>
+  <data name="OwnChannel.Import.Ask.AtMost" xml:space="preserve"><value>It can have at most {0} characters.</value></data>
+  <data name="OwnChannel.Import.Ask.Groups" xml:space="preserve"><value>{0} has too many options and cannot be added here. A product can have at most {1} option groups.</value></data>
+  <data name="OwnChannel.Import.Ask.GroupEmpty" xml:space="preserve"><value>One group of options is empty. It cannot be added.</value></data>
+  <data name="OwnChannel.Import.Ask.GroupName" xml:space="preserve"><value>What should these options be called?</value></data>
+  <data name="OwnChannel.Import.Ask.GroupNameLong" xml:space="preserve"><value>The name of these options is too long. What is a shorter one?</value></data>
+  <data name="OwnChannel.Import.Ask.Rule" xml:space="preserve"><value>Must the customer choose “{0}”?</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.OptionalHint" xml:space="preserve"><value>They can take none, one or several.</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.More" xml:space="preserve"><value>Something else</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.Other" xml:space="preserve"><value>I write how many</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.Invalid" xml:space="preserve"><value>These two numbers do not fit. There are {0} options.</value></data>
+  <data name="OwnChannel.Import.Ask.NoOptions" xml:space="preserve"><value>No option of “{0}” is on sale. Which ones should be added?</value></data>
+  <data name="OwnChannel.Import.Ask.TooManyOptions" xml:space="preserve"><value>“{0}” has too many options. At most {1} can be added. Which ones should be left out?</value></data>
+  <data name="OwnChannel.Import.Ask.PickOptions" xml:space="preserve"><value>Show the options</value></data>
+  <data name="OwnChannel.Import.Ask.OptionNames" xml:space="preserve"><value>What are these options of “{0}” called?</value></data>
+  <data name="OwnChannel.Import.Ask.OptionNumber" xml:space="preserve"><value>Option {0}</value></data>
+  <data name="OwnChannel.Import.Ask.Extras" xml:space="preserve"><value>How much does each “{0}” option add to the price?</value></data>
+  <data name="OwnChannel.Import.Ask.FreeIsZero" xml:space="preserve"><value>Write 0 if it is free.</value></data>
+  <data name="OwnChannel.Import.Ask.Options" xml:space="preserve"><value>Options: {0}</value></data>
+  <data name="OwnChannel.Import.Ask.LeaveProduct" xml:space="preserve"><value>Leave this product out</value></data>
+  <data name="OwnChannel.Import.Ask.LeaveGroup" xml:space="preserve"><value>Leave these options out</value></data>
+  <data name="OwnChannel.Import.Row" xml:space="preserve"><value>Row {0} of the file</value></data>
+  <data name="OwnChannel.Import.OptionRow" xml:space="preserve"><value>Row {0} of the options sheet</value></data>
+  <data name="OwnChannel.Import.List.Title" xml:space="preserve"><value>Products that go into your menu</value></data>
+  <data name="OwnChannel.Import.List.Text" xml:space="preserve"><value>Press a product to change it.</value></data>
+  <data name="OwnChannel.Import.List.Out" xml:space="preserve"><value>The {0} greyed products will not be added.</value></data>
+  <data name="OwnChannel.Import.RemoveAll" xml:space="preserve"><value>Leave all out</value></data>
+  <data name="OwnChannel.Import.AddAll" xml:space="preserve"><value>Add all</value></data>
+  <data name="OwnChannel.Import.Item.NoPrice" xml:space="preserve"><value>No price yet</value></data>
+  <data name="OwnChannel.Import.Item.Remove" xml:space="preserve"><value>Leave out</value></data>
+  <data name="OwnChannel.Import.Item.Add" xml:space="preserve"><value>Add</value></data>
+  <data name="OwnChannel.Import.Item.Out" xml:space="preserve"><value>Will not be added</value></data>
+  <data name="OwnChannel.Import.Item.Taken" xml:space="preserve"><value>There is already a product with this name, so this one will not be added.</value></data>
+  <data name="OwnChannel.Import.Item.TakenTwice" xml:space="preserve"><value>There is already a product with this name. This one will be added as a second.</value></data>
+  <data name="OwnChannel.Import.OnlyOptions.Title" xml:space="preserve"><value>Sold only as an option: {0}</value></data>
+  <data name="OwnChannel.Import.OnlyOptions.Text" xml:space="preserve"><value>These are not added as products of their own. Press “Add” beside one that you also sell on its own.</value></data>
+  <data name="OwnChannel.Import.Options.OffSale" xml:space="preserve"><value>{0}: off sale on Trendyol Go by Uber Eats, so not added to your menu.</value></data>
+  <data name="OwnChannel.Import.Options.OffSaleAdded" xml:space="preserve"><value>{0}: off sale on Trendyol Go by Uber Eats, but added to your menu.</value></data>
+  <data name="OwnChannel.Import.Options.LeftOut" xml:space="preserve"><value>You left out the options “{0}”. They will not be added.</value></data>
+  <data name="OwnChannel.Import.Options.AddAnyway" xml:space="preserve"><value>Add anyway</value></data>
+  <data name="OwnChannel.Import.Options.Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="OwnChannel.Import.Options.Which" xml:space="preserve"><value>Tick the ones you want to add.</value></data>
+  <data name="OwnChannel.Import.Choice.One" xml:space="preserve"><value>the customer takes one.</value></data>
+  <data name="OwnChannel.Import.Choice.Optional" xml:space="preserve"><value>optional.</value></data>
+  <data name="OwnChannel.Import.Choice.OptionalUpTo" xml:space="preserve"><value>optional, at most {0}.</value></data>
+  <data name="OwnChannel.Import.Choice.Exactly" xml:space="preserve"><value>the customer takes {0}.</value></data>
+  <data name="OwnChannel.Import.Choice.Range" xml:space="preserve"><value>the customer takes {0} to {1}.</value></data>
+  <data name="OwnChannel.Import.NoName" xml:space="preserve"><value>No name</value></data>
+  <data name="OwnChannel.Import.UnmatchedTitle" xml:space="preserve"><value>Options in the file without a product: {0}</value></data>
+  <data name="OwnChannel.Import.UnmatchedText" xml:space="preserve"><value>These rows are not added. If you need them, correct the product name in the file and upload it again.</value></data>
+  <data name="OwnChannel.Import.Unmatched.NoProduct" xml:space="preserve"><value>No product name.</value></data>
+  <data name="OwnChannel.Import.Unmatched.UnknownProduct" xml:space="preserve"><value>The product “{0}” is not on the product sheet.</value></data>
+  <data name="OwnChannel.Import.Percent.Title" xml:space="preserve"><value>Change all prices by a percentage</value></data>
+  <data name="OwnChannel.Import.Percent.Text" xml:space="preserve"><value>The prices of options change too. 0 brings the first prices back. Prices you typed over are worked out again.</value></data>
+  <data name="OwnChannel.Import.Percent.Direction" xml:space="preserve"><value>Raise or lower</value></data>
+  <data name="OwnChannel.Import.Percent.Lower" xml:space="preserve"><value>Lower</value></data>
+  <data name="OwnChannel.Import.Percent.Raise" xml:space="preserve"><value>Raise</value></data>
+  <data name="OwnChannel.Import.Percent.Label" xml:space="preserve"><value>Percentage</value></data>
+  <data name="OwnChannel.Import.Percent.Action" xml:space="preserve"><value>Change the prices</value></data>
+  <data name="OwnChannel.Import.Percent.Invalid" xml:space="preserve"><value>Write a number from 0 to {0}.</value></data>
+  <data name="OwnChannel.Import.CategoryExists" xml:space="preserve"><value>This category is already in your menu; the products join it.</value></data>
+  <data name="OwnChannel.Import.CategoryUnnamed" xml:space="preserve"><value>No category</value></data>
+  <data name="OwnChannel.Import.Approve" xml:space="preserve"><value>Add to the menu ({0})</value></data>
+  <data name="OwnChannel.Import.AddProduct" xml:space="preserve"><value>Add to the menu: {0}</value></data>
+  <data name="OwnChannel.Import.Note.SoldOut" xml:space="preserve"><value>Off sale on the platform; it comes to your menu as sold out.</value></data>
+  <data name="OwnChannel.Import.Note.SaleStatusUnknown" xml:space="preserve"><value>The platform did not say whether it is on sale; it comes to your menu as on sale.</value></data>
+  <data name="OwnChannel.Import.Note.Lowered" xml:space="preserve"><value>It said at most {0}; we made it {1} because there are {1} options.</value></data>
+  <data name="OwnChannel.Import.PriceOnPlatform" xml:space="preserve"><value>Price on the platform: {0}</value></data>
+  <data name="OwnChannel.Import.PriceInFile" xml:space="preserve"><value>Price in the file: {0}</value></data>
+  <data name="OwnChannel.Import.KeepGroup" xml:space="preserve"><value>Add this group</value></data>
+  <data name="OwnChannel.Import.UsedBy" xml:space="preserve"><value>Products: {0}</value></data>
+  <data name="OwnChannel.Import.Problem.TooManyCategories" xml:space="preserve"><value>The menu can have at most {0} categories; it has {1} now.</value></data>
+  <data name="OwnChannel.Import.Problem.TooManyProducts" xml:space="preserve"><value>The menu can have at most {0} products; it has {1} now and the list has {2}.</value></data>
+  <data name="OwnChannel.Import.Problem.TooManyStoredOptions" xml:space="preserve"><value>These products have more than {0} options in total. Leave some of them out.</value></data>
+  <data name="OwnChannel.Import.Problem.NothingSelected" xml:space="preserve"><value>There is no product left to add.</value></data>
+  <data name="OwnChannel.Import.Column.Category" xml:space="preserve"><value>Category</value></data>
+  <data name="OwnChannel.Import.Column.Product" xml:space="preserve"><value>Product name</value></data>
+  <data name="OwnChannel.Import.Column.Description" xml:space="preserve"><value>Description</value></data>
+  <data name="OwnChannel.Import.Column.Price" xml:space="preserve"><value>Price</value></data>
+  <data name="OwnChannel.Import.Column.Group" xml:space="preserve"><value>Option group</value></data>
+  <data name="OwnChannel.Import.Column.Option" xml:space="preserve"><value>Option</value></data>
+  <data name="OwnChannel.Import.Column.ExtraPrice" xml:space="preserve"><value>Extra price</value></data>
+  <data name="OwnChannel.Import.Column.Min" xml:space="preserve"><value>Least choices</value></data>
+  <data name="OwnChannel.Import.Column.Max" xml:space="preserve"><value>Most choices</value></data>
+  <data name="OwnChannel.Import.Sheet.Products" xml:space="preserve"><value>Products</value></data>
+  <data name="OwnChannel.Import.Sheet.Options" xml:space="preserve"><value>Options</value></data>
+  <data name="OwnChannel.Import.Sheet.Example" xml:space="preserve"><value>Example and rules</value></data>
+  <data name="OwnChannel.Import.TemplateTitle" xml:space="preserve"><value>Menu template</value></data>
+  <data name="OwnChannel.Import.TemplateFile" xml:space="preserve"><value>wasla-menu-template</value></data>
+  <data name="OwnChannel.Import.ExampleTitle" xml:space="preserve"><value>A filled example</value></data>
+  <data name="OwnChannel.Import.RulesTitle" xml:space="preserve"><value>Rules</value></data>
+  <data name="OwnChannel.Import.Rule.ExampleNotRead" xml:space="preserve"><value>This sheet is not read. Write your products on the first sheet and their options on the second.</value></data>
+  <data name="OwnChannel.Import.Rule.Product" xml:space="preserve"><value>Write one product per row. Category, product name and price are needed; the description is optional. Do not change the heading row.</value></data>
+  <data name="OwnChannel.Import.Rule.Price" xml:space="preserve"><value>The price is in Turkish lira and includes VAT. Do not use a thousands separator. Example: {0}</value></data>
+  <data name="OwnChannel.Import.Rule.Options" xml:space="preserve"><value>On the options sheet write one option per row. The product name must be the same as on the sheet “{0}”. Every product of that name gets the options. An empty extra price means free.</value></data>
+  <data name="OwnChannel.Import.Rule.Choices" xml:space="preserve"><value>Least and most choices say how many options of the group the customer takes. Left empty they mean 0 and 1. For one required choice write 1 in both.</value></data>
+  <data name="OwnChannel.Import.Rule.Limits" xml:space="preserve"><value>A menu can have at most {0} categories and {1} products, a product {2} option groups, and a group {3} options.</value></data>
+  <data name="OwnChannel.Import.Sample.Pizzas" xml:space="preserve"><value>Pizzas</value></data>
+  <data name="OwnChannel.Import.Sample.Drinks" xml:space="preserve"><value>Drinks</value></data>
+  <data name="OwnChannel.Import.Sample.Pizza" xml:space="preserve"><value>Mixed Pizza</value></data>
+  <data name="OwnChannel.Import.Sample.PizzaDescription" xml:space="preserve"><value>Turkish sausage, mushrooms, peppers</value></data>
+  <data name="OwnChannel.Import.Sample.Ayran" xml:space="preserve"><value>Ayran</value></data>
+  <data name="OwnChannel.Import.Sample.Size" xml:space="preserve"><value>Size</value></data>
+  <data name="OwnChannel.Import.Sample.Small" xml:space="preserve"><value>Small</value></data>
+  <data name="OwnChannel.Import.Sample.Large" xml:space="preserve"><value>Large</value></data>
+  <data name="OwnChannel.Import.Sample.Extras" xml:space="preserve"><value>Extras</value></data>
+  <data name="OwnChannel.Import.Sample.Cheese" xml:space="preserve"><value>Extra cheese</value></data>
+  <data name="OwnChannel.Import.Sample.Olives" xml:space="preserve"><value>Olives</value></data>
+  <data name="OwnChannel.Catalog.Problem.NotFound" xml:space="preserve"><value>This entry no longer exists. Check the menu.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameRequired" xml:space="preserve"><value>Enter a name.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameTooLong" xml:space="preserve"><value>The name is too long. Shorten it.</value></data>
+  <data name="OwnChannel.Catalog.Problem.DescriptionTooLong" xml:space="preserve"><value>The description can have at most {0} characters.</value></data>
+  <data name="OwnChannel.Catalog.Problem.PriceInvalid" xml:space="preserve"><value>Enter a price above 0 and at most {0}. Example: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionGroupInvalid" xml:space="preserve"><value>Name the group and add at least one option, or delete the group.</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionInvalid" xml:space="preserve"><value>Name the option; the extra price must be between 0 and {0}. Example: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChoiceRuleInvalid" xml:space="preserve"><value>The numbers do not fit: the maximum must be at least 1, not below the minimum and not above the number of options.</value></data>
+  <data name="OwnChannel.Catalog.Problem.CategoryNotEmpty" xml:space="preserve"><value>The category has products. Delete them or move them to another category first.</value></data>
+  <data name="OwnChannel.Catalog.Problem.TooMany" xml:space="preserve"><value>The limit is reached: a menu has at most {0} categories and {1} products, a product {2} option groups, a group {3} options.</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChangedMeanwhile" xml:space="preserve"><value>The menu changed in the meantime. Try again.</value></data>
+  <data name="OwnChannel.Photo.Title" xml:space="preserve"><value>Photo (optional)</value></data>
+  <data name="OwnChannel.Photo.Hint" xml:space="preserve"><value>An ordinary phone photo is enough. Any angle is fine, and the background may stay.</value></data>
+  <data name="OwnChannel.Photo.Alt" xml:space="preserve"><value>Photo of the product</value></data>
+  <data name="OwnChannel.Photo.Add" xml:space="preserve"><value>Add a photo</value></data>
+  <data name="OwnChannel.Photo.Replace" xml:space="preserve"><value>Choose another photo</value></data>
+  <data name="OwnChannel.Photo.Adjust" xml:space="preserve"><value>Adjust the position</value></data>
+  <data name="OwnChannel.Photo.Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="OwnChannel.Photo.Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="OwnChannel.Photo.Preparing" xml:space="preserve"><value>Preparing the photo…</value></data>
+  <data name="OwnChannel.Photo.Pending" xml:space="preserve"><value>The photo is saved when you save the product.</value></data>
+  <data name="OwnChannel.Photo.PendingRemoval" xml:space="preserve"><value>The photo is removed when you save the product.</value></data>
+  <data name="OwnChannel.Photo.Editor.Title" xml:space="preserve"><value>Position the photo</value></data>
+  <data name="OwnChannel.Photo.Editor.Hint" xml:space="preserve"><value>Drag the photo to move it and use the slider to zoom. The menu shows the inside of the circle, the opened product almost the whole square.</value></data>
+  <data name="OwnChannel.Photo.Editor.Place" xml:space="preserve"><value>Position of the photo</value></data>
+  <data name="OwnChannel.Photo.Editor.Keys" xml:space="preserve"><value>With the keyboard: the arrow keys move the photo, + and − zoom it.</value></data>
+  <data name="OwnChannel.Photo.Editor.Zoom" xml:space="preserve"><value>Zoom</value></data>
+  <data name="OwnChannel.Photo.Editor.Use" xml:space="preserve"><value>Use the photo</value></data>
+  <data name="OwnChannel.Photo.Problem.NotAPhoto" xml:space="preserve"><value>This file could not be opened as a photo. Choose a JPG, PNG or WebP photo.</value></data>
+  <data name="OwnChannel.Photo.Problem.TooLarge" xml:space="preserve"><value>The photo is too large. Choose one of at most {0} MB.</value></data>
+  <data name="OwnChannel.Photo.Problem.TooSmall" xml:space="preserve"><value>The photo is too small or too narrow. Choose one whose shorter side has at least {0} pixels.</value></data>
+  <data name="OwnChannel.Photo.Problem.WrongSize" xml:space="preserve"><value>The photo does not have a size that can be saved. Choose the photo again.</value></data>
+  <data name="OwnChannel.Photo.Problem.NoRoom" xml:space="preserve"><value>Your photos fill the {0} MB there is for them. First remove a photo you no longer need.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotStored" xml:space="preserve"><value>The product was saved, but the change to its photo was not. Try the photo again.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotLoaded" xml:space="preserve"><value>The photo could not be prepared. Check your connection and try again.</value></data>
+  <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>New product</value></data>
+  <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>Edit product</value></data>
+  <data name="OwnChannel.Product.About" xml:space="preserve"><value>Product details</value></data>
+  <data name="OwnChannel.Product.Name" xml:space="preserve"><value>Product name</value></data>
+  <data name="OwnChannel.Product.Description" xml:space="preserve"><value>Description (optional)</value></data>
+  <data name="OwnChannel.Product.Category" xml:space="preserve"><value>Category</value></data>
+  <data name="OwnChannel.Product.Price" xml:space="preserve"><value>Price (₺)</value></data>
+  <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>The price the customer pays, VAT included.</value></data>
+  <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>Do not show on the order page</value></data>
+  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>If it is out only for a while, press “Mark sold out” in the menu instead.</value></data>
+  <data name="OwnChannel.Product.Preview" xml:space="preserve"><value>What the customer will see</value></data>
+  <data name="OwnChannel.Product.PreviewHidden" xml:space="preserve"><value>The product is hidden. Customers do not see it until you show it.</value></data>
+  <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>Someone else changed this product while you were editing it. Your change was not saved; what you typed is still below. Open the current version, make your change there and save it.</value></data>
+  <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>Open the current version</value></data>
+  <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>Delete product</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmTitle" xml:space="preserve"><value>Delete this product?</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmBody" xml:space="preserve"><value>The product is permanently deleted from the menu. Orders already placed do not change.</value></data>
+  <data name="OwnChannel.Options.Title" xml:space="preserve"><value>Options</value></data>
+  <data name="OwnChannel.Options.Description" xml:space="preserve"><value>What the customer chooses, such as size or extras. Leave it empty if you do not need it.</value></data>
+  <data name="OwnChannel.Options.Group" xml:space="preserve"><value>Option group</value></data>
+  <data name="OwnChannel.Options.AddGroup" xml:space="preserve"><value>Add option group</value></data>
+  <data name="OwnChannel.Options.RemoveGroup" xml:space="preserve"><value>Delete group</value></data>
+  <data name="OwnChannel.Options.GroupName" xml:space="preserve"><value>Group name</value></data>
+  <data name="OwnChannel.Options.GroupExample" xml:space="preserve"><value>For example: Size</value></data>
+  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>At least</value></data>
+  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>At most</value></data>
+  <data name="OwnChannel.Options.MustChoose" xml:space="preserve"><value>Must the customer choose?</value></data>
+  <data name="OwnChannel.Options.MustChoose.One" xml:space="preserve"><value>Yes, exactly one</value></data>
+  <data name="OwnChannel.Options.MustChoose.Some" xml:space="preserve"><value>Yes, at least {0}</value></data>
+  <data name="OwnChannel.Options.MustChoose.No" xml:space="preserve"><value>No, it is optional</value></data>
+  <data name="OwnChannel.Options.Count" xml:space="preserve"><value>Number of choices</value></data>
+  <data name="OwnChannel.Options.Count.UpTo" xml:space="preserve"><value>Number of choices: at most {0}</value></data>
+  <data name="OwnChannel.Options.Count.Exactly" xml:space="preserve"><value>Number of choices: {0}</value></data>
+  <data name="OwnChannel.Options.Count.Between" xml:space="preserve"><value>Number of choices: {0} to {1}</value></data>
+  <data name="OwnChannel.Options.OptionName" xml:space="preserve"><value>Option</value></data>
+  <data name="OwnChannel.Options.OptionExample" xml:space="preserve"><value>For example: Large</value></data>
+  <data name="OwnChannel.Options.ExtraPrice" xml:space="preserve"><value>Extra price (₺)</value></data>
+  <data name="OwnChannel.Options.AddOption" xml:space="preserve"><value>Add option</value></data>
+  <data name="OwnChannel.Options.RemoveOption" xml:space="preserve"><value>Delete option</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>Choose an order and give it to a courier.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>Sections of Deliveries</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>Assignment</value></data>
@@ -5945,16 +6562,31 @@
   <data name="Deliveries.Order.Event.Closed" xml:space="preserve"><value>The order was closed</value></data>
   <data name="Deliveries.Order.Event.Waiting" xml:space="preserve"><value>{0}: waiting for an answer</value></data>
   <data name="Deliveries.Order.CameBackNote" xml:space="preserve"><value>The platform shows the order as on the way. You can give it to a courier again or close it.</value></data>
+  <data name="Deliveries.Order.CameBackNote.OwnChannel" xml:space="preserve">
+    <value>The order is shown as on the way. You can give it to a courier again or close it.</value>
+  </data>
   <data name="Deliveries.Order.CameBackNoteClosed" xml:space="preserve"><value>The platform shows the order as on the way. It stays open until you close it.</value></data>
+  <data name="Deliveries.Order.CameBackNoteClosed.OwnChannel" xml:space="preserve">
+    <value>The order is shown as on the way. It stays open until you close it.</value>
+  </data>
   <data name="Deliveries.Order.GiveAgain" xml:space="preserve"><value>Give to a courier again</value></data>
   <data name="Deliveries.Order.Close" xml:space="preserve"><value>Close order</value></data>
   <data name="Deliveries.Order.Close.Title" xml:space="preserve"><value>Close this order?</value></data>
   <data name="Deliveries.Order.Close.Body" xml:space="preserve"><value>The order ends as failed in Wasla and does not count as a sale. Nothing is sent to the platform; end it there in the {0} panel.</value></data>
+  <data name="Deliveries.Order.Close.Body.OwnChannel" xml:space="preserve">
+    <value>The order ends as failed and does not count as a sale.</value>
+  </data>
   <data name="Deliveries.Order.Close.Done" xml:space="preserve"><value>The order was closed.</value></data>
   <data name="Deliveries.Order.Leave.Body" xml:space="preserve"><value>The package is recorded as on the way again. Nothing is sent to the platform, which already shows the order as on the way.</value></data>
+  <data name="Deliveries.Order.Leave.Body.OwnChannel" xml:space="preserve">
+    <value>The package is recorded as on the way again.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered" xml:space="preserve"><value>Not delivered</value></data>
   <data name="Deliveries.Order.Undelivered.Title" xml:space="preserve"><value>Was the package not delivered?</value></data>
   <data name="Deliveries.Order.Undelivered.Body" xml:space="preserve"><value>Reason: {0}. The order stays on the way and open until you give it to a courier again or close it. Nothing is sent to the platform.</value></data>
+  <data name="Deliveries.Order.Undelivered.Body.OwnChannel" xml:space="preserve">
+    <value>Reason: {0}. The order stays on the way and open until you give it to a courier again or close it.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered.Done" xml:space="preserve"><value>Recorded as not delivered.</value></data>
   <data name="Deliveries.Order.TakeBack.Done" xml:space="preserve"><value>The package was taken back from the courier.</value></data>
   <data name="Deliveries.Order.Leave.Done" xml:space="preserve"><value>Recorded as on the way.</value></data>
@@ -5997,6 +6629,8 @@
   <data name="Admin.Ops.Todo.Yemeksepeti.Hint" xml:space="preserve"><value>The business gave its details; the next step is yours</value></data>
   <data name="Admin.Ops.Todo.StoreChanges" xml:space="preserve"><value>Store change requests</value></data>
   <data name="Admin.Ops.Todo.StoreChanges.Hint" xml:space="preserve"><value>The business wants to move to another store</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>Request to publish web orders</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>The business wants to publish its order page</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications" xml:space="preserve"><value>Contact messages</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications.Hint" xml:space="preserve"><value>The e-mail notification did not reach you</value></data>
   <data name="Admin.Ops.Unit.Businesses" xml:space="preserve"><value>in total</value></data>
@@ -6176,4 +6810,263 @@
   <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>The receipt was sent to the customer again</value></data>
   <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>There was no product note, or it could not be followed</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Close and don't show again</value></data>
+  <data name="Legal.Version" xml:space="preserve"><value>Version {0}, {1}</value></data>
+  <data name="Legal.BindingNote" xml:space="preserve"><value>This is a translation. The Turkish text is the binding one.</value></data>
+  <data name="Legal.OpenTurkish" xml:space="preserve"><value>Open the Turkish text</value></data>
+  <data name="Legal.DraftTitle" xml:space="preserve"><value>Draft text</value></data>
+  <data name="Legal.DraftBody" xml:space="preserve"><value>This page is shown only in the local development environment. Every other environment answers 404 until these settings are complete:</value></data>
+  <data name="Legal.Fact.Email" xml:space="preserve"><value>E-mail</value></data>
+  <data name="Legal.Fact.Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="Legal.Fact.PublishedOn" xml:space="preserve"><value>Publication date</value></data>
+  <data name="Legal.Links.Label" xml:space="preserve"><value>Legal texts</value></data>
+  <data name="Legal.Print" xml:space="preserve"><value>Print or save as PDF</value></data>
+  <data name="Legal.Frame.Menu" xml:space="preserve"><value>Contact and legal texts</value></data>
+  <data name="Legal.Frame.Sections" xml:space="preserve"><value>Sections</value></data>
+  <data name="Legal.Contact.Subtitle" xml:space="preserve"><value>For questions, support and formal requests</value></data>
+  <data name="Legal.Contact.Provider" xml:space="preserve"><value>Service provider</value></data>
+  <data name="Legal.Contact.Address" xml:space="preserve"><value>Address</value></data>
+  <data name="Legal.Contact.Hosting" xml:space="preserve"><value>Hosting provider</value></data>
+  <data name="Legal.Contact.HostingValue" xml:space="preserve"><value>{0}, Türkiye</value></data>
+  <data name="Legal.Contact.RequestNote" xml:space="preserve"><value>How to apply about your personal data is explained in {0}.</value></data>
+  <data name="Legal.Contact.RequestNoteLink" xml:space="preserve"><value>section 6 of the Privacy Notice</value></data>
+  <data name="Legal.Notice.Title" xml:space="preserve"><value>Privacy Notice</value></data>
+  <data name="Legal.Notice.MetaDescription" xml:space="preserve"><value>Which of your data we use in Wasla, why, and for how long.</value></data>
+  <data name="Legal.Notice.Subtitle" xml:space="preserve"><value>For the owners and staff of businesses that use Wasla</value></data>
+  <data name="Legal.Notice.Intro" xml:space="preserve"><value>This text informs the owners and staff of businesses that use Wasla about the processing of their personal data. It was prepared under Article 10 of the Turkish Personal Data Protection Law No. 6698 (“the Law”). It is not a contract and does not require consent.</value></data>
+  <data name="Legal.Notice.S1.Heading" xml:space="preserve"><value>Data Controller</value></data>
+  <data name="Legal.Notice.S1.Text" xml:space="preserve"><value>The data controller of your personal data is {0}, who runs Wasla (“Wasla”). You can reach Wasla at {1}. The full address and phone number are on the {2} page.</value></data>
+  <data name="Legal.Notice.S2.Heading" xml:space="preserve"><value>Personal Data Processed, Purposes and Legal Bases</value></data>
+  <data name="Legal.Notice.S2.Column1" xml:space="preserve"><value>Personal data</value></data>
+  <data name="Legal.Notice.S2.Column2" xml:space="preserve"><value>Purpose of processing</value></data>
+  <data name="Legal.Notice.S2.Column3" xml:space="preserve"><value>Legal basis</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell1" xml:space="preserve"><value>The business owner’s name, e-mail address and mobile phone number; the business’s name, type, address, map link, phone number and e-mail address</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell2" xml:space="preserve"><value>Taking the registration, setting up the panel, communication about the service</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell3" xml:space="preserve"><value>Making and performing the contract (Art. 5/2-c). If the party to the contract is a company, the legitimate interest in providing the service (Art. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell1" xml:space="preserve"><value>The user’s name, e-mail address, role, language and e-mail preferences; a summary of the password that cannot be read back</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell2" xml:space="preserve"><value>Signing in to the panel, showing the screens the role allows, password reset, sending the report e-mails you turned on</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell3" xml:space="preserve"><value>For the business owner, the contract (Art. 5/2-c); for staff, the legitimate interest in serving the business (Art. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell1" xml:space="preserve"><value>Sign-in and sign-out times, IP address, some actions in the panel (for example a price change)</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell2" xml:space="preserve"><value>Protecting the account, finding faults, showing who made a change</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell3" xml:space="preserve"><value>The legitimate interest in the security of the service (Art. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell1" xml:space="preserve"><value>The name of the computer connected to the printer, the printer’s name, the time of the last connection and the IP address</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell2" xml:space="preserve"><value>Printing receipts, finding faults</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell3" xml:space="preserve"><value>The legitimate interest in serving the business (Art. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell1" xml:space="preserve"><value>The e-mails you send to Wasla</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell2" xml:space="preserve"><value>Answering, solving the problem</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell3" xml:space="preserve"><value>For the business owner, the contract (Art. 5/2-c); for staff, the legitimate interest in answering the request (Art. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell1" xml:space="preserve"><value>The name, e-mail address and business of the person who accepted the Terms of Use; the date of acceptance and the version of the text</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell2" xml:space="preserve"><value>Proving the acceptance</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell3" xml:space="preserve"><value>Establishing, exercising or protecting a right (Art. 5/2-e)</value></data>
+  <data name="Legal.Notice.S2.Text" xml:space="preserve"><value>Your personal data is not used for advertising and is not sold. Wasla cannot see your password either.</value></data>
+  <data name="Legal.Notice.S3.Heading" xml:space="preserve"><value>Transfer of Personal Data</value></data>
+  <data name="Legal.Notice.S3.Text" xml:space="preserve"><value>Your personal data is transferred only to the following recipients:</value></data>
+  <data name="Legal.Notice.S3.Item1" xml:space="preserve"><value>Your data is stored on the server in Türkiye of {0}, the company that provides the hosting.</value></data>
+  <data name="Legal.Notice.S3.Item2" xml:space="preserve"><value>The e-mail service is provided by Google. The e-mails sent to you and received from you are kept in this service. Google’s servers are abroad; the transfer is made under the standard contract of Article 9 of the Law.</value></data>
+  <data name="Legal.Notice.S3.Item3" xml:space="preserve"><value>Public authorities are given information only when the law requires it (Art. 5/2-ç).</value></data>
+  <data name="Legal.Notice.S4.Heading" xml:space="preserve"><value>How Data Is Collected, and Cookies</value></data>
+  <data name="Legal.Notice.S4.Text1" xml:space="preserve"><value>Your personal data is collected through the signup or invitation form, the panel, the receipt printing app and e-mail. The sign-in time, the IP address and the computer and printer details are recorded automatically; you enter the other information yourself. A staff account is opened by an authorised person of the business, who enters your name and e-mail address.</value></data>
+  <data name="Legal.Notice.S4.Text2" xml:space="preserve"><value>The cookies used and the preferences stored in your browser are explained in the {0}. No advertising or tracking cookies are used.</value></data>
+  <data name="Legal.Notice.S5.Heading" xml:space="preserve"><value>Retention Periods</value></data>
+  <data name="Legal.Notice.S5.Column1" xml:space="preserve"><value>Personal data</value></data>
+  <data name="Legal.Notice.S5.Column2" xml:space="preserve"><value>Retention period</value></data>
+  <data name="Legal.Notice.S5.Row1.Cell1" xml:space="preserve"><value>Account information</value></data>
+  <data name="Legal.Notice.S5.Row1.Cell2" xml:space="preserve"><value>Kept for as long as the business uses Wasla.</value></data>
+  <data name="Legal.Notice.S5.Row2.Cell1" xml:space="preserve"><value>Deleted user account</value></data>
+  <data name="Legal.Notice.S5.Row2.Cell2" xml:space="preserve"><value>The account is deleted at once. The record of the user’s actions is kept until the business leaves.</value></data>
+  <data name="Legal.Notice.S5.Row3.Cell1" xml:space="preserve"><value>A form that was not sent</value></data>
+  <data name="Legal.Notice.S5.Row3.Cell2" xml:space="preserve"><value>Kept for at most 3 days.</value></data>
+  <data name="Legal.Notice.S5.Row4.Cell1" xml:space="preserve"><value>Server logs</value></data>
+  <data name="Legal.Notice.S5.Row4.Cell2" xml:space="preserve"><value>Kept for at most 90 days.</value></data>
+  <data name="Legal.Notice.S5.Row5.Cell1" xml:space="preserve"><value>E-mail correspondence</value></data>
+  <data name="Legal.Notice.S5.Row5.Cell2" xml:space="preserve"><value>Kept for at most 1 year after the business leaves.</value></data>
+  <data name="Legal.Notice.S5.Row6.Cell1" xml:space="preserve"><value>The record of accepting the Terms of Use</value></data>
+  <data name="Legal.Notice.S5.Row6.Cell2" xml:space="preserve"><value>Kept for 10 years after the business leaves, the legal period for claims.</value></data>
+  <data name="Legal.Notice.S5.Row7.Cell1" xml:space="preserve"><value>Other data</value></data>
+  <data name="Legal.Notice.S5.Row7.Cell2" xml:space="preserve"><value>Deleted within 30 days after the business leaves.</value></data>
+  <data name="Legal.Notice.S5.Text" xml:space="preserve"><value>Deleted data may stay in backups for at most 30 more days.</value></data>
+  <data name="Legal.Notice.S6.Heading" xml:space="preserve"><value>Your Rights and How to Apply</value></data>
+  <data name="Legal.Notice.S6.Text1" xml:space="preserve"><value>To use your rights under Article 11 of the Law, you can write from your registered e-mail address to {0}. You can also send your request in writing to the address on the {1} page. Your request is answered within 30 days at the latest, free of charge. If you do not find the answer sufficient, you can complain to the Turkish Personal Data Protection Board.</value></data>
+  <data name="Legal.Notice.S6.Text2" xml:space="preserve"><value>The data controller of the personal data of customers who order is the restaurant that receives the order. This data is processed under the {0}.</value></data>
+  <data name="Legal.Cookies.Title" xml:space="preserve"><value>Cookie Policy</value></data>
+  <data name="Legal.Cookies.MetaDescription" xml:space="preserve"><value>The cookies that wasla.tr and the Wasla panel use, the preferences kept in the browser, and for how long.</value></data>
+  <data name="Legal.Cookies.Subtitle" xml:space="preserve"><value>For everyone who visits wasla.tr or uses the Wasla panel</value></data>
+  <data name="Legal.Cookies.S1.Heading" xml:space="preserve"><value>General Information</value></data>
+  <data name="Legal.Cookies.S1.Text1" xml:space="preserve"><value>A cookie is a small text file that a website saves in your browser. Wasla uses cookies and similar browser records to keep you signed in, to protect forms and to remember your choices, such as the language.</value></data>
+  <data name="Legal.Cookies.S1.Text2" xml:space="preserve"><value>None of these records is used for advertising, for measurement or to follow you on other sites. All of them are set by Wasla’s own sites; there are no cookies of another company. For this reason you are not asked for separate cookie consent.</value></data>
+  <data name="Legal.Cookies.S1.Text3" xml:space="preserve"><value>The data controller is {0}, who runs Wasla (“Wasla”). The contact details are on the {1} page.</value></data>
+  <data name="Legal.Cookies.S2.Heading" xml:space="preserve"><value>Cookies Used</value></data>
+  <data name="Legal.Cookies.S2.Column1" xml:space="preserve"><value>Cookie</value></data>
+  <data name="Legal.Cookies.S2.Column2" xml:space="preserve"><value>Purpose</value></data>
+  <data name="Legal.Cookies.S2.Column3" xml:space="preserve"><value>Duration</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell1" xml:space="preserve"><value>Session</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell2" xml:space="preserve"><value>Recognises that you are signed in to the panel. Without this cookie you would have to sign in again on every page.</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell3" xml:space="preserve"><value>Deleted when the browser closes. If “Remember me” is chosen, it stays for at most 14 days after the last use.</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell1" xml:space="preserve"><value>Form security</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell2" xml:space="preserve"><value>Stops another site from sending a form in your name. It is used in the panel and on pages with a form.</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell3" xml:space="preserve"><value>Deleted when the browser closes.</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell1" xml:space="preserve"><value>Language</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell2" xml:space="preserve"><value>Remembers the language you chose. The language in which you filled in the signup form is carried over to the panel.</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell3" xml:space="preserve"><value>1 year</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell1" xml:space="preserve"><value>Signup draft</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell2" xml:space="preserve"><value>Keeps what you typed in the signup or invitation form from being lost.</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell3" xml:space="preserve"><value>At most 3 days</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell1" xml:space="preserve"><value>Signup owner</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell2" xml:space="preserve"><value>Recognises the browser that sent the registration and opens the payment step only to it.</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell3" xml:space="preserve"><value>7 days</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell1" xml:space="preserve"><value>One-time message</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell2" xml:space="preserve"><value>Shows a message such as “Saved” once on the next page.</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell3" xml:space="preserve"><value>Deleted once the message is shown.</value></data>
+  <data name="Legal.Cookies.S3.Heading" xml:space="preserve"><value>Preferences Stored in the Browser</value></data>
+  <data name="Legal.Cookies.S3.Text" xml:space="preserve"><value>The panel keeps the following choices in your browser’s own storage instead of in cookies. These records hold no customer name, phone number or address.</value></data>
+  <data name="Legal.Cookies.S3.Column1" xml:space="preserve"><value>Record</value></data>
+  <data name="Legal.Cookies.S3.Column2" xml:space="preserve"><value>Purpose</value></data>
+  <data name="Legal.Cookies.S3.Column3" xml:space="preserve"><value>Duration</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell1" xml:space="preserve"><value>Appearance</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell2" xml:space="preserve"><value>Remembers the theme you chose and whether the side menu is open or closed.</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell3" xml:space="preserve"><value>Until you delete it</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell1" xml:space="preserve"><value>Live Screen layout</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell2" xml:space="preserve"><value>Remembers the view you chose and the sections you left open.</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell3" xml:space="preserve"><value>Until you delete it</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell1" xml:space="preserve"><value>Language change</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell2" xml:space="preserve"><value>Makes the other open tabs switch to the same language when you change it.</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell3" xml:space="preserve"><value>Until you delete it</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell1" xml:space="preserve"><value>Order alerts</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Stops an alert that has rung from ringing again and a notice you closed from opening again.</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Deleted when the tab closes.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Last state of the page</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Opens the same order when the page is reloaded, and the same date range in the reports. While you copy or upload your menu, it keeps your corrections until you approve or cancel.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Deleted when the tab closes.</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Printer setup</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Lets an unfinished printer setup continue from where it stopped.</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell3" xml:space="preserve"><value>Deleted when the setup is finished or the tab closes.</value></data>
+  <data name="Legal.Cookies.S4.Heading" xml:space="preserve"><value>Visit Logs</value></data>
+  <data name="Legal.Cookies.S4.Text" xml:space="preserve"><value>When you open a page, the server records your IP address, the type of your browser, the page you opened, the page you came from and the time. These logs are used for the security of the site and for finding faults. They are kept for at most 90 days on the server of {0} in Türkiye.</value></data>
+  <data name="Legal.Cookies.S5.Heading" xml:space="preserve"><value>Legal Basis and Your Rights</value></data>
+  <data name="Legal.Cookies.S5.Text1" xml:space="preserve"><value>The legal basis for the personal data processed through cookies and visit logs is the legitimate interest in the operation and security of the service (Turkish Law No. 6698, Art. 5/2-f).</value></data>
+  <data name="Legal.Cookies.S5.Text2" xml:space="preserve"><value>For your rights under Article 11 of the Law, you can apply in writing to the address on the {0} page. If your e-mail address is registered with Wasla, you can also write to {1}. Your request is answered within 30 days at the latest, free of charge. Details for users of the panel are in the {2}.</value></data>
+  <data name="Legal.Cookies.S6.Heading" xml:space="preserve"><value>Deleting and Blocking Cookies</value></data>
+  <data name="Legal.Cookies.S6.Text" xml:space="preserve"><value>You can delete or block cookies and stored preferences in your browser’s settings. If the session and form security cookies are blocked, you cannot sign in to the panel and forms cannot be sent.</value></data>
+  <data name="Legal.Terms.Title" xml:space="preserve"><value>Terms of Use</value></data>
+  <data name="Legal.Terms.MetaDescription" xml:space="preserve"><value>The terms between Wasla and your business, and the data processing rules for customer data.</value></data>
+  <data name="Legal.Terms.AnnexNote" xml:space="preserve"><value>The annex to these terms: {0}. When you print, both come out together.</value></data>
+  <data name="Legal.Terms.Subtitle" xml:space="preserve"><value>For the free pilot and for paid use</value></data>
+  <data name="Legal.Terms.S1.Heading" xml:space="preserve"><value>Parties and Acceptance</value></data>
+  <data name="Legal.Terms.S1.Text1" xml:space="preserve"><value>These Terms of Use (“the Agreement”) are made between {0}, who runs Wasla (“Wasla”), and the business that uses Wasla (“the Business”). The Agreement takes effect when the Business accepts it electronically or by signature. Wasla can be reached at {1}; its full address and phone number are on the {2} page.</value></data>
+  <data name="Legal.Terms.S1.Text2" xml:space="preserve"><value>The person who accepts declares that they are at least 18 years old and authorised to act for the Business. Wasla is for commercial and professional use only.</value></data>
+  <data name="Legal.Terms.S1.Text3" xml:space="preserve"><value>The {0} are part of the Agreement. The Business can save and print the Agreement. On request, the version it accepted is sent to it.</value></data>
+  <data name="Legal.Terms.S2.Heading" xml:space="preserve"><value>Definitions</value></data>
+  <data name="Legal.Terms.S2.Text" xml:space="preserve"><value>The terms used in the Agreement have these meanings:</value></data>
+  <data name="Legal.Terms.S2.Item1.Lead" xml:space="preserve"><value>Service:</value></data>
+  <data name="Legal.Terms.S2.Item1" xml:space="preserve"><value>the panel that Wasla offers over the internet and the receipt printing app connected to it.</value></data>
+  <data name="Legal.Terms.S2.Item2.Lead" xml:space="preserve"><value>Platform:</value></data>
+  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>a food ordering platform that the Business connects to the Service; for example Trendyol Go by Uber Eats or Yemeksepeti.</value></data>
+  <data name="Legal.Terms.S2.Item3.Lead" xml:space="preserve"><value>Customer:</value></data>
+  <data name="Legal.Terms.S2.Item3" xml:space="preserve"><value>the person who orders from the Business through a Platform.</value></data>
+  <data name="Legal.Terms.S3.Heading" xml:space="preserve"><value>Scope of the Service</value></data>
+  <data name="Legal.Terms.S3.Text" xml:space="preserve"><value>The Service brings the orders from the Platforms together in one panel, passes the Business’s answer to the Platform, sends the order receipt to the Business’s printer and offers sales reports. The panel shows which features are available.</value></data>
+  <data name="Legal.Terms.S4.Heading" xml:space="preserve"><value>Free Pilot Use</value></data>
+  <data name="Legal.Terms.S4.Item1" xml:space="preserve"><value>Pilot use is free of charge. No card details are asked for, and the pilot does not turn into paid use by itself.</value></data>
+  <data name="Legal.Terms.S4.Item2" xml:space="preserve"><value>The Service keeps being developed during the pilot. In this time screens and features may change and errors may appear.</value></data>
+  <data name="Legal.Terms.S4.Item3" xml:space="preserve"><value>The Business can leave the pilot on any day. Wasla can end the pilot by giving at least 14 days’ notice.</value></data>
+  <data name="Legal.Terms.S5.Heading" xml:space="preserve"><value>Fees and Payment</value></data>
+  <data name="Legal.Terms.S5.Item1" xml:space="preserve"><value>For paid use, the fee, VAT and the payment period are shown to the Business beforehand. No fee is charged before the Business approves.</value></data>
+  <data name="Legal.Terms.S5.Item2" xml:space="preserve"><value>A change of the fee is announced at least 30 days beforehand. If the Business approves, the new fee applies in the next period. If it does not approve, the Service ends at the end of the paid period.</value></data>
+  <data name="Legal.Terms.S6.Heading" xml:space="preserve"><value>Obligations of the Business</value></data>
+  <data name="Legal.Terms.S6.Item1" xml:space="preserve"><value>The Business is responsible for its contracts with the Platforms, its menu, its prices and for answering orders in time.</value></data>
+  <data name="Legal.Terms.S6.Item2" xml:space="preserve"><value>The Business connects only its own store to the Service. It protects its Platform details and passwords.</value></data>
+  <data name="Legal.Terms.S6.Item3" xml:space="preserve"><value>The Business opens a separate account for each member of staff and deletes the account of anyone who leaves.</value></data>
+  <data name="Legal.Terms.S6.Item4" xml:space="preserve"><value>The Business uses the Service lawfully. It does nothing that would harm the security or operation of the Service.</value></data>
+  <data name="Legal.Terms.S6.Item5" xml:space="preserve"><value>When the Business cannot reach the Service, it follows its orders on the Platform’s own screen.</value></data>
+  <data name="Legal.Terms.S6.Text" xml:space="preserve"><value>If auto approval is on, orders are accepted in the name of the Business. The Wasla receipt is for the kitchen and delivery; it does not replace an invoice, a fiscal receipt or a legal record.</value></data>
+  <data name="Legal.Terms.S7.Heading" xml:space="preserve"><value>Limits of the Service</value></data>
+  <data name="Legal.Terms.S7.Item1" xml:space="preserve"><value>The Service may be interrupted or delayed. Wasla works to fix the problem as soon as possible, but does not commit to a specific time.</value></data>
+  <data name="Legal.Terms.S7.Item2" xml:space="preserve"><value>The Platforms are independent of Wasla. A Platform can change its rules, cut the connection, pass an order on late or cancel it.</value></data>
+  <data name="Legal.Terms.S7.Item3" xml:space="preserve"><value>“Sent to printer” in the panel shows that the receipt was taken into the Windows print queue. It does not prove that the receipt was printed on paper; the printer may be off, or its paper or ink may have run out.</value></data>
+  <data name="Legal.Terms.S7.Item4" xml:space="preserve"><value>The reports are for information. For settling accounts with a Platform and for tax, the Platform’s records prevail.</value></data>
+  <data name="Legal.Terms.S8.Heading" xml:space="preserve"><value>Limitation of Liability</value></data>
+  <data name="Legal.Terms.S8.Item1" xml:space="preserve"><value>Wasla is liable without limit for damage it causes intentionally or by gross negligence. This includes missed orders.</value></data>
+  <data name="Legal.Terms.S8.Item2" xml:space="preserve"><value>In the case of slight negligence Wasla is not liable for losses such as a missed order, a Platform penalty or lost profit. For other damage its total liability is limited to the fees the Business paid in the last 12 months.</value></data>
+  <data name="Legal.Terms.S8.Item3" xml:space="preserve"><value>This section also applies to failures caused by the company that provides Wasla’s hosting.</value></data>
+  <data name="Legal.Terms.S8.Item4" xml:space="preserve"><value>In free pilot use Wasla is not liable for damage caused by its slight negligence.</value></data>
+  <data name="Legal.Terms.S8.Item5" xml:space="preserve"><value>Rights that the law does not allow to be limited are reserved.</value></data>
+  <data name="Legal.Terms.S9.Heading" xml:space="preserve"><value>Force Majeure</value></data>
+  <data name="Legal.Terms.S9.Text1" xml:space="preserve"><value>In events beyond the parties’ control, such as an earthquake, fire, epidemic, war, a general power or internet outage or a decision of an authority, the affected party is not liable for an obligation it cannot perform while the event lasts. It informs the other party without delay.</value></data>
+  <data name="Legal.Terms.S9.Text2" xml:space="preserve"><value>If the event lasts longer than 30 days, either party can terminate the Agreement. In this case the fee for the remaining time is paid back.</value></data>
+  <data name="Legal.Terms.S10.Heading" xml:space="preserve"><value>Confidentiality and Personal Data</value></data>
+  <data name="Legal.Terms.S10.Text1" xml:space="preserve"><value>Wasla keeps the Business’s turnover, sales and report information confidential and does not share it with other businesses. The server and e-mail services used to run the Service and the requests of legally authorised authorities are excepted.</value></data>
+  <data name="Legal.Terms.S10.Text2" xml:space="preserve"><value>The {0} gives information about the personal data of the business owner and staff. The {1} apply to the personal data of Customers.</value></data>
+  <data name="Legal.Terms.S11.Heading" xml:space="preserve"><value>Intellectual Property</value></data>
+  <data name="Legal.Terms.S11.Text" xml:space="preserve"><value>The software of the Service and the Wasla brand belong to Wasla. The Business has the right to use the Service for the duration of the Agreement. It may not copy the software or let others use the Service. The menu, order and report information belongs to the Business.</value></data>
+  <data name="Legal.Terms.S12.Heading" xml:space="preserve"><value>Suspension and Termination</value></data>
+  <data name="Legal.Terms.S12.Item1" xml:space="preserve"><value>Wasla can suspend the account in the case of a serious breach of an obligation, a security danger or non-payment. Except in urgent cases it gives notice first and allows 7 days to put it right. If the breach is not put right, Wasla can terminate the Agreement.</value></data>
+  <data name="Legal.Terms.S12.Item2" xml:space="preserve"><value>The Business can end the Agreement at any time. In paid use the Service continues until the end of the paid period.</value></data>
+  <data name="Legal.Terms.S12.Item3" xml:space="preserve"><value>In paid use Wasla can end the Agreement at the end of the paid period by giving at least 30 days’ notice. Section 4 applies to pilot use.</value></data>
+  <data name="Legal.Terms.S12.Item4" xml:space="preserve"><value>When the Agreement ends, the Business’s data is deleted within 30 days. The periods stated separately in the Privacy Notice are reserved. Until the data is deleted, the Business can ask for its reports as PDF or Excel.</value></data>
+  <data name="Legal.Terms.S12.Item5" xml:space="preserve"><value>The Business itself keeps the records that must be kept by law. The Service does not replace an archive.</value></data>
+  <data name="Legal.Terms.S13.Heading" xml:space="preserve"><value>Changes and Assignment</value></data>
+  <data name="Legal.Terms.S13.Item1" xml:space="preserve"><value>Wasla informs the Business of the new version of the Agreement and of the sections that changed. A change to its disadvantage does not apply to the Business unless it accepts it.</value></data>
+  <data name="Legal.Terms.S13.Item2" xml:space="preserve"><value>The Business cannot assign the Agreement without Wasla’s approval.</value></data>
+  <data name="Legal.Terms.S13.Item3" xml:space="preserve"><value>If Wasla turns its activity into a company or transfers it, it can assign the Agreement to the new operator on the same terms. The Business permits this assignment in advance. The assignment is announced at least 30 days beforehand.</value></data>
+  <data name="Legal.Terms.S13.Item4" xml:space="preserve"><value>A Business that does not accept the change or the assignment can terminate the Agreement. In this case the fee for the remaining time is paid back.</value></data>
+  <data name="Legal.Terms.S14.Heading" xml:space="preserve"><value>Notices</value></data>
+  <data name="Legal.Terms.S14.Text" xml:space="preserve"><value>Notices are given by e-mail. Wasla writes to the e-mail address registered in the Business’s account; the Business writes to {0}. The Business keeps its registered e-mail address up to date. Notices for which the law requires a special form are given in that form.</value></data>
+  <data name="Legal.Terms.S15.Heading" xml:space="preserve"><value>Governing Law and Jurisdiction</value></data>
+  <data name="Legal.Terms.S15.Text" xml:space="preserve"><value>Turkish law applies. The competent court is determined by law. If there is a difference between a translation and the Turkish text, the Turkish text prevails.</value></data>
+  <data name="Legal.Annex.Title" xml:space="preserve"><value>Data Processing Terms</value></data>
+  <data name="Legal.Annex.Tag" xml:space="preserve"><value>Annex 1</value></data>
+  <data name="Legal.Annex.Reference" xml:space="preserve"><value>Data Processing Terms (Annex 1)</value></data>
+  <data name="Legal.Annex.MetaDescription" xml:space="preserve"><value>How Wasla processes the personal data of a restaurant’s customers and couriers.</value></data>
+  <data name="Legal.Annex.Subtitle" xml:space="preserve"><value>The annex to the Terms of Use (Annex 1). For the personal data of customers and couriers</value></data>
+  <data name="Legal.Annex.S1.Heading" xml:space="preserve"><value>Roles of the Parties and Instructions</value></data>
+  <data name="Legal.Annex.S1.Text1" xml:space="preserve"><value>These terms apply to the personal data that Wasla processes on behalf of the Business, for the duration of the Agreement and until this data is deleted.</value></data>
+  <data name="Legal.Annex.S1.Text2" xml:space="preserve"><value>For the personal data of Customers and couriers, the Business is the data controller and Wasla is the data processor. Wasla processes this data only on behalf of the Business and on its instructions. These terms and the choices the Business makes in the panel count as instructions. Wasla informs the Business of an instruction it finds unlawful.</value></data>
+  <data name="Legal.Annex.S2.Heading" xml:space="preserve"><value>Personal Data Processed</value></data>
+  <data name="Legal.Annex.S2.Column1" xml:space="preserve"><value>Data subject</value></data>
+  <data name="Legal.Annex.S2.Column2" xml:space="preserve"><value>Personal data</value></data>
+  <data name="Legal.Annex.S2.Row1.Cell1" xml:space="preserve"><value>Customer</value></data>
+  <data name="Legal.Annex.S2.Row1.Cell2" xml:space="preserve"><value>Name, phone number and call code, address, location, directions, order note, pickup code, the content and amount of the order, a refund note and photo link if there is one, the message received from the Platform</value></data>
+  <data name="Legal.Annex.S2.Row2.Cell1" xml:space="preserve"><value>Courier (if this feature is on)</value></data>
+  <data name="Legal.Annex.S2.Row2.Cell2" xml:space="preserve"><value>Name, phone number, deliveries and their times</value></data>
+  <data name="Legal.Annex.S2.Text" xml:space="preserve"><value>An order note may contain health information such as an allergy. The note is shown only for the preparation of the order.</value></data>
+  <data name="Legal.Annex.S3.Heading" xml:space="preserve"><value>Purpose of Processing</value></data>
+  <data name="Legal.Annex.S3.Text" xml:space="preserve"><value>Personal data is processed to show the order, follow its preparation and delivery, print the receipt, answer the Platform, prepare reports and find faults in the Platform connection. It is not used for any other purpose or for advertising, and it is not sold. Wasla does not send messages to Customers on its own behalf.</value></data>
+  <data name="Legal.Annex.S4.Heading" xml:space="preserve"><value>Transfer and Sub-processor</value></data>
+  <data name="Legal.Annex.S4.Item1" xml:space="preserve"><value>The data is received from the Platform the order came from. The status of the order and the answer of the Business are passed to the same Platform. The Platforms are separate data controllers in their own work.</value></data>
+  <data name="Legal.Annex.S4.Item2" xml:space="preserve"><value>At Wasla only a person whose task requires it accesses this data, to give support or to fix a fault.</value></data>
+  <data name="Legal.Annex.S4.Item3" xml:space="preserve"><value>The only sub-processor is {0}, whose server is in Türkiye. The protection duties in these terms are imposed on it too. A new sub-processor is announced at least 14 days beforehand; a Business that does not accept it can terminate the Agreement.</value></data>
+  <data name="Legal.Annex.S4.Item4" xml:space="preserve"><value>Customer data is not sent by e-mail. Apart from the answer passed to the Platform, it is not transferred abroad without the instruction of the Business.</value></data>
+  <data name="Legal.Annex.S5.Heading" xml:space="preserve"><value>Retention and Deletion</value></data>
+  <data name="Legal.Annex.S5.Column1" xml:space="preserve"><value>Personal data</value></data>
+  <data name="Legal.Annex.S5.Column2" xml:space="preserve"><value>Retention period</value></data>
+  <data name="Legal.Annex.S5.Row1.Cell1" xml:space="preserve"><value>The Customer’s name, phone number, address, location and notes</value></data>
+  <data name="Legal.Annex.S5.Row1.Cell2" xml:space="preserve"><value>Deleted 30 days after the order ends. Products, amounts and times stay for the reports.</value></data>
+  <data name="Legal.Annex.S5.Row2.Cell1" xml:space="preserve"><value>The data of an order that is not closed</value></data>
+  <data name="Legal.Annex.S5.Row2.Cell2" xml:space="preserve"><value>Kept until the order is closed.</value></data>
+  <data name="Legal.Annex.S5.Row3.Cell1" xml:space="preserve"><value>Records of the messages exchanged with the Platform</value></data>
+  <data name="Legal.Annex.S5.Row3.Cell2" xml:space="preserve"><value>Kept for at most 30 days, to find faults.</value></data>
+  <data name="Legal.Annex.S5.Row4.Cell1" xml:space="preserve"><value>The data of a deleted courier</value></data>
+  <data name="Legal.Annex.S5.Row4.Cell2" xml:space="preserve"><value>The phone number is deleted at once. The name stays on past deliveries.</value></data>
+  <data name="Legal.Annex.S5.Row5.Cell1" xml:space="preserve"><value>All data when the Agreement ends</value></data>
+  <data name="Legal.Annex.S5.Row5.Cell2" xml:space="preserve"><value>Deleted within 30 days.</value></data>
+  <data name="Legal.Annex.S5.Text" xml:space="preserve"><value>Deleted data may stay in backups for at most 30 more days. If a backup is restored, the deletion is done again.</value></data>
+  <data name="Legal.Annex.S6.Heading" xml:space="preserve"><value>Data Security and Confidentiality</value></data>
+  <data name="Legal.Annex.S6.Text" xml:space="preserve"><value>Each business’s data is kept in a separate database and the connection is encrypted (HTTPS). Platform keys are stored encrypted; user passwords cannot be read back. Each user can open only the screens they are authorised for. The data is backed up every day. Wasla keeps Customer data confidential; this obligation continues after the Agreement ends.</value></data>
+  <data name="Legal.Annex.S7.Heading" xml:space="preserve"><value>Notice of a Data Breach</value></data>
+  <data name="Legal.Annex.S7.Text1" xml:space="preserve"><value>If Customer data comes into the hands of an unauthorised person, Wasla informs the Business without delay and at the latest within 48 hours of learning of it. The notice states what happened, who is affected and the measures taken.</value></data>
+  <data name="Legal.Annex.S7.Text2" xml:space="preserve"><value>Notifying the Turkish Personal Data Protection Board and the Customers is the obligation of the Business; Wasla gives the information needed. The time limit for notifying the Board is 72 hours from when the Business learns of the breach.</value></data>
+  <data name="Legal.Annex.S8.Heading" xml:space="preserve"><value>Requests and Audit</value></data>
+  <data name="Legal.Annex.S8.Text" xml:space="preserve"><value>Wasla passes a Customer’s request it receives on to the Business and does not answer in its place. It helps to find, correct or delete the data. To show that it keeps to these terms, it answers the Business’s questions in writing; if necessary, it allows an audit on a day agreed beforehand.</value></data>
+  <data name="Legal.Annex.S9.Heading" xml:space="preserve"><value>Obligations of the Business</value></data>
+  <data name="Legal.Annex.S9.Item1" xml:space="preserve"><value>The Business informs its customers and couriers about the processing of their personal data.</value></data>
+  <data name="Legal.Annex.S9.Item2" xml:space="preserve"><value>The Business uses Customer data only for the order. It does not send Customers advertising without permission.</value></data>
+  <data name="Legal.Annex.S9.Item3" xml:space="preserve"><value>The Business protects printed receipts and destroys those it no longer needs.</value></data>
+  <data name="Signup.Terms.Accept" xml:space="preserve"><value>I have read the {0} and the {1} annexed to them, and accept them for my business.</value></data>
+  <data name="Signup.Terms.NoticeLine" xml:space="preserve"><value>How we use your data: {0}</value></data>
+  <data name="Signup.Terms.Required" xml:space="preserve"><value>Accept the Terms of Use to continue.</value></data>
+  <data name="Signup.Terms.NotAccepted" xml:space="preserve"><value>The Terms of Use were not accepted, or they changed meanwhile. Reload the page and try again.</value></data>
+  <data name="Settings.LegalTexts.Description" xml:space="preserve"><value>The terms between us and your business, and how we use your data.</value></data>
+  <data name="Settings.LegalTexts.TermsHint" xml:space="preserve"><value>Annex 1 on customer data is here too.</value></data>
+  <data name="Settings.LegalTexts.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Marketing.PrivacyNotice.RightsText" xml:space="preserve"><value>For your rights under Article 11 of the Law you can apply to us.</value></data>
+  <data name="Marketing.PrivacyNotice.ApplyText" xml:space="preserve"><value>You can send your request from the e-mail address you wrote to us from to {0}, or in writing to the address on the {1} page. We answer within 30 days at the latest, free of charge.</value></data>
 </root>

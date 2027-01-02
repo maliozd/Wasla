@@ -17,7 +17,7 @@
 
 	<ItemGroup>
 		<!-- Live notices of new receipts from the Wasla server (WAS-364). -->
-		<PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="8.0.32" />
+		<PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="8.0.32" GeneratePathProperty="true" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.3" />
 		<!--
 			Font reading, Arabic shaping and right-to-left order for the image receipt (WAS-332). Managed code only, so it is safe
@@ -35,6 +35,7 @@
 		<EmbeddedResource Include="..\Wasla.Web\wwwroot\images\brand\wasla-logo.svg" Link="Brand\wasla-logo.svg" LogicalName="Wasla.PrintBridge.Core.Brand.wasla-logo.svg" />
 		<None Update="Fonts\IBMPlex-OFL.txt" Link="licenses\IBMPlex-OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 		<None Update="Fonts\SixLabors.Fonts-Apache-2.0.txt" Link="licenses\SixLabors.Fonts-Apache-2.0.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+		<None Include="$(PkgMicrosoft_AspNetCore_SignalR_Client)\THIRD-PARTY-NOTICES.TXT" Link="licenses\aspnetcore-THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" Condition="'$(PkgMicrosoft_AspNetCore_SignalR_Client)' != ''" />
 	</ItemGroup>
 
 	<ItemGroup>

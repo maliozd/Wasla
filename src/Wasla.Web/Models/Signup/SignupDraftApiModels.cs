@@ -12,6 +12,9 @@ public sealed class SignupPlanSectionRequest
 
     /// <summary><c>Monthly</c> or <c>Yearly</c>.</summary>
     public string? BillingPeriod { get; set; }
+
+    /// <summary>The business also wants its own order page; accepted only while the page asks for it (WAS-410).</summary>
+    public bool WantsOwnChannel { get; set; }
 }
 
 /// <summary><c>PUT /signup/draft/restaurant</c>. The restaurant contact phone is not the owner's mobile phone.</summary>
@@ -96,6 +99,13 @@ public sealed class SignupPhoneVerifyRequest
     public string? Code { get; set; }
 }
 
+/// <summary><c>POST /signup/draft/submit</c>. The registration comes from the stored draft; this says only what was accepted.</summary>
+public sealed class SignupSubmitRequest
+{
+    /// <summary>The version of the terms of use whose box was ticked; required while the terms are published (WAS-314).</summary>
+    public string? AcceptedTermsVersion { get; set; }
+}
+
 // --- Responses --------------------------------------------------------------------------------------
 
 /// <summary>The section names used in field errors and <c>missingSections</c>.</summary>
@@ -159,6 +169,8 @@ public sealed class SignupDraftPlanState
     public string? PlanCode { get; init; }
 
     public string? BillingPeriod { get; init; }
+
+    public bool WantsOwnChannel { get; init; }
 }
 
 /// <summary>The stored restaurant section, with the same field names as <see cref="SignupRestaurantSectionRequest"/>.</summary>

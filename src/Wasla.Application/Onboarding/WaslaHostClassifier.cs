@@ -18,12 +18,21 @@ public enum WaslaHostKind
     Application,
 
     /// <summary>A tenant address: exactly one valid, unreserved slug label in front of the application domain.</summary>
-    Tenant
+    Tenant,
+
+    /// <summary>
+    /// A restaurant's order page for its customers (WAS-429), and nothing else of the application: exactly one valid slug
+    /// label that is no reserved root name, in front of the order page domain (<c>{slug}.wasla.tr</c>). Only where that
+    /// domain is configured.
+    /// </summary>
+    OrderPage
 }
 
 /// <param name="Kind">The host's role.</param>
 /// <param name="Host">The host lower-cased, without a trailing dot; the form tenant lookups and cache keys use.</param>
-/// <param name="Slug">The tenant slug when <paramref name="Kind"/> is <see cref="WaslaHostKind.Tenant"/>.</param>
+/// <param name="Slug">
+/// The tenant slug when <paramref name="Kind"/> is <see cref="WaslaHostKind.Tenant"/> or <see cref="WaslaHostKind.OrderPage"/>.
+/// </param>
 public readonly record struct WaslaHost(WaslaHostKind Kind, string Host, string? Slug = null);
 
 /// <summary>
@@ -40,7 +49,16 @@ public static class WaslaHostClassifier
     /// True only in Development: <c>localhost</c> and IP addresses then serve as the marketing host, so a local run works
     /// without host names. Elsewhere they are <see cref="WaslaHostKind.Invalid"/>.
     /// </param>
-    public static WaslaHost Classify(string? host, string marketingBaseDomain, string applicationBaseDomain, bool allowLocalHosts)
+    /// <param name="orderPageBaseDomain">
+    /// The domain restaurants' order pages are under, for a caller that serves them (Wasla.Web). Without it every such name
+    /// is <see cref="WaslaHostKind.Invalid"/>, as it is for Wasla.Api and for Print Bridge.
+    /// </param>
+    public static WaslaHost Classify(
+        string? host,
+        string marketingBaseDomain,
+        string applicationBaseDomain,
+        bool allowLocalHosts,
+        string? orderPageBaseDomain = null)
     {
         var normalized = NormalizeHost(host);
         if (normalized is null)
@@ -57,36 +75,35 @@ public static class WaslaHostClassifier
         if (application.Length > 0 && normalized == application)
             return new WaslaHost(WaslaHostKind.Application, normalized);
 
-        var slug = TryGetTenantSlug(normalized, application);
-        return slug is null
-            ? new WaslaHost(WaslaHostKind.Invalid, normalized)
-            : new WaslaHost(WaslaHostKind.Tenant, normalized, slug);
+        if (TryGetTenantSlug(normalized, application) is { } slug)
+            return new WaslaHost(WaslaHostKind.Tenant, normalized, slug);
+
+        return TryGetSlugLabel(normalized, orderPageBaseDomain) is { } label && !RegistrationNameNormalizer.IsReservedRootName(label)
+            ? new WaslaHost(WaslaHostKind.OrderPage, normalized, label)
+            : new WaslaHost(WaslaHostKind.Invalid, normalized);
     }
 
     /// <summary>
     /// The slug of <paramref name="host"/> when it is exactly one valid, unreserved label followed by the application
     /// domain; otherwise null.
     /// </summary>
-    public static string? TryGetTenantSlug(string host, string applicationBaseDomain)
+    public static string? TryGetTenantSlug(string host, string applicationBaseDomain) =>
+        TryGetSlugLabel(host, applicationBaseDomain) is { } label && !RegistrationNameNormalizer.IsReservedSlug(label) ? label : null;
+
+    /// <summary>The label of <paramref name="host"/> when it is exactly one label of a slug's form followed by the domain.</summary>
+    private static string? TryGetSlugLabel(string host, string? baseDomain)
     {
         var normalized = NormalizeHost(host);
-        var application = NormalizeDomain(applicationBaseDomain);
-        if (normalized is null || application.Length == 0)
+        var domain = NormalizeDomain(baseDomain);
+        if (normalized is null || domain.Length == 0)
             return null;
 
-        var suffix = "." + application;
+        var suffix = "." + domain;
         if (!normalized.EndsWith(suffix, StringComparison.Ordinal))
             return null;
 
         var label = normalized[..^suffix.Length];
-        if (label.Contains('.')
-            || !RegistrationNameNormalizer.IsValidSlugFormat(label)
-            || RegistrationNameNormalizer.IsReservedSlug(label))
-        {
-            return null;
-        }
-
-        return label;
+        return !label.Contains('.') && RegistrationNameNormalizer.IsValidSlugFormat(label) ? label : null;
     }
 
     /// <summary>A configured domain as hosts are compared with it: trimmed, lower-cased, without outer dots.</summary>

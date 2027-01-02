@@ -86,6 +86,9 @@ These are the primary Web surfaces that apply the policies (not an exhaustive ac
 | Couriers: the list, adding, connection codes, disconnecting a phone, removing (WAS-381) | `TenantOwner`, plus an open courier package (`[CourierModuleRequired]`, 404 otherwise) | `CouriersController`, a tab of Deliveries. A Central Admin sets the package itself |
 | Assignment (WAS-384): giving orders to couriers, taking them back, a courier who leaves again, not delivered | `CanManageOrders`, plus an open courier package (`[CourierModuleRequired]`, 404 otherwise) | `DeliveriesController`; nav `CanOpenDeliveries` |
 | Closing an order whose package came back (WAS-384) | `CanManageOrders`, also without a courier package | `OrdersController.CloseUndelivered` |
+| Opening the own order channel, with a preview of its page (WAS-410) | `CanManageTenantSettings` (the Owner), only while the channel is released and the business does not have the right | `OwnChannelIntroductionController`; nav `CanOpenOwnChannel` |
+| Asking for the order page's first publishing (WAS-410) | `CanManageTenantSettings` (the Owner), with the [right](../orders/own-channel.md#the-right); closing and opening it afterwards is the Manager's too | `OwnChannelController.RequestPublishing` |
+| The own order channel: its settings, publishing and stopping (WAS-412), the private preview (WAS-410), and its menu (WAS-415) with the two imports (WAS-425, WAS-426) | `TenantManagerOrOwner`, plus the right to the channel (`[OwnChannelRequired]`, 404 otherwise) | `OwnChannelController`, `OwnChannelPreviewController`, `OwnChannelMenuController` and `OwnChannelMenuImportController`; nav `CanManageOwnChannel`. Who opens and ends the right: ([../orders/own-channel.md](../orders/own-channel.md#the-right)) |
 
 `PrintBridgeController` is authenticated under the tenant scheme; individual actions apply device vs security vs manual-print policies as above.
 
@@ -125,7 +128,7 @@ Central admin uses scheme `WaslaCentralAdmin` and is outside this tenant role ma
 
 **Source:** `_TenantLayout.cshtml`, `_TenantSettingsNav.cshtml` and `_TenantSidebarFooter.cshtml` (`src/Wasla.Web/Areas/Tenant/Views/Shared/`), with the permissions of `TenantNavigationAuthorizationService`, read once per page.
 
-The tenant sidebar groups its links. Store status and Menu and products follow Operations as two links of their own, without a group heading. Each link is shown only with the policy of the page it opens, and a group with no link the user may open is not rendered, heading included. Hiding a link is not the check: every page enforces its own policy.
+The tenant sidebar groups its links. Store status, Menu and products and Web orders follow Operations as links of their own, without a group heading. Each link is shown only with the policy of the page it opens, and a group with no link the user may open is not rendered, heading included. Hiding a link is not the check: every page enforces its own policy.
 
 | Group | Link | Route | Policy |
 |-------|------|-------|--------|
@@ -136,6 +139,8 @@ The tenant sidebar groups its links. Store status and Menu and products follow O
 | | Reports | `/reports` | `CanViewReports` |
 | (no heading) | Store status | `/platform-management` | `CanManagePlatformStoreAndMenu` |
 | | Menu and products | `/platform-management/menu` | `CanManagePlatformStoreAndMenu` |
+| | Web orders | `/own-channel` | `TenantManagerOrOwner`, only while the business has the [right](../orders/own-channel.md#the-right) |
+| | Web orders | `/own-channel/introduction` | `CanManageTenantSettings`, only without the right and while the channel is released |
 | Receipt printing | Devices | `/print-bridge/devices` | `CanManagePrintBridgeDevices` |
 | | Printing setup | `/print-bridge/setup` | `CanManageDeviceSecurity` |
 | | Receipt and printer settings | `/settings/receipt-printer` | `CanManageTenantSettings` |
@@ -153,6 +158,7 @@ The tenant sidebar groups its links. Store status and Menu and products follow O
 - What each role sees today:
   - Owner: every group.
   - Deliveries stands in Operations for the Owner, the Manager, the Kitchen and the Cashier only with a courier package, which no business has yet.
+  - Web orders stands below Menu and products for the Owner and the Manager with the right to the channel. Without it the Owner sees the link once the channel is released, and it leads to the [introduction](../orders/own-channel.md#the-introduction-was-410).
   - Manager: Operations, Store status and Menu and products, and Setup and settings with Order settings, Account settings and Logout.
   - Kitchen and Cashier: Orders and Live Screen, and Setup and settings with Account settings and Logout.
   - Viewer: the four Operations links, and Setup and settings with Account settings and Logout.

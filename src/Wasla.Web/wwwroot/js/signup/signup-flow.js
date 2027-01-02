@@ -194,6 +194,11 @@
         }
         if (values.plan.billingPeriod) {
             checkRadio("BillingPeriod", values.plan.billingPeriod);
+            checkRadio("OwnChannel", String(values.plan.wantsOwnChannel));
+        }
+        var pressed = Draft.ownPageFromUrl(window.location.href);
+        if (pressed) {
+            checkRadio("OwnChannel", pressed);
         }
 
         if (!source || !source.exists) {
@@ -308,7 +313,7 @@
 
     function saveSection(id) {
         if (id === "plan") {
-            return api.savePlan(Draft.planRequest({ planCode: valueOf("PlanCode"), billingPeriod: valueOf("BillingPeriod") }));
+            return api.savePlan(Draft.planRequest({ planCode: valueOf("PlanCode"), billingPeriod: valueOf("BillingPeriod"), ownChannel: valueOf("OwnChannel") }));
         }
         if (id === "restaurant") {
             return api.saveRestaurant(Draft.restaurantRequest(restaurantValues()));
@@ -397,6 +402,10 @@
 
         Array.prototype.forEach.call(shell.querySelectorAll("[data-su-progress]"), function (segment) {
             segment.setAttribute("data-state", statusOf(segment.getAttribute("data-su-progress")));
+        });
+
+        Array.prototype.forEach.call(shell.querySelectorAll("[data-su-own-channel-chosen]"), function (element) {
+            element.hidden = valueOf("OwnChannel") !== "true";
         });
 
         shell.setAttribute("data-su-period-shown", isYearly() ? "Yearly" : "Monthly");
@@ -568,6 +577,9 @@
         var error = result.error || {};
         if (error.code === "Signup.Draft.Missing") {
             return showPageAlert(error.message, { text: messages.startAgain, href: window.location.pathname });
+        }
+        if (error.code === "Signup.Terms.NotAccepted") {
+            return showPageAlert(error.message, reloadAction());
         }
         if (error.code === "Signup.Draft.Submitted") {
             if (error.registrationUrl) {
@@ -976,10 +988,17 @@
         if (submitting || busy) {
             return;
         }
+        // The terms of use; the page has the box only while they are published, and the server checks it again.
+        var terms = form.querySelector("[data-su-terms]");
+        if (terms && !terms.checked) {
+            setFieldError(terms.getAttribute("data-su-field"), messages.termsRequired);
+            focusElement(terms);
+            return;
+        }
         submitting = true;
         setSubmitBusy(true);
 
-        api.submit().then(function (result) {
+        api.submit(terms ? { acceptedTermsVersion: terms.value } : {}).then(function (result) {
             if (result.ok && result.data && result.data.redirectUrl) {
                 if (Draft.isPilot(draft) && showPilotOpening(result.data.redirectUrl)) {
                     return;
@@ -1334,9 +1353,22 @@
         renderReceipt();
     });
 
-    form.addEventListener("change", function () {
+    form.addEventListener("change", function (event) {
+        if (event.target.name === "OwnChannel") {
+            keepOwnPageAnswer();
+        }
         renderReceipt();
     });
+
+    function keepOwnPageAnswer() {
+        window.history.replaceState(window.history.state, "", Draft.urlWithOwnPage(window.location.href, valueOf("OwnChannel")));
+        // The language menu was drawn with the address the page was opened with.
+        Array.prototype.forEach.call(document.querySelectorAll(".wm-lang__menu a"), function (link) {
+            var url = new URL(link.href);
+            url.searchParams.set("returnUrl", window.location.pathname + window.location.search);
+            link.href = url.toString();
+        });
+    }
 
     function continueOpenStep() {
         if (state.current === "review") {
@@ -1394,7 +1426,7 @@
         var now = new Date();
         var text;
         try {
-            text = new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
+            text = new Intl.DateTimeFormat(window.WaslaLocale.withLatinDigits(document.documentElement.lang), {
                 day: "numeric", month: "long", year: "numeric", calendar: "gregory"
             }).format(now);
         } catch (e) {

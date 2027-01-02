@@ -22,7 +22,8 @@
         (Value: ReportSections.OpenTime, Key: "Reports.Section.OpenTime"),
         (Value: ReportSections.Cancellations, Key: "Reports.Section.Cancellations")
     };
-    var selectedPlatform = OrderReportFilters.ParsePlatform(q.Platform, out _)?.ToString() ?? "";
+    var chosenPlatform = OrderReportFilters.ParsePlatform(q.Platform, out _);
+    var selectedPlatform = chosenPlatform?.ToString() ?? "";
     var customOpen = Model.StartDateError is not null || Model.EndDateError is not null;
     var today = Wasla.Application.Orders.OrdersReceivedAtQueryRange.FormatWebDate(Model.Today);
 }
@@ -86,7 +87,7 @@
                         <label class="rpt-field__label rpt-field__label--sheet" for="rptPlatform">@L["Reports.PlatformLabel"]</label>
                         <select class="form-select form-select-sm rpt-platform" id="rptPlatform" name="platform" aria-label="@L["Reports.PlatformLabel"]">
                             <option value="">@L["Reports.AllPlatforms"]</option>
-                            @foreach (var platform in Enum.GetValues<FoodPlatform>())
+                            @foreach (var platform in await Wasla.Web.Ui.PlatformFilterOptions.ListAsync(Context, chosenPlatform))
                             {
                                 <option value="@platform" selected="@(selectedPlatform == platform.ToString())">@L[ReportFormat.PlatformKey(platform)]</option>
                             }

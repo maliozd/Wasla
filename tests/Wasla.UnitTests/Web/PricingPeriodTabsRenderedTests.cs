@@ -199,14 +199,14 @@ public sealed partial class PricingPeriodTabsRenderedTests : IAsyncLifetime
     }
 
     internal static string PerMonth(decimal amount, string culture) =>
-        string.Format(CultureInfo.GetCultureInfo(culture), Text("Pricing.PricePerMonth", culture), Amount(amount, culture));
+        string.Format(PageCulture.Of(culture), Text("Pricing.PricePerMonth", culture), Amount(amount, culture));
 
     internal static string PerYear(decimal amount, string culture) =>
-        string.Format(CultureInfo.GetCultureInfo(culture), Text("Pricing.PricePerYear", culture), Amount(amount, culture));
+        string.Format(PageCulture.Of(culture), Text("Pricing.PricePerYear", culture), Amount(amount, culture));
 
     private static string Amount(decimal amount, string culture)
     {
-        var c = CultureInfo.GetCultureInfo(culture);
+        var c = PageCulture.Of(culture);
         return amount.ToString(decimal.Truncate(amount) == amount ? "N0" : "N2", c) + " " + Text("Billing.CurrencyTry", culture);
     }
 

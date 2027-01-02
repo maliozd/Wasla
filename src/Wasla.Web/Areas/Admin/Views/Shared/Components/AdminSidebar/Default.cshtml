@@ -24,6 +24,7 @@
             ("/admin/pending-registrations", IsAt("/admin/pending-registrations"), "bi-clock-history", "Admin.PendingRegistrations", waiting?.Registrations.Count ?? 0),
             ("/admin/yemeksepeti", IsAt("/admin/yemeksepeti"), "bi-link-45deg", "Admin.Yemeksepeti.Title", waiting?.YemeksepetiSetups.Count ?? 0),
             ("/admin/store-change-requests", IsAt("/admin/store-change-requests"), "bi-shop", "Admin.StoreChanges.Title", waiting?.StoreChanges.Count ?? 0),
+            ("/admin/own-channel-requests", IsAt("/admin/own-channel-requests"), "bi-bag-heart", "Admin.OwnChannelRequests.Title", waiting?.OwnChannelRequests.Count ?? 0),
             ("/admin/contact-messages", IsAt("/admin/contact-messages"), "bi-envelope", "Admin.ContactMessages.Title", waiting?.ContactNotifications.Count ?? 0)
         ]),
         ("settings", "Admin.Nav.Settings",

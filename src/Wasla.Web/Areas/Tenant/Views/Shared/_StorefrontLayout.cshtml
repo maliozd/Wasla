@@ -1,0 +1,53 @@
+@using Wasla.Web.Models.OwnChannel
+@using System.Globalization
+@using Wasla.Web.Middleware
+@{
+    // The pages a restaurant's customers see (WAS-416). They stand on their own: no panel layout, no CDN and nothing of the
+    // restaurant's account. Light or dark follows the customer's phone.
+    Layout = null;
+    var header = (StorefrontHeaderModel)ViewData["Header"]!;
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var isRtl = culture.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+    var returnUrl = (Context.Features.Get<OrderPageHostRequest>()?.Path ?? Context.Request.Path).Value;
+    var languages = new[] { ("tr-TR", "Türkçe"), ("en-US", "English"), ("ar-SA", "العربية"), ("ru-RU", "Русский") };
+    var language = languages.FirstOrDefault(l => l.Item1 == culture, languages[0]).Item2;
+}
+<!DOCTYPE html>
+<html lang="@culture" dir="@(isRtl ? "rtl" : "ltr")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    @await Html.PartialAsync("_FaviconLinks")
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/css/wasla-storefront.css" asp-append-version="true" />
+</head>
+<body class="sf@(ViewData["Wide"] is true ? " sf--wide" : null)">
+    <header class="sf-header">
+        @if (header.LogoUrl is not null)
+        {
+            <img class="sf-header__logo" src="@header.LogoUrl" alt="" />
+        }
+        <div class="sf-header__words">
+            <p class="sf-header__name"><bdi>@header.RestaurantName</bdi></p>
+            @if (header.Hours is not null)
+            {
+                <p class="sf-header__hours">@header.Hours</p>
+            }
+        </div>
+        <details class="sf-languages" data-languages>
+            <summary aria-label="@L["Common.Language"]: @language">@language</summary>
+            <ul>
+                @foreach (var (code, name) in languages)
+                {
+                    <li><a href="@Url.Action("Set", "Culture", new { area = "", culture = code, returnUrl })" lang="@code" aria-current="@(code == culture ? "true" : null)" data-language>@name</a></li>
+                }
+            </ul>
+        </details>
+    </header>
+    @RenderBody()
+    <script src="~/js/storefront/storefront-languages.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

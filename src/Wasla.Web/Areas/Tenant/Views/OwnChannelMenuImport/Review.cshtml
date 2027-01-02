@@ -1,0 +1,224 @@
+@model Wasla.Web.Models.OwnChannel.MenuImportReviewViewModel
+@using System.Text.Json
+@using Wasla.Application.OwnChannel.MenuImport
+@using Wasla.Web.Models.OwnChannel
+@using Wasla.Web.OwnChannel
+@using Wasla.Web.OwnChannel.MenuImport
+@{
+    ViewData["Title"] = L["OwnChannel.Import.ReviewTitle"];
+    // A question can hold many option rows and a list many questions; this many are shown at once, the rest with one press.
+    const int shownQuestions = 8;
+    const int bulkFrom = 4;
+    const int namedOptions = 3;
+    var list = Model.List;
+    var fromPlatform = list.Source == MenuImportSource.TrendyolGo;
+    var readAt = UtcTimestampPresentation.ToTurkeyDisplay(list.ReadAt);
+    var products = Enumerable.Range(0, list.Products.Count).ToLookup(p => list.Products[p].Category);
+    var leftOut = list.Products.Count - Model.Selected;
+    var picks = Enumerable.Range(0, list.Groups.Count).Where(g => Model.Fields[g].Any).ToList();
+    var users = Enumerable.Range(0, list.Products.Count).SelectMany(p => list.Products[p].Groups.Distinct().Select(g => (Group: g, Product: p))).ToLookup(x => x.Group, x => x.Product);
+    var offSale = Model.OffSaleLeftOut();
+    string OptionGroup(int g) => list.Groups[g].Name.Length > 0 ? list.Groups[g].Name : L["OwnChannel.Import.NoName"].Value;
+    string Named(IReadOnlyList<string> names) => string.Join(", ", names.Take(namedOptions)) + (names.Count > namedOptions ? " " + L["OwnChannel.Import.AndMore", names.Count - namedOptions].Value : "");
+    var lowers = Model.PercentLowers ?? Model.Percent <= 0m;
+    var anyActive = Model.Questions.Any(q => q.IsActive);
+    var messages = new
+    {
+        ask = L["OwnChannel.Import.Ask.Title"].Value,
+        done = L["OwnChannel.Import.Ask.Done"].Value,
+        more = L["OwnChannel.Import.Ask.More"].Value,
+        approve = L["OwnChannel.Import.Approve"].Value,
+        leftOut = L["OwnChannel.Import.List.Out"].Value,
+        offSale = L["OwnChannel.Import.Options.OffSale"].Value,
+        offSaleAdded = L["OwnChannel.Import.Options.OffSaleAdded"].Value,
+        addAnyway = L["OwnChannel.Import.Options.AddAnyway"].Value,
+        undo = L["OwnChannel.Import.Options.Undo"].Value,
+        andMore = L["OwnChannel.Import.AndMore"].Value,
+        noName = L["OwnChannel.Import.NoName"].Value,
+        noPrice = L["OwnChannel.Import.Item.NoPrice"].Value,
+        noCategory = L["OwnChannel.Import.CategoryUnnamed"].Value,
+        money = OrderUiHelper.FormatMoney(1234.5m)
+    };
+}
+<link rel="stylesheet" href="~/css/wasla-own-channel.css" asp-append-version="true" />
+
+@*
+    The list before it is stored (WAS-425, WAS-426), from Trendyol Go and from an Excel file alike: what is missing as questions, and under
+    them the menu as it will be. Every press posts the whole form, so the page works without its scripts.
+*@
+<div class="wasla-own-channel wasla-settings-page" data-menu-import="@list.Source">
+    <a class="wasla-btn wasla-settings-link wasla-pc-back" href="@Url.Action("Index", "OwnChannelMenu", new { area = "Tenant" })" data-import-leave>
+        <i class="bi bi-chevron-left wasla-pc-back__icon" aria-hidden="true"></i><span>@L["OwnChannel.Menu.Title"]</span>
+    </a>
+    <header class="wasla-page-header">
+        <div class="wasla-page-header__main">
+            <h1 class="wasla-page-header__title">@L["OwnChannel.Import.ReviewTitle"]</h1>
+            <p class="wasla-page-header__description">@L["OwnChannel.Import.NothingYet"]</p>
+        </div>
+    </header>
+
+    <form method="post" action="@Url.Action("Review")" class="wasla-own-channel__import" data-import-review data-shown="@shownQuestions">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="@MenuImportForm.Token" value="@Model.Token" />
+        <input type="hidden" name="@MenuImportForm.AppliedPercent" value="@MenuImportForm.FormatPercent(Model.Percent)" />
+        @* Without the scripts, Enter in a field presses a form's first button: this one only looks at the list again. *@
+        <button type="submit" class="visually-hidden" name="@MenuImportForm.Action" value="@MenuImportForm.LookAgain" tabindex="-1" aria-hidden="true">@L["OwnChannel.Import.LookAgain"]</button>
+
+        @if (Model.Refused is not null)
+        {
+            <div class="alert alert-danger" role="alert" tabindex="-1" data-form-refused="true">@Model.Refused</div>
+        }
+
+        @if (Model.Questions.Count > 0)
+        {
+            <details class="wasla-settings-panel wasla-own-channel__questions" id="questions" open="@(Model.Open > 0)" hidden="@(!anyActive)" data-questions data-state="@(Model.Open > 0 ? "open" : "done")">
+                <summary><span data-questions-title>@(Model.Open > 0 ? L["OwnChannel.Import.Ask.Title", Model.Open] : L["OwnChannel.Import.Ask.Done"])</span><span class="wasla-own-channel__again">@L["OwnChannel.Import.Ask.Show"]</span></summary>
+                <ul>
+                    @foreach (var question in Model.Questions)
+                    {
+                        <partial name="_ImportQuestion" model="new MenuImportQuestionRow(Model, question)" />
+                    }
+                </ul>
+                <div class="wasla-own-channel__questions-more">
+                    <button type="button" class="wasla-settings-action" data-questions-more hidden></button>
+                    @if (Model.Open >= bulkFrom)
+                    {
+                        <button type="submit" class="wasla-own-channel__quiet" name="@MenuImportForm.Action" value="@MenuImportForm.LeaveOutProblems">@L["OwnChannel.Import.LeaveOut"]</button>
+                    }
+                </div>
+            </details>
+        }
+
+        <div class="wasla-own-channel__tools">
+            <details class="wasla-own-channel__fold" id="prices" open="@(Model.PercentError is not null)">
+                <summary>@L["OwnChannel.Import.Percent.Title"]@if (Model.Percent != 0m)
+                    {<span class="wasla-pc-badge" data-tone="neutral" dir="ltr">@(Model.Percent > 0m ? "+" : "")@OwnChannelAmount.Format(Model.Percent) %</span>}</summary>
+                <p id="importPercentHint">@L["OwnChannel.Import.Percent.Text"]</p>
+                <div class="wasla-own-channel__percent">
+                    <select class="form-select form-control wasla-account-input" name="@MenuImportForm.PercentDirection" aria-label="@L["OwnChannel.Import.Percent.Direction"]">
+                        <option value="@MenuImportForm.Lower" selected="@lowers">@L["OwnChannel.Import.Percent.Lower"]</option>
+                        <option value="@MenuImportForm.Raise" selected="@(!lowers)">@L["OwnChannel.Import.Percent.Raise"]</option>
+                    </select>
+                    <input type="text" class="form-control wasla-account-input" name="@MenuImportForm.Percent" value="@(Model.PercentText ?? (Model.Percent == 0m ? null : OwnChannelAmount.Format(Math.Abs(Model.Percent))))" inputmode="decimal" dir="ltr" maxlength="6" autocomplete="off"
+                           aria-label="@L["OwnChannel.Import.Percent.Label"]" aria-describedby="importPercentHint importPercentError" aria-invalid="@(Model.PercentError is null ? null : "true")" data-import-percent />
+                    <button type="submit" class="wasla-settings-action" name="@MenuImportForm.Action" value="@MenuImportForm.ChangePrices" formaction="@Url.Action("Review")#prices" data-import-percent-button>@L["OwnChannel.Import.Percent.Action"]</button>
+                    <partial name="_OwnChannelFieldError" model="@(("importPercentError", Model.PercentError))" />
+                </div>
+            </details>
+
+            @if (picks.Count > 0)
+            {
+                @* Why something the menu had is not in the list, in words and once. The boxes behind it are what is sent. *@
+                <div class="wasla-own-channel__notes" id="options" data-options>
+                    <p data-off-sale hidden="@(offSale.Count == 0)"><span data-off-sale-text>@(offSale.Count == 0 ? "" : L["OwnChannel.Import.Options.OffSale", Named(offSale)])</span> <button type="button" class="wasla-own-channel__quiet" data-live="true" data-off-sale-add>@L["OwnChannel.Import.Options.AddAnyway"]</button></p>
+                    @foreach (var g in picks.Where(g => Model.Fields[g].CanBeLeftOut && Model.AsRead.Groups[g].Note != MenuImportNote.NotOnSale))
+                    {
+                        <p data-left-group="@g" hidden="@list.Groups[g].Add"><span><bdi>@L["OwnChannel.Import.Options.LeftOut", OptionGroup(g)]</bdi></span> <button type="button" class="wasla-own-channel__quiet" data-live="true" data-toggle="@MenuImportForm.Group(g, "add")">@L["OwnChannel.Import.Options.Undo"]<span class="visually-hidden">: @OptionGroup(g)</span></button></p>
+                    }
+                    <div class="wasla-own-channel__picks" tabindex="-1" role="group" aria-labelledby="optionsWhich" data-picks>
+                        <p id="optionsWhich">@L["OwnChannel.Import.Options.Which"]</p>
+                        @foreach (var g in picks)
+                        {
+                            var (group, fields) = (list.Groups[g], Model.Fields[g]);
+                            var always = Enumerable.Range(0, group.Options.Count).Count(o => !fields.Options[o].Pick && group.Options[o].Add);
+                            <fieldset data-pick-group="@g" data-fixed="@always" data-asked="@(fields.AsksOptions ? "true" : null)" data-products="@string.Join(' ', users[g])">
+                                <legend><bdi>@OptionGroup(g)</bdi></legend>
+                                @if (fields.CanBeLeftOut)
+                                {
+                                    <label class="wasla-own-channel__check" data-off="@(Model.AsRead.Groups[g].Note == MenuImportNote.NotOnSale ? "true" : null)" data-name="@OptionGroup(g)"><input type="checkbox" class="form-check-input" name="@MenuImportForm.Group(g, "add")" value="1" checked="@group.Add" data-pick-box="group" /><span>@L["OwnChannel.Import.KeepGroup"]</span></label>
+                                }
+                                @for (var o = 0; o < group.Options.Count; o++)
+                                {
+                                    if (fields.Options[o].Pick)
+                                    {
+                                        var option = group.Options[o].Name.Length > 0 ? group.Options[o].Name : L["OwnChannel.Import.Ask.OptionNumber", o + 1].Value;
+                                        <label class="wasla-own-channel__check" data-off="@(Model.AsRead.Groups[g].Options[o].Note == MenuImportNote.NotOnSale ? "true" : null)" data-name="@option"><input type="checkbox" class="form-check-input" name="@MenuImportForm.Option(g, o, "add")" value="1" checked="@group.Options[o].Add" data-pick-box="option" /><span><bdi>@option</bdi></span></label>
+                                    }
+                                }
+                            </fieldset>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (list.Unmatched.Count > 0)
+            {
+                <details class="wasla-own-channel__fold" data-import-unmatched>
+                    <summary>@L["OwnChannel.Import.UnmatchedTitle", list.Unmatched.Count]</summary>
+                    <p>@L["OwnChannel.Import.UnmatchedText"]</p>
+                    <ul>
+                        @foreach (var row in list.Unmatched)
+                        {
+                            <li>@L["OwnChannel.Import.OptionRow", row.Row]: @(row.ProductName is null ? L["OwnChannel.Import.Unmatched.NoProduct"] : L["OwnChannel.Import.Unmatched.UnknownProduct", row.ProductName])</li>
+                        }
+                    </ul>
+                </details>
+            }
+        </div>
+
+        <header class="wasla-own-channel__list-head">
+            <h2 class="wasla-settings-group__title">@L["OwnChannel.Import.List.Title"]</h2>
+            <p class="wasla-settings-group__description">@L["OwnChannel.Import.List.Text"] <span data-import-left-out>@(leftOut > 0 ? L["OwnChannel.Import.List.Out", leftOut].Value : "")</span></p>
+        </header>
+
+        @for (var c = 0; c < list.Categories.Count; c++)
+        {
+            var category = list.Categories[c];
+            var onlyOptions = products[c].Where(p => Model.AsRead.Products[p].Note == MenuImportNote.OnlyAnOption).ToList();
+            var own = products[c].Except(onlyOptions).ToList();
+            if (own.Count > 0)
+            {
+                <section class="wasla-settings-panel wasla-own-channel__category" id="c@(c)" aria-labelledby="c@(c)-name" data-import-category>
+                    <div class="wasla-own-channel__category-head">
+                        <h3 class="wasla-settings-group__title" id="c@(c)-name"><bdi data-show-category="@MenuImportForm.Category(c)">@(category.Name.Length > 0 ? category.Name : L["OwnChannel.Import.CategoryUnnamed"].Value)</bdi></h3>
+                        <button type="button" class="wasla-own-channel__quiet" data-live="true" data-import-all><span data-when="in">@L["OwnChannel.Import.RemoveAll"]</span><span data-when="out">@L["OwnChannel.Import.AddAll"]</span></button>
+                    </div>
+                    @if (Model.Check.ExistingCategories.Contains(c))
+                    {
+                        <p class="wasla-settings-group__description">@L["OwnChannel.Import.CategoryExists"]</p>
+                    }
+                    <ul class="wasla-own-channel__items">
+                        @foreach (var p in own)
+                        {
+                            <partial name="_ImportProduct" model="new MenuImportProductRow(Model, p)" />
+                        }
+                    </ul>
+                </section>
+            }
+            if (onlyOptions.Count > 0)
+            {
+                <details class="wasla-own-channel__fold" data-only-options open="@onlyOptions.Any(p => list.Products[p].Add)">
+                    <summary>@L["OwnChannel.Import.OnlyOptions.Title", onlyOptions.Count]</summary>
+                    <p>@L["OwnChannel.Import.OnlyOptions.Text"]</p>
+                    <ul class="wasla-own-channel__items">
+                        @foreach (var p in onlyOptions)
+                        {
+                            <partial name="_ImportProduct" model="new MenuImportProductRow(Model, p)" />
+                        }
+                    </ul>
+                </details>
+            }
+        }
+
+        <p class="wasla-own-channel__source">@L[fromPlatform ? "OwnChannel.Import.ReadFromPlatform" : "OwnChannel.Import.ReadFromFile", readAt]@if (fromPlatform)
+            {<text> </text>@L["OwnChannel.Import.CopyIsOnce"]}</p>
+
+        <div class="wasla-own-channel__approve">
+            <p role="status">@if (Model.Questions.Count > 0)
+                {<a href="#questions" data-import-status hidden="@(Model.Open == 0)">@L["OwnChannel.Import.Ask.Title", Model.Open]</a>}</p>
+            <div class="wasla-own-channel__buttons">
+                <a class="wasla-settings-link" href="@Url.Action("Index", "OwnChannelMenu", new { area = "Tenant" })" data-import-leave>@L["Common.Cancel"]</a>
+                <button type="submit" class="btn btn-primary wasla-settings-primary" name="@MenuImportForm.Action" value="@MenuImportForm.Approve" data-import-approve>@L["OwnChannel.Import.Approve", Model.Selected]</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        window.waslaMenuImportMessages = @Html.Raw(JsonSerializer.Serialize(messages));
+    </script>
+    <script src="~/js/own-channel/own-channel-page.js" asp-append-version="true"></script>
+    <script src="~/js/own-channel/menu-import.js" asp-append-version="true"></script>
+    <script src="~/js/own-channel/menu-import-kept.js" asp-append-version="true"></script>
+}

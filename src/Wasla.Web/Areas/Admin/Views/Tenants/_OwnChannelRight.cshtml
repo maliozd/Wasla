@@ -1,0 +1,95 @@
+@model Wasla.Application.Abstractions.Admin.TenantOperationsDetail
+@using Wasla.Application.OwnChannel
+@using Wasla.Domain.Enums
+@using Wasla.Web.Areas.Admin.Models.TenantOperations
+@using Wasla.Web.Formatting
+@* The business's own order page (WAS-412, WAS-410): who opened it, its request to publish, from when it is charged, and the
+   right itself. Ending it stops new orders, so it asks first. *@
+@{
+    var detail = Model;
+    var channel = detail.OwnChannel;
+    var address = Url.Action("Set", "OwnChannelRights", new { area = "Admin", id = detail.Id });
+    var isOrders = detail.Product == TenantProduct.Orders;
+    var about = channel.HasRight ? "Granted" : channel.LastChange is { Granted: false } ? "Ended" : "None";
+    var charged = channel switch
+    {
+        { ChargedFromUtc: { } day, PaysYearly: true } => L["Admin.OwnChannel.Charged.Yearly", AdminOperationsPresenter.DayText(day)],
+        { ChargedFromUtc: { } day } => L["Admin.OwnChannel.Charged.From", AdminOperationsPresenter.DayText(day)],
+        _ => L["Admin.OwnChannel.Charged.Unknown"]
+    };
+}
+<section class="wasla-admin-panel" aria-labelledby="ownChannelHeading" data-own-channel="@(channel.HasRight ? "granted" : "none")">
+    <div class="wasla-admin-panel__head"><h2 id="ownChannelHeading">@L["Admin.OwnChannel.Title"]</h2></div>
+    @if (!isOrders && !channel.HasRight)
+    {
+        <p class="wasla-admin-panel__note">@L["Admin.OwnChannel.NotOrders"]</p>
+    }
+    else
+    {
+        <div class="wasla-admin-package">
+            <p class="mb-2">
+                <span class="wasla-admin-name">@L[channel.HasRight ? "Admin.OwnChannel.State.Granted" : "Admin.OwnChannel.State.None"]</span>
+                @if (!channel.HasRight || channel.FirstPublishedAtUtc is null)
+                {
+                    <span class="wasla-admin-dim">@L[$"Admin.OwnChannel.State.{about}.Text"]</span>
+                }
+            </p>
+            @if (channel.LastChange is { } change)
+            {
+                <p class="mb-2" data-own-channel-by="@change.By">@L[change.Granted ? $"Admin.OwnChannel.Opened.{change.By}" : "Admin.OwnChannel.Closed.Team"]: @AdminOperationsPresenter.Time(change.ChangedAtUtc)</p>
+            }
+            @if (channel.OpenRequestId is { } requestId)
+            {
+                <p class="mb-2" data-own-channel-requested><a class="wasla-admin-name d-inline" asp-area="Admin" asp-controller="OwnChannelRequests" asp-action="Details" asp-route-id="@requestId">@L["Admin.OwnChannel.Requested"]</a> @AdminOperationsPresenter.Time(channel.RequestedAtUtc)</p>
+            }
+            @if (channel.FirstPublishedAtUtc is { } firstPublished)
+            {
+                <p class="mb-2" data-own-channel-first-published>
+                    <span class="wasla-admin-name d-inline">@L["Admin.OwnChannel.FirstPublished"]</span> @AdminOperationsPresenter.Time(firstPublished)
+                    <span class="wasla-admin-dim" data-own-channel-charged>@charged</span>
+                </p>
+            }
+            else if (channel.HasRight)
+            {
+                <p class="mb-2" data-own-channel-first-published>@L["Admin.OwnChannel.NotPublishedYet"]</p>
+            }
+            <p class="wasla-admin-dim mb-0">@L["Admin.OwnChannel.Note", PlanPriceText.Amount(OwnChannelPrice.Monthly, L)]</p>
+            @if (channel.HasRight)
+            {
+                <button type="button" class="btn wasla-admin-action wasla-admin-action--danger" data-bs-toggle="modal" data-bs-target="#endOwnChannelModal">@L["Admin.OwnChannel.End"]</button>
+            }
+            else
+            {
+                <form method="post" action="@address">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="granted" value="true" />
+                    <button type="submit" class="btn wasla-admin-action">@L["Admin.OwnChannel.Give"]</button>
+                </form>
+            }
+        </div>
+    }
+</section>
+@if (channel.HasRight)
+{
+    <div class="modal fade" id="endOwnChannelModal" tabindex="-1" aria-labelledby="endOwnChannelModalLabel" aria-describedby="endOwnChannelModalEffect" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="endOwnChannelModalLabel">@L["Admin.OwnChannel.EndConfirm.Title", detail.Name]</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Common.Close"]"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0" id="endOwnChannelModalEffect">@L["Admin.OwnChannel.EndConfirm.Effect"]</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@L["Common.Cancel"]</button>
+                    <form method="post" action="@address" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="granted" value="false" />
+                        <button type="submit" class="btn btn-danger">@L["Admin.OwnChannel.End"]</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}

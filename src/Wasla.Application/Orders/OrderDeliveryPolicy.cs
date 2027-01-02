@@ -17,6 +17,8 @@ namespace Wasla.Application.Orders;
 /// <item>Customer pickup ("Gel Al"): no courier is involved, and the order is complete when the customer collects it.
 /// The restaurant completes it, ReadyForPickup → Delivered without OnTheWay, on a platform whose completion call Wasla
 /// sends (<see cref="RestaurantCompletesPickup"/>). Elsewhere it is reported by the platform, as before.</item>
+/// <item>The restaurant's own channel (WAS-411): no provider reports anything, so the restaurant completes a customer
+/// pickup and, for its own courier (WAS-420), has both courier steps. It has no other way of delivery.</item>
 /// </list>
 /// The ReadyForPickup → OnTheWay → Delivered transitions stay valid for provider updates; the restaurant's user commands
 /// and the end of an order whose delivery no platform reports are decided here.
@@ -35,9 +37,10 @@ public static class OrderDeliveryPolicy
 
     /// <summary>
     /// Platforms to which Wasla reports that the restaurant's own courier left (WAS-319): Yemeksepeti
-    /// <c>order_picked_up</c>, Trendyol GO <c>manual-shipped</c> (and <c>manual-delivered</c> for the delivery).
+    /// <c>order_picked_up</c>, Trendyol GO <c>manual-shipped</c> (and <c>manual-delivered</c> for the delivery). On the
+    /// own channel nobody is told: both steps are Wasla's own.
     /// </summary>
-    private static readonly FoodPlatform[] RestaurantCourierPlatforms = [FoodPlatform.Yemeksepeti, FoodPlatform.TrendyolYemek];
+    private static readonly FoodPlatform[] RestaurantCourierPlatforms = [FoodPlatform.Yemeksepeti, FoodPlatform.TrendyolYemek, FoodPlatform.OwnChannel];
 
     /// <summary>
     /// How long after it left an order whose delivery is known only to Wasla is closed as delivered when nobody reported
@@ -51,8 +54,12 @@ public static class OrderDeliveryPolicy
         FoodPlatform.Yemeksepeti
         or FoodPlatform.TrendyolYemek;
 
-    /// <summary>Whether Wasla sends the restaurant's completion of a customer-pickup order on <paramref name="platform"/>.</summary>
-    public static bool RestaurantCompletesPickup(FoodPlatform platform) => PickupCompletionPlatforms.Contains(platform);
+    /// <summary>
+    /// Whether the restaurant completes a customer-pickup order of <paramref name="platform"/>: Wasla sends the completion
+    /// to the platform, or there is no provider to send it to.
+    /// </summary>
+    public static bool RestaurantCompletesPickup(FoodPlatform platform) =>
+        !FoodPlatforms.HasProvider(platform) || PickupCompletionPlatforms.Contains(platform);
 
     /// <summary>
     /// Whether the restaurant's own courier takes this order and Wasla reports that the courier left: the restaurant then
@@ -75,7 +82,7 @@ public static class OrderDeliveryPolicy
     /// with: the platform's courier reports it, and a pickup has no courier.
     /// </summary>
     public static string? RefuseCourierPickup(FoodPlatform platform, OrderFulfillmentMode? mode) =>
-        IsReportedByPlatform(platform) && !RestaurantReportsCourierSteps(platform, mode) ? UserPickupNotAllowedKey : null;
+        RestaurantHasNoCourierStep(platform) && !RestaurantReportsCourierSteps(platform, mode) ? UserPickupNotAllowedKey : null;
 
     /// <summary>
     /// The status from which the restaurant may complete this order (→ Delivered), or null when the restaurant does not
@@ -91,6 +98,13 @@ public static class OrderDeliveryPolicy
         if (RestaurantReportsCourierSteps(platform, mode) || DeliveryIsKnownOnlyToWasla(platform, mode))
             return OrderStatus.OnTheWay;
 
-        return IsReportedByPlatform(platform) ? null : OrderStatus.OnTheWay;
+        return RestaurantHasNoCourierStep(platform) ? null : OrderStatus.OnTheWay;
     }
+
+    /// <summary>
+    /// Whether the restaurant has no courier step beyond those the rules above give it: the platform reports them, or it is
+    /// the own channel, where only the restaurant's own courier delivers.
+    /// </summary>
+    private static bool RestaurantHasNoCourierStep(FoodPlatform platform) =>
+        IsReportedByPlatform(platform) || !FoodPlatforms.HasProvider(platform);
 }

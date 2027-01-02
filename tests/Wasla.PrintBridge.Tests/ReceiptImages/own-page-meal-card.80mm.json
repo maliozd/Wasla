@@ -1,0 +1,30 @@
+{
+  "tenantDisplayName": "Deneme Ocakbaşı",
+  "platform": "OwnChannel",
+  "platformDisplayName": "Web Sipariş",
+  "waslaOrderNumber": 3,
+  "externalOrderCode": "GJG2D",
+  "receivedAtUtc": "2026-12-31T16:42:00Z",
+  "customerName": "Ayşe Y.",
+  "customerPhone": "+905320000012",
+  "deliveryAddress": "Deneme Sokak 7, Örnek Mahallesi",
+  "items": [
+    {
+      "quantity": 1,
+      "productName": "Adana dürüm",
+      "lineTotal": 290
+    }
+  ],
+  "subtotal": 290,
+  "deliveryFee": 25,
+  "totalAmount": 315,
+  "paymentMethod": "Kapıda Multinet",
+  "template": {
+    "showPaymentMethod": true,
+    "showCustomerName": true,
+    "showCustomerPhone": true,
+    "showDeliveryAddress": true,
+    "language": "tr"
+  },
+  "fulfillmentMode": "RestaurantCourier"
+}

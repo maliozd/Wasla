@@ -89,6 +89,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.ServiceFee).HasPrecision(18, 2);
         builder.Property(o => o.VatAmount).HasPrecision(18, 2);
         builder.Property(o => o.DiscountAmount).HasPrecision(18, 2);
+        builder.Property(o => o.CashGiven).HasPrecision(18, 2);
 
         builder.Property(o => o.TotalBeforeItemsChanged).HasPrecision(18, 2);
 

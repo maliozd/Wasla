@@ -41,6 +41,7 @@ public sealed class ReceiptPlatformNameTests
     // A payload from a server before WAS-327: only the enum name.
     [InlineData("TrendyolYemek", null, "    Trendyol Go by Uber Eats")]
     [InlineData("Yemeksepeti", null, "          Yemeksepeti")]
+    [InlineData("OwnChannel", null, "          Web Sipariş")]
     // A platform this Print Bridge does not know: the server's name, or else the value as it is.
     [InlineData("NewPlatform", "Yeni Platform", "         Yeni Platform")]
     [InlineData("NewPlatform", null, "          NewPlatform")]

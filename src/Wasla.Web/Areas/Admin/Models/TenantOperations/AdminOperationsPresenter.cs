@@ -125,6 +125,7 @@ public static class AdminOperationsPresenter
     public static string PlatformKey(FoodPlatform platform) => platform switch
     {
         FoodPlatform.Yemeksepeti => "Orders.PlatformYemeksepeti",
+        FoodPlatform.OwnChannel => "Orders.PlatformOwnChannel",
         _ => "Orders.PlatformTrendyolYemek"
     };
 
@@ -182,7 +183,10 @@ public static class AdminOperationsPresenter
         TimeElement(utc, value => Turkey(value).ToString(IsToday(value, nowUtc) ? "t" : "d", CultureInfo.CurrentCulture));
 
     /// <summary>The day in Turkey.</summary>
-    public static IHtmlContent Day(DateTime? utc) => TimeElement(utc, value => Turkey(value).ToString("d", CultureInfo.CurrentCulture));
+    public static IHtmlContent Day(DateTime? utc) => TimeElement(utc, DayText);
+
+    /// <summary>The day in Turkey, for a sentence.</summary>
+    public static string DayText(DateTime utc) => Turkey(utc).ToString("d", CultureInfo.CurrentCulture);
 
     public static bool IsToday(DateTime utc, DateTime nowUtc) => Turkey(utc).Date == Turkey(nowUtc).Date;
 
