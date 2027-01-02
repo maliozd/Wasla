@@ -61,8 +61,8 @@
                             <i class="wasla-live-display-status__icon bi" aria-hidden="true" hidden></i>
                             <span data-sync-status-text>@L["Common.Loading"]</span>
                         </span>
-                        <partial name="_LiveOwnPageStatus" model="navPermissions.CanManageOrderSettings" />
                         <partial name="_LivePrintStatus" model="navPermissions.CanManagePrintBridgeDevices" />
+                        <partial name="_LiveOwnPageStatus" model="navPermissions.CanManageOrderSettings" />
                         @* Refund requests that wait for an answer (WAS-379, orders-refund-notice.js). In the bar, because the List has
                            no counts row. *@
                         <button type="button" id="ordersLiveRefundChip" class="wasla-refund-chip" hidden>
