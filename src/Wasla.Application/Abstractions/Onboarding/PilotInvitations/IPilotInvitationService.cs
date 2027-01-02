@@ -41,7 +41,8 @@ public interface IPilotInvitationService
 
 /// <summary>
 /// The operator's input for a new pilot invitation. City and district are Türkiye names from the reference catalog;
-/// the neighbourhood, street, postal code and note are optional prefill values the owner may change.
+/// the neighbourhood, street, postal code and note are optional prefill values the owner may change. A pilot is always Pro
+/// (owner, 2027-01-02), so there is no plan to name.
 /// </summary>
 public sealed record PilotInvitationRequest(
     string Slug,
@@ -53,7 +54,6 @@ public sealed record PilotInvitationRequest(
     string? StreetAddress,
     string? PostalCode,
     string? AddressNote,
-    string PlanCode,
     TimeSpan Validity);
 
 public enum PilotInvitationCreateOutcome

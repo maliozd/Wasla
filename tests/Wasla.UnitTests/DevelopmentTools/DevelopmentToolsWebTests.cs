@@ -252,6 +252,8 @@ public sealed partial class DevelopmentToolsWebTests
 
         public Task<Wasla.Application.Abstractions.PlatformManagement.PlatformManagementTenantAccess> CheckTenantAsync(Guid tenantId, CancellationToken ct) =>
             Task.FromResult(Wasla.Application.Abstractions.PlatformManagement.PlatformManagementTenantAccess.Allowed);
+
+        public Task<Wasla.Application.Abstractions.PlatformManagement.PlatformManagementTenantAccess> CheckUseAsync(Guid tenantId, CancellationToken ct) => CheckTenantAsync(tenantId, ct);
     }
 
     // Help page --------------------------------------------------------------------------------

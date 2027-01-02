@@ -85,14 +85,32 @@ public sealed class PlatformManagementGateTests
         var notServed = new CountingProducts(served: false);
         var served = new CountingProducts(served: true);
 
-        Assert.Equal(PlatformManagementTenantAccess.NotOrdersTenant, await new PlatformManagementGate(notServed).CheckTenantAsync(Alpha, Ct));
-        Assert.Equal(PlatformManagementTenantAccess.Allowed, await new PlatformManagementGate(served).CheckTenantAsync(Alpha, Ct));
+        Assert.Equal(PlatformManagementTenantAccess.NotOrdersTenant, await new PlatformManagementGate(notServed, new Plans.FixedPackageGate()).CheckTenantAsync(Alpha, Ct));
+        Assert.Equal(PlatformManagementTenantAccess.Allowed, await new PlatformManagementGate(served, new Plans.FixedPackageGate()).CheckTenantAsync(Alpha, Ct));
         // Each check reads the assignment again; nothing is cached.
-        var gate = new PlatformManagementGate(served);
+        var gate = new PlatformManagementGate(served, new Plans.FixedPackageGate());
         await gate.CheckTenantAsync(Alpha, Ct);
         await gate.CheckTenantAsync(Alpha, Ct);
         Assert.Equal((1, 3), (notServed.Reads, served.Reads));
         Assert.Equal([Alpha], served.Tenants.Distinct());
+    }
+
+    /// <summary>
+    /// WAS-430: using it asks the package too, after the assignment. The check without the package stays what the Worker and
+    /// the reading of a menu for the own order page ask.
+    /// </summary>
+    [Theory]
+    [InlineData(true, TenantPackage.Starter, PlatformManagementTenantAccess.NotInPackage)]
+    [InlineData(true, TenantPackage.Pro, PlatformManagementTenantAccess.Allowed)]
+    [InlineData(true, TenantPackage.Enterprise, PlatformManagementTenantAccess.Allowed)]
+    [InlineData(false, TenantPackage.Starter, PlatformManagementTenantAccess.NotOrdersTenant)]
+    [InlineData(false, TenantPackage.Pro, PlatformManagementTenantAccess.NotOrdersTenant)]
+    public async Task UsingIt_AsksThePackage_AfterTheAssignment(bool served, TenantPackage package, PlatformManagementTenantAccess expected)
+    {
+        var gate = new PlatformManagementGate(new CountingProducts(served), new Plans.FixedPackageGate(package));
+
+        Assert.Equal(expected, await gate.CheckUseAsync(Alpha, Ct));
+        Assert.Equal(served ? PlatformManagementTenantAccess.Allowed : PlatformManagementTenantAccess.NotOrdersTenant, await gate.CheckTenantAsync(Alpha, Ct));
     }
 
     [Fact]
@@ -100,7 +118,7 @@ public sealed class PlatformManagementGateTests
     {
         var products = new CountingProducts(served: true);
 
-        Assert.Equal(PlatformManagementTenantAccess.NotOrdersTenant, await new PlatformManagementGate(products).CheckTenantAsync(Guid.Empty, Ct));
+        Assert.Equal(PlatformManagementTenantAccess.NotOrdersTenant, await new PlatformManagementGate(products, new Plans.FixedPackageGate()).CheckTenantAsync(Guid.Empty, Ct));
         Assert.Equal(0, products.Reads);
     }
 
@@ -122,7 +140,7 @@ public sealed class PlatformManagementGateTests
         var central = await CentralAsync(connection, (Alpha, active, product));
 
         await using var reader = new CentralDbContext(central);
-        var gate = new PlatformManagementGate(new TenantProductReader(reader));
+        var gate = new PlatformManagementGate(new TenantProductReader(reader), new Plans.FixedPackageGate());
 
         Assert.Equal(expected, await gate.CheckTenantAsync(Alpha, Ct));
         // Missing from the registry.
@@ -144,7 +162,7 @@ public sealed class PlatformManagementGateTests
             (Guid.NewGuid(), true, TenantProduct.MovingToPos));
 
         await using var reader = new CentralDbContext(central);
-        var tenants = await new PlatformManagementGate(new TenantProductReader(reader)).ListTenantsAsync(Ct);
+        var tenants = await new PlatformManagementGate(new TenantProductReader(reader), new Plans.FixedPackageGate()).ListTenantsAsync(Ct);
 
         Assert.Equal(new HashSet<Guid> { Alpha, Beta }, tenants.ToHashSet());
         Assert.Equal(2, tenants.Count);

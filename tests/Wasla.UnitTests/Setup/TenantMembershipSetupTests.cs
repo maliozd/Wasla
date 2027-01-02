@@ -53,8 +53,11 @@ public sealed class TenantMembershipSetupTests : IDisposable
             Assert.True(created);
         }
 
+        // A business made by the command line is Pro (WAS-430): its row, and the plan its membership remembers.
+        await using (var central = NewCentral())
+            Assert.Equal(TenantPackage.Pro, (await central.Tenants.AsNoTracking().SingleAsync(t => t.Id == tenantId)).Package);
         var membership = await ReadMembershipAsync(tenantId);
-        Assert.Equal(WaslaPlanCodes.Starter, membership.PlanCode);
+        Assert.Equal(WaslaPlanCodes.Pro, membership.PlanCode);
         Assert.Equal(MembershipStatus.Active, membership.Status);
         Assert.Null(membership.TrialEndsAt);
         Assert.Equal("owner@cli.example.test", membership.OwnerEmail);

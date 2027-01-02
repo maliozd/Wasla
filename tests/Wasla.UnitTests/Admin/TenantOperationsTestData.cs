@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Wasla.Application.Abstractions.Plans;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
@@ -187,6 +188,7 @@ internal sealed class CentralTestDatabase : IDisposable
             DatabaseName = $"Wasla_Tenant_{slug}",
             EncryptedConnectionString = encryptedConnectionString,
             IsActive = isActive,
+            Package = TenantPackages.FromPlanCode(planCode) ?? TenantPackage.Pro,
             LastMigrationAt = lastMigrationResult is null ? null : created,
             LastMigrationResult = lastMigrationResult,
             CreatedAt = created,

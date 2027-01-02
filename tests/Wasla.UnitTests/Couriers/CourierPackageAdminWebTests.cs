@@ -97,8 +97,9 @@ public sealed class CourierPackageAdminWebTests : IAsyncLifetime
     private static string Chosen(string page) =>
         Value(Assert.Single(Choices(page), i => i.Contains("checked", StringComparison.Ordinal)));
 
+    /// <summary>The choices of the courier package. The page's other package (WAS-430) has buttons, not choices.</summary>
     private static IEnumerable<string> Choices(string page) =>
-        System.Text.RegularExpressions.Regex.Matches(page, "<input[^>]*name=\"package\"[^>]*>").Select(m => m.Value);
+        System.Text.RegularExpressions.Regex.Matches(page, "<input[^>]*type=\"radio\"[^>]*name=\"package\"[^>]*>").Select(m => m.Value);
 
     private static string Value(string input) => input.Split("value=\"")[1].Split('"')[0];
 

@@ -9,7 +9,7 @@ namespace Wasla.UnitTests.Admin;
 
 public sealed class CentralAdminTenantOperationsServiceTests : IDisposable
 {
-    private static readonly string[] Plans = ["Starter", "Pro", "ProPlus", "Enterprise"];
+    private static readonly string[] Plans = ["Starter", "Pro", "Enterprise"];
     private static readonly DateTime Now = TenantSeed.Now;
 
     private readonly CentralTestDatabase _central = new();
@@ -139,13 +139,14 @@ public sealed class CentralAdminTenantOperationsServiceTests : IDisposable
         Assert.Equal(["failed"], Slugs(await ListAsync(Query(migration: "failed"))));
         Assert.Equal(["unrecorded"], Slugs(await ListAsync(Query(migration: "not-recorded"))));
         Assert.Equal(["active-pro", "inactive-starter"], Slugs(await ListAsync(Query(migration: "succeeded"))).Order());
-        Assert.Equal(["active-pro", "failed"], Slugs(await ListAsync(Query(plan: "pro"))).Order());
-        Assert.Equal(["unrecorded"], Slugs(await ListAsync(Query(plan: "none"))));
+        // A business without a membership row has a package as well.
+        Assert.Equal(["active-pro", "failed", "unrecorded"], Slugs(await ListAsync(Query(plan: "pro"))).Order());
+        Assert.Equal(["inactive-starter"], Slugs(await ListAsync(Query(plan: "starter"))));
         Assert.Equal(["active-pro"], Slugs(await ListAsync(Query(plan: "pro", status: "active", migration: "succeeded"))));
 
         var failed = (await ListAsync(Query(migration: "failed"))).Items.Single();
         Assert.Equal(TenantMigrationRecord.Failed, failed.MigrationRecord);
-        Assert.Equal("Pro", failed.PlanCode);
+        Assert.Equal(TenantPackage.Pro, failed.Package);
     }
 
     [Fact]

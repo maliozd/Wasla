@@ -382,7 +382,7 @@ public sealed class OrderAutomationAgeTests : IDisposable
             [_trendyol, _yemeksepeti],
             new PassthroughSecrets(),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
-            new OrderAutoApproveService(_tenants, Actions(), ReceiptCreation(), NullLogger<OrderAutoApproveService>.Instance),
+            new OrderAutoApproveService(_tenants, Actions(), ReceiptCreation(), new Plans.FixedPackageGate(), NullLogger<OrderAutoApproveService>.Instance),
             ReceiptCreation(),
             NullTenantChangeNotifier.Instance,
             NullLogger<OrderSyncService>.Instance,

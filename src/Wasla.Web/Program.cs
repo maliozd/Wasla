@@ -79,6 +79,7 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();
 builder.Services.AddScoped<ITenantNavigationAuthorizationService, TenantNavigationAuthorizationService>();
 builder.Services.AddScoped<Wasla.Web.Ui.NoPlatformReader>();
+builder.Services.AddScoped<Wasla.Web.Plans.PackageOfferReader>();
 // Post-login destination: a safe ReturnUrl the user may open, otherwise the role's landing page (WAS-113).
 builder.Services.AddWaslaTenantLandingPages();
 // Print Bridge updates (WAS-63): the release offered to devices is the downloadable setup and its metadata.

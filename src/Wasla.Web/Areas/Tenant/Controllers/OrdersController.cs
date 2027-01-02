@@ -6,6 +6,7 @@ using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.Abstractions.PlatformConnections;
+using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Abstractions.Tenant;
@@ -167,12 +168,14 @@ public sealed class OrdersController : BaseController
 
     /// <summary>
     /// Saves the settings the form carries and leaves the others as they are, so a page that shows older values cannot
-    /// write them back. The answer has every setting as it is saved now.
+    /// write them back. The answer has every setting as it is saved now. Automatic approval is refused (403) for a business
+    /// whose package does not include it; what it had saved stays saved and has no effect.
     /// </summary>
     [ValidateAntiForgeryToken]
     [HttpPost("order-settings")]
     [Authorize(Policy = TenantPolicies.TenantManagerOrOwner)]
     public async Task<IActionResult> UpdateOrderSettings(
+        [FromServices] IPackageGate packages,
         [FromForm] bool? autoApproveNewOrders,
         [FromForm] bool? autoPrintReceiptOnAutoApprove,
         [FromForm] int? receiptPrintCopyCount,
@@ -189,6 +192,9 @@ public sealed class OrdersController : BaseController
         {
             return BadRequest(new { message = _localizer["Orders.OrderSettingsUpdateFailed"].Value });
         }
+
+        if (autoApproveNewOrders is not null && !await packages.IncludesAsync(tenant.Id, PackageFeature.AutomaticApproval, ct))
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = _localizer["Package.AutoApproval.Refused"].Value });
 
         var command = new UpdateTenantOrderSettingsCommand(
             autoApproveNewOrders,

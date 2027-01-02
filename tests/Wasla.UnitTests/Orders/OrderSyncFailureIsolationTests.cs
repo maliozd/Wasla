@@ -343,7 +343,7 @@ public sealed class OrderSyncFailureIsolationTests : IDisposable
             new IFoodPlatformClient[] { _trendyol, _yemeksepeti },
             new PassthroughSecrets(),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
-            new OrderAutoApproveService(_tenants, _approvals, _receipts, NullLogger<OrderAutoApproveService>.Instance),
+            new OrderAutoApproveService(_tenants, _approvals, _receipts, new Plans.FixedPackageGate(), NullLogger<OrderAutoApproveService>.Instance),
             _receipts,
             NullTenantChangeNotifier.Instance,
             NullLogger<OrderSyncService>.Instance,

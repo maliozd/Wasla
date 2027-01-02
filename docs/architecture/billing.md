@@ -54,7 +54,17 @@ Source: `SubscriptionStatusTransitions`. Every other move, including any to `Non
 
 ## Plans and packaging
 
-Product decision of 2026-11-17. The device limit and the count tiers it retires were removed from the code afterwards; what the code does now is under [Current behavior](#current-behavior), and what is still open under [Known discrepancies](#known-discrepancies).
+Product decisions of 2026-11-17 (no count limits) and 2027-01-02 (the three packages and what separates them, WAS-430). What the code does now is under [Current behavior](#current-behavior), and what is still open under [Known discrepancies](#known-discrepancies).
+
+| | Starter | Pro | Enterprise |
+|---|---|---|---|
+| Price, VAT included | 599 TL a month, 5,990 TL a year | 999 TL a month, 9,990 TL a year | On request, no public price |
+| Orders on one screen, Live Screen with sound, receipt printing, order history | Yes | Yes | Yes |
+| Automatic approval | No | Yes | Yes |
+| Reports: pages, Excel, CSV and PDF files, report emails | No | Yes | Yes |
+| Menu and store management on the platform: prices, off sale, opening and closing the store | No | Yes | Yes |
+
+**Add-ons** are the same for every package and paid monthly: the own order channel, its own domain, and the courier package. Nothing bills them yet; the two below are the ones that exist in code.
 
 **The courier package** (Wasla Kurye, WAS-381) is an add-on of 399 TL a month, VAT included, separate from these plans: one package with everything in it, the live location included (owner, 2027-01-02). Nothing here bills it, and no code knows the price. `Tenants.CourierPackage` is set by a Central Admin, with no price, payment or subscription record. Later the business buys it itself in its panel (owner, 2026-12-28); that work has its own issue and calls the same operation, `ICourierPackageService`. See [../orders/couriers.md](../orders/couriers.md#the-package).
 
@@ -62,17 +72,39 @@ Product decision of 2026-11-17. The device limit and the count tiers it retires 
 
 ### Approved target
 
-- **Packages.** The self-service plans (Starter, Pro, Pro+) and Enterprise, the highest package.
+- **Packages.** Starter and Pro, which a restaurant can choose itself, and Enterprise. There is no fourth package: Pro+ was withdrawn on 2027-01-02.
+- **Order work is in every package.** Approving, rejecting, cancelling, [taking a sold-out product out of an order](../orders/lifecycle.md#taking-a-sold-out-product-out-of-an-order-was-375), refund answers, printing and history never ask for a package.
 - **No printer or device count limit.** No package limits how many printers or active Print Bridge devices a tenant uses, and packages are not distinguished by such counts. The 1 / 3 / 10 / unlimited device tiers are retired.
 - **Protections stay.** Device registration, device-token authentication, revocation, tenant isolation and abuse protections remain required. They are not commercial limits and are not removed with them.
-- **Enterprise.** Includes the planned multi-branch offering, with custom pricing and manual onboarding. It has no public price and no "starting from" amount, and no self-service signup or checkout. Enquiries go through contact and sales.
+- **Enterprise.** For businesses with more than one branch, with custom pricing and manual onboarding. It has no public price and no "starting from" amount, and no self-service signup or checkout. Enquiries go through contact and sales. In code it includes what Pro includes, nothing more.
 - **Multi-branch is planned, not built.** A tenant is one restaurant location and nothing groups tenants ([tenancy.md](tenancy.md#future-multi-location-direction)). The offering needs technical discovery before it is designed. Until it is built, documentation and product text do not present it as operational.
 
 ### Current behavior
 
+- **The record.** `Tenants.Package` (`TenantPackage`: Starter 1, Pro 2, Enterprise 3) says which package a business has. Its database default is Pro: every business that existed before WAS-430 is Pro, and so is a row the release before it inserts. `TenantMemberships.PlanCode` and the registration's plan code only say what the signup named; nothing decides by them.
+- **How a business gets its package.**
+  - Provisioning takes the registration's plan. A plan code no package has (a Pro+ registration made by the previous release after the migration) becomes Pro.
+  - A pilot invitation is always Pro, and so is a tenant made with `add-tenant`.
+  - A Central Admin changes it on the business's page (`POST /admin/restaurants/{id}/package`, `ITenantPackageService`). Every change adds a row to `TenantPackageChanges`: before, after, who and when. Going to Starter asks first and says that automatic approval stops. Buying a package in the panel comes later (WAS-151) and will call the same operation.
+- **What a package includes** is said in one place, `TenantPackages.Includes` (`PackageFeature`: automatic approval, reports, platform management).
+- **The check.** `IPackageGate` reads the package from CentralDb on every call and keeps nothing, so a change counts from the next request or Worker pass. A tenant that is missing, inactive or not on Orders has no package. Every entry asks it on the server:
+
+| Part | Where it is asked | Without the package |
+|---|---|---|
+| Automatic approval | `OrderAutoApproveService`, the one way every order takes in Worker, Api and Web | The pending approval ends without a provider call; the order stays New and waits for a person |
+| Its setting | `POST /orders/order-settings` with `autoApproveNewOrders` | 403, nothing saved. The other settings of that page save as before |
+| Report pages, files and the report emails' settings | `[ReportsPackageRequired]` on `ReportsController` and `ReportMailController` | 403: a page address shows one calm page, a write gets no body |
+| Report emails | `ReportMailRun`, before anything is noted or sent | A waiting email is withdrawn and no new one is noted |
+| `GET /api/dashboard/report` | The action, before the filter is read | 403. The day's figures (`summary`, `today`) stay open |
+| Menu and store screens and writes | `[PlatformManagementRequired]`, and again in `PlatformCommandService` and `PlatformBranchQuery` (`IPlatformManagementGate.CheckUseAsync`) | The same 403; nothing is recorded or sent |
+
+- **Saved choices stay.** Automatic approval, report email settings and every other saved choice are kept while the package does not include them. They have no effect, and they work again after the change back. An order that waited meanwhile is not approved afterwards.
+- **What goes on for Starter.** A platform command sent before the change is followed to its end by the Worker. The Worker also keeps reading each store's status. Copying the Trendyol Go menu into the own order page only reads it, and stays open.
+- **In the panel.** The entries stay in the menu with a small "Pro" mark. The page behind them says what the part does, that it belongs to Pro, the price in effect (none when no price is set) and how to get it: an Owner writes to us, anybody else asks the Owner. Order settings shows one row in place of the automatic approval switch, and says so when a saved "on" has stopped. The Live Screen shows nothing about packages.
 - **No device limit.** No code counts a tenant's active Print Bridge devices against a number. The new-device exchange, a move (WAS-91), and the Web panel's create and reactivate add a device whatever the tenant already has; the `device_limit_reached` refusal, `PrintBridgeDeviceLimitReachedException`, the device quota of the Devices page and their texts are gone, in Web and in Print Bridge. No technical ceiling replaces the count.
 - **Protections kept.** Those four writers still take the tenant's setup lock (with the installation lock first for the exchange and the move), because it serializes them with the session's end and the development tenant reset, and the installation lock keeps one computer registered to one tenant. Device-token authentication, revocation (token regeneration, removal, deactivation), tenant-scoped management, the move's proofs, the setup code's single use and expiry, and the rate limits are unchanged. Details: [print-bridge.md](../integrations/print-bridge.md#device-identity).
-- **No count tiers.** `WaslaPlanDefinition` has no included device count, device-limit label or "starting from" flag. The marketing pricing cards and the signup plan summary show no printer or device count, and the plan features no longer list one (Pro+'s "more flexible device usage" went with the 10-device tier).
+- **No count tiers.** `WaslaPlanDefinition` has no included device count, device-limit label or "starting from" flag. The marketing pricing cards and the signup plan summary show no printer or device count, and the plan features list none.
+- **Add-ons on the pricing page.** One line under the cards names Web Sipariş and its price (`OwnChannelPrice.Monthly`), and only while the channel is released (`Wasla:OwnChannel:Enabled`). The own domain and the courier package cannot be bought today, so they are not named.
 - **Printers.** Each Print Bridge installation prints to one selected printer (`PrintBridgeOptions.PrinterName`). There is no separate printer count, and no count bounds the number of installations.
 - **Operational counts.** The Devices page shows the active devices and the devices online now; Central Admin shows a tenant's devices 50 per page, with counts over all of them ([tenant-operations-center.md](../operations/tenant-operations-center.md)). They describe the devices; none is a limit.
 - **Enterprise price.** The Enterprise card (both periods) and the signup summary show the custom-pricing label (`Pricing.ContactSales`: "Özel fiyat", "Custom pricing"), never an amount.
@@ -94,7 +126,7 @@ Two different mappings are involved, and only the first is Wasla's:
 - **The summary shows what checkout charges.** `/checkout/review` uses `BillingPlanPriceQueries.ForRegistrationAsync`: once the registration's subscription has started, its stored snapshot (amount, currency, plan and period), with the VAT choice of the very row it was priced from (`PlanPriceId`); before that, the price in effect. A later price, even with another VAT choice, never changes what an existing subscription shows or is charged, which is also what a repeated `StartForRegistrationAsync` keeps. The summary and checkout read the same clock.
 - **VAT.** Each row states whether its amount includes VAT (`VatIncluded`, a required choice). The amount charged is the stored amount either way; Wasla does not add or remove VAT. Tax treatment of the payment is WAS-153.
 - **Changes.** Rows are unique per plan, period and effective time and cannot be deleted while a subscription references them. EF refuses a tracked change to any column (`PropertySaveBehavior.Throw`). A price change is a new row with a later effective time. The only in-place change is the correction of a row that nothing references, described below.
-- **Current state: no rows.** The migration creates the table empty and nothing seeds it, so every checkout start returns `PriceNotConfigured` until a Central Admin sets prices (see [Price decision required](#price-decision-required)). Nothing calls the start yet (WAS-149), so no current flow changes.
+- **Current state: no rows.** The migration creates the table empty and nothing seeds it, so every checkout start returns `PriceNotConfigured` until a Central Admin sets prices (see [Prices to enter at go-live](#prices-to-enter-at-go-live)). Nothing calls the start yet (WAS-149), so no current flow changes.
 
 ### Central Admin plan prices page
 
@@ -218,6 +250,16 @@ Migration `AddBillingPlanPriceCorrections` (CentralDb only, GitHub #64):
 - Rollback: `Down` refuses with error 50064 and changes nothing while any correction is recorded. With none, it drops the table and the column, and the prices keep their current values.
 - It was verified on throwaway LocalDB databases only (`BillingPlanPriceCorrectionMigrationSqlServerTests`).
 
+Migration `AddTenantPackages` (CentralDb only, WAS-430):
+
+- It adds `Tenants.Package` (`int NOT NULL`, default 2 = Pro) and creates `TenantPackageChanges` with its index on `(TenantId, Id)`.
+- It replaces the withdrawn plan code: `ProPlus` becomes `Pro` in `PendingRegistrations`, `RegistrationDrafts`, `TenantMemberships` and `BillingSubscriptions`, and every pilot registration and its draft becomes `Pro`. A database without such rows is left as it is.
+- **Prices.** A Pro+ price never becomes a Pro price. A `BillingPlanPrices` row for `ProPlus` that no subscription and no correction refers to is deleted; any other stays as evidence and is offered nowhere.
+- Safe beside the running release: that release reads none of it, and the default fills the column for the rows it inserts.
+- Order: apply it with `migrate-central` before the new Web, Api and Worker start; they read the column.
+- Rollback: `Down` refuses with error 50430 and changes nothing while any package change is recorded or any business is not Pro, because the previous release would give every business everything. The `ProPlus` values do not come back.
+- It was verified on throwaway LocalDB databases only (`TenantPackageMigrationSqlServerTests`).
+
 ## Deferred work
 
 | Issue | Left for it |
@@ -232,21 +274,29 @@ Migration `AddBillingPlanPriceCorrections` (CentralDb only, GitHub #64):
 
 No outbox and no subscription state-history table exist: no current flow needs them, and each later issue adds what its flow requires. The only history table is the plan price correction audit above.
 
-## Price decision required
+## Prices to enter at go-live
 
-No price is seeded and none lives in code. Until a Central Admin enters the decided prices on the plan prices page, every self-service plan and period shows "price not set yet" on the pricing section, signup and the checkout summary, and no checkout can start. The decision needed, from the product/commercial owner:
+No price is seeded and none lives in code. Until a Central Admin enters the prices on the plan prices page (`/admin/billing/plan-prices`), every self-service plan and period shows "price not set yet" on the pricing section, signup and the checkout summary, the panel's page about a package names no price, and no checkout can start. The owner decided the amounts on 2027-01-02. These four rows are to be entered, each in TRY with VAT included, from the day of the go-live:
 
-1. The charge amount for each self-service plan (Starter, Pro, Pro+) and each period (Monthly, Yearly), set separately. Before WAS-147 the public pages showed 300/600/1,200 TL monthly and a yearly price computed as 10 × monthly with a "2 months" note; those built-in amounts and the note are removed.
-2. Whether each amount includes VAT, since the provider charges exactly the stored amount.
-3. The date from which they apply.
+| Plan | Period | Amount |
+|---|---|---|
+| Starter | Monthly | 599 TL |
+| Starter | Yearly | 5,990 TL |
+| Pro | Monthly | 999 TL |
+| Pro | Yearly | 9,990 TL |
+
+If a row for Starter or Pro exists already, a new row with the new amount and date replaces it ([Correcting and superseding a price](#correcting-and-superseding-a-price)). Enterprise gets no row.
 
 Once entered, every public page shows them without a code change. The Development payment simulator still marks a registration paid without a price; it writes no billing row and charges nothing.
 
 ## Known discrepancies
 
 - **Tenant status fields.** `Tenant.SubscriptionStatus` and `Tenant.BillingPaymentStatus` are written at provisioning (`Trialing`, `Paid`) and never read. They are not the billing source of truth. A free pilot ([signup-registration.md](signup-registration.md#pilot-invitations)) keeps the values `add-tenant` leaves instead, and writes no `BillingSubscriptions` or `BillingPayments` row.
-- **Multi-branch wording.** The Enterprise card still lists "Çoklu şube desteği" / "Multi-branch support" (`Pricing.Plan.Enterprise.Feature2`) and the signup plan step asks "Birden fazla şube veya özel entegrasyon mu gerekiyor?" (`Signup.Flow.EnterpriseQuestion`), although multi-branch is planned, not built. Changing product claims was outside the device-limit work; the wording is a separate decision.
+- **Enterprise and several branches.** The Enterprise card and the signup plan step speak to businesses with more than one branch and ask them to write to us. They name no multi-branch feature, because none is built.
+- **A package is not tied to a payment.** Nothing changes `Tenants.Package` when a payment fails or a subscription ends, and a change of the package changes no subscription. That is WAS-151.
 
 ## Tests
+
+Packages (`tests/Wasla.UnitTests/Plans/`, WAS-430): the matrix, the gate over the tenant registry and the change with its audit (`TenantPackageServiceTests`); every gated Web entry with a Starter and a Pro session of two businesses, the change back, the roles, the page and the settings row (`PackageWebAccessTests`); the Central Admin page (`TenantPackageAdminWebTests`); the migration on a real SQL Server (`TenantPackageMigrationSqlServerTests`). The Worker and Api sides are in `OrderAutomationRecoveryTests`, `ReportMailRunTests`, `PlatformCommandServiceTests`, `PlatformCommandWorkerTests` and `OrderReportApiFilterTests`.
 
 `tests/Wasla.UnitTests/Billing/`: state machine and fail-closed checks (`SubscriptionStatusTransitionTests`), the store over a SQLite CentralDb built from the model, including plan price resolution, tenant A/B isolation, sandbox/production separation, duplicates, repeated writes, immutable snapshots and a concurrent write between read and save (`BillingSubscriptionStoreTests`), mapping and migration shape (`BillingPersistenceModelTests`), boundaries and data minimization (`BillingBoundaryTests`), paid-period coverage including future periods, gaps and out-of-order payments (`BillingVerifiedPeriodTests`), plan price input rules, effective dates, checkout and withdrawal (`BillingPlanPriceAdminServiceTests`), correction and supersede: the audit with the admin and both values, kept and past dates, validation, references, stale forms, duplicates, and a checkout or a reference arriving between read and write (`BillingPlanPriceCorrectionTests`), the Central Admin page over real HTTP: access, antiforgery, every validation message, duplicates and withdrawal (`Admin/AdminBillingPlanPricesWebTests`), and correction, supersede, refusal for a referenced price (also one referenced after the page loaded), stale forms and localized row actions (`Admin/AdminBillingPlanPriceCorrectionWebTests`), the rendered checkout summary (`Signup/CheckoutReviewPriceRenderedTests`), the public pricing section, signup and checkout summary following Central Admin prices, including future prices, separate monthly and yearly prices, missing prices in every culture and a started subscription keeping its price and VAT after a later price (`Signup/PublicPlanPricesRenderedTests`), the price wording and the yearly-saving rule (`Web/PlanPriceTextTests`, `Signup/signup-plan-price.test.js`), the simulator (`BillingSimulationIsolationTests`), and on a real SQL Server simultaneous writers, database constraints, the rollback guards and a correction racing a checkout start in both orders and at once (`BillingSqlServerTests`, `BillingMigrationSqlServerTests`, `BillingPlanPriceCorrectionSqlServerTests`, `BillingPlanPriceCorrectionMigrationSqlServerTests`; see [../operations/testing.md](../operations/testing.md#sql-server-concurrency-tests)).

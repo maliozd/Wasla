@@ -88,7 +88,7 @@ public sealed class AdminBillingPlanPricesWebTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, page.Status);
         Assert.Empty(StoredPrices());
         var body = WebUtility.HtmlDecode(page.Body);
-        foreach (var plan in new[] { "Starter", "Pro", "ProPlus" })
+        foreach (var plan in new[] { "Starter", "Pro" })
         foreach (var period in new[] { "Monthly", "Yearly" })
         {
             var row = Row(body, $"data-plan=\"{plan}\" data-period=\"{period}\"");

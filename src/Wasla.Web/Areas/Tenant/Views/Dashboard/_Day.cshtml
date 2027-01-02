@@ -110,5 +110,8 @@
     {
         <span class="wasla-dash-key" aria-hidden="true"><i class="wasla-dash-key__mark"></i>@weekday</span>
     }
-    <a class="wasla-dash-link" href="/reports?preset=today">@L["Dashboard.Day.Report"]</a>
+    @if (Model.LinksToReport)
+    {
+        <a class="wasla-dash-link" href="/reports?preset=today">@L["Dashboard.Day.Report"]</a>
+    }
 </div>

@@ -15,12 +15,12 @@ namespace Wasla.UnitTests.Web;
 /// The billing period tabs of the public pricing section (issue #65), as the real Production host renders them: every
 /// plan card carries both periods' prices, already worded by the server, and only the monthly block is visible until
 /// the tabs choose another period. The prices come from a fixed <see cref="IBillingPlanPriceReader"/>: Starter has a
-/// monthly and a yearly price with different VAT choices, Pro only a monthly one, Pro+ none.
+/// monthly and a yearly price with different VAT choices, Pro only a monthly one.
 /// </summary>
 public sealed partial class PricingPeriodTabsRenderedTests : IAsyncLifetime
 {
     private static readonly ResourceManager Resources = new("Wasla.Web.Resources.SharedResource", typeof(Wasla.Web.SharedResource).Assembly);
-    private static readonly string[] SelfServicePlans = ["Starter", "Pro", "ProPlus"];
+    private static readonly string[] SelfServicePlans = ["Starter", "Pro"];
 
     internal static readonly BillingPriceQuote[] MixedPrices =
     [
@@ -72,10 +72,6 @@ public sealed partial class PricingPeriodTabsRenderedTests : IAsyncLifetime
         AssertBlock(pro["Monthly"], hidden: false, priceSet: true, PerMonth(1234.50m, culture), Text("Billing.VatIncluded", culture));
         AssertBlock(pro["Yearly"], hidden: true, priceSet: false, Text("Billing.PriceNotSet", culture), vat: null);
 
-        var proPlus = Periods(Card(home, "ProPlus"));
-        AssertBlock(proPlus["Monthly"], hidden: false, priceSet: false, Text("Billing.PriceNotSet", culture), vat: null);
-        AssertBlock(proPlus["Yearly"], hidden: true, priceSet: false, Text("Billing.PriceNotSet", culture), vat: null);
-
         // Enterprise keeps its contact-sales labels: the monthly one and, for yearly, the one signup shows.
         var enterprise = Periods(Card(home, "Enterprise"));
         AssertBlock(enterprise["Monthly"], hidden: false, priceSet: null, Text("Pricing.ContactSales", culture), vat: null);
@@ -126,7 +122,7 @@ public sealed partial class PricingPeriodTabsRenderedTests : IAsyncLifetime
         // The controlled region holds every plan card; the announcement region starts empty.
         var panel = home.IndexOf("<div class=\"wm-pricing\" id=\"pricing-plans\"", StringComparison.Ordinal);
         Assert.True(panel > tablist.Index, "The cards do not follow the tabs");
-        Assert.All(new[] { "Starter", "Pro", "ProPlus", "Enterprise" },
+        Assert.All(new[] { "Starter", "Pro", "Enterprise" },
             plan => Assert.True(home.IndexOf($"aria-labelledby=\"plan-{plan}\"", StringComparison.Ordinal) > panel, plan));
         Assert.Contains("<p class=\"wm-visually-hidden\" role=\"status\" data-wm-period-status></p>", home, StringComparison.Ordinal);
     }

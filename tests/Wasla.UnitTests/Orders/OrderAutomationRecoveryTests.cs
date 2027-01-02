@@ -37,6 +37,7 @@ public sealed class OrderAutomationRecoveryTests : IDisposable
     private readonly Guid _owner = Guid.NewGuid();
     private readonly FakeProvider _provider = new();
     private readonly RecordingNotifier _notifier = new();
+    private readonly Plans.FixedPackageGate _packages = new();
 
     public OrderAutomationRecoveryTests()
     {
@@ -177,6 +178,35 @@ public sealed class OrderAutomationRecoveryTests : IDisposable
         Assert.Empty(_provider.Accepted);
         Assert.Equal(OrderStatus.New, order.InternalStatus);
         Assert.Null(order.AutoApproveState);
+    }
+
+    /// <summary>
+    /// WAS-430: with a package without automatic approval the order waits for a person, although the business's saved choice
+    /// is on. After the change back new orders are approved again; the one that waited is not approved behind the operator.
+    /// </summary>
+    [Fact]
+    public async Task AutoApproveOutsideThePackage_LeavesTheOrderNew_WithoutAProviderCall_AndWorksAgainAfterTheChangeBack()
+    {
+        await SeedTenantAsync(TenantOperationalMode.Live, autoApprove: true, autoPrint: true);
+        _packages.Package = TenantPackage.Starter;
+        _provider.Orders = [ProviderOrder("starter", "Created")];
+
+        await Worker().SyncTenantAsync(_tenant, Ct);
+        await Recovery().RecoverPendingAutomationAsync(_tenant, Ct);
+
+        var waiting = await OrderAsync("starter");
+        Assert.Empty(_provider.Accepted);
+        Assert.Equal(OrderStatus.New, waiting.InternalStatus);
+        Assert.Null(waiting.AutoApproveState);
+        Assert.Empty(await ReceiptOrderIdsAsync());
+
+        _packages.Package = TenantPackage.Pro;
+        _provider.Orders = [ProviderOrder("starter", "Created"), ProviderOrder("pro", "Created")];
+        await Worker().SyncTenantAsync(_tenant, Ct);
+
+        Assert.Equal(["pro"], _provider.Accepted);
+        Assert.Equal(OrderStatus.New, (await OrderAsync("starter")).InternalStatus);
+        Assert.Equal(OrderStatus.Preparing, (await OrderAsync("pro")).InternalStatus);
     }
 
     [Fact]
@@ -585,7 +615,7 @@ public sealed class OrderAutomationRecoveryTests : IDisposable
             new IFoodPlatformClient[] { _provider },
             new PassthroughSecrets(),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
-            new OrderAutoApproveService(_tenants, Actions(), ReceiptCreation(), NullLogger<OrderAutoApproveService>.Instance),
+            new OrderAutoApproveService(_tenants, Actions(), ReceiptCreation(), _packages, NullLogger<OrderAutoApproveService>.Instance),
             ReceiptCreation(),
             notifier ?? _notifier,
             NullLogger<OrderSyncService>.Instance);

@@ -149,7 +149,7 @@ public sealed class PilotInvitationLogTests : IAsyncLifetime
         {
             var created = await PilotInvitationTestServices.Invitations(db).CreateAsync(new PilotInvitationRequest(
                 "hardal-burger", "Hardal Burger", "Sedat Can ÖZSOY", "Sakarya", "Akyazı", null, "Ada Caddesi", "54400",
-                null, "Pro", TimeSpan.FromDays(7)), TestContext.Current.CancellationToken);
+                null, TimeSpan.FromDays(7)), TestContext.Current.CancellationToken);
             Assert.True(created.Succeeded, created.Message);
             token = created.Token!;
         }

@@ -13,6 +13,7 @@ public class TenantMembership : BaseEntity
 
     public Tenant Tenant { get; set; } = null!;
 
+    /// <summary>The plan code the tenant started with. Nothing decides by it: the package now is <see cref="Tenant.Package"/>.</summary>
     public string PlanCode { get; set; } = string.Empty;
 
     public MembershipStatus Status { get; set; } = MembershipStatus.Trial;

@@ -21,7 +21,7 @@ namespace Wasla.UnitTests.Billing;
 /// </summary>
 public sealed class BillingPlanPriceAdminServiceTests : IDisposable
 {
-    private static readonly string[] OnlinePlans = ["Starter", "Pro", "ProPlus"];
+    private static readonly string[] OnlinePlans = ["Starter", "Pro"];
     private static readonly DateOnly Today = BillingPlanPriceInput.TurkeyDate(BillingTestData.Now);
 
     private readonly SqliteCentralDatabase _db = new();
@@ -142,7 +142,7 @@ public sealed class BillingPlanPriceAdminServiceTests : IDisposable
         Assert.Equal(new BillingStartResult(BillingStoreOutcome.PriceNotConfigured, null), started);
         var overview = await Service().GetOverviewAsync(Ct);
         Assert.Null(overview.Slots.Single(s => s.PlanCode == "Starter" && s.BillingPeriod == "Monthly").InEffect);
-        Assert.Equal(6, overview.Slots.Count);
+        Assert.Equal(4, overview.Slots.Count);
         Assert.DoesNotContain(overview.Slots, s => s.PlanCode == "Enterprise");
     }
 
@@ -184,7 +184,7 @@ public sealed class BillingPlanPriceAdminServiceTests : IDisposable
         Assert.DoesNotContain(now, p => p.PlanPriceId == next);
         // The seeded Pro, Monthly price is there too; nothing is invented for plans and periods without a price.
         Assert.Contains(now, p => p.PlanCode == "Pro" && p.BillingPeriod == "Monthly");
-        Assert.DoesNotContain(now, p => p.PlanCode == "ProPlus" || (p.PlanCode == "Pro" && p.BillingPeriod == "Yearly"));
+        Assert.DoesNotContain(now, p => p.PlanCode == "Pro" && p.BillingPeriod == "Yearly");
         Assert.Equal((next, 400m, true), Starter(later, "Monthly"));
         Assert.Equal((yearly, 2750m, false), Starter(later, "Yearly"));
         Assert.Equal(next, charged.PlanPriceId);

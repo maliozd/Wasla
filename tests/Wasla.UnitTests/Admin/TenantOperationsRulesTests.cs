@@ -9,7 +9,7 @@ namespace Wasla.UnitTests.Admin;
 
 public sealed class TenantOperationsRulesTests
 {
-    private static readonly string[] Plans = ["Starter", "Pro", "ProPlus", "Enterprise"];
+    private static readonly string[] Plans = ["Starter", "Pro", "Enterprise"];
     private static readonly DateTime Now = TenantSeed.Now;
 
     // Tenant list query allowlist -----------------------------------------------------------
@@ -67,7 +67,6 @@ public sealed class TenantOperationsRulesTests
         Assert.Equal(TenantListQuery.MaxSearchLength, Create(search: new string('a', 500)).Search!.Length);
 
         Assert.Equal("Pro", Create(plan: "pro").Plan);
-        Assert.Equal(TenantListQuery.NoPlan, Create(plan: "NONE").Plan);
         Assert.Null(Create(plan: "Platinum").Plan);
         Assert.True(Create(plan: "pro").HasFilters);
     }
@@ -278,7 +277,7 @@ public sealed class TenantOperationsRulesTests
     private static readonly TenantOwnChannelSummary NoOwnChannel = new(false, null, null, null, null, false, null);
 
     private static TenantOperationsDetail Detail(IReadOnlyList<TenantPrintBridgeDeviceSummary> devices) =>
-        new(Guid.NewGuid(), "Kebap", "kebap", "kebap.app.wasla.local", "Wasla_Tenant_kebap", true, TenantProduct.Orders, CourierPackage.Closed, NoOwnChannel, Now, Now, true,
+        new(Guid.NewGuid(), "Kebap", "kebap", "kebap.app.wasla.local", "Wasla_Tenant_kebap", true, TenantProduct.Orders, new TenantPackageSummary(TenantPackage.Pro), CourierPackage.Closed, NoOwnChannel, Now, Now, true,
             TenantMigrationRecord.Succeeded, Now, null, null, new TenantPrintBridgeDevicePage(devices, 1, devices.Count),
             Counts(devices), Now);
 

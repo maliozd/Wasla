@@ -462,7 +462,7 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
         };
 
         var ok = Assert.IsType<OkObjectResult>(await controller.LiveData(
-            modes ?? new TenantOperationalModeService(_tenants),
+            modes ?? new TenantOperationalModeService(_tenants, new Plans.FixedPackageGate()),
             connections ?? new PlatformConnectionService(_tenants, null!, null!),
             intake ?? new FakeYemeksepetiOrderIntake(),
             new FakeLiveScreenPrintStatus(),

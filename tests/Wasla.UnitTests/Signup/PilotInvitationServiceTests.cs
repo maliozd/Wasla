@@ -117,15 +117,13 @@ public sealed class PilotInvitationServiceTests : IDisposable
     }
 
     [Theory]
-    [InlineData("admin", "Starter", "Sakarya")]
-    [InlineData("mail", "Starter", "Sakarya")]
-    [InlineData("Hardal Burger!", "Starter", "Sakarya")]
-    [InlineData("hardal-burger", "Enterprise", "Sakarya")]
-    [InlineData("hardal-burger", "Gold", "Sakarya")]
-    [InlineData("hardal-burger", "Starter", "Atlantis")]
-    public async Task Create_RefusesInvalidInput_AndWritesNothing(string slug, string plan, string city)
+    [InlineData("admin", "Sakarya")]
+    [InlineData("mail", "Sakarya")]
+    [InlineData("Hardal Burger!", "Sakarya")]
+    [InlineData("hardal-burger", "Atlantis")]
+    public async Task Create_RefusesInvalidInput_AndWritesNothing(string slug, string city)
     {
-        var result = await CreateAsync(Request() with { Slug = slug, PlanCode = plan, City = city });
+        var result = await CreateAsync(Request() with { Slug = slug, City = city });
 
         Assert.Equal(PilotInvitationCreateOutcome.Invalid, result.Outcome);
         await using var db = _central.CreateContext();
@@ -492,10 +490,10 @@ public sealed class PilotInvitationServiceTests : IDisposable
         await PrepareAsync(created);
         var draftId = (await Service().OpenAsync(created.Token, null, Ct)).DraftId!.Value;
 
-        var saved = await Drafts().SavePlanAsync(draftId, new RegistrationPlanInput("ProPlus", "Yearly"), Ct);
+        var saved = await Drafts().SavePlanAsync(draftId, new RegistrationPlanInput("Starter", "Yearly"), Ct);
 
         Assert.Equal(SignupErrorCodes.DraftInvalidRequest, saved.ErrorCode);
-        Assert.Equal("Starter", (await Drafts().GetAsync(draftId, Ct))!.Plan!.PlanCode);
+        Assert.Equal("Pro", (await Drafts().GetAsync(draftId, Ct))!.Plan!.PlanCode);
     }
 
     [Fact]
@@ -541,7 +539,6 @@ public sealed class PilotInvitationServiceTests : IDisposable
         "Ada Caddesi",
         "54400",
         "Kuzuluk Durağı, 7031. Sk. karşısı",
-        "Starter",
         TimeSpan.FromDays(7));
 
     private async Task<PilotInvitationCreateResult> CreateAsync(PilotInvitationRequest? request = null)

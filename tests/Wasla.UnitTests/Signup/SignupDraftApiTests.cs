@@ -282,7 +282,7 @@ public sealed class SignupDraftApiTests : IClassFixture<SignupDraftApiTests.Host
             ["ownerEmail"] = "attacker@sentinel.test",
             ["ownerPhone"] = "+905000000000",
             ["password"] = "Injected-pass-1",
-            ["planCode"] = "ProPlus",
+            ["planCode"] = "Pro",
             ["phoneVerified"] = true
         }));
 

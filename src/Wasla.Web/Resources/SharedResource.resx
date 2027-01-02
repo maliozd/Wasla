@@ -33,99 +33,34 @@
   <data name="Pricing.ContactSales" xml:space="preserve">
     <value>Özel fiyat</value>
   </data>
-  <data name="Pricing.Cta.StartStarter" xml:space="preserve">
-    <value>Starter ile Başla</value>
-  </data>
-  <data name="Pricing.Cta.StartPro" xml:space="preserve">
-    <value>Pro ile Başla</value>
-  </data>
-  <data name="Pricing.Cta.StartProPlus" xml:space="preserve">
-    <value>Pro+ ile Başla</value>
-  </data>
+  <data name="Pricing.Cta.StartStarter" xml:space="preserve"><value>Starter ile Başla</value></data>
+  <data name="Pricing.Cta.StartPro" xml:space="preserve"><value>Pro ile Başla</value></data>
   <data name="Pricing.Cta.RequestOffer" xml:space="preserve">
     <value>Teklif Al</value>
   </data>
   <data name="Pricing.BillingNote" xml:space="preserve">
     <value>Fiyatlar bilgilendirme amaçlıdır. Gerçek faturalandırma henüz aktif değildir.</value>
   </data>
+  <data name="Pricing.Plan.Starter.Name" xml:space="preserve"><value>Starter</value></data>
+  <data name="Pricing.Plan.Starter.Description" xml:space="preserve"><value>Siparişlerini tek ekranda toplamak isteyenler için</value></data>
+  <data name="Pricing.Plan.Starter.Feature1" xml:space="preserve"><value>Bütün siparişler tek ekranda</value></data>
+  <data name="Pricing.Plan.Starter.Feature2" xml:space="preserve"><value>Canlı Ekran ve sesli uyarı</value></data>
+  <data name="Pricing.Plan.Starter.Feature3" xml:space="preserve"><value>Fiş yazdırma</value></data>
+  <data name="Pricing.Plan.Starter.Feature4" xml:space="preserve"><value>Sipariş geçmişi</value></data>
+  <data name="Pricing.Plan.Pro.Name" xml:space="preserve"><value>Pro</value></data>
+  <data name="Pricing.Plan.Pro.Description" xml:space="preserve"><value>Menüsünü, mağazasını ve raporlarını da Wasla’dan yönetmek isteyenler için</value></data>
+  <data name="Pricing.Plan.Pro.Feature1" xml:space="preserve"><value>Starter’daki her şey</value></data>
+  <data name="Pricing.Plan.Pro.Feature2" xml:space="preserve"><value>Otomatik onay</value></data>
+  <data name="Pricing.Plan.Pro.Feature3" xml:space="preserve"><value>Raporlar: ekranda, Excel, PDF ve e-postayla</value></data>
+  <data name="Pricing.Plan.Pro.Feature4" xml:space="preserve"><value>Platformdaki menü ve ürünleri yönetme</value></data>
+  <data name="Pricing.Plan.Pro.Feature5" xml:space="preserve"><value>Mağazayı Wasla’dan açıp kapatma</value></data>
+  <data name="Pricing.Plan.Enterprise.Name" xml:space="preserve"><value>Enterprise</value></data>
+  <data name="Pricing.Plan.Enterprise.Description" xml:space="preserve"><value>Birden fazla şubesi olan işletmeler için. Bize yazın.</value></data>
+  <data name="Pricing.Plan.Enterprise.Feature1" xml:space="preserve"><value>Pro’daki her şey</value></data>
+  <data name="Pricing.Extras" xml:space="preserve"><value>Her pakete eklenebilir: Web Sipariş, ayda {0}, KDV dahil.</value></data>
   <data name="Pricing.CancelNoteYearly" xml:space="preserve"><value>Yıllık ücret peşin alınır. İptal ederseniz erişiminiz, ödediğiniz 12 aylık dönemin sonuna kadar devam eder. Kalan aylar için iade yapılmaz.</value></data>
   <data name="Pricing.CancelNoteMonthly" xml:space="preserve"><value>İptal ederseniz erişiminiz, ödediğiniz aylık dönemin sonuna kadar devam eder. Kalan günler için iade yapılmaz.</value></data>
   <data name="Pricing.CancelNoteRefundCases" xml:space="preserve"><value>İade yapılan durumlar</value></data>
-  <data name="Pricing.Plan.Starter.Name" xml:space="preserve">
-    <value>Starter</value>
-  </data>
-  <data name="Pricing.Plan.Starter.Description" xml:space="preserve">
-    <value>Küçük restoranlar ve ilk kurulum için</value>
-  </data>
-  <data name="Pricing.Plan.Starter.Feature1" xml:space="preserve">
-    <value>Temel sipariş paneli</value>
-  </data>
-  <data name="Pricing.Plan.Starter.Feature2" xml:space="preserve">
-    <value>Desteklenen platform bağlantıları</value>
-  </data>
-  <data name="Pricing.Plan.Starter.Feature3" xml:space="preserve">
-    <value>Temel fiş ayarları</value>
-  </data>
-  <data name="Pricing.Plan.Starter.Feature4" xml:space="preserve">
-    <value>Sipariş geçmişi</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Name" xml:space="preserve">
-    <value>Pro</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Description" xml:space="preserve">
-    <value>Aktif restoranlar için</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Feature1" xml:space="preserve">
-    <value>Starter'daki her şey</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Feature2" xml:space="preserve">
-    <value>Otomatik sipariş senkronizasyonu</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Feature3" xml:space="preserve">
-    <value>Uygun olduğunda otomatik onay desteği</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Feature4" xml:space="preserve">
-    <value>Canlı mutfak ekranı</value>
-  </data>
-  <data name="Pricing.Plan.Pro.Feature5" xml:space="preserve">
-    <value>Sipariş geçmişi ve raporlar</value>
-  </data>
-  <data name="Pricing.Plan.ProPlus.Name" xml:space="preserve">
-    <value>Pro+</value>
-  </data>
-  <data name="Pricing.Plan.ProPlus.Description" xml:space="preserve">
-    <value>Yoğun restoranlar ve daha büyük operasyonlar için</value>
-  </data>
-  <data name="Pricing.Plan.ProPlus.Feature1" xml:space="preserve">
-    <value>Pro'daki her şey</value>
-  </data>
-  <data name="Pricing.Plan.ProPlus.Feature2" xml:space="preserve">
-    <value>Çoklu istasyonlar için uygun</value>
-  </data>
-  <data name="Pricing.Plan.ProPlus.Feature3" xml:space="preserve">
-    <value>Öncelikli kurulum desteği</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Name" xml:space="preserve">
-    <value>Enterprise</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Description" xml:space="preserve">
-    <value>Zincirler ve özel gereksinimleri olan işletmeler için</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Feature1" xml:space="preserve">
-    <value>Pro+'daki her şey</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Feature2" xml:space="preserve">
-    <value>Çoklu şube desteği</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Feature3" xml:space="preserve">
-    <value>Özel entegrasyonlar</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Feature4" xml:space="preserve">
-    <value>Özel kurulum ve destek</value>
-  </data>
-  <data name="Pricing.Plan.Enterprise.Feature5" xml:space="preserve">
-    <value>Özel anlaşma ve limitler</value>
-  </data>
   <data name="Signup.Title" xml:space="preserve">
     <value>Wasla hesabı oluştur</value>
   </data>
@@ -203,12 +138,8 @@
   <data name="Signup.ProvisioningFailed" xml:space="preserve">
     <value>Hesap oluşturulamadı. Lütfen tekrar deneyin veya destek ile iletişime geçin.</value>
   </data>
-  <data name="Signup.EnterpriseNoticeTitle" xml:space="preserve">
-    <value>Enterprise için teklif alın</value>
-  </data>
-  <data name="Signup.EnterpriseNoticeBody" xml:space="preserve">
-    <value>Enterprise planı özel limitler ve anlaşma ile sunulur. Kayıt formu yerine bizimle iletişime geçerek teklif isteyebilirsiniz.</value>
-  </data>
+  <data name="Signup.EnterpriseNoticeTitle" xml:space="preserve"><value>Enterprise için bize yazın</value></data>
+  <data name="Signup.EnterpriseNoticeBody" xml:space="preserve"><value>Enterprise, birden fazla şubesi olan işletmeler içindir. Bu formla alınmaz; bize yazın, teklifi birlikte hazırlayalım.</value></data>
   <data name="Signup.EnterpriseContactOnly" xml:space="preserve">
     <value>Enterprise planı için lütfen bizimle iletişime geçin.</value>
   </data>
@@ -1232,8 +1163,7 @@
   <data name="Admin.Ops.List.SearchPlaceholder" xml:space="preserve"><value>Ad, kısa ad veya alan adı</value></data>
   <data name="Admin.Ops.List.MigrationRecord" xml:space="preserve"><value>Geçiş kaydı</value></data>
   <data name="Admin.Ops.List.AnyMigrationRecord" xml:space="preserve"><value>Tüm kayıtlar</value></data>
-  <data name="Admin.Ops.List.AnyPlan" xml:space="preserve"><value>Tüm planlar</value></data>
-  <data name="Admin.Ops.List.NoPlan" xml:space="preserve"><value>Üyelik yok</value></data>
+  <data name="Admin.Ops.List.AnyPlan" xml:space="preserve"><value>Tüm paketler</value></data>
   <data name="Admin.Ops.List.PageSize" xml:space="preserve"><value>Sayfa başına</value></data>
   <data name="Admin.Ops.List.ClearFilters" xml:space="preserve"><value>Filtreleri temizle</value></data>
   <data name="Admin.Ops.List.NoMatches" xml:space="preserve"><value>Bu filtrelerle eşleşen işletme yok.</value></data>
@@ -1957,8 +1887,8 @@
   <data name="Signup.Flow.PlanTitle" xml:space="preserve"><value>Hangi planla başlıyorsunuz?</value></data>
   <data name="Signup.Flow.PlanLead" xml:space="preserve"><value>Planınızı ve ödeme döneminizi seçin. Seçiminizi kaydı tamamlamadan önce değiştirebilirsiniz.</value></data>
   <data name="Signup.Flow.PlanPriceMeta" xml:space="preserve"><value>{0} · {1}</value></data>
-  <data name="Signup.Flow.EnterpriseQuestion" xml:space="preserve"><value>Birden fazla şube veya özel entegrasyon mu gerekiyor?</value></data>
-  <data name="Signup.Flow.EnterpriseLink" xml:space="preserve"><value>Enterprise için teklif isteyin</value></data>
+  <data name="Signup.Flow.EnterpriseQuestion" xml:space="preserve"><value>Birden fazla şubeniz mi var?</value></data>
+  <data name="Signup.Flow.EnterpriseLink" xml:space="preserve"><value>Enterprise için bize yazın</value></data>
   <data name="Signup.Flow.ToRestaurant" xml:space="preserve"><value>İşletme bilgilerine geç</value></data>
   <data name="Signup.Flow.RestaurantTitle" xml:space="preserve"><value>İşletmeniz</value></data>
   <data name="Signup.Flow.RestaurantLead" xml:space="preserve"><value>Panel adresinizi oluşturalım ve işletmenize nasıl ulaşacağımızı bilelim. Platform bağlantılarını ödemeden sonra panelden kurarsınız.</value></data>
@@ -2105,6 +2035,17 @@
   <data name="Validation.SlugRequired" xml:space="preserve"><value>Alt alan adı gereklidir.</value></data>
   <data name="Validation.TooLong" xml:space="preserve"><value>Bu alan çok uzun.</value></data>
   <data name="Layout.Reports" xml:space="preserve"><value>Raporlar</value></data>
+  <data name="Package.AutoApproval.Refused" xml:space="preserve"><value>Otomatik onay Pro pakete dahildir.</value></data>
+  <data name="Package.AutoApproval.Stopped" xml:space="preserve"><value>Otomatik onay durdu. Yeni siparişleri sizin onaylamanız gerekiyor. Onaylanmayan siparişi platform bir süre sonra iptal edebilir; Yemeksepeti iptal eder.</value></data>
+  <data name="Package.AutoApproval.Text" xml:space="preserve"><value>Uygun siparişleri Wasla sizin yerinize onaylar.</value></data>
+  <data name="Package.Menu.Now" xml:space="preserve"><value>Şu an menünüzü platformun kendi panelinden değiştirebilirsiniz.</value></data>
+  <data name="Package.Menu.Text" xml:space="preserve"><value>Platformdaki menünüzü Wasla’da görür, ürünü satışa kapatır ve fiyatı değiştirirsiniz.</value></data>
+  <data name="Package.StoreStatus.Now" xml:space="preserve"><value>Şu an mağazanızı platformun kendi panelinden açıp kapatabilirsiniz.</value></data>
+  <data name="Package.StoreStatus.Text" xml:space="preserve"><value>Platformdaki mağazanızı Wasla’dan açıp kapatırsınız.</value></data>
+  <data name="Package.Reports.Text" xml:space="preserve"><value>Satışlarınızı, en çok satan ürünleri ve platformları gün gün gösterir. Excel ve PDF olarak indirilir, e-postayla da gelir.</value></data>
+  <data name="Package.AskOwner" xml:space="preserve"><value>Pakete işletmenin sahibi karar verir, ona sorun.</value></data>
+  <data name="Package.Contact" xml:space="preserve"><value>Pro’ya geçmek için bize yazın:</value></data>
+  <data name="Package.InPro" xml:space="preserve"><value>Pro pakete dahildir.</value></data>
   <data name="Reports.Title" xml:space="preserve"><value>Raporlar</value></data>
   <data name="Reports.Subtitle" xml:space="preserve"><value>Siparişlerinizin seçili döneme göre özeti</value></data>
   <data name="Reports.FiltersLabel" xml:space="preserve"><value>Rapor filtreleri</value></data>
@@ -5145,6 +5086,23 @@
   <data name="Admin.CourierPackage.Title" xml:space="preserve"><value>Kurye paketi</value></data>
   <data name="Admin.CourierPackage.Closed.Text" xml:space="preserve"><value>İşletme kuryeyle ilgili hiçbir şey görmez.</value></data>
   <data name="Admin.CourierPackage.Open.Text" xml:space="preserve"><value>Kurye ekleme ve siparişi kuryeye verme. Kurye uygulaması, canlı konum ve teslimat raporu da bu pakete dahil, ama henüz hazır değil.</value></data>
+  <data name="Admin.Package.SavedOnly" xml:space="preserve"><value>Açık kayıtlı, paketinde yok</value></data>
+  <data name="Admin.Package.StarterConfirm.AutoApproveOn" xml:space="preserve"><value>Bu işletmede otomatik onay şu an açık.</value></data>
+  <data name="Admin.Package.StarterConfirm.Orders" xml:space="preserve"><value>İşletme bundan sonra her siparişi kendisi onaylar. Yemeksepeti, onaylanmayan siparişi bir süre sonra iptal eder. Önce işletmeye haber verin.</value></data>
+  <data name="Admin.Package.StarterConfirm.Effect" xml:space="preserve"><value>Otomatik onay, raporlar, rapor e-postaları, menü ve mağaza yönetimi hemen durur. Ayarlar silinmez, Pro’ya dönünce kaldığı yerden devam eder.</value></data>
+  <data name="Admin.Package.StarterConfirm.Title" xml:space="preserve"><value>{0} Starter pakete geçsin mi?</value></data>
+  <data name="Admin.Package.Saved" xml:space="preserve"><value>Paket kaydedildi: {0}.</value></data>
+  <data name="Admin.Package.Set" xml:space="preserve"><value>{0} yap</value></data>
+  <data name="Admin.Package.NotOrders" xml:space="preserve"><value>Paket yalnızca Wasla Orders kullanan işletmede değişir.</value></data>
+  <data name="Admin.Package.Note" xml:space="preserve"><value>Değişiklik hemen geçerli olur. Ücret buradan değişmez.</value></data>
+  <data name="Admin.Package.Changed" xml:space="preserve"><value>Son değişiklik: {0} yerine {1}</value></data>
+  <data name="Admin.Package.Enterprise.Text" xml:space="preserve"><value>Pro’daki her şey. Birden fazla şubesi olan işletmeyle yapılan anlaşma için.</value></data>
+  <data name="Admin.Package.Enterprise" xml:space="preserve"><value>Enterprise</value></data>
+  <data name="Admin.Package.Pro.Text" xml:space="preserve"><value>Starter’daki her şey, otomatik onay, raporlar, menü ve mağaza yönetimi.</value></data>
+  <data name="Admin.Package.Pro" xml:space="preserve"><value>Pro</value></data>
+  <data name="Admin.Package.Starter.Text" xml:space="preserve"><value>Siparişler, Canlı Ekran, fiş yazdırma ve sipariş geçmişi.</value></data>
+  <data name="Admin.Package.Starter" xml:space="preserve"><value>Starter</value></data>
+  <data name="Admin.Package.Title" xml:space="preserve"><value>Paket</value></data>
   <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>Değişiklik hemen geçerli olur. Kapatınca kuryelerin uygulaması çalışmaz; kuryeler ve kayıtlar silinmez, yeniden açınca geri gelir. Yoldaki siparişleri işletme sipariş ekranından bitirir.</value></data>
   <data name="Admin.CourierPackage.NotOrders" xml:space="preserve"><value>Kurye paketi yalnızca Wasla Orders kullanan işletmeye açılır.</value></data>
   <data name="Orders.Refund.Title" xml:space="preserve"><value>İade talebi</value></data>
