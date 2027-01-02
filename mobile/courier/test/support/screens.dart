@@ -1,10 +1,15 @@
 import 'package:courier/app.dart';
 import 'package:courier/connection/connection_store.dart';
+import 'package:courier/journal/step.dart';
 import 'package:courier/round/courier_package.dart';
 import 'package:courier/screens/connect_screens.dart';
 import 'package:courier/screens/home_screen.dart';
+import 'package:courier/screens/pick_up_screens.dart';
 import 'package:courier/screens/scan_screen.dart';
 import 'package:courier/sync/session.dart';
+import 'package:courier/trip/trip.dart';
+import 'package:courier/trip/trip_notes.dart';
+import 'package:courier/ui/outside.dart';
 import 'package:courier/ui/parts.dart';
 import 'package:courier/ui/plates.dart';
 import 'package:courier/ui/settings.dart';
@@ -22,6 +27,10 @@ class StillSession extends ChangeNotifier implements Session {
     this.failed = false,
     this.readAt,
     this.waiting = 0,
+    this.notes = const TripNotes(),
+    this.presses = const [],
+    this.results = const [],
+    this.freshReport,
     this.connection = const Connection(
       courierName: 'Okan Örnek',
       restaurantName: 'Kurgu Ocakbaşı',
@@ -46,8 +55,25 @@ class StillSession extends ChangeNotifier implements Session {
   DateTime? readAt;
   @override
   int waiting;
+  TripNotes notes;
+  List<Press> presses;
+  List<StepResult> results;
+  @override
+  FreshReport? freshReport;
+
+  /// 24 minutes after the orders of these tests.
+  @override
+  DateTime get now => DateTime.utc(2027, 1, 2, 16, 55);
+
+  @override
+  TripView get trip => TripView.of(round: round, notes: notes, presses: presses, results: results, offline: failed);
   @override
   Connection? connection;
+
+  set packages(List<JsonMap> packages) {
+    round = CourierRound(trip: null, packages: [for (final package in packages) CourierPackage.fromJson(package)]);
+    notifyListeners();
+  }
 
   CodeFailure? codeFailure;
   final calls = <String>[];
@@ -85,6 +111,47 @@ class StillSession extends ChangeNotifier implements Session {
   Future<void> retry() async => calls.add('retry');
 
   @override
+  Future<void> take(String packageId) async {
+    calls.add('take $packageId');
+    notes = notes.copyWith(taken: {...notes.taken, packageId});
+    notifyListeners();
+  }
+
+  @override
+  Future<void> setRoute(List<String> packageIds) async {
+    calls.add('route ${packageIds.join(' ')}');
+    notes = notes.copyWith(route: packageIds);
+    notifyListeners();
+  }
+
+  void _press(StepKind kind, List<String> packageIds, {String? recipient, String? reason, String? undo}) {
+    presses = [
+      ...presses,
+      Press(
+        operationId: '${presses.length + 1}',
+        kind: kind,
+        packageIds: packageIds,
+        recipient: recipient,
+        reason: reason,
+        undoOperationId: undo,
+      ),
+    ];
+    notifyListeners();
+  }
+
+  @override
+  Future<void> refuse(String packageId, {required String reason}) async {
+    calls.add('refuse $packageId $reason');
+    _press(StepKind.refuse, [packageId]);
+  }
+
+  @override
+  Future<void> leave(List<String> packageIds) async {
+    calls.add('leave ${packageIds.join(' ')}');
+    _press(StepKind.leave, packageIds);
+  }
+
+  @override
   void opened() {}
 
   @override
@@ -95,7 +162,16 @@ class StillSession extends ChangeNotifier implements Session {
 }
 
 class StillSettings extends ChangeNotifier implements Settings {
-  StillSettings({this.appearance = ThemeMode.light, this.language = 'tr'});
+  StillSettings({this.appearance = ThemeMode.light, this.language = 'tr', this.mapApp});
+
+  @override
+  MapApp? mapApp;
+
+  @override
+  Future<void> setMapApp(MapApp? app) async {
+    mapApp = app;
+    notifyListeners();
+  }
 
   @override
   ThemeMode appearance;
@@ -140,21 +216,62 @@ const longStreet = Address(
   area: 'Uzunca Kurgu Mahallesi Yanı',
 );
 
-JsonMap packageWith(String id, {required String number, required String state, JsonMap? address}) => {
-  ...testPackage(id, state: state),
-  'number': number,
-  if (address != null) 'customer': {'name': 'Selin K.', 'address': address},
+JsonMap packageWith(
+  String id, {
+  required String number,
+  required String state,
+  JsonMap? address,
+  String name = 'Selin K.',
+  String platform = 'yemeksepeti',
+  JsonMap? payment,
+  JsonMap? customer,
+  int itemCount = 2,
+}) {
+  final package = testPackage(id, state: state);
+  return {
+    ...package,
+    'number': number,
+    'platform': platform,
+    'itemCount': itemCount,
+    if (payment != null) 'payment': {...package['payment']! as JsonMap, 'cash': null, ...payment},
+    if (address != null || customer != null) 'customer': {'name': name, 'address': ?address, ...?customer},
+  };
+}
+
+final _streetJson = {
+  'text': streetAddress.text,
+  'street': 'Çınar Sokağı',
+  'houseNumber': '14',
+  'floor': '3',
+  'flat': '8',
+  'area': 'Örnek Mahallesi',
 };
 
-final twoPackages = [
+/// As Yemeksepeti and as Trendyol Go send an address, and a third one.
+List<JsonMap> threePackages(String state) => [
+  packageWith('a', number: '149', state: state, name: 'Deniz A.', itemCount: 6, address: _streetJson),
   packageWith(
-    'a',
-    number: '149',
-    state: 'on_the_way',
-    address: {'text': streetAddress.text, 'street': 'Çınar Sokağı', 'houseNumber': '14', 'area': 'Örnek Mahallesi'},
+    'b',
+    number: '151',
+    state: state,
+    platform: 'trendyol_go',
+    payment: {'method': 'card', 'amount': 285.5},
+    address: {'text': textAddress.text},
   ),
-  packageWith('b', number: '151', state: 'on_the_way', address: {'text': textAddress.text}),
+  packageWith(
+    'c',
+    number: '152',
+    state: state,
+    name: 'Burak T.',
+    itemCount: 4,
+    payment: {'toCollect': false, 'method': 'card', 'amount': null},
+    address: {'text': 'Kurgu Sokağı 7', 'street': 'Kurgu Sokağı', 'houseNumber': '7', 'area': 'Deneme Mahallesi'},
+  ),
 ];
+
+final twoPackages = [...threePackages('on_the_way').take(2)];
+
+const allTaken = TripNotes(taken: {'a', 'b', 'c'});
 
 /// Every screen of the app in each of its states, by name.
 Map<String, (Widget, Session)> get everyScreen => {
@@ -166,6 +283,32 @@ Map<String, (Widget, Session)> get everyScreen => {
     StillSession(signedIn: false),
   ),
   'waiting': (const HomeScreen(), StillSession()),
+  'offered': (
+    const HomeScreen(),
+    StillSession(
+      packages: threePackages('given'),
+      notes: const TripNotes(taken: {'a', 'b'}),
+    ),
+  ),
+  'given': (const HomeScreen(), StillSession(packages: threePackages('given'), notes: allTaken)),
+  'pick-up': (
+    PickUpPage(
+      StillSession(packages: threePackages('given'), notes: allTaken).trip,
+      onBack: () {},
+    ),
+    StillSession(packages: threePackages('given'), notes: allTaken),
+  ),
+  'departing': (
+    const HomeScreen(),
+    StillSession(
+      packages: threePackages('given'),
+      notes: allTaken,
+      presses: const [
+        Press(operationId: '1', kind: StepKind.leave, packageIds: ['a', 'b']),
+      ],
+    ),
+  ),
+  'stop-order': (const StopOrderPage(['a', 'b', 'c']), StillSession(packages: threePackages('given'), notes: allTaken)),
   'packages': (const HomeScreen(), StillSession(packages: twoPackages)),
   'offline': (const HomeScreen(), StillSession(packages: twoPackages, failed: true, waiting: 2)),
   'loading': (const HomeScreen(), StillSession(readNow: false)),

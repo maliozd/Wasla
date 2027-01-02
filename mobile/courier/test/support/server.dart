@@ -25,6 +25,12 @@ class TestServer {
 
   final HttpServer _http;
 
+  /// True: a step changes the packages, as on the real server and by the real clock. Otherwise it is only counted.
+  var plays = false;
+
+  /// What the platform says to a departure, by the package's id. Nothing: it agrees.
+  final departures = <String, String>{};
+
   Uri get address => Uri.parse('http://127.0.0.1:${_http.port}');
 
   var token = 'token-1';
@@ -78,12 +84,95 @@ class TestServer {
       return request.method == 'DELETE' ? (204, '') : (200, jsonEncode(whose));
     }
     if (path == '/packages') {
+      if (plays) _endReports();
       return (200, jsonEncode({'serverTime': time.toIso8601String(), 'trip': null, 'packages': packages}));
     }
 
     final number = body!['operationId']! as String;
     counted.putIfAbsent(number, () => {...body, 'path': path});
+    if (plays) return _answers.putIfAbsent(number, () => _play(path, body));
     return (200, jsonEncode({'serverTime': time.toIso8601String(), 'undoUntil': null}));
+  }
+
+  final _answers = <String, (int, String)>{};
+
+  void _endReports() {
+    time = DateTime.now().toUtc();
+    for (final package in packages) {
+      final report = package['report'] as JsonMap?;
+      if (report == null || DateTime.parse(report['undoUntil']! as String).isAfter(time)) continue;
+      end(
+        package['id']! as String,
+        report['kind']! as String,
+        by: 'courier',
+        at: report['reportedAt'] as String?,
+        recipient: report['recipient'] as String?,
+      );
+    }
+  }
+
+  /// Ends a package the way the server shows it: without the customer.
+  void end(String id, String state, {required String by, String? at, String? recipient}) =>
+      packages.firstWhere((package) => package['id'] == id)
+        ..['state'] = state
+        ..['report'] = null
+        ..['customer'] = null
+        ..['end'] = {'at': at ?? time.toIso8601String(), 'by': by, 'recipient': recipient, 'reason': null};
+
+  (int, String) _play(String path, JsonMap body) {
+    _endReports();
+    String ok(JsonMap more) => jsonEncode({'serverTime': time.toIso8601String(), ...more});
+    if (path == '/trips') {
+      return (
+        200,
+        ok({
+          'packages': [
+            for (final id in body['packageIds']! as List<Object?>) {'id': id, 'result': _leave(id! as String)},
+          ],
+        }),
+      );
+    }
+    final [_, _, id, step] = path.split('/');
+    final package = packages.where((package) => package['id'] == id).firstOrNull;
+    if (package == null) return (404, '{"error":"not_found"}');
+    final report = package['report'] as JsonMap?;
+    final refused = (409, '{"error":"${step == 'undo' ? 'too_late' : 'state_changed'}"}');
+    switch (step) {
+      case 'refuse' when package['state'] == 'given':
+        packages = [...packages.where((other) => other != package)];
+        return (200, ok({'undoUntil': null}));
+      case 'delivered' || 'undelivered' when package['state'] == 'on_the_way' && report == null:
+        final until = time.add(const Duration(seconds: 10)).toIso8601String();
+        final ago = Duration(milliseconds: ((body['pressedSecondsAgo'] as num? ?? 0) * 1000).round());
+        package['report'] = {
+          'operationId': body['operationId'],
+          'kind': step,
+          'recipient': body['recipient'],
+          'reason': body['reason'],
+          'reportedAt': time.subtract(ago).toIso8601String(),
+          'undoUntil': until,
+        };
+        return (200, ok({'undoUntil': until}));
+      case 'undo' when report != null && report['operationId'] == body['undoOperationId']:
+        package['report'] = null;
+        return (200, ok({'undoUntil': null}));
+      default:
+        return refused;
+    }
+  }
+
+  String _leave(String id) {
+    final package = packages.where((package) => package['id'] == id).firstOrNull;
+    if (package == null) return 'not_found';
+    if (package['state'] != 'given') return package['state'] == 'on_the_way' ? 'left' : 'state_changed';
+    final result = departures[id] ?? 'left';
+    if (result.startsWith('left')) {
+      package
+        ..['state'] = 'on_the_way'
+        ..['leftAt'] = time.toIso8601String();
+    }
+    package['departureRefused'] = result == 'platform_refused';
+    return result;
   }
 
   (int, String) _connect(String path, JsonMap body) {

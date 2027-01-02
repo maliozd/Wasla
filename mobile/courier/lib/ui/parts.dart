@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -9,11 +11,24 @@ import 'type.dart';
 enum CourierIcon {
   appearance,
   back,
+  ban,
+  bell,
+  bringBack,
   cameraOff,
+  card,
+  cash,
+  checkCircle,
+  clock,
+  device,
   done,
+  door,
+  down,
   language,
+  list,
   location,
+  navigate,
   next,
+  note,
   offline,
   package,
   person,
@@ -23,7 +38,9 @@ enum CourierIcon {
   retry,
   route,
   signOut,
-  trip;
+  trip,
+  up,
+  warning;
 
   String get _asset => 'assets/icons/${name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}')}.svg';
 }
@@ -37,7 +54,7 @@ class Sign extends StatelessWidget {
   final Color? color;
 
   /// The signs that point somewhere point the other way in Arabic.
-  static const _pointing = {CourierIcon.back, CourierIcon.next, CourierIcon.signOut};
+  static const _pointing = {CourierIcon.back, CourierIcon.bringBack, CourierIcon.next, CourierIcon.signOut};
 
   @override
   Widget build(BuildContext context) => SvgPicture.asset(
@@ -53,7 +70,14 @@ class Sign extends StatelessWidget {
 enum ButtonKind { main, second, text }
 
 class CourierButton extends StatefulWidget {
-  const CourierButton(this.label, {required this.onPressed, this.kind = ButtonKind.main, this.icon, super.key});
+  const CourierButton(
+    this.label, {
+    required this.onPressed,
+    this.kind = ButtonKind.main,
+    this.icon,
+    this.settles = false,
+    super.key,
+  });
 
   final String label;
 
@@ -62,55 +86,75 @@ class CourierButton extends StatefulWidget {
   final ButtonKind kind;
   final CourierIcon? icon;
 
+  /// It appears where another button was a moment ago, and what it does cannot be undone. A press meant for the other one
+  /// must not reach it, so it takes none for three seconds.
+  final bool settles;
+
   @override
   State<CourierButton> createState() => _CourierButtonState();
 }
 
 class _CourierButtonState extends State<CourierButton> {
   var _down = false;
+  late var _settling = widget.settles;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_settling) _timer = Timer(const Duration(seconds: 3), () => setState(() => _settling = false));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final main = widget.kind == ButtonKind.main;
-    final off = widget.onPressed == null;
-    final foreground = main ? colors.actionText : colors.text;
+    final off = widget.onPressed == null || _settling;
+    final foreground = off
+        ? colors.textSecondary
+        : main
+        ? colors.actionText
+        : colors.text;
     return Semantics(
       button: true,
       enabled: !off,
-      child: Opacity(
-        opacity: off ? 0.5 : 1,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onPressed,
-          onTapDown: off ? null : (_) => setState(() => _down = true),
-          onTapUp: (_) => setState(() => _down = false),
-          onTapCancel: () => setState(() => _down = false),
-          child: Container(
-            constraints: BoxConstraints(minHeight: widget.kind == ButtonKind.text ? 48 : 64, minWidth: double.infinity),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            decoration: BoxDecoration(
-              color: switch (widget.kind) {
-                ButtonKind.main => _down ? colors.actionPressed : colors.action,
-                ButtonKind.second => _down ? colors.muted : colors.raised,
-                ButtonKind.text => _down ? colors.muted : null,
-              },
-              border: widget.kind == ButtonKind.second ? Border.all(color: colors.control, width: 1.5) : null,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (widget.icon case final icon?) ...[Sign(icon, color: foreground), const SizedBox(width: 12)],
-                Flexible(
-                  child: Text(
-                    widget.label,
-                    textAlign: TextAlign.center,
-                    style: (main ? Type.action : Type.actionSmall).copyWith(color: foreground),
-                  ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: off ? null : widget.onPressed,
+        onTapDown: off ? null : (_) => setState(() => _down = true),
+        onTapUp: (_) => setState(() => _down = false),
+        onTapCancel: () => setState(() => _down = false),
+        child: Container(
+          constraints: BoxConstraints(minHeight: widget.kind == ButtonKind.text ? 48 : 64, minWidth: double.infinity),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          decoration: BoxDecoration(
+            color: switch (widget.kind) {
+              ButtonKind.main || ButtonKind.second when off => colors.muted,
+              ButtonKind.main => _down ? colors.actionPressed : colors.action,
+              ButtonKind.second => _down ? colors.muted : colors.raised,
+              ButtonKind.text => _down ? colors.muted : null,
+            },
+            border: widget.kind == ButtonKind.second && !off ? Border.all(color: colors.control, width: 1.5) : null,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (widget.icon case final icon?) ...[Sign(icon, color: foreground), const SizedBox(width: 12)],
+              Flexible(
+                child: Text(
+                  widget.label,
+                  textAlign: TextAlign.center,
+                  style: (main ? Type.action : Type.actionSmall).copyWith(color: foreground),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -124,6 +168,7 @@ class CourierPage extends StatelessWidget {
     required this.children,
     this.actions = const [],
     this.heading,
+    this.headingEnd,
     this.banner,
     this.topSpace = 8,
     this.safeBottom = true,
@@ -135,6 +180,9 @@ class CourierPage extends StatelessWidget {
 
   /// The title beside the way back.
   final String? heading;
+
+  /// A few words at the other end of the title's line.
+  final String? headingEnd;
   final Widget? banner;
   final double topSpace;
 
@@ -155,7 +203,7 @@ class CourierPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ?banner,
-              if (heading case final heading?) _Heading(heading),
+              if (heading case final heading?) _Heading(heading, end: headingEnd),
               Expanded(
                 child: CustomScrollView(
                   slivers: [
@@ -193,9 +241,10 @@ class CourierPage extends StatelessWidget {
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading(this.title);
+  const _Heading(this.title, {this.end});
 
   final String title;
+  final String? end;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -218,6 +267,16 @@ class _Heading extends StatelessWidget {
             child: Text(title, style: Type.titleSmall.copyWith(color: context.colors.text)),
           ),
         ),
+        if (end case final end?) ...[
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              end,
+              textAlign: TextAlign.end,
+              style: Type.textSmallBold.copyWith(color: context.colors.text),
+            ),
+          ),
+        ],
       ],
     ),
   );

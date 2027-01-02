@@ -84,7 +84,7 @@ class ConnectionStore {
       txn.change('DELETE FROM $table');
     }
     // How the phone is set belongs to whoever holds it, not to the restaurant.
-    txn.change("DELETE FROM fact WHERE name NOT IN ('appearance', 'language')");
+    txn.change("DELETE FROM fact WHERE name NOT IN ('appearance', 'language', 'map_app')");
     txn.setFact(_installed, 'yes');
   });
 

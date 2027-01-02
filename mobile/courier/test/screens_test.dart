@@ -120,7 +120,8 @@ void main() {
       readNow: false,
       failed: true,
       readAt: DateTime(2027, 1, 2, 14, 20),
-      packages: [packageWith('a', number: '149', state: 'given')],
+      packages: threePackages('given'),
+      notes: allTaken,
     );
     await tester.pumpWidget(appWith(const HomeScreen(), session));
     expect(find.textContaining('14:20'), findsOneWidget);

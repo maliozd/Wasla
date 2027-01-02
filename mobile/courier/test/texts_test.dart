@@ -11,9 +11,7 @@ void main() {
     for (final MapEntry(:key, :value) in all.entries)
       if (!key.startsWith('@')) key: value! as String,
   };
-  Set<String> placeholders(String text) => {
-    for (final match in RegExp(r'\{(name|number|time|restaurant|count)\b').allMatches(text)) match[1]!,
-  };
+  Set<String> placeholders(String text) => {for (final match in RegExp(r'\{(\w+)[},]').allMatches(text)) match[1]!};
 
   final turkish = only(texts('tr'));
 

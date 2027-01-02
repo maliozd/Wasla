@@ -2,7 +2,10 @@ import 'dart:convert';
 
 import 'package:courier_phone/courier_phone.dart';
 
+import '../journal/journal.dart';
+import '../journal/step.dart';
 import '../store/courier_database.dart';
+import '../trip/trip_notes.dart';
 import 'courier_package.dart';
 
 /// The last list of packages the server sent, for a start without internet.
@@ -19,6 +22,8 @@ class PackageStore {
   static const longestUnanswered = Duration(hours: 12);
 
   Future<void> replace(CourierRound round, ClockReading readAt) => _db.write((txn) {
+    setNotes(txn, _notesAfter(txn, round));
+    Journal.forgetAnswered(txn);
     txn.change('DELETE FROM package');
     for (final (place, package) in round.packages.indexed) {
       txn.put('package', {
@@ -34,15 +39,58 @@ class PackageStore {
     );
   });
 
+  static const _notes = 'trip_notes';
+
+  /// Null: no list was read since the phone was connected.
+  static TripNotes? notesOf(Tables db) => switch (db.fact(_notes)) {
+    final text? => TripNotes.fromJson(text),
+    null => null,
+  };
+
+  static void setNotes(Tables txn, TripNotes? notes) => txn.setFact(_notes, notes?.toJson());
+
+  static TripNotes _notesAfter(Tables txn, CourierRound round) {
+    final listed = {for (final package in round.packages) package.id};
+    final notes = notesOf(txn);
+    if (notes == null) {
+      // A phone that was connected just now did not see this trip. What ended on it is not news.
+      final ended = {
+        for (final package in round.packages)
+          if (!package.held) package.id,
+      };
+      return TripNotes(told: ended, closed: ended);
+    }
+    final refused = {
+      for (final press in Journal.answeredOf(txn))
+        if (press.kind == StepKind.refuse) ...press.packageIds,
+      for (final step in Journal.stepsOf(txn))
+        if (step.kind == StepKind.refuse) ...step.packageIds,
+    };
+    return notes
+        .only(listed)
+        .copyWith(
+          gone: {
+            ...notes.gone,
+            for (final package in roundOf(txn).packages)
+              if (package.state == 'given' && !listed.contains(package.id) && !refused.contains(package.id))
+                package.id: package.number,
+          }..removeWhere((id, _) => listed.contains(id)),
+        );
+  }
+
   /// The phone has another restaurant or another courier now.
   Future<void> clear() => _db.write((txn) {
     txn.change('DELETE FROM package');
+    setNotes(txn, null);
+    Journal.forgetAnswered(txn);
     txn.setFact('trip', null);
     txn.setFact('packages_read', null);
   });
 
   /// In one transaction, so that the trip and the packages are of the same answer.
-  Future<CourierRound> read() => _db.write((txn) {
+  Future<CourierRound> read() => _db.read(roundOf);
+
+  static CourierRound roundOf(Tables txn) {
     final trip = txn.fact('trip');
     return CourierRound(
       trip: trip == null ? null : Trip.fromJson(jsonDecode(trip) as JsonMap),
@@ -51,7 +99,7 @@ class PackageStore {
           CourierPackage.fromJson(jsonDecode(row['content']! as String) as JsonMap),
       ],
     );
-  });
+  }
 
   /// When the list was last read, by the phone's ordinary clock: only to be shown. Null when it never was.
   Future<DateTime?> readAt() async {

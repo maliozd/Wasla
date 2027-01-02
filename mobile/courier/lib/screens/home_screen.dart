@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../connection/connection_store.dart';
 import '../l10n/texts.dart';
+import '../trip/trip.dart';
 import '../ui/colors.dart';
 import '../ui/parts.dart';
 import '../ui/type.dart';
@@ -21,6 +22,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   var _tab = 0;
+  var _pickingUp = false;
 
   @override
   Widget build(BuildContext context) {
@@ -32,12 +34,24 @@ class _HomeScreenState extends State<HomeScreen> {
       return const ConnectScreen();
     }
     if (session.obstacle == Obstacle.notConnected) return const NotConnectedScreen();
+    final phase = session.trip.phase;
+    if (!const {TripPhase.offered, TripPhase.given, TripPhase.departing}.contains(phase)) _pickingUp = false;
+    // From the new package to the end of the trip there is one thing to do, and it has the whole screen.
+    final busy = _pickingUp || !const {TripPhase.waiting, TripPhase.given}.contains(phase);
+    if (const {TripPhase.departing, TripPhase.road}.contains(phase)) _tab = 0;
+    final covered = busy && _tab == 0;
     return Column(
       children: [
         Expanded(
-          child: IndexedStack(index: _tab, children: const [TripScreen(), AccountScreen()]),
+          child: IndexedStack(
+            index: _tab,
+            children: [
+              TripScreen(pickingUp: _pickingUp, onPickUp: (pickingUp) => setState(() => _pickingUp = pickingUp)),
+              const AccountScreen(),
+            ],
+          ),
         ),
-        _Tabs(chosen: _tab, onChosen: (tab) => setState(() => _tab = tab)),
+        if (!covered) _Tabs(chosen: _tab, onChosen: (tab) => setState(() => _tab = tab)),
       ],
     );
   }

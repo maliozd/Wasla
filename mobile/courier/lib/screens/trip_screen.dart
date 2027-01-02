@@ -4,14 +4,20 @@ import '../app.dart';
 import '../l10n/texts.dart';
 import '../round/courier_package.dart';
 import '../sync/session.dart';
+import '../trip/trip.dart';
 import '../ui/colors.dart';
 import '../ui/parts.dart';
 import '../ui/plates.dart';
 import '../ui/type.dart';
+import 'pick_up_screens.dart';
 
-/// What the courier has now: nothing yet (drawing 11), the packages, or why they cannot be shown (60 and 61).
+/// What the courier has to do now, or why it cannot be shown (drawings 60 and 61).
 class TripScreen extends StatefulWidget {
-  const TripScreen({super.key});
+  const TripScreen({required this.pickingUp, required this.onPickUp, super.key});
+
+  /// The courier is comparing the packages with the receipts.
+  final bool pickingUp;
+  final ValueChanged<bool> onPickUp;
 
   @override
   State<TripScreen> createState() => _TripScreenState();
@@ -24,32 +30,33 @@ class _TripScreenState extends State<TripScreen> {
   Widget build(BuildContext context) {
     final session = AppScope.of(context).session;
     final texts = Texts.of(context);
-    if (!session.readNow && !_lastListOpened) {
-      // On the way nobody has to ask for the address first.
-      final onTheWay = session.round.packages.any((package) => package.state == 'on_the_way');
-      if (!onTheWay) return session.failed ? _failed(session, texts) : const _Loading();
+    final trip = session.trip;
+    // On the way nobody has to ask for the address first.
+    if (!session.readNow && !_lastListOpened && trip.stops.isEmpty) {
+      return session.failed ? _failed(session, texts) : const _Loading();
     }
-    final held = [
-      for (final package in session.round.packages)
-        if (package.held) package,
-    ];
-    return CourierPage(
-      safeBottom: false,
-      banner: session.failed ? const _Offline() : null,
-      children: [
-        _Restaurant(session),
-        const SizedBox(height: 16),
-        if (held.isEmpty) ...[
-          EmptyPlate(texts.emptyPlate),
+    final banner = session.failed ? const _Offline() : null;
+    if (trip.phase == TripPhase.departing || widget.pickingUp && trip.stops.isEmpty && trip.given.isNotEmpty) {
+      return PickUpPage(trip, banner: banner, onBack: () => widget.onPickUp(false));
+    }
+    return switch (trip.phase) {
+      TripPhase.offered => OfferedPage(trip.offered!, key: ValueKey(trip.offered!.id), banner: banner),
+      TripPhase.given => GivenPage(trip, banner: banner, onPickUp: () => widget.onPickUp(true)),
+      _ => CourierPage(
+        safeBottom: false,
+        banner: banner,
+        children: [
+          _Restaurant(session),
           const SizedBox(height: 16),
-          Lead(texts.waitingTitle, text: texts.waitingText),
-        ] else ...[
-          Lead(texts.packagesTitle),
-          const SizedBox(height: 16),
-          for (final package in held) _Package(package),
+          if (trip.stops.isEmpty) ...[
+            EmptyPlate(texts.emptyPlate),
+            const SizedBox(height: 16),
+            Lead(texts.waitingTitle, text: texts.waitingText),
+          ] else
+            for (final stop in trip.ahead) _Package(stop.package),
         ],
-      ],
-    );
+      ),
+    };
   }
 
   Widget _failed(Session session, Texts texts) {
