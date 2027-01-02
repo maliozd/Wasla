@@ -1,7 +1,10 @@
+using System.Collections.Concurrent;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Wasla.Application.Abstractions.Couriers;
 using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Deliveries;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Deliveries;
 using Wasla.UnitTests.Orders;
@@ -10,8 +13,9 @@ namespace Wasla.UnitTests.Couriers;
 
 /// <summary>
 /// WAS-428 under real simultaneous calls on SQL Server: one operation number sent several times at once, an undo against the
-/// Worker, two Workers, and a Worker that stops in the middle. Every caller has its own services, contexts and connection
-/// pool, as separate processes would. They run in both read modes a tenant database can have.
+/// Worker, two Workers, and processes that stop in the middle. Every caller has its own services, contexts and connection
+/// pool, as separate processes would. They run in both read modes a tenant database can have. The phone's list is read here
+/// too, because SQLite does not show what SQL Server makes of it.
 /// </summary>
 public sealed class CourierStepConcurrencySqlServerTests(SqlServerTenantDatabase database) : CourierStepConcurrencyTests(database, rowVersioning: false);
 
@@ -177,11 +181,41 @@ public abstract class CourierStepConcurrencyTests(SqlServerTenantDatabase databa
     }
 
     /// <summary>
+    /// One phone sends several steps at once. One runs, one waits for it, and the third is told at once that the courier is
+    /// busy, without a connection to the restaurant's database. A colleague's phone is not held up.
+    /// </summary>
+    [Fact]
+    public async Task AThirdStepOfOneCourier_IsBusyAtOnce()
+    {
+        var (courier, colleague) = (await _kit.CourierAsync("Emre Örnek"), await _kit.CourierAsync("Okan Örnek"));
+        var package = await _kit.AssignAsync(courier, await _kit.OrderAsync());
+        var refused = await _kit.AssignAsync(courier, await _kit.OrderAsync());
+        var colleagues = await _kit.AssignAsync(colleague, await _kit.OrderAsync());
+        var turns = new CourierStepTurns();
+        var arrived = _kit.TrendyolGo.Hold();
+
+        var leaving = _kit.Steps(turns: turns).StartTripAsync(_kit.Step(courier), [package], Ct);
+        await arrived.WaitAsync(Deadline, Ct);
+        var waiting = _kit.Steps(turns: turns).RefuseAsync(_kit.Step(courier), refused, DeliveryRefusalReason.VehicleProblem, Ct);
+        await WaitUntilItWaitsForTheLockAsync(waiting);
+
+        var noDatabase = new StopsAfter(database.Instance("phone"), 0);
+        var third = _kit.Step(courier);
+        Assert.Equal(CourierStepOutcome.Busy, (await _kit.Steps(over: noDatabase, turns: turns).RefuseAsync(third, refused, DeliveryRefusalReason.VehicleProblem, Ct)).Outcome);
+        Assert.Equal(CourierStepOutcome.Accepted, (await _kit.Steps(turns: turns).RefuseAsync(_kit.Step(colleague), colleagues, DeliveryRefusalReason.VehicleProblem, Ct)).Outcome);
+
+        _kit.TrendyolGo.Release();
+        Assert.All(await Task.WhenAll(leaving, waiting).WaitAsync(Deadline, Ct), answer => Assert.Equal(CourierStepOutcome.Accepted, answer.Outcome));
+        // The places are free again, and "busy" was not kept as the number's answer.
+        Assert.Equal(CourierStepOutcome.StateChanged, (await _kit.Steps(turns: turns).RefuseAsync(third, refused, DeliveryRefusalReason.VehicleProblem, Ct)).Outcome);
+    }
+
+    /// <summary>
     /// The Worker stops during the wait, and another one after it recorded the handover and before it told the platform. The
     /// next one goes on where it stopped: nothing is lost and nothing is told twice.
     /// </summary>
     [Fact]
-    public async Task AWorkerThatStops_IsFollowedByOneThatGoesOn()
+    public async Task AWorkerThatStopsBeforeItTellsThePlatform_IsFollowedByOneThatTellsIt()
     {
         var courier = await _kit.CourierAsync();
         var (orderId, package) = await _kit.OnTheRoadAsync(courier);
@@ -203,16 +237,63 @@ public abstract class CourierStepConcurrencyTests(SqlServerTenantDatabase databa
         Assert.Equal(0, await _kit.FinishReportsAsync("worker-3", Ahead));
     }
 
-    /// <summary>The process stopped after the packages left and before it kept the answer. The same number gets it now, and the platform hears nothing new.</summary>
+    /// <summary>
+    /// The harder moment: the platform took the handover, and the Worker is gone before it saved that. The next one cannot
+    /// know what the platform said and does not ask it again; the platform's own status then ends the order.
+    /// </summary>
+    [Fact]
+    public async Task AWorkerThatStopsAfterThePlatformSaidYes_IsFollowedByNoSecondReport()
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        await _kit.Steps().DeliverAsync(_kit.Step(courier), package, DeliveryRecipient.Customer, Ct);
+        var process = new StoppableProcess(database.Instance("worker-1"));
+        var asked = _kit.TrendyolGo.Hold();
+
+        var worker = _kit.FinishReportsAsync("worker-1", Ahead, process);
+        await asked.WaitAsync(Deadline, Ct);
+        process.Stop();
+        _kit.TrendyolGo.Release();
+        await Assert.ThrowsAsync<StoppedException>(() => worker.WaitAsync(Deadline, Ct));
+        Assert.Equal(CourierOperationState.Recorded, Assert.Single(await _kit.OperationsAsync(courier)).State);
+
+        // SQL Server gives up the stopped process's claim on the order a moment later.
+        var until = DateTime.UtcNow + Deadline;
+        while (await _kit.FinishReportsAsync("worker-2", Ahead) == 0)
+        {
+            Assert.True(DateTime.UtcNow < until, "The report was never finished.");
+            await Task.Delay(25, Ct);
+        }
+
+        Assert.Equal(["left", "delivered"], _kit.TrendyolGo.CallsFor(orderId));
+        Assert.Equal(DeliveryStatus.Delivered, (await _kit.ReadDeliveryAsync(package)).Status);
+        Assert.Equal((OrderStatus.OnTheWay, OrderStatus.Delivered), ((await _kit.ReadOrderAsync(orderId)).InternalStatus, (await _kit.ReadOrderAsync(orderId)).ProviderCallTarget));
+        await _kit.PlatformReportsAsync(orderId, OrderStatus.Delivered);
+        Assert.Equal(OrderStatus.Delivered, (await _kit.ReadOrderAsync(orderId)).InternalStatus);
+        Assert.Equal(0, await _kit.FinishReportsAsync("worker-2", Ahead));
+        Assert.Equal(["left", "delivered"], _kit.TrendyolGo.CallsFor(orderId));
+    }
+
+    /// <summary>The process is gone after the package left and before it kept the answer. The same number gets it now, and the platform hears nothing new.</summary>
     [Fact]
     public async Task ATripWhoseAnswerWasNeverKept_IsAnsweredWithoutASecondCall()
     {
         var courier = await _kit.CourierAsync();
-        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        var orderId = await _kit.OrderAsync();
+        var package = await _kit.AssignAsync(courier, orderId);
+        var step = _kit.Step(courier);
+        var process = new StoppableProcess(database.Instance("phone-1"));
+        _kit.Notifier.OnNext(process.Stop);
 
-        var answer = await _kit.Steps("after-the-restart").StartTripAsync(_kit.Step(courier), [package], Ct);
+        var stopped = await Record.ExceptionAsync(() => _kit.Steps("phone-1", process).StartTripAsync(step, [package], Ct));
+        Assert.True(stopped is StoppedException or InvalidOperationException, $"The process did not stop: {stopped}");
+        Assert.Equal(DeliveryStatus.OnTheWay, (await _kit.ReadDeliveryAsync(package)).Status);
+        Assert.Empty(await _kit.OperationsAsync(courier));
+
+        var answer = await _kit.Steps("after-the-restart").StartTripAsync(step, [package], Ct);
 
         Assert.Equal([new PackageDeparture(package, DeliveryOutcome.Done)], answer.Packages);
+        Assert.Equal(step.OperationId, Assert.Single(await _kit.OperationsAsync(courier)).OperationId);
         Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(orderId));
     }
 
@@ -308,6 +389,32 @@ public abstract class CourierStepConcurrencyTests(SqlServerTenantDatabase databa
     }
 
     private sealed class StoppedException : Exception;
+
+    /// <summary>The databases of a process that is killed at a chosen moment: its sessions end, and it opens no more.</summary>
+    private sealed class StoppableProcess(ITenantDbContextFactory inner) : ITenantDbContextFactory
+    {
+        private readonly ConcurrentQueue<SqlConnection> _sessions = new();
+        private volatile bool _stopped;
+
+        public async Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
+        {
+            if (_stopped)
+                throw new StoppedException();
+            var db = await inner.CreateAsync(tenantId, ct);
+            _sessions.Enqueue((SqlConnection)db.Database.GetDbConnection());
+            return db;
+        }
+
+        public void Stop()
+        {
+            _stopped = true;
+            foreach (var session in _sessions)
+            {
+                SqlConnection.ClearPool(session);
+                session.Dispose();
+            }
+        }
+    }
 
     /// <summary>The databases of a process that is gone after it opened some of them.</summary>
     private sealed class StopsAfter(ITenantDbContextFactory inner, int opens) : ITenantDbContextFactory
