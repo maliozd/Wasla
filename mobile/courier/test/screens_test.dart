@@ -153,8 +153,10 @@ void main() {
     final (screen, session) = everyScreen['packages']!;
     await tester.pumpWidget(appWith(screen, session, language: 'ar'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('الباب'));
+    await tester.pumpAndSettle();
 
-    final name = tester.widget<Text>(find.text('Selin K.').first);
+    final name = tester.widget<Text>(find.text('Deniz A.').first);
     expect(name.textDirection, TextDirection.ltr);
     expect(name.textAlign, TextAlign.right);
   });

@@ -76,6 +76,7 @@ class CourierButton extends StatefulWidget {
     this.kind = ButtonKind.main,
     this.icon,
     this.settles = false,
+    this.minHeight,
     super.key,
   });
 
@@ -89,6 +90,9 @@ class CourierButton extends StatefulWidget {
   /// It appears where another button was a moment ago, and what it does cannot be undone. A press meant for the other one
   /// must not reach it, so it takes none for three seconds.
   final bool settles;
+
+  /// Lower inside a card.
+  final double? minHeight;
 
   @override
   State<CourierButton> createState() => _CourierButtonState();
@@ -131,7 +135,10 @@ class _CourierButtonState extends State<CourierButton> {
         onTapUp: (_) => setState(() => _down = false),
         onTapCancel: () => setState(() => _down = false),
         child: Container(
-          constraints: BoxConstraints(minHeight: widget.kind == ButtonKind.text ? 48 : 64, minWidth: double.infinity),
+          constraints: BoxConstraints(
+            minHeight: widget.minHeight ?? (widget.kind == ButtonKind.text ? 48 : 64),
+            minWidth: double.infinity,
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           decoration: BoxDecoration(
             color: switch (widget.kind) {
@@ -269,7 +276,7 @@ class _Heading extends StatelessWidget {
         ),
         if (end case final end?) ...[
           const SizedBox(width: 12),
-          Flexible(
+          Expanded(
             child: Text(
               end,
               textAlign: TextAlign.end,

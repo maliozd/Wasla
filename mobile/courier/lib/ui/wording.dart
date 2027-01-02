@@ -93,3 +93,21 @@ String handedTo(Texts texts, String? recipient) => switch (recipient) {
 /// The comma between the time and what happened at it.
 String timed(Texts texts, DateTime? time, String what) =>
     time == null ? what : '${timeOf(time)}${texts.localeName == 'ar' ? '،' : ','} $what';
+
+/// What stands beside a stop's number in the list of the trip.
+String stopLine(Texts texts, Stop stop) {
+  switch (stop.state) {
+    case StopState.given || StopState.leaving || StopState.onTheWay:
+      final payment = paymentShort(texts, stop.package.payment);
+      // Inside a line it does not begin with a capital. The name of a meal card does.
+      final inLine = stop.package.payment.method == 'meal_card'
+          ? payment
+          : payment.replaceRange(0, 1, payment.substring(0, 1).toLowerCase());
+      final name = stop.package.customer?.name.trim() ?? '';
+      return [if (name.isNotEmpty) theirs(name), inLine].join(texts.localeName == 'ar' ? '، ' : ', ');
+    case StopState.delivered:
+      return timed(texts, stop.at, handedTo(texts, stop.recipient));
+    case StopState.undelivered || StopState.cancelled || StopState.withdrawn:
+      return texts.goesBack;
+  }
+}

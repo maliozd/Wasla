@@ -1,9 +1,12 @@
 import 'package:courier/screens/home_screen.dart';
 import 'package:courier/trip/trip_notes.dart';
+import 'package:courier/ui/outside.dart';
+import 'package:courier/ui/trip_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/screens.dart';
+import 'support/server.dart';
 
 void main() {
   Future<void> open(WidgetTester tester, StillSession session, {String language = 'tr'}) async {
@@ -120,6 +123,159 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('3 teslimat var'), findsOneWidget);
+    });
+  });
+
+  group('on the road', () {
+    late StillOutside outside;
+
+    setUp(() {
+      outside = StillOutside();
+      Outside.phone = outside;
+    });
+    tearDown(() => Outside.phone = const Outside());
+
+    StillSession onTheWay() => StillSession(
+      packages: [
+        testPackage('a', state: 'on_the_way'),
+        ...threePackages('on_the_way').skip(1),
+      ],
+    );
+
+    testWidgets('the door has what the door needs, and the road has not', (tester) async {
+      await open(tester, onTheWay());
+      expect(find.text('24 dk oldu', findRichText: true), findsOneWidget);
+      expect(find.text('₺340,00'), findsNothing);
+      await press(tester, 'Kapı');
+      expect(find.textContaining('340,00'), findsOneWidget);
+      expect(find.textContaining('para üstü'), findsOneWidget);
+      expect(find.text('Zili çalmayın'), findsOneWidget);
+      expect(find.text('Hesap'), findsNothing);
+    });
+
+    testWidgets('a delivery names the money and the one it was handed to', (tester) async {
+      final session = onTheWay();
+      await open(tester, session);
+      await press(tester, 'Kapı');
+      await press(tester, 'Teslim ettim');
+      expect(find.text('Paketi vermeden nakit al'), findsOneWidget);
+      await press(tester, 'Vazgeç');
+      expect(session.calls, isEmpty);
+
+      await press(tester, 'Teslim ettim');
+      await press(tester, 'Güvenliğe ya da kapıcıya');
+      expect(session.calls, ['delivered a security_or_doorman']);
+      expect(find.textContaining('teslim edildi'), findsOneWidget);
+      expect(find.text('Sıradaki durak'), findsOneWidget);
+      expect(find.text('Deneme Cad. No:52 K:1 D:2'), findsOneWidget);
+    });
+
+    testWidgets('a report that is taken back leads to the same door', (tester) async {
+      final session = onTheWay();
+      await open(tester, session);
+      await press(tester, 'Kapı');
+      await press(tester, 'Teslim ettim');
+      await press(tester, 'Müşteriye');
+      await press(tester, 'Geri al');
+      expect(session.calls.last, 'takeBack a');
+      expect(find.text('Teslim ettim'), findsOneWidget);
+      expect(find.text('Deneme Sokağı'), findsOneWidget);
+    });
+
+    testWidgets('the next stop begins with its road when the ten seconds are over', (tester) async {
+      final session = onTheWay();
+      await open(tester, session);
+      await press(tester, 'Kapı');
+      await press(tester, 'Teslim ettim');
+      await press(tester, 'Müşteriye');
+      session.goOn();
+      await tester.pumpAndSettle();
+      expect(find.text('Yol tarifi'), findsOneWidget);
+      expect(find.text('Teslim ettim'), findsNothing);
+    });
+
+    testWidgets('a reason is needed for "I couldn\'t deliver", and the calls stand beside it', (tester) async {
+      final at = DateTime(2027, 1, 2, 14, 36).millisecondsSinceEpoch;
+      final session = onTheWay()
+        ..notes = TripNotes(
+          calls: {
+            'a': [at, at + 180000],
+          },
+        );
+      await open(tester, session);
+      await press(tester, 'Kapı');
+      await press(tester, 'Teslim edemedim');
+      expect(find.textContaining('2 kez aradın'), findsOneWidget);
+      expect(find.textContaining('14:39'), findsOneWidget);
+      await press(tester, 'Müşteriye ulaşamadım');
+      expect(session.calls, ['undelivered a customer_unreachable']);
+      expect(find.textContaining('restorana dönecek'), findsOneWidget);
+    });
+
+    testWidgets('a call shows the code first and is remembered', (tester) async {
+      final session = onTheWay();
+      await open(tester, session);
+      await press(tester, 'Ara');
+      expect(find.text('418'), findsOneWidget);
+      expect(find.textContaining('platformun numarası'), findsOneWidget);
+      expect(outside.opened, isEmpty);
+      await press(tester, 'Ara');
+      expect(outside.opened.single.toString(), 'tel:08500000000');
+      expect(session.calls, ['called a']);
+    });
+
+    testWidgets('without the customer\'s number the restaurant is called', (tester) async {
+      await open(tester, StillSession(packages: twoPackages));
+      await press(tester, 'Restoran');
+      expect(outside.opened.single.toString(), 'tel:03240000000');
+    });
+
+    testWidgets('one app opens at once, of several the courier chooses and it is remembered', (tester) async {
+      await open(tester, StillSession(packages: [...threePackages('on_the_way').skip(1)]));
+      await press(tester, 'Yol tarifi');
+      expect(outside.opened.single.queryParameters['destination'], 'Deneme Cad. No:52 K:1 D:2');
+
+      final both = StillOutside(yandex: true);
+      Outside.phone = both;
+      await press(tester, 'Yol tarifi');
+      expect(both.opened, isEmpty);
+      await press(tester, 'Yandex Navigasyon');
+      await press(tester, 'Yol tarifi');
+      expect([for (final address in both.opened) address.scheme], ['yandexnavi', 'yandexnavi']);
+    });
+
+    testWidgets('the order can be changed on the way', (tester) async {
+      final session = onTheWay();
+      await open(tester, session);
+      await tester.tap(find.byType(ProgressLine));
+      await tester.pumpAndSettle();
+      expect(find.text('3 durak kaldı'), findsOneWidget);
+      await press(tester, 'Sırayı değiştir');
+      await tester.tap(find.bySemanticsLabel('152, yukarı taşı'));
+      await tester.pumpAndSettle();
+      await press(tester, 'Sırayı kaydet');
+      expect(session.calls, ['route a c b']);
+    });
+
+    testWidgets('the end of the trip adds up the cash, and its button waits for the finger', (tester) async {
+      final session = StillSession(
+        packages: [
+          endedPackage('a', '149'),
+          endedPackage('b', '150'),
+          endedPackage('c', '151', method: 'card'),
+          endedPackage('d', '152', state: 'cancelled'),
+        ],
+      );
+      await open(tester, session);
+      expect(find.textContaining('571,00'), findsOneWidget);
+      expect(find.textContaining('1 paket geri dönüyor'), findsOneWidget);
+      // pumpAndSettle does not wait for a timer.
+      await press(tester, 'Paketi geri verdim');
+      expect(session.calls, isEmpty);
+      await tester.pump(const Duration(seconds: 3));
+      await press(tester, 'Paketi geri verdim');
+      expect(session.calls, ['closeTrip']);
+      expect(find.text('Teslimat bekleniyor'), findsOneWidget);
     });
   });
 }

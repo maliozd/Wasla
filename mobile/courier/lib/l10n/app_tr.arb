@@ -31,7 +31,6 @@
   "emptyPlate": "Sıradaki adres buraya gelecek",
   "waitingTitle": "Teslimat bekleniyor",
   "waitingText": "Restoran sana paket verince burada görünür.",
-  "packagesTitle": "Sendeki paketler",
   "packageNumber": "Paket {number}",
   "@packageNumber": {
     "placeholders": {
@@ -407,14 +406,6 @@
     }
   },
   "comesBackText": "Paketi yanında tut, sefer sonunda restorana ver.",
-  "comesBackShort": "{number} teslim edilmedi, restorana dönecek",
-  "@comesBackShort": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
   "stopsLeft": "{count, plural, other{{count} durak kaldı}}",
   "@stopsLeft": {
     "placeholders": {
@@ -444,9 +435,12 @@
   },
   "cashToHandIn": "Kasaya bırakacağın nakit",
   "cardTaken": "Kapıda kartla alınan",
-  "fromOrder": "{numbers} numaralı siparişten",
+  "fromOrder": "{count, plural, =1{{numbers} numaralı siparişten} other{{numbers} numaralı siparişlerden}}",
   "@fromOrder": {
     "placeholders": {
+      "count": {
+        "type": "int"
+      },
       "numbers": {
         "type": "String"
       }
@@ -613,5 +607,6 @@
       }
     }
   },
-  "notRecordedText": "Bu işlem kabul edilmedi, paket hâlâ sende. Yeniden dene, olmazsa restoranı ara."
+  "notRecordedText": "Bu işlem kabul edilmedi, paket hâlâ sende. Yeniden dene, olmazsa restoranı ara.",
+  "goesBack": "restorana dönecek"
 }

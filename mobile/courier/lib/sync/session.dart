@@ -43,7 +43,13 @@ class CodeRefused implements Exception {
 
 /// A report at the door that the courier can still take back.
 class FreshReport {
-  FreshReport({required this.stop, required this.operationId, required this.delivered, required this.recipient});
+  FreshReport({
+    required this.stop,
+    required this.operationId,
+    required this.delivered,
+    required this.recipient,
+    DateTime? pressedAt,
+  }) : pressedAt = pressedAt ?? DateTime.now();
 
   final Stop stop;
   final String operationId;
@@ -51,7 +57,7 @@ class FreshReport {
   final String? recipient;
 
   /// By the phone's ordinary clock: only to be shown.
-  final DateTime pressedAt = DateTime.now();
+  final DateTime pressedAt;
 }
 
 /// What the screens show, and what they can ask for. While the app is open it also decides when to send and read again.

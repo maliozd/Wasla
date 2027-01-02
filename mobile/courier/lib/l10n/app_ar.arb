@@ -24,7 +24,6 @@
   "emptyPlate": "سيظهر العنوان التالي هنا",
   "waitingTitle": "في انتظار توصيلة",
   "waitingText": "عندما يعطيك المطعم طردًا سيظهر هنا.",
-  "packagesTitle": "الطرود التي معك",
   "packageNumber": "الطرد {number}",
   "loading": "جارٍ تحميل التوصيلات",
   "loadFailedTitle": "تعذّر تحميل التوصيلات",
@@ -164,7 +163,6 @@
   "packageDamaged": "تضرر الطرد",
   "comesBack": "سيعود {number} إلى المطعم",
   "comesBackText": "احتفظ بالطرد معك وأعده إلى المطعم في نهاية الجولة.",
-  "comesBackShort": "لم يُسلَّم {number}، سيعود إلى المطعم",
   "stopsLeft": "{count, plural, =1{بقيت محطة واحدة} =2{بقيت محطتان} few{بقيت {count} محطات} other{بقيت {count} محطة}}",
   "endOfTrip": "نهاية الجولة",
   "seeAllStops": "عرض كل المحطات",
@@ -173,7 +171,7 @@
   "comingBackCount": "{count, plural, =1{طرد واحد يعود.} =2{طردان يعودان.} few{{count} طرود تعود.} other{{count} طرداً يعود.}}",
   "cashToHandIn": "النقد الذي ستسلّمه للصندوق",
   "cardTaken": "المدفوع بالبطاقة عند الباب",
-  "fromOrder": "من الطلب {numbers}",
+  "fromOrder": "{count, plural, =1{من الطلب {numbers}} other{من الطلبات {numbers}}}",
   "amountMissing": "المبلغ غير معروف: {numbers}. اسأل المطعم.",
   "toGiveBack": "الطرد الذي ستعيده",
   "atRestaurant": "وصلت إلى المطعم",
@@ -209,5 +207,6 @@
   "notTakenBackTitle": "تعذّر التراجع عن {number}",
   "notTakenBackText": "انتهى الوقت. إذا كان هناك خطأ فاتصل بالمطعم.",
   "notRecordedTitle": "تعذّر تسجيل {number}",
-  "notRecordedText": "لم يُقبل هذا الإجراء والطرد ما زال معك. حاول مرة أخرى أو اتصل بالمطعم."
+  "notRecordedText": "لم يُقبل هذا الإجراء والطرد ما زال معك. حاول مرة أخرى أو اتصل بالمطعم.",
+  "goesBack": "سيعود إلى المطعم"
 }

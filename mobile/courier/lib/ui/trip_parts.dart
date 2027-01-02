@@ -88,7 +88,7 @@ class InfoBox extends StatelessWidget {
     required this.title,
     required this.value,
     this.tone = Tone.neutral,
-    this.large = false,
+    this.valueStyle = Type.text,
     this.theirWords = false,
     this.more,
     super.key,
@@ -112,7 +112,7 @@ class InfoBox extends StatelessWidget {
       tone: Tone.careful,
       title: title ?? collectTitle(texts, payment),
       value: amount == null ? texts.askAmount : money(texts, amount),
-      large: amount != null,
+      valueStyle: amount == null ? Type.text : Type.number,
       more: given == null || change == null ? null : texts.change(money(texts, given), money(texts, change)),
     );
   }
@@ -121,7 +121,7 @@ class InfoBox extends StatelessWidget {
   final String title;
   final String value;
   final Tone tone;
-  final bool large;
+  final TextStyle valueStyle;
 
   /// Written by the customer: it keeps its own direction.
   final bool theirWords;
@@ -130,7 +130,8 @@ class InfoBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final style = (large ? Type.number : Type.text).copyWith(color: tone.text(colors));
+    final sentence = valueStyle == Type.text || valueStyle == Type.textSmall;
+    final style = valueStyle.copyWith(color: sentence ? colors.text : tone.text(colors));
     return MergeSemantics(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -418,21 +419,28 @@ class TripHeader extends StatelessWidget {
     final current = trip.current;
     return Row(
       children: [
-        Expanded(child: ProgressLine(trip, onTap: onTap)),
+        Expanded(flex: 5, child: ProgressLine(trip, onTap: onTap)),
         if (current != null) ...[
           const SizedBox(width: 10),
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.3,
-            child: Text.rich(
-              TextSpan(
-                text: ageOf(texts, current.package.orderedAt, now),
-                style: Type.number.copyWith(color: colors.text),
-                children: [
+          Expanded(
+            flex: 3,
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerEnd,
+                child: Text.rich(
                   TextSpan(
-                    text: ' ${texts.passed}',
-                    style: Type.textSmall.copyWith(color: colors.textSecondary),
+                    text: ageOf(texts, current.package.orderedAt, now),
+                    style: Type.number.copyWith(color: colors.text),
+                    children: [
+                      TextSpan(
+                        text: ' ${texts.passed}',
+                        style: Type.textSmall.copyWith(color: colors.textSecondary),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -485,7 +493,8 @@ class StopRow extends StatelessWidget {
                     : PlateState.done,
               ),
               const SizedBox(height: 8),
-            ],
+            ] else
+              const SizedBox(height: 15),
             Row(
               children: [
                 ConstrainedBox(

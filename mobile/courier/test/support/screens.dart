@@ -5,6 +5,7 @@ import 'package:courier/round/courier_package.dart';
 import 'package:courier/screens/connect_screens.dart';
 import 'package:courier/screens/home_screen.dart';
 import 'package:courier/screens/pick_up_screens.dart';
+import 'package:courier/screens/road_screens.dart';
 import 'package:courier/screens/scan_screen.dart';
 import 'package:courier/sync/session.dart';
 import 'package:courier/trip/trip.dart';
@@ -151,6 +152,54 @@ class StillSession extends ChangeNotifier implements Session {
     _press(StepKind.leave, packageIds);
   }
 
+  void _report(StepKind kind, String id, {String? recipient, String? reason}) {
+    final stop = trip.stops.firstWhere((stop) => stop.id == id);
+    _press(kind, [id], recipient: recipient, reason: reason);
+    freshReport = FreshReport(
+      stop: stop,
+      operationId: presses.last.operationId,
+      delivered: kind == StepKind.delivered,
+      recipient: recipient,
+      pressedAt: DateTime(2027, 1, 2, 14, 41),
+    );
+    notifyListeners();
+  }
+
+  @override
+  Future<void> delivered(String packageId, {String? recipient}) async {
+    calls.add('delivered $packageId $recipient');
+    _report(StepKind.delivered, packageId, recipient: recipient);
+  }
+
+  @override
+  Future<void> undelivered(String packageId, {required String reason}) async {
+    calls.add('undelivered $packageId $reason');
+    _report(StepKind.undelivered, packageId, reason: reason);
+  }
+
+  @override
+  Future<void> takeBack(String packageId, {required String operationId}) async {
+    calls.add('takeBack $packageId');
+    freshReport = null;
+    _press(StepKind.undo, [packageId], undo: operationId);
+  }
+
+  @override
+  void goOn() {
+    freshReport = null;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> closeTrip() async {
+    calls.add('closeTrip');
+    notes = notes.copyWith(closed: {for (final stop in trip.stops) stop.id});
+    notifyListeners();
+  }
+
+  @override
+  Future<void> calledCustomer(String packageId) async => calls.add('called $packageId');
+
   @override
   void opened() {}
 
@@ -216,6 +265,22 @@ const longStreet = Address(
   area: 'Uzunca Kurgu Mahallesi Yanı',
 );
 
+/// Keeps what would open in another app.
+class StillOutside extends Outside {
+  StillOutside({this.isIPhone = false, this.yandex = false});
+
+  final opened = <Uri>[];
+  final bool yandex;
+  @override
+  final bool isIPhone;
+
+  @override
+  Future<bool> has(Uri address) async => yandex;
+
+  @override
+  Future<void> open(Uri address) async => opened.add(address);
+}
+
 JsonMap packageWith(
   String id, {
   required String number,
@@ -271,6 +336,19 @@ List<JsonMap> threePackages(String state) => [
 
 final twoPackages = [...threePackages('on_the_way').take(2)];
 
+/// As the server sends it after the end: without the customer.
+JsonMap endedPackage(
+  String id,
+  String number, {
+  String state = 'delivered',
+  String by = 'courier',
+  String method = 'cash',
+}) => {
+  ...packageWith(id, number: number, state: state, payment: {'method': method, 'amount': 285.5}),
+  'customer': null,
+  'end': {'at': '2027-01-02T11:41:00Z', 'by': by, 'recipient': 'customer', 'reason': null},
+};
+
 const allTaken = TripNotes(taken: {'a', 'b', 'c'});
 
 /// Every screen of the app in each of its states, by name.
@@ -309,7 +387,55 @@ Map<String, (Widget, Session)> get everyScreen => {
     ),
   ),
   'stop-order': (const StopOrderPage(['a', 'b', 'c']), StillSession(packages: threePackages('given'), notes: allTaken)),
-  'packages': (const HomeScreen(), StillSession(packages: twoPackages)),
+  'packages': (const HomeScreen(), StillSession(packages: threePackages('on_the_way'))),
+  'road-text': (const HomeScreen(), StillSession(packages: [...threePackages('on_the_way').skip(1)])),
+  'next-stop': (
+    const HomeScreen(),
+    StillSession(packages: threePackages('on_the_way')).._report(StepKind.delivered, 'a', recipient: 'customer'),
+  ),
+  'next-stop-offline': (
+    const HomeScreen(),
+    StillSession(packages: threePackages('on_the_way'), failed: true, waiting: 1)
+      .._report(StepKind.delivered, 'a', recipient: 'left_at_door'),
+  ),
+  'not-delivered': (
+    const HomeScreen(),
+    StillSession(packages: threePackages('on_the_way'))
+      .._report(StepKind.undelivered, 'a', reason: 'address_not_found'),
+  ),
+  'new-at-restaurant': (
+    const HomeScreen(),
+    StillSession(
+      packages: [
+        ...twoPackages,
+        packageWith('d', number: '153', state: 'given'),
+      ],
+    ),
+  ),
+  'all-stops': (
+    const AllStopsPage(),
+    StillSession(packages: [endedPackage('a', '149'), ...threePackages('on_the_way').skip(1)]),
+  ),
+  'trip-over': (
+    const HomeScreen(),
+    StillSession(
+      packages: [
+        endedPackage('a', '149'),
+        endedPackage('b', '151', method: 'card'),
+        endedPackage('c', '152'),
+      ],
+    )..freshReport = null,
+  ),
+  'trip-over-back': (
+    const HomeScreen(),
+    StillSession(
+      packages: [
+        endedPackage('a', '149', state: 'undelivered'),
+        endedPackage('b', '151', method: 'card'),
+        endedPackage('c', '152'),
+      ],
+    ),
+  ),
   'offline': (const HomeScreen(), StillSession(packages: twoPackages, failed: true, waiting: 2)),
   'loading': (const HomeScreen(), StillSession(readNow: false)),
   'load-failed': (const HomeScreen(), StillSession(readNow: false, failed: true, readAt: DateTime(2027, 1, 2, 14, 20))),

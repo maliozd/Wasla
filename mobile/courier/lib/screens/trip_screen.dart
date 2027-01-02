@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../l10n/texts.dart';
-import '../round/courier_package.dart';
 import '../sync/session.dart';
 import '../trip/trip.dart';
 import '../ui/colors.dart';
 import '../ui/parts.dart';
 import '../ui/plates.dart';
+import '../ui/trip_parts.dart';
 import '../ui/type.dart';
 import 'pick_up_screens.dart';
+import 'road_screens.dart';
 
 /// What the courier has to do now, or why it cannot be shown (drawings 60 and 61).
 class TripScreen extends StatefulWidget {
@@ -35,25 +36,34 @@ class _TripScreenState extends State<TripScreen> {
     if (!session.readNow && !_lastListOpened && trip.stops.isEmpty) {
       return session.failed ? _failed(session, texts) : const _Loading();
     }
-    final banner = session.failed ? const _Offline() : null;
+    // One at a time: without internet the courier hears nothing new anyway.
+    final banner = session.failed
+        ? const _Offline()
+        : trip.newOnes > 0 && trip.stops.isNotEmpty
+        ? Strip(
+            tone: Tone.news,
+            icon: CourierIcon.package,
+            title: texts.newAtRestaurant(trip.newOnes),
+            text: texts.newAtRestaurantText,
+          )
+        : null;
     if (trip.phase == TripPhase.departing || widget.pickingUp && trip.stops.isEmpty && trip.given.isNotEmpty) {
       return PickUpPage(trip, banner: banner, onBack: () => widget.onPickUp(false));
     }
     return switch (trip.phase) {
       TripPhase.offered => OfferedPage(trip.offered!, key: ValueKey(trip.offered!.id), banner: banner),
       TripPhase.given => GivenPage(trip, banner: banner, onPickUp: () => widget.onPickUp(true)),
-      _ => CourierPage(
+      TripPhase.road => RoadPage(trip, banner: banner),
+      TripPhase.over => TripOverPage(trip, banner: banner),
+      TripPhase.waiting || TripPhase.departing => CourierPage(
         safeBottom: false,
         banner: banner,
         children: [
           _Restaurant(session),
           const SizedBox(height: 16),
-          if (trip.stops.isEmpty) ...[
-            EmptyPlate(texts.emptyPlate),
-            const SizedBox(height: 16),
-            Lead(texts.waitingTitle, text: texts.waitingText),
-          ] else
-            for (final stop in trip.ahead) _Package(stop.package),
+          EmptyPlate(texts.emptyPlate),
+          const SizedBox(height: 16),
+          Lead(texts.waitingTitle, text: texts.waitingText),
         ],
       ),
     };
@@ -104,75 +114,18 @@ class _Restaurant extends StatelessWidget {
   );
 }
 
-class _Package extends StatelessWidget {
-  const _Package(this.package);
-
-  final CourierPackage package;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (package.customer case final customer?) ...[
-            AddressPlate(
-              customer.address,
-              size: PlateSize.medium,
-              state: package.state == 'on_the_way' ? PlateState.now : PlateState.next,
-            ),
-            const SizedBox(height: 10),
-          ],
-          Row(
-            children: [
-              Expanded(child: TheirText(package.customer?.name ?? '', Type.textSmallBold.copyWith(color: colors.text))),
-              Semantics(
-                label: Texts.of(context).packageNumber(package.number),
-                excludeSemantics: true,
-                child: Text(package.number, style: Type.number.copyWith(color: colors.text)),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _Offline extends StatelessWidget {
   const _Offline();
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final texts = Texts.of(context);
     final waiting = AppScope.of(context).session.waiting;
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        color: colors.warningBackground,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            Sign(CourierIcon.offline, color: colors.warning),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(texts.offlineTitle, style: Type.textSmallBold.copyWith(color: colors.warning)),
-                  Text(
-                    waiting == 0 ? texts.offlineText : texts.offlineWaiting(waiting),
-                    style: Type.caption.copyWith(color: colors.text),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+    return Strip(
+      tone: Tone.careful,
+      icon: CourierIcon.offline,
+      title: texts.offlineTitle,
+      text: waiting == 0 ? texts.offlineText : texts.offlineWaiting(waiting),
     );
   }
 }

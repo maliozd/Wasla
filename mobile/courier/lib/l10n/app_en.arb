@@ -24,7 +24,6 @@
   "emptyPlate": "The next address will be here",
   "waitingTitle": "Waiting for a delivery",
   "waitingText": "When the restaurant gives you a package, it appears here.",
-  "packagesTitle": "Your packages",
   "packageNumber": "Package {number}",
   "loading": "Loading your deliveries",
   "loadFailedTitle": "Your deliveries did not load",
@@ -164,7 +163,6 @@
   "packageDamaged": "The package was damaged",
   "comesBack": "{number} goes back to the restaurant",
   "comesBackText": "Keep the package with you and give it back at the end of the trip.",
-  "comesBackShort": "{number} not delivered, goes back to the restaurant",
   "stopsLeft": "{count, plural, =1{{count} stop left} other{{count} stops left}}",
   "endOfTrip": "End of the trip",
   "seeAllStops": "Show all stops",
@@ -173,7 +171,7 @@
   "comingBackCount": "{count, plural, =1{{count} package goes back.} other{{count} packages go back.}}",
   "cashToHandIn": "Cash to hand in",
   "cardTaken": "Paid by card at the door",
-  "fromOrder": "From order {numbers}",
+  "fromOrder": "{count, plural, =1{From order {numbers}} other{From orders {numbers}}}",
   "amountMissing": "Amount not known: {numbers}. Ask the restaurant.",
   "toGiveBack": "Package to give back",
   "atRestaurant": "I'm at the restaurant",
@@ -209,5 +207,6 @@
   "notTakenBackTitle": "{number} could not be undone",
   "notTakenBackText": "The time was over. If something is wrong, call the restaurant.",
   "notRecordedTitle": "{number} could not be recorded",
-  "notRecordedText": "This was not accepted and the package is still yours. Try again, or call the restaurant."
+  "notRecordedText": "This was not accepted and the package is still yours. Try again, or call the restaurant.",
+  "goesBack": "goes back to the restaurant"
 }

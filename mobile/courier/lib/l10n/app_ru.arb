@@ -24,7 +24,6 @@
   "emptyPlate": "Здесь будет следующий адрес",
   "waitingTitle": "Ожидание доставки",
   "waitingText": "Когда ресторан даст вам заказ, он появится здесь.",
-  "packagesTitle": "Ваши заказы",
   "packageNumber": "Заказ {number}",
   "loading": "Загрузка доставок",
   "loadFailedTitle": "Доставки не загрузились",
@@ -164,7 +163,6 @@
   "packageDamaged": "Пакет повреждён",
   "comesBack": "{number} вернётся в ресторан",
   "comesBackText": "Держите пакет при себе и верните его в конце рейса.",
-  "comesBackShort": "{number} не доставлен, вернётся в ресторан",
   "stopsLeft": "{count, plural, one{Осталась {count} остановка} few{Осталось {count} остановки} other{Осталось {count} остановок}}",
   "endOfTrip": "Конец рейса",
   "seeAllStops": "Показать все остановки",
@@ -173,7 +171,7 @@
   "comingBackCount": "{count, plural, one{{count} пакет возвращается.} few{{count} пакета возвращаются.} other{{count} пакетов возвращаются.}}",
   "cashToHandIn": "Наличные для сдачи в кассу",
   "cardTaken": "Получено картой при доставке",
-  "fromOrder": "Из заказа {numbers}",
+  "fromOrder": "{count, plural, =1{Из заказа {numbers}} other{Из заказов {numbers}}}",
   "amountMissing": "Сумма неизвестна: {numbers}. Уточните в ресторане.",
   "toGiveBack": "Пакет для возврата",
   "atRestaurant": "Я в ресторане",
@@ -209,5 +207,6 @@
   "notTakenBackTitle": "{number}: отменить не удалось",
   "notTakenBackText": "Время вышло. Если это ошибка, позвоните в ресторан.",
   "notRecordedTitle": "{number}: не записано",
-  "notRecordedText": "Это не принято, пакет всё ещё у вас. Попробуйте ещё раз или позвоните в ресторан."
+  "notRecordedText": "Это не принято, пакет всё ещё у вас. Попробуйте ещё раз или позвоните в ресторан.",
+  "goesBack": "вернётся в ресторан"
 }
