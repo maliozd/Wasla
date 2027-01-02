@@ -507,7 +507,7 @@ Tests: `Signup/RegistrationStatusPagesRenderedTests` (state-dependent actions, o
 
 ## Order page of the own channel (WAS-416)
 
-**Owns:** the look of a restaurant's `/order` and `/order/status`. What they do is in [../orders/own-channel.md](../orders/own-channel.md).
+**Owns:** the look of a restaurant's `/order` and `/order/status` (`/` and `/status` on its short address) and of the plain page an unknown address gets there. What they do is in [../orders/own-channel.md](../orders/own-channel.md).
 
 - **Direction "Sofra" (owner, 2027-01-01),** Figma page `3128:7`: menu `3130:19`, product window `3130:91`, status `3130:151`. One standard page in Wasla's design language for every restaurant, not the drawing's typeface and browns. The restaurant's logo and name lead; Wasla is not named.
 - **Styles.** `wwwroot/css/wasla-storefront.css` alone: the public site's typefaces (Bricolage for names and titles, Figtree for the rest, system faces for Arabic and Cyrillic letters), its action orange `#b94f2a` and its button shape (52 px, 10 px radius), the warm canvas, and white cards with a 14 px radius. Orange text is `#9e4122`. Dark uses the tenant app's night palette and follows the customer's device; a logo then stands on a light plate.

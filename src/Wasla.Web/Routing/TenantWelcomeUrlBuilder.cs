@@ -1,4 +1,5 @@
 ﻿using Wasla.Application.Abstractions.Auth;
+using Wasla.Application.OwnChannel;
 using Wasla.Web.Localization;
 
 namespace Wasla.Web.Routing;
@@ -21,6 +22,10 @@ public static class TenantWelcomeUrlBuilder
 
         return builder.Uri.GetLeftPart(UriPartial.Authority);
     }
+
+    /// <summary>The address of a restaurant's order page, as the panel shows it and its QR code holds it.</summary>
+    public static string BuildOrderPageUrl(HttpRequest request, IWebHostEnvironment environment, OwnChannelOrderPage page) =>
+        BuildTenantAddressUrl(request, environment, page.Host) + page.Path;
 
     /// <summary>
     /// A page of the tenant's own host for an email that no request asked for (WAS-215): always https on the default port,

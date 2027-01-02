@@ -5,13 +5,13 @@
     ViewData["Header"] = Model;
     ViewData["Title"] = L["OwnChannel.Store.Status.Title"].Value;
 }
-<main class="sf-main" data-order-status-page data-url="@Url.Action("StatusData")"
+<main class="sf-main" data-order-status-page data-url="@Url.Storefront("StatusData")"
       data-text-not-found="@L["OwnChannel.Store.Status.NotFound"]" data-text-no-answer="@L["OwnChannel.Store.Status.NoAnswer"]">
     <p class="sf-hidden" role="status" data-announce></p>
     <p class="sf-notice" role="alert" data-problem hidden></p>
     <div data-content></div>
     <noscript><p class="sf-notice">@L["OwnChannel.Store.Status.NoScript"]</p></noscript>
-    <p><a class="sf-link" href="@Url.Action("Index")">@L["OwnChannel.Store.Status.Menu"]</a></p>
+    <p><a class="sf-link" href="@Url.Storefront("Index")">@L["OwnChannel.Store.Status.Menu"]</a></p>
 </main>
 @section Scripts {
     <script src="~/js/storefront/storefront-status.js" asp-append-version="true"></script>

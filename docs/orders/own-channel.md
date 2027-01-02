@@ -4,7 +4,7 @@
 
 **Does not own:** what happens to an order of the channel once it is placed ([lifecycle.md](lifecycle.md#orders-without-a-provider-was-411)), roles ([../product/roles-and-permissions.md](../product/roles-and-permissions.md)), prices of Wasla's packages ([../architecture/billing.md](../architecture/billing.md)), the menus on the platforms ([../integrations/platform-store-management.md](../integrations/platform-store-management.md)).
 
-Customers order on the restaurant's own page, `/order` on its tenant host, and pay the restaurant on receipt. Three things decide whether that page takes orders, and each has its own owner:
+Customers order on the restaurant's own page, at [an address of its own](#the-address) or at `/order` on its tenant host, and pay the restaurant on receipt. Three things decide whether that page takes orders, and each has its own owner:
 
 | What | Who decides | Where |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ Customers order on the restaurant's own page, `/order` on its tenant host, and p
 
 An add-on of 500 TL a month, VAT included, separate from the plans. The amount is in one place, `OwnChannelPrice.Monthly`; every page and email formats it from there, and no translated text holds it. Having the right costs nothing: [the charge](#the-charge) starts after the page is published, and Wasla charges nothing automatically.
 
-Two more are decided but not built, and come after the pilot: a custom design, 2,000 TL once (WAS-423), and the restaurant's own domain, 350 TL a month more (WAS-424), VAT included as well. When the domain ends, the standard `/order` address keeps working while the channel's own add-on is active.
+Two more are decided but not built, and come after the pilot: a custom design, 2,000 TL once (WAS-423), and the restaurant's own domain, 350 TL a month more (WAS-424), VAT included as well. When the domain ends, the standard address keeps working while the channel's own add-on is active.
 
 - **The Owner opens it at once** (`IOwnChannelRightService.OpenAsync`), with one press on [the introduction](#the-introduction-was-410) or with "yes" at signup ([signup-registration.md](../architecture/signup-registration.md#web-orders-question)), where the tenant gets it in the transaction that creates it. No request, no waiting and no email. What opens is the setup: the menu, the settings and the private preview. Customers still reach nothing.
 - **The team can end it and give it again** on the business's page (`SetAsync`, `_OwnChannelRight.cshtml`, `POST /admin/restaurants/{id}/own-channel`, `OwnChannelRightsController`). Ending it asks first. After that the restaurant cannot open it again by itself: the introduction's address says so in plain words, with Wasla's support address. Only a business on Wasla Orders can have the right; ending it always works.
@@ -67,7 +67,21 @@ Web orders → Order page (`/own-channel`, `OwnChannelController`), for the Owne
 - **A published page stays complete.** A change that would leave one of the settings missing is refused as a whole. The release and the menu do not refuse it. Stopping always works, at once, and asks first.
 - **Delivery's fields** are shown and read only while delivery is offered. Without it they keep their stored values.
 - **A refused form** comes back with everything that was typed.
-- **The address** is built from the tenant's host name (`TenantWelcomeUrlBuilder.BuildTenantAddressUrl`), never from the request's `Host` header. The QR code on the page and its PNG (`/own-channel/qr`) hold the same address.
+- **The address** ([below](#the-address)) is never taken from the request's `Host` header. The QR code on the page and its PNG (`/own-channel/qr`) hold the same address.
+
+### The address
+
+| Deployment | The page is at | `/order` on the tenant host |
+| --- | --- | --- |
+| `OrderPageBaseDomain` is set (WAS-429) | `{slug}.wasla.tr`, at the root; an order's status at `/status` | leads there, and `/order/status` too; the key after `#` goes along |
+| It is not set (the default) | `{slug}.app.wasla.tr/order` | is the page |
+
+- **One place builds it:** `OwnChannelOrderPage` (`TenantOnboardingOptions.OrderPageOf`). The setup page, its QR code, the introduction, the email after the first publishing and the redirect take it from there, and `StorefrontUrls` makes the links on the page itself. The restaurant's own domain (WAS-424) would be one more host of the same role and belongs in the same place.
+- **Only the order page is on the short address,** with its status pages, photos and logo. The panel stays at `{slug}.app.wasla.tr`. The host rule, and what an unknown name gets, are in [tenancy.md](../architecture/tenancy.md#host-and-path-policy).
+- **Nothing is shared between the two hosts in the browser.** Every cookie is for its own host, so no session of the panel reaches the order page. The basket and the last order a customer's browser kept at the old address stay there when the address moves.
+- **A page that was open while the address moved** still sends its order and follows it at the old address; only opening the two pages leads away. The limits count both addresses as one restaurant.
+- **A reserved name** (`mail`, `odeme`, …) never becomes an order page's address. A restaurant that already has such a name keeps its panel and the page at `/order` ([reserved root names](../architecture/tenancy.md#host-contract-was-66)).
+- The operator's steps (DNS, certificate, Nginx) are in the [runbook](../operations/linux-vds-runbook.md#order-page-site).
 
 ### Payment on receipt (WAS-410)
 
@@ -128,8 +142,8 @@ Both imports make the same list (`MenuImportList`) and show it on the same revie
 
 ## The customer's pages (WAS-416, WAS-418, WAS-419, WAS-420)
 
-`/order` and `/order/status` on the restaurant's own address are anonymous. They have their own layout
-(`Views/Shared/_StorefrontLayout.cshtml`), stylesheet and scripts, load nothing from a CDN and work in the four
+`/order` and `/order/status` on the tenant host, which are `/` and `/status` on [the short address](#the-address), are
+anonymous. They have their own layout (`Views/Shared/_StorefrontLayout.cshtml`), stylesheet and scripts, load nothing from a CDN and work in the four
 languages. Everything is decided by `IOwnChannelStorefront`; the page's scripts only show it. Their look is in
 [../frontend/design-system.md](../frontend/design-system.md#order-page-of-the-own-channel-was-416).
 
@@ -158,7 +172,7 @@ address, and the script sends it in the header `X-Order-Key`, so it is in no log
 shows the steps, the lines, the total and the restaurant's phone number, never the customer's name, phone number or
 address, and works for three days. It reads every 5 seconds while the order waits, then every 15, and stops at the end.
 
-**Limits (WAS-421).** Per restaurant address and client network: 10 submissions in ten minutes, refused ones
+**Limits (WAS-421).** Per restaurant and client network: 10 submissions in ten minutes, refused ones
 included, and 600 reads a minute (`RateLimitPolicies`). Waiting for an answer at the same time: 2 orders of one phone number and 60 of one restaurant (`OwnChannelLimits`). These
 counts are read before the insert, so simultaneous orders can pass them by a few. Phone numbers are not verified and
 cannot be blocked yet, so the limit per network is what keeps one sender with invented numbers from taking all 60 places.
@@ -205,7 +219,7 @@ Every full backup of that database holds the photos as well, and JPEG hardly get
 right, only for a product that is not hidden, and never with the whole photo. Anything else is the same 404. The panel reads
 its own address, `/own-channel/menu/products/{id}/photo`, with the panel's roles. The version in the address is a hash of the
 pictures: the current one is cached for a year, any other is asked for again. Photos have a limit of their own, 3,000 a
-minute per restaurant address and client network, so that a long menu does not use up the reads of the page.
+minute per restaurant and client network, so that a long menu does not use up the reads of the page.
 
 **On the status page.** An order's line keeps the id of its product (`OrderItems.CatalogProductId`, no foreign key), and the
 page shows the photo that product has at that moment, each product once and at most four. A product that was hidden or

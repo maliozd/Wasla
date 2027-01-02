@@ -4406,6 +4406,7 @@
   <data name="OwnChannel.Store.Choose.UpTo" xml:space="preserve"><value>حتى {max}</value></data>
   <data name="OwnChannel.Store.Closed.Text" xml:space="preserve"><value>يمكنك التواصل مع المطعم مباشرة للطلب.</value></data>
   <data name="OwnChannel.Store.Closed.Title" xml:space="preserve"><value>لا تُستقبل الطلبات عبر هذه الصفحة الآن</value></data>
+  <data name="OwnChannel.Store.NotFound.Title" xml:space="preserve"><value>لا توجد صفحة في هذا العنوان</value></data>
   <data name="OwnChannel.Store.CustomerName" xml:space="preserve"><value>الاسم الكامل</value></data>
   <data name="OwnChannel.Store.CustomerPhone" xml:space="preserve"><value>رقم جوالك</value></data>
   <data name="OwnChannel.Store.CustomerPhone.Hint" xml:space="preserve"><value>يتصل بك المطعم على هذا الرقم عند الحاجة.</value></data>

@@ -31,6 +31,7 @@ public sealed class OwnChannelIntroductionController(
     IOwnChannelPreviewReader previews,
     IRestaurantLogoService logos,
     IOptions<SignupOptions> support,
+    IOptions<TenantOnboardingOptions> onboarding,
     IStringLocalizer<SharedResource> localizer) : BaseController
 {
     /// <summary>Names the preview's source (<see cref="OwnChannelPreviewSource"/>), so the page can say where the products come from.</summary>
@@ -43,7 +44,7 @@ public sealed class OwnChannelIntroductionController(
         {
             case OwnChannelAccess.Offered:
                 return View(new OwnChannelIntroductionViewModel(
-                    Tenant.PrimaryDomain + OwnChannelOrderPage.Path,
+                    onboarding.Value.OrderPageOf(Tenant.PrimaryDomain).Text,
                     HasLogo: await logos.GetCurrentAsync(Tenant.Id, ct) is not null,
                     PaysYearly: (await publishing.GetAsync(Tenant.Id, ct)).PaysYearly));
             case OwnChannelAccess.Ended:

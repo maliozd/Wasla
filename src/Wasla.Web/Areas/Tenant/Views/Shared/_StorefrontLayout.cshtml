@@ -1,5 +1,6 @@
 @using Wasla.Web.Models.OwnChannel
 @using System.Globalization
+@using Wasla.Web.Middleware
 @{
     // The pages a restaurant's customers see (WAS-416). They stand on their own: no panel layout, no CDN and nothing of the
     // restaurant's account. Light or dark follows the customer's phone.
@@ -7,7 +8,7 @@
     var header = (StorefrontHeaderModel)ViewData["Header"]!;
     var culture = CultureInfo.CurrentUICulture.Name;
     var isRtl = culture.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
-    var returnUrl = Context.Request.Path.Value;
+    var returnUrl = (Context.Features.Get<OrderPageHostRequest>()?.Path ?? Context.Request.Path).Value;
     var languages = new[] { ("tr-TR", "Türkçe"), ("en-US", "English"), ("ar-SA", "العربية"), ("ru-RU", "Русский") };
     var language = languages.FirstOrDefault(l => l.Item1 == culture, languages[0]).Item2;
 }

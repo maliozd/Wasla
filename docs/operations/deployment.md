@@ -91,15 +91,17 @@ Central admins are created with CLI `add-central-admin`, not `CentralAdmin__Emai
 
 ## Domains and HTTPS
 
-Wasla Orders uses three host roles (WAS-66). The application implements them. DNS, the reverse proxy, the `www.wasla.tr` redirect and TLS for the single-VDS deployment are in [linux-vds-runbook.md](linux-vds-runbook.md).
+Wasla Orders uses four host roles (WAS-66, WAS-429), the last one optional. The application implements them. DNS, the reverse proxy, the `www.wasla.tr` redirect and TLS for the single-VDS deployment are in [linux-vds-runbook.md](linux-vds-runbook.md).
 
 | Role | Host | Setting |
 |------|------|---------|
 | Marketing site, signup, checkout | `wasla.tr` (and `www.wasla.tr`, which the proxy redirects permanently to the apex) | `Wasla__TenantOnboarding__MarketingBaseDomain` = `wasla.tr` |
 | Application entry (asks for the tenant address) | `app.wasla.tr` | `Wasla__TenantOnboarding__ApplicationBaseDomain` = `app.wasla.tr` |
 | Tenant | `{slug}.app.wasla.tr` | Built from `ApplicationBaseDomain` at signup and stored as the tenant's `PrimaryDomain` |
+| A restaurant's order page, for its customers | `{slug}.wasla.tr` | `Wasla__TenantOnboarding__OrderPageBaseDomain` = `wasla.tr`. Not set (the default): the page is at `/order` on the tenant host |
 
 - Set both domains for Web and Api, as bare host names (no scheme, port or path). Outside Development they refuse to start when either is not set or is a Development-only name (`localhost`, `.local`, `.localhost`, `.test`, `.example`, `.invalid`, `.internal`, `.lan`, `.home.arpa`); in every environment when either is malformed, when they are equal, when the application domain is the `www.` host, or when the marketing domain is under the application domain. The error names the key and the environment variable. The committed base `appsettings.json` names no domain; only `appsettings.Development.json` sets `wasla.local` and `app.wasla.local`. Wasla.Worker and the CLI do not need them. The full contract and the host and path policy: [../architecture/tenancy.md](../architecture/tenancy.md#host-contract-was-66).
+- Set `OrderPageBaseDomain` only after DNS, the certificate and the proxy answer for those names ([linux-vds-runbook.md](linux-vds-runbook.md#order-page-site)): from then on the old `/order` links lead there. The value follows the same rules as the other two and must not be the application domain.
 - Health probes (`/health/live`, `/health/ready`) of Web and Api answer on any host name, so a probe may use the IP, `localhost` or the public host. Everything else treats `localhost` and IP addresses as invalid hosts outside Development: Central Admin (`/admin`) and the Print Bridge API answer only on the marketing, application and tenant hosts, signup and checkout only on the marketing host, and the proxy must therefore pass the public `Host` header for every non-probe request.
 - Wasla.Api resolves tenants under the same contract: only `{slug}.app.wasla.tr` is a tenant; any other host gets 404 "Tenant not found" without a CentralDb lookup.
 - The tenant address is fixed when a registration is submitted. Changing `ApplicationBaseDomain` later does not move existing tenants; their stored `PrimaryDomain` keeps the old host, which the new contract no longer resolves.
@@ -112,7 +114,7 @@ Wasla Orders uses three host roles (WAS-66). The application implements them. DN
   - `MenuRefreshInterval` (optional, default `00:00:30`, used by Web) is how soon the menu screen may read a connection's menu from the platform again after a read or a failed attempt (WAS-297). A value outside `00:00:05`–`00:00:30` stops Web, Api and Worker at startup. Leave it unset unless the owner approves a shorter interval ([../integrations/platform-store-management.md](../integrations/platform-store-management.md)).
 - `Wasla:OwnChannel:Enabled` (default `false`) and `Wasla:OwnChannel:CustomerPrivacyNoticeUrl` release the restaurants' own order channel together; with either missing no order page is open. `Wasla:OwnChannel:MenuImport:TrendyolGoCopyEnabled` (default `false`) offers the copy of a Trendyol Go menu; leave it off until the owner decides ([../orders/own-channel.md](../orders/own-channel.md#settings-of-the-deployment)).
 - The proxy must pass the original `Host` header through unchanged; tenants are resolved from it and `X-Forwarded-Host` is never applied ([Reverse proxy and client address](#reverse-proxy-and-client-address)).
-- Cookies stay host-only: the tenant session, Central Admin session, antiforgery, signup-ownership and registration draft (`__Host-Wasla.SignupDraft`, path `/`; `.Wasla.SignupDraft` only in Development over HTTP) cookies set no `Domain`, so a tenant's session is never sent to another tenant, to `app.wasla.tr` or to `wasla.tr`.
+- Cookies stay host-only: the tenant session, Central Admin session, antiforgery, signup-ownership and registration draft (`__Host-Wasla.SignupDraft`, path `/`; `.Wasla.SignupDraft` only in Development over HTTP) cookies set no `Domain`, so a tenant's session is never sent to another tenant, to its own order page host, to `app.wasla.tr` or to `wasla.tr`.
 - Production should force HTTPS (Web enables HSTS + HTTPS redirection outside Development).
 - Print Bridge and browsers need a trusted certificate chain on real domains.
 
@@ -124,6 +126,7 @@ Wasla Orders uses three host roles (WAS-66). The application implements them. DN
 | `www.wasla.tr` | The same server, redirected permanently to `wasla.tr` by the proxy |
 | `app.wasla.tr` | The Web server (application entry) |
 | `*.app.wasla.tr` | The Web server (tenant hosts) |
+| `*.wasla.tr` | The Web server (order page hosts), only with `OrderPageBaseDomain` |
 
 The tenant hosts need a wildcard certificate for `*.app.wasla.tr` in addition to `wasla.tr`, `www.wasla.tr` and `app.wasla.tr`; a wildcard covers one label only, which matches the tenant host contract. Obtaining and renewing it is part of the deployment. Until the DNS provider supports automated DNS-01 validation, the pilot uses one HTTP-01 certificate that names each tenant host; every new tenant host is added to it ([linux-vds-runbook.md](linux-vds-runbook.md#tls-certificate)).
 
@@ -267,6 +270,7 @@ OrderCustomerDataRemoval__Enabled              # Worker, default false: every ni
 OrderRefunds__Enabled                         # Worker and Web, default false: the Worker reads Trendyol GO refund requests every five minutes and Web lets a restaurant answer them (WAS-379); see orders/refund-requests.md before setting it
 Wasla__TenantOnboarding__MarketingBaseDomain   # Web and Api, required outside Development: wasla.tr in production
 Wasla__TenantOnboarding__ApplicationBaseDomain # Web and Api, required outside Development: app.wasla.tr; tenants are {slug}.app.wasla.tr
+Wasla__TenantOnboarding__OrderPageBaseDomain   # Optional, Web (Api checks it): wasla.tr puts the order pages at {slug}.wasla.tr; see linux-vds-runbook.md before setting it
 Wasla__TenantOnboarding__SqlAuth
 Wasla__ApiBaseUrl
 Wasla__TenantWebBaseUrl                      # optional, Print Bridge ServerUrl behind a proxy

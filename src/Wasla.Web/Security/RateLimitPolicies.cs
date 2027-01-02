@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Wasla.Infrastructure.Security.RateLimiting;
+using Wasla.Web.Middleware;
 
 namespace Wasla.Web.Security;
 
@@ -23,7 +24,7 @@ public static class RateLimitPolicies
     public const string StorefrontOrder = "storefront-order";
 
     /// <summary>
-    /// The limits of the own order page, per restaurant address and client network. Many phones share one address on a
+    /// The limits of the own order page, per restaurant and client network. Many phones share one address on a
     /// mobile network, and a page that waits for an answer reads every five seconds, so reading only stops a flood.
     /// Orders are limited over the ten minutes one may wait for its answer: phone numbers are not verified, so without it
     /// one network could take every waiting place of a restaurant (<c>OwnChannelLimits.WaitingOrders</c>) with invented ones.
@@ -42,6 +43,7 @@ public static class RateLimitPolicies
             _ => new SlidingWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 10, QueueLimit = 0 }));
     }
 
+    /// <summary>The restaurant's short address and its panel's address count together.</summary>
     private static string RestaurantAndNetwork(HttpContext context) =>
-        $"{context.Request.Host.Host.ToLowerInvariant()}|{ClientNetworkPartition.For(context.Connection.RemoteIpAddress)}";
+        $"{context.Features.Get<OrderPageHostRequest>()?.TenantHost ?? context.Request.Host.Host.ToLowerInvariant()}|{ClientNetworkPartition.For(context.Connection.RemoteIpAddress)}";
 }
