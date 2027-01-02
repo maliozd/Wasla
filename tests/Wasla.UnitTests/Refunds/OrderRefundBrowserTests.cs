@@ -68,7 +68,7 @@ public sealed class OrderRefundBrowserTests : IAsyncLifetime
         var text = await TextAsync(browser, Toast);
         Assert.Contains("138", text, StringComparison.Ordinal);
         Assert.Contains("Trendyol Go", text, StringComparison.Ordinal);
-        Assert.Contains(culture == "ar-SA" ? "١٥٥" : "155", text, StringComparison.Ordinal);
+        Assert.Contains("155", text, StringComparison.Ordinal);
         await SaveAsync(browser, "canli-ekran-" + name);
 
         await ClickAsync(browser, Toast + " [data-refund-go]");
@@ -293,7 +293,7 @@ public sealed class OrderRefundBrowserTests : IAsyncLifetime
         await ReasonAsync(browser, "Ayran", "5003");
         Assert.True(await CanSendAsync(browser));
         Assert.False(await ShownAsync(browser, Window + " [data-refund-missing]"));
-        Assert.Contains(culture == "ar-SA" ? "١٢٠" : "120", await TextAsync(browser, Window + " [data-refund-amount]"), StringComparison.Ordinal);
+        Assert.Contains("120", await TextAsync(browser, Window + " [data-refund-amount]"), StringComparison.Ordinal);
         await AssertReadableAsync(browser, Window + " .wasla-refund");
         await SaveAsync(browser, name + "-3-hazir");
 
@@ -302,7 +302,7 @@ public sealed class OrderRefundBrowserTests : IAsyncLifetime
         await AssertReadableAsync(browser, Question + " .modal-content");
         Assert.Contains("Künefe", await TextAsync(browser, Question + " [data-refund-list='accept']"), StringComparison.Ordinal);
         Assert.Contains("Ayran", await TextAsync(browser, Question + " [data-refund-list='reject']"), StringComparison.Ordinal);
-        Assert.Contains(culture == "ar-SA" ? "١٢٠" : "120", await TextAsync(browser, Question + " [data-refund-total]"), StringComparison.Ordinal);
+        Assert.Contains("120", await TextAsync(browser, Question + " [data-refund-total]"), StringComparison.Ordinal);
         Assert.Empty(_platform.Log);
         await browser.EvaluateAsync<bool>($"(() => {{ const t = document.querySelector('{Question} textarea'); t.value = 'Kontrol edildi.'; t.dispatchEvent(new Event('input', {{ bubbles: true }})); return true; }})()", Ct);
         await SaveAsync(browser, name + "-4-soru");

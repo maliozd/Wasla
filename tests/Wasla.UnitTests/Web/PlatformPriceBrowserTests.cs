@@ -71,7 +71,7 @@ public sealed class PlatformPriceBrowserTests
         // Opening the menu and the dialog made no branch call.
         Assert.Equal(0, store.Reads);
         Assert.Equal(lastRead, dialog.GetProperty("current").GetString());
-        Assert.Equal(260m.ToString("0.00", CultureInfo.GetCultureInfo(culture)), dialog.GetProperty("value").GetString());
+        Assert.Equal(260m.ToString("0.00", PageCulture.Of(culture)), dialog.GetProperty("value").GetString());
         Assert.True(dialog.GetProperty("focusOnInput").GetBoolean(), $"{label}: the dialog did not open with the focus on the new price.");
         Assert.True(dialog.GetProperty("inside").GetBoolean(), $"{label}: the dialog runs off the screen.");
         Assert.False(dialog.GetProperty("overflow").GetBoolean(), $"{label}: the page scrolls sideways with the dialog open.");
@@ -92,7 +92,7 @@ public sealed class PlatformPriceBrowserTests
         Assert.Equal(0, shop.Writes);
         await SaveScreenshotAsync(browser, $"{culture}-{width}-2-field-error", ct);
 
-        // The new price in the page's language (Arabic-Indic digits in Arabic): one write, Awaiting verification beside the
+        // The new price in the page's language (an Arabic keyboard's digits in Arabic): one write, Awaiting verification beside the
         // price, which stays the last read.
         var typed = culture switch
         {
@@ -403,12 +403,12 @@ public sealed class PlatformPriceBrowserTests
     }
 
     private static string Money(string culture, decimal amount) =>
-        Wasla.Web.Ui.OrderUiHelper.FormatMoney(amount, CultureInfo.GetCultureInfo(culture));
+        Wasla.Web.Ui.OrderUiHelper.FormatMoney(amount, PageCulture.Of(culture));
 
     private static string Js(string value) => JsonSerializer.Serialize(value);
 
     private static string Format(string culture, string key, params object[] values) =>
-        string.Format(CultureInfo.GetCultureInfo(culture), Resource(culture, key), values);
+        string.Format(PageCulture.Of(culture), Resource(culture, key), values);
 
     private static string Resource(string culture, string key) =>
         System.Xml.Linq.XDocument.Load(TenantOperationsRulesTests.RepoFile("src", "Wasla.Web", "Resources", $"SharedResource.{culture}.resx"))

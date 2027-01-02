@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -34,6 +33,7 @@ using Wasla.Infrastructure.Services;
 using Wasla.Infrastructure.Sms;
 using Wasla.Infrastructure.Tenant;
 using Wasla.UnitTests.Legal;
+using Wasla.UnitTests.Web;
 using Wasla.Web.Controllers;
 using Wasla.Web.Legal;
 using Wasla.Web.Middleware;
@@ -119,7 +119,7 @@ internal sealed class SignupWebHost : IAsyncDisposable
         services.Configure<RequestLocalizationOptions>(options =>
         {
             var supported = new[] { "tr-TR", "en-US", "ar-SA", "ru-RU" }
-                .Select(CultureInfo.GetCultureInfo)
+                .Select(PageCulture.Of)
                 .ToList();
             options.DefaultRequestCulture = new RequestCulture("tr-TR");
             options.SupportedCultures = supported;

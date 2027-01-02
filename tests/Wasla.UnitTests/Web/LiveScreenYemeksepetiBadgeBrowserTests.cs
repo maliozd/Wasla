@@ -181,8 +181,8 @@ public sealed class LiveScreenYemeksepetiBadgeBrowserTests
               for (let hour = 0; hour < 24; hour++)
                 for (let second = 0; second < 60; second++) {
                   const at = new Date(2026, 11, 28, hour, 44, second);
-                  updated.textContent = at.toLocaleTimeString('{{culture}}');
-                  sync.textContent = new Intl.DateTimeFormat('{{culture}}', { hour: '2-digit', minute: '2-digit' }).format(at);
+                  updated.textContent = at.toLocaleTimeString('{{culture}}-u-nu-latn');
+                  sync.textContent = new Intl.DateTimeFormat('{{culture}}-u-nu-latn', { hour: '2-digit', minute: '2-digit' }).format(at);
                   const height = Math.round(header.getBoundingClientRect().height);
                   if (!seen.has(height)) seen.set(height, `${height} px at ${updated.textContent}`);
                 }

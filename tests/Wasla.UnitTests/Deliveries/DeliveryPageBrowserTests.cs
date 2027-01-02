@@ -85,6 +85,7 @@ public sealed class DeliveryPageBrowserTests
         Assert.True(await browser.WaitForAsync($"!!document.querySelector('[data-courier=\"{Emre}\"] [data-take-back]') && !document.querySelector('[data-pick=\"{Cash}\"]') && !!document.querySelector('.wasla-toast') && !document.querySelector('.is-choosing')", Wait, Ct), $"{label}: the orders were not given. {host.ServerErrors}");
         await AssertFitsAsync(browser, label);
         await SaveAsync(browser, $"{name}-4-given");
+        await ArabicNumbersBrowserTests.AssertLatinAsync(browser, label);
         Assert.Equal(2, await CountAsync(host, d => d.CourierId == Emre && d.Status == DeliveryStatus.Assigned));
 
         await ClickAsync(browser, $"[data-courier=\"{Emre}\"] [data-take-back]");

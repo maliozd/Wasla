@@ -3,13 +3,14 @@
 // oldest last successful sync); this script only shows it. An open page or a working poll is never shown as "Live": a
 // snapshot without the section, or a poll that fails, shows a connection issue. No request is sent and nothing is inferred.
 (function (root, factory) {
-  var api = factory();
+  var api = factory(
+    (root && root.WaslaLocale) || (typeof require === "function" ? require("../wasla-locale.js") : null));
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root && root.document && root.WaslaOrders && !root.WaslaPlatformSyncStatus) {
     root.WaslaPlatformSyncStatus = api;
     api.boot(root.document, root.WaslaOrders);
   }
-})(typeof window !== "undefined" ? window : globalThis, function () {
+})(typeof window !== "undefined" ? window : globalThis, function (locales) {
   "use strict";
 
   var STATUS_ID = "ordersLiveDisplaySyncStatus";
@@ -84,8 +85,9 @@
       ? { timeZone: zone, calendar: "gregory", timeStyle: "short" }
       : { timeZone: zone, calendar: "gregory", dateStyle: "short", timeStyle: "short" };
     try {
-      return new Intl.DateTimeFormat(culture || "tr-TR", options).format(at);
+      return new Intl.DateTimeFormat(locales.withLatinDigits(culture), options).format(at);
     } catch (e) {
+      options.numberingSystem = "latn";
       return new Intl.DateTimeFormat(undefined, options).format(at);
     }
   }

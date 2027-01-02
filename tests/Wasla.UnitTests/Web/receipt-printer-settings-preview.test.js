@@ -33,7 +33,7 @@ const everything = {
   itemName: "Tavuk Pilav", itemNote: "Az acılı", itemOption: "Ekstra sos", paymentMethod: "Nakit",
   amounts: {
     tr: { item: "₺1.205,00", subtotal: "₺1.200,00", deliveryFee: "₺15,00", discount: "\u2212₺10,00", vat: "₺12,00", total: "₺1.217,00" },
-    ar: { item: "₺1٬205٫00", subtotal: "₺1٬200٫00", deliveryFee: "₺15٫00", discount: "\u2212₺10٫00", vat: "₺12٫00", total: "₺1٬217٫00" }
+    ar: { item: "₺1,205.00", subtotal: "₺1,200.00", deliveryFee: "₺15.00", discount: "\u2212₺10.00", vat: "₺12.00", total: "₺1,217.00" }
   },
   received: { tr: { time: "19:42", date: "31.12.2026" }, ar: { time: "07:42 م", date: "31/12/2026" } }
 };

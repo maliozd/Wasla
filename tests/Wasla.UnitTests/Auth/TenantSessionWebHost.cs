@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Globalization;
 using System.Net;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
@@ -33,6 +32,7 @@ using Wasla.Web.Realtime;
 using Wasla.Web.Reports.Export;
 using Wasla.Web.Routing;
 using Wasla.Infrastructure.Security;
+using Wasla.UnitTests.Web;
 using Wasla.Web.Security;
 using Wasla.Web.StatusPages;
 using CurrentTenantService = Wasla.Web.Tenant.CurrentTenantService;
@@ -147,7 +147,7 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         services.AddLocalization(options => options.ResourcesPath = "Resources");
         services.Configure<RequestLocalizationOptions>(options =>
         {
-            var supported = new[] { "tr-TR", "en-US", "ar-SA", "ru-RU" }.Select(CultureInfo.GetCultureInfo).ToList();
+            var supported = new[] { "tr-TR", "en-US", "ar-SA", "ru-RU" }.Select(PageCulture.Of).ToList();
             options.DefaultRequestCulture = new RequestCulture("en-US");
             options.SupportedCultures = supported;
             options.SupportedUICultures = supported;

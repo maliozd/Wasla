@@ -296,7 +296,7 @@ test("sync times use the Gregorian calendar in every culture, chosen explicitly 
     assert.equal(r.options.calendar, "gregory", String(r.locales));
 
   const at = new Date("2026-10-12T05:00:00Z");
-  const options = { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" };
+  const options = { timeZone: "Europe/Istanbul", numberingSystem: "latn", dateStyle: "short", timeStyle: "short" };
   assert.equal(shownByCulture["ar-SA"], new Intl.DateTimeFormat("ar-SA", Object.assign({ calendar: "gregory" }, options)).format(at));
   assert.notEqual(shownByCulture["ar-SA"], new Intl.DateTimeFormat("ar-SA", Object.assign({ calendar: "islamic-umalqura" }, options)).format(at));
   for (const culture of ["tr-TR", "en-US", "ru-RU"])

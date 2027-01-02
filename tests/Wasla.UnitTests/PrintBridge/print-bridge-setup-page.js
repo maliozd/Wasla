@@ -6,6 +6,7 @@ const vm = require("node:vm");
 const { addRequests } = require("../Web/wasla-requests-in-page.js");
 
 const root = path.join(__dirname, "..", "..", "..", "src", "Wasla.Web", "wwwroot", "js");
+const WaslaLocale = require(path.join(root, "wasla-locale.js"));
 const setupSource = fs.readFileSync(path.join(root, "print-bridge", "print-bridge-setup.js"), "utf8");
 
 const WEB_PANEL_URL = "https://tenant.wasla.local/";
@@ -235,6 +236,7 @@ function page({
   const asked = (options) => options.identity && options.identity.primary ? options.title + " | " + options.identity.primary : options.title;
   const winListeners = {};
   const win = {
+    WaslaLocale,
     addEventListener: (name, fn) => { (winListeners[name] ||= []).push(fn); },
     location: { hash, href: "" },
     crypto: globalThis.crypto,
