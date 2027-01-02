@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Email;
+using Wasla.Application.OwnChannel;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Email;
@@ -70,7 +71,7 @@ public sealed partial class AccountEmailTemplateTests
             Assert.Contains("Deneme Burger", body, StringComparison.Ordinal);
             Assert.Contains("https://deneme.app.wasla.test/order", body, StringComparison.Ordinal);
             Assert.Contains("https://deneme.app.wasla.test/own-channel", body, StringComparison.Ordinal);
-            Assert.Contains("500 ", body, StringComparison.Ordinal);
+            Assert.Contains($"{OwnChannelPrice.Monthly.Amount:0} ", body, StringComparison.Ordinal);
         }
 
         // With a short address the customers' link is that one; the panel stays where it is.
