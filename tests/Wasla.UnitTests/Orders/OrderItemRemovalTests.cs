@@ -519,8 +519,23 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         Assert.Equal((OrderStatus.Preparing, (OrderStatus?)OrderStatus.Preparing), ((await ReadAsync()).InternalStatus, (await ReadAsync()).PackageStepDue));
 
         await PollAsync();
-        Assert.Equal([$"picked {Package} 0", $"picked {Second} 20"], _store.Steps);
+        Assert.Equal([$"picked {Package} 20", $"picked {Second} 20"], _store.Steps);
         Assert.Null((await ReadAsync()).PackageStepDue);
+    }
+
+    /// <summary>A package accepted before the setting existed states no time: the new one is accepted with the setting (WAS-356).</summary>
+    [Fact]
+    public async Task ANewPackage_WhoseOldOneStatedNoTime_IsAcceptedWithTheRestaurantsTime()
+    {
+        _store.Add(Package, "Picking", ("Lahmacun", 3, 90m), ("Künefe", 1, 120m), ("Ayran", 2, 35m));
+        await PollAsync();
+        await using (var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct))
+            await db.TenantOperationalSettings.ExecuteUpdateAsync(s => s.SetProperty(x => x.TrendyolGoPreparationMinutes, (int?)35), Ct);
+        _store.CancelOnThePanel(Package, $"{Package}-u4");
+
+        await PollAsync();
+
+        Assert.Equal([$"picked {Second} 35"], _store.Steps);
     }
 
     [Fact]

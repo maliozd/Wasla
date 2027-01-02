@@ -1903,6 +1903,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<DateTime?>("SetupGuidanceCompletedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("TrendyolGoPreparationMinutes")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
