@@ -2349,6 +2349,14 @@
   <data name="Signup.StepOwner" xml:space="preserve"><value>Owner account</value></data>
   <data name="Signup.Plan" xml:space="preserve"><value>Plan</value></data>
   <data name="Signup.BillingPeriod" xml:space="preserve"><value>Billing period</value></data>
+  <data name="Signup.OwnChannel.Question" xml:space="preserve"><value>Would you also like your own order page?</value></data>
+  <data name="Signup.OwnChannel.Text" xml:space="preserve"><value>Your customers order from you directly.</value></data>
+  <data name="Signup.OwnChannel.Vat" xml:space="preserve"><value>, VAT included.</value></data>
+  <data name="Signup.OwnChannel.Later" xml:space="preserve"><value>It is set up once your panel is open. No payment for it today.</value></data>
+  <data name="Signup.OwnChannel.No" xml:space="preserve"><value>Not now</value></data>
+  <data name="Signup.OwnChannel.Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Signup.OwnChannel.Name" xml:space="preserve"><value>Your own order page</value></data>
+  <data name="Signup.OwnChannel.ReceiptNote" xml:space="preserve"><value>It is set up once your panel is open. Nothing is paid for it today.</value></data>
   <data name="Signup.BillingMonthly" xml:space="preserve"><value>Monthly</value></data>
   <data name="Signup.BillingYearly" xml:space="preserve"><value>Yearly</value></data>
   <data name="Signup.BillingNote" xml:space="preserve"><value>Payment integration is not active yet. The payment flow will be simulated on the next screen.</value></data>
@@ -6020,8 +6028,13 @@
   <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Open</value></data>
   <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>The business can prepare and publish its own order page.</value></data>
   <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Closed</value></data>
-  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>The business sees nothing about this channel.</value></data>
-  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>An add-on of 500 TL a month, VAT included. In the pilot it is given by hand and nothing is charged automatically. Ending it stops new orders; open orders can be finished.</value></data>
+  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>The business cannot prepare an order page. Its owner sees only the introduction and can send a request.</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>An add-on of {0} a month, VAT included. It is given by hand and nothing is charged automatically. Ending it stops new orders; open orders can be finished.</value></data>
+  <data name="Admin.OwnChannel.Requested" xml:space="preserve"><value>Request sent</value></data>
+  <data name="Admin.OwnChannel.Requested.Text" xml:space="preserve"><value>Opening the channel closes the request and sends the business an email.</value></data>
+  <data name="Admin.OwnChannel.FirstPublished" xml:space="preserve"><value>First published</value></data>
+  <data name="Admin.OwnChannel.FirstPublished.Text" xml:space="preserve"><value>The monthly charge counts from this date.</value></data>
+  <data name="Admin.OwnChannel.NotPublishedYet" xml:space="preserve"><value>The page is not published yet, so no charge has started.</value></data>
   <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Open the channel</value></data>
   <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Close the channel</value></data>
   <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Web orders are open.</value></data>
@@ -6029,8 +6042,52 @@
   <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Close web orders for {0}?</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>The order page closes at once and no new orders arrive. Open orders can be finished. The menu and settings are kept; when the channel is opened again, the page continues where it stopped.</value></data>
   <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Web orders can only be opened for a business that uses Wasla Orders.</value></data>
+  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Web orders requests</value></data>
+  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Businesses that want their own order page. Open the channel on the page of the business: the request closes and the business gets an email. {0} a month, VAT included; the charge starts when the page is published.</value></data>
+  <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>No request is waiting.</value></data>
+  <data name="Admin.OwnChannelRequests.Source" xml:space="preserve"><value>Sent from</value></data>
+  <data name="Admin.OwnChannelRequests.Source.Signup" xml:space="preserve"><value>Signup form</value></data>
+  <data name="Admin.OwnChannelRequests.Source.Panel" xml:space="preserve"><value>Panel</value></data>
+  <data name="Admin.OwnChannelRequests.SentAt" xml:space="preserve"><value>Sent</value></data>
+  <data name="Admin.OwnChannelRequests.Open" xml:space="preserve"><value>Business page</value></data>
   <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Web orders</value></data>
   <data name="OwnChannel.PageDescription" xml:space="preserve"><value>Your customers order from you directly on this page.</value></data>
+  <data name="OwnChannel.Intro.Title" xml:space="preserve"><value>Take orders under your own name</value></data>
+  <data name="OwnChannel.Intro.Text" xml:space="preserve"><value>Your customers order from you directly, on your own page.</value></data>
+  <data name="OwnChannel.Intro.LiveScreen" xml:space="preserve"><value>Orders appear on the Live Screen.</value></data>
+  <data name="OwnChannel.Intro.Payment" xml:space="preserve"><value>You take the payment yourself when you hand over the order.</value></data>
+  <data name="OwnChannel.Intro.Price" xml:space="preserve"><value>{0} a month</value></data>
+  <data name="OwnChannel.Intro.Send" xml:space="preserve"><value>Get web orders</value></data>
+  <data name="OwnChannel.Intro.NoPaymentNow" xml:space="preserve"><value>No payment now. The charge starts when your page is published.</value></data>
+  <data name="OwnChannel.Intro.Sent.Title" xml:space="preserve"><value>We received your request</value></data>
+  <data name="OwnChannel.Intro.Sent.Text" xml:space="preserve"><value>We will turn on web orders for you and write to you by email when it is ready.</value></data>
+  <data name="OwnChannel.Intro.Sent.At" xml:space="preserve"><value>Sent:</value></data>
+  <data name="OwnChannel.Intro.Sent.Charge" xml:space="preserve"><value>The charge starts when your page is published.</value></data>
+  <data name="OwnChannel.Intro.Preview" xml:space="preserve"><value>Preview of your order page</value></data>
+  <data name="OwnChannel.Intro.Preview.Phone" xml:space="preserve"><value>Preview of your order page on a phone</value></data>
+  <data name="OwnChannel.Intro.From.Menu" xml:space="preserve"><value>The products come from your menu.</value></data>
+  <data name="OwnChannel.Intro.From.Orders" xml:space="preserve"><value>The products come from your past orders.</value></data>
+  <data name="OwnChannel.Intro.From.Example" xml:space="preserve"><value>The products and prices are examples.</value></data>
+  <data name="OwnChannel.Intro.OwnPrices" xml:space="preserve"><value>You set the prices of your own page.</value></data>
+  <data name="OwnChannel.Intro.Logo" xml:space="preserve"><value>Upload your logo in {0} and it appears here too.</value></data>
+  <data name="OwnChannel.Intro.Logo.Link" xml:space="preserve"><value>Account settings</value></data>
+  <data name="OwnChannel.Intro.BestSellers" xml:space="preserve"><value>Best sellers</value></data>
+  <data name="OwnChannel.Intro.Example.Wraps" xml:space="preserve"><value>Wraps</value></data>
+  <data name="OwnChannel.Intro.Example.Grill" xml:space="preserve"><value>Grill</value></data>
+  <data name="OwnChannel.Intro.Example.Sweets" xml:space="preserve"><value>Desserts and drinks</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaWrap" xml:space="preserve"><value>Adana wrap</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaWrap.Text" xml:space="preserve"><value>Hand-minced meat, roasted pepper, onion with sumac</value></data>
+  <data name="OwnChannel.Intro.Example.UrfaWrap" xml:space="preserve"><value>Urfa wrap</value></data>
+  <data name="OwnChannel.Intro.Example.UrfaWrap.Text" xml:space="preserve"><value>Mild minced meat, tomato, parsley</value></data>
+  <data name="OwnChannel.Intro.Example.ChickenWrap" xml:space="preserve"><value>Chicken shish wrap</value></data>
+  <data name="OwnChannel.Intro.Example.ChickenWrap.Text" xml:space="preserve"><value>Marinated chicken, lettuce, garlic yogurt</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaPlate" xml:space="preserve"><value>Adana kebab</value></data>
+  <data name="OwnChannel.Intro.Example.AdanaPlate.Text" xml:space="preserve"><value>Bulgur pilaf, roasted tomato and pepper</value></data>
+  <data name="OwnChannel.Intro.Example.MixedGrill" xml:space="preserve"><value>Mixed grill</value></data>
+  <data name="OwnChannel.Intro.Example.MixedGrill.Text" xml:space="preserve"><value>Adana, lamb shish, chicken wings and meatballs</value></data>
+  <data name="OwnChannel.Intro.Example.Kunefe" xml:space="preserve"><value>Künefe</value></data>
+  <data name="OwnChannel.Intro.Example.Kunefe.Text" xml:space="preserve"><value>Hatay cheese, pistachio</value></data>
+  <data name="OwnChannel.Intro.Example.Ayran" xml:space="preserve"><value>Ayran</value></data>
   <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Web orders sections</value></data>
   <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>Order page</value></data>
   <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>Menu</value></data>
@@ -6513,6 +6570,8 @@
   <data name="Admin.Ops.Todo.Yemeksepeti.Hint" xml:space="preserve"><value>The business gave its details; the next step is yours</value></data>
   <data name="Admin.Ops.Todo.StoreChanges" xml:space="preserve"><value>Store change requests</value></data>
   <data name="Admin.Ops.Todo.StoreChanges.Hint" xml:space="preserve"><value>The business wants to move to another store</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>Web orders request</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>The business wants its own order page</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications" xml:space="preserve"><value>Contact messages</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications.Hint" xml:space="preserve"><value>The e-mail notification did not reach you</value></data>
   <data name="Admin.Ops.Unit.Businesses" xml:space="preserve"><value>in total</value></data>

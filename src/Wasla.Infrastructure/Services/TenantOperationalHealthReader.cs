@@ -180,6 +180,13 @@ public sealed class TenantOperationalHealthReader : ITenantOperationalHealthRead
             return new TenantPrintJobSummary(queued, failed);
         }).ConfigureAwait(false);
 
+        var ownChannelPage = await SectionAsync(tenantId, "own-channel", ct, async () =>
+            await db.OwnChannelSettings
+                .Select(s => new TenantOwnChannelPage(s.IsPublished, s.FirstPublishedAtUtc))
+                .FirstOrDefaultAsync(ct)
+                .ConfigureAwait(false)
+            ?? new TenantOwnChannelPage(false, null)).ConfigureAwait(false);
+
         return new TenantOperationalHealth(
             TenantDatabaseState.Reachable,
             migrations,
@@ -189,6 +196,7 @@ public sealed class TenantOperationalHealthReader : ITenantOperationalHealthRead
             connections,
             orders,
             printJobs,
+            ownChannelPage,
             now);
     }
 

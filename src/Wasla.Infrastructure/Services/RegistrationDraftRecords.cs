@@ -90,7 +90,7 @@ internal static class RegistrationDraftRecords
     public static RegistrationDraftView View(RegistrationDraft draft, PhoneVerificationStatus phone)
     {
         RegistrationDraftPlan? plan = draft.PlanSavedAtUtc is not null && draft.PlanCode is not null && draft.BillingPeriod is not null
-            ? new RegistrationDraftPlan(draft.PlanCode, draft.BillingPeriod)
+            ? new RegistrationDraftPlan(draft.PlanCode, draft.BillingPeriod, draft.WantsOwnChannel)
             : null;
 
         RegistrationDraftRestaurant? restaurant = draft.RestaurantSavedAtUtc is not null && draft.BusinessName is not null

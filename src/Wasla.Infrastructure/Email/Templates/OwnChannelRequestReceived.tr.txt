@@ -1,0 +1,11 @@
+Web Sipariş isteği
+
+Bir işletme kendi sipariş sayfasını istiyor. Siz kanalı açana kadar işletmede hiçbir şey açılmaz ve ücret başlamaz.
+
+İşletme: {{TenantName}} ({{TenantSlug}})
+Geldiği yer: {{Source}}
+Gönderildi: {{RequestedAtUtc}}
+
+Kanalı Central Admin'de işletmenin sayfasından açın (/admin/restaurants/{{TenantId}}). Açılınca işletmeye e-posta gider. Bekleyen istekler: /admin/own-channel-requests
+
+{{FromName}}

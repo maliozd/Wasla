@@ -300,6 +300,7 @@ public sealed record TenantOperationsDetail(
     TenantProduct Product,
     CourierPackage CourierPackage,
     bool HasOwnChannel,
+    DateTime? OwnChannelRequestedAtUtc,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
     bool DatabaseConfigured,
@@ -459,6 +460,9 @@ public sealed record TenantOrderActivity(
 
 public sealed record TenantPrintJobSummary(int Queued, int FailedLast24Hours);
 
+/// <summary>The restaurant's own order page (WAS-410): whether it is published, and since when its monthly charge counts.</summary>
+public sealed record TenantOwnChannelPage(bool IsPublished, DateTime? FirstPublishedAtUtc);
+
 public enum TenantProviderMode
 {
     Unknown = 0,
@@ -479,6 +483,7 @@ public sealed record TenantOperationalHealth(
     IReadOnlyList<TenantPlatformConnectionHealth>? Connections,
     TenantOrderActivity? Orders,
     TenantPrintJobSummary? PrintJobs,
+    TenantOwnChannelPage? OwnChannelPage,
     DateTime ReadAtUtc)
 {
     public bool IsReachable => Database == TenantDatabaseState.Reachable;
@@ -490,8 +495,9 @@ public sealed record TenantOperationalHealth(
         && Users is not null
         && Connections is not null
         && Orders is not null
-        && PrintJobs is not null;
+        && PrintJobs is not null
+        && OwnChannelPage is not null;
 
     public static TenantOperationalHealth Unavailable(TenantDatabaseState state, TenantProviderMode providerMode, DateTime readAtUtc) =>
-        new(state, null, null, null, providerMode, null, null, null, readAtUtc);
+        new(state, null, null, null, providerMode, null, null, null, null, readAtUtc);
 }

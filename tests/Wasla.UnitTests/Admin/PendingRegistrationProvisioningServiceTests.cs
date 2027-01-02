@@ -458,9 +458,46 @@ public sealed class PendingRegistrationProvisioningServiceTests : IDisposable
         Assert.Equal(TenantBillingPaymentStatus.Paid, (await _db.Tenants.SingleAsync(TestContext.Current.CancellationToken)).BillingPaymentStatus);
     }
 
+    /// <summary>
+    /// WAS-410: "yes" at signup becomes the restaurant's request and tells the team, once; "no" becomes nothing. A retry
+    /// makes no second one, not even after the team has answered the first.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ProvisionAsync_TheSignupAnswer_BecomesOneRequest(bool wants)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reg = SeedRegistration(PendingRegistrationStatus.PaymentSucceeded, "ownchannel");
+        reg.WantsOwnChannel = wants;
+        await _db.SaveChangesAsync(ct);
+        var mail = new OwnChannel.RecordedMail();
+
+        var result = await BuildService(mail: mail.Channel()).ProvisionAsync(reg.Id, ct: ct);
+
+        Assert.Equal(ProvisioningOutcome.Success, result.Outcome);
+        Assert.Equal(wants ? 2 : 0, mail.Sent.Count);
+        var requests = await _db.OwnChannelRequests.ToListAsync(ct);
+        Assert.Equal(wants ? 1 : 0, requests.Count);
+        Assert.All(requests, r => Assert.Equal((result.TenantId!.Value, null, null), (r.TenantId, r.RequestedByUserId, r.ClosedAtUtc)));
+
+        // The team has answered; the registration is provisioned again, and once more with its status lost.
+        requests.ForEach(r => r.ClosedAtUtc = DateTime.UtcNow);
+        foreach (var status in new[] { PendingRegistrationStatus.Provisioned, PendingRegistrationStatus.PaymentSucceeded })
+        {
+            reg.Status = status;
+            await _db.SaveChangesAsync(ct);
+            Assert.Equal(ProvisioningOutcome.AlreadyProvisioned, (await BuildService(mail: mail.Channel()).ProvisionAsync(reg.Id, ct: ct)).Outcome);
+        }
+
+        Assert.Equal(wants ? 1 : 0, await _db.OwnChannelRequests.CountAsync(ct));
+        Assert.Equal(wants ? 2 : 0, mail.Sent.Count);
+    }
+
     private PendingRegistrationProvisioningService BuildService(
         FakeTenantDatabaseProvisioningOperations? operations = null,
-        FakeSecretManager? secret = null)
+        FakeSecretManager? secret = null,
+        Wasla.Infrastructure.OwnChannel.OwnChannelMail? mail = null)
     {
         var opts = Options.Create(new TenantOnboardingOptions
         {
@@ -471,7 +508,7 @@ public sealed class PendingRegistrationProvisioningServiceTests : IDisposable
             .AddInMemoryCollection(new Dictionary<string, string?> { ["TenantDb:ServerInstance"] = "(localdb)\\MSSQLLocalDB" })
             .Build();
         var logger = NullLogger<PendingRegistrationProvisioningService>.Instance;
-        var sp = new FakeServiceProvider();
+        var sp = new FakeServiceProvider(mail);
         return new PendingRegistrationProvisioningService(
             _db,
             secret ?? new FakeSecretManager(),
@@ -573,8 +610,8 @@ public sealed class PendingRegistrationProvisioningServiceTests : IDisposable
         }
     }
 
-    private sealed class FakeServiceProvider : IServiceProvider
+    private sealed class FakeServiceProvider(Wasla.Infrastructure.OwnChannel.OwnChannelMail? mail) : IServiceProvider
     {
-        public object? GetService(Type serviceType) => null;
+        public object? GetService(Type serviceType) => serviceType == mail?.GetType() ? mail : null;
     }
 }

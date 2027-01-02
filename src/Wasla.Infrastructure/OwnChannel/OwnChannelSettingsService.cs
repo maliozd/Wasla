@@ -83,10 +83,16 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
         OwnChannelDeliveryAreas.Parse(s.DeliveryAreas),
         OwnChannelOpeningHours.Parse(s.OpeningHours));
 
-    private static Task<int> SetPublishedAsync(TenantDbContext db, bool published, CancellationToken ct) =>
-        db.OwnChannelSettings
+    private static Task<int> SetPublishedAsync(TenantDbContext db, bool published, CancellationToken ct)
+    {
+        var nowUtc = DateTime.UtcNow;
+        return db.OwnChannelSettings
             .Where(s => s.Id == OwnChannelSettings.SingletonId)
-            .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsPublished, published).SetProperty(x => x.UpdatedAt, DateTime.UtcNow), ct);
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.IsPublished, published)
+                .SetProperty(x => x.FirstPublishedAtUtc, x => x.FirstPublishedAtUtc ?? (published ? nowUtc : null))
+                .SetProperty(x => x.UpdatedAt, nowUtc), ct);
+    }
 
     /// <summary>What a page needs before customers may order on it.</summary>
     private async Task<IReadOnlyList<OwnChannelProblem>> MissingAsync(TenantDbContext db, OwnChannelSettings s, CancellationToken ct)

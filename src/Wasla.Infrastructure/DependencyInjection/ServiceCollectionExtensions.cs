@@ -177,6 +177,8 @@ public static class ServiceCollectionExtensions
         services.AddOptions<OwnChannelOptions>().Bind(configuration.GetSection(OwnChannelOptions.SectionName));
         services.AddScoped<IOwnChannelGate, OwnChannelGate>();
         services.AddScoped<IOwnChannelRightService, OwnChannelRightService>();
+        services.AddScoped<IOwnChannelRequestService, OwnChannelRequestService>();
+        services.AddScoped<IOwnChannelPreviewReader, OwnChannelPreviewReader>();
         services.AddScoped<IOwnChannelSettingsService, OwnChannelSettingsService>();
         services.AddScoped<ICatalogService, CatalogService>();
         services.AddOwnChannelMenuImport(configuration);

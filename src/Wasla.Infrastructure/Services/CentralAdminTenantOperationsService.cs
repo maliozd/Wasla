@@ -231,6 +231,10 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
                 t.Product,
                 t.CourierPackage,
                 t.HasOwnChannel,
+                OwnChannelRequestedAt = _db.OwnChannelRequests
+                    .Where(r => r.TenantId == t.Id && r.ClosedAtUtc == null)
+                    .Select(r => (DateTime?)r.RequestedAtUtc)
+                    .FirstOrDefault(),
                 t.CreatedAt,
                 t.UpdatedAt,
                 t.LastMigrationAt,
@@ -288,6 +292,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
             tenant.Product,
             tenant.CourierPackage,
             tenant.HasOwnChannel,
+            tenant.OwnChannelRequestedAt,
             tenant.CreatedAt,
             tenant.UpdatedAt,
             tenant.DatabaseConfigured,

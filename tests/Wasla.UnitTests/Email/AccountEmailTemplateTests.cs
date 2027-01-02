@@ -18,7 +18,7 @@ using static Wasla.UnitTests.ReportMail.ReportMailTestKit;
 namespace Wasla.UnitTests.Email;
 
 /// <summary>
-/// The panel ready, password reset and report emails from their real templates, in each language: both bodies carry the
+/// The panel ready, web orders, password reset and report emails from their real templates, in each language: both bodies carry the
 /// same facts, no token is left, values are encoded in the HTML, and the pictures come only from the application host. How
 /// they look in a mail program is not tested here.
 /// </summary>
@@ -57,11 +57,26 @@ public sealed partial class AccountEmailTemplateTests
         }
     }
 
+    /// <summary>WAS-410: what was opened, where to go on, and when the charge starts.</summary>
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public void OwnChannelOpened_SaysWhereAndWhatItCosts_InBothBodies(EmailLanguage language)
+    {
+        var email = OwnChannelOpened(language);
+        Assert.NotEqual(OwnChannelOpened(language == EmailLanguage.Turkish ? EmailLanguage.English : EmailLanguage.Turkish).Subject, email.Subject);
+        foreach (var body in Bodies(email))
+        {
+            Assert.Contains("Deneme Burger", body, StringComparison.Ordinal);
+            Assert.Contains("https://deneme.app.wasla.test/own-channel", body, StringComparison.Ordinal);
+            Assert.Contains("500 ", body, StringComparison.Ordinal);
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Languages))]
     public async Task EveryEmail_IsFilled_Signed_AndAsksNoOtherHostForAPicture(EmailLanguage language)
     {
-        foreach (var email in new[] { PanelReady(language), PasswordReset(language), await ReportAsync(language, orders: true), await ReportAsync(language, orders: false) })
+        foreach (var email in new[] { PanelReady(language), OwnChannelOpened(language), PasswordReset(language), await ReportAsync(language, orders: true), await ReportAsync(language, orders: false) })
         {
             Assert.DoesNotContain("{{", email.HtmlBody + email.TextBody, StringComparison.Ordinal);
             Assert.EndsWith(email.SenderProfile == EmailSenderProfile.Support ? "Wasla Destek" : language == EmailLanguage.Turkish ? "Wasla" : "Wasla Support",
@@ -90,6 +105,10 @@ public sealed partial class AccountEmailTemplateTests
 
     private static EmailMessage PanelReady(EmailLanguage language) =>
         new ProvisioningEmailFactory(Renderer(), Senders()).BuildPanelReadyEmail(Registration(language), LoginUrl);
+
+    private static EmailMessage OwnChannelOpened(EmailLanguage language) =>
+        new OwnChannelEmailFactory(Renderer(), new StoreChangeRequestEmailFactory(Renderer(), Senders()), Senders())
+            .BuildOpened("owner@example.test", "Ayşe Yılmaz", language, "Deneme Burger", "deneme.app.wasla.test");
 
     private static EmailMessage PasswordReset(EmailLanguage language) =>
         new PasswordResetEmailFactory(Renderer(), Senders()).BuildPasswordResetEmail("owner@example.test", "Ayşe Yılmaz", ResetUrl, language);

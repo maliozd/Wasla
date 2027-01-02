@@ -1,0 +1,12 @@
+Hello {{FullName}},
+
+Web orders is on for {{BusinessName}}.
+
+You can now prepare your own order page. Add your menu, set your delivery and opening hours, then publish the page.
+
+Prepare your page here: {{PageUrl}}
+
+It costs {{MonthlyPrice}} a month, VAT included. The charge starts when your page is published.
+
+This email was sent automatically by Wasla.
+{{FromName}}

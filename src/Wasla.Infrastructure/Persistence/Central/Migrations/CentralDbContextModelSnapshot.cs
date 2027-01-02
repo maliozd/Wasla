@@ -916,6 +916,36 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     b.ToTable("Neighborhoods", (string)null);
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.Central.OwnChannelRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ClosedByAdminUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("RequestedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_OwnChannelRequests_TenantId_Open")
+                        .HasFilter("[ClosedAtUtc] IS NULL");
+
+                    b.ToTable("OwnChannelRequests", (string)null);
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.Central.OwnChannelRightChange", b =>
                 {
                     b.Property<long>("Id")
@@ -1103,6 +1133,9 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
 
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("WantsOwnChannel")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -1490,6 +1523,9 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
 
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("WantsOwnChannel")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 

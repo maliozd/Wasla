@@ -2,17 +2,18 @@ using Microsoft.EntityFrameworkCore;
 using Wasla.Application.Abstractions.Admin;
 using Wasla.Application.Contact;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.OwnChannel;
 using Wasla.Infrastructure.Persistence.Central;
 
 namespace Wasla.Infrastructure.Services;
 
 /// <summary>
-/// Four aggregate queries over CentralDb, each returning at most one row: the menu runs them on every Admin page. The
+/// Five aggregate queries over CentralDb, each returning at most one row: the menu runs them on every Admin page. The
 /// service is scoped and keeps its result, so the overview and the menu of the same page share one read.
 /// </summary>
 public sealed class CentralAdminWaitingWorkService(CentralDbContext central, TimeProvider time) : ICentralAdminWaitingWorkService
 {
-    /// <summary>The query tag of the four statements, to find them in the server's query statistics.</summary>
+    /// <summary>The query tag of the five statements, to find them in the server's query statistics.</summary>
     internal const string QueryTag = "Central Admin menu: waiting work";
 
     private Task<CentralAdminWaitingWork>? _read;
@@ -42,6 +43,11 @@ public sealed class CentralAdminWaitingWorkService(CentralDbContext central, Tim
             .Select(g => new { Count = g.Count(), Oldest = g.Min(r => (DateTime?)r.RequestedAtUtc) })
             .ToListAsync(ct).ConfigureAwait(false);
 
+        var ownChannel = await OwnChannelRequestService.Waiting(central).TagWith(QueryTag)
+            .GroupBy(_ => 1)
+            .Select(g => new { Count = g.Count(), Oldest = g.Min(r => (DateTime?)r.RequestedAtUtc) })
+            .ToListAsync(ct).ConfigureAwait(false);
+
         var messages = await central.ContactMessages.AsNoTracking().TagWith(QueryTag)
             .Where(ContactNotificationRetry.NeedsAttentionAt(time.GetUtcNow().UtcDateTime))
             .GroupBy(_ => 1)
@@ -52,6 +58,7 @@ public sealed class CentralAdminWaitingWorkService(CentralDbContext central, Tim
             Item(registrations.SingleOrDefault()?.Count, registrations.SingleOrDefault()?.Oldest),
             Item(setups.SingleOrDefault()?.Count, setups.SingleOrDefault()?.Oldest),
             Item(storeChanges.SingleOrDefault()?.Count, storeChanges.SingleOrDefault()?.Oldest),
+            Item(ownChannel.SingleOrDefault()?.Count, ownChannel.SingleOrDefault()?.Oldest),
             Item(messages.SingleOrDefault()?.Count, messages.SingleOrDefault()?.Oldest));
     }
 

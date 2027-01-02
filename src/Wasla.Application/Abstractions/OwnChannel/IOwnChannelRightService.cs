@@ -7,7 +7,10 @@ namespace Wasla.Application.Abstractions.OwnChannel;
 /// </summary>
 public interface IOwnChannelRightService
 {
-    /// <summary>Stores the right with a record of who changed it and when. Only a Wasla Orders tenant gets one.</summary>
+    /// <summary>
+    /// Stores the right with a record of who changed it and when. Only a Wasla Orders tenant gets one. Giving it closes the
+    /// tenant's open request (<see cref="IOwnChannelRequestService"/>) and then tells the restaurant by e-mail, best effort.
+    /// </summary>
     Task<OwnChannelRightResult> SetAsync(Guid tenantId, bool granted, Guid adminUserId, CancellationToken ct);
 }
 
@@ -34,4 +37,19 @@ public enum OwnChannelRightOutcome
 public interface IOwnChannelGate
 {
     Task<bool> IsOpenAsync(Guid tenantId, CancellationToken ct);
+
+    /// <summary>What the panel shows of the channel, in one read.</summary>
+    Task<OwnChannelAccess> GetAccessAsync(Guid tenantId, CancellationToken ct);
+}
+
+public enum OwnChannelAccess
+{
+    /// <summary>Nothing: no active Orders tenant, or no right while the channel is not released.</summary>
+    None = 0,
+
+    /// <summary>The channel is released and the tenant has no right yet: its Owner sees the introduction and may ask for it.</summary>
+    Offered = 1,
+
+    /// <summary>The tenant has the right (<see cref="IOwnChannelGate.IsOpenAsync"/>).</summary>
+    Open = 2
 }

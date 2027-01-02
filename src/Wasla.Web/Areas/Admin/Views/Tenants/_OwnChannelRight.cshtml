@@ -1,14 +1,18 @@
-@model Wasla.Application.Abstractions.Admin.TenantOperationsDetail
+@model AdminOwnChannelRightViewModel
+@using Wasla.Application.OwnChannel
 @using Wasla.Domain.Enums
+@using Wasla.Web.Areas.Admin.Models.TenantOperations
+@using Wasla.Web.Formatting
 @* The business's right to its own order page (WAS-412), given and ended by hand in the pilot. Ending it stops new orders, so it
    asks first. *@
 @{
-    var address = Url.Action("Set", "OwnChannelRights", new { area = "Admin", id = Model.Id });
-    var isOrders = Model.Product == TenantProduct.Orders;
+    var detail = Model.Detail;
+    var address = Url.Action("Set", "OwnChannelRights", new { area = "Admin", id = detail.Id });
+    var isOrders = detail.Product == TenantProduct.Orders;
 }
-<section class="wasla-admin-panel" aria-labelledby="ownChannelHeading" data-own-channel="@(Model.HasOwnChannel ? "granted" : "none")">
+<section class="wasla-admin-panel" aria-labelledby="ownChannelHeading" data-own-channel="@(detail.HasOwnChannel ? "granted" : "none")">
     <div class="wasla-admin-panel__head"><h2 id="ownChannelHeading">@L["Admin.OwnChannel.Title"]</h2></div>
-    @if (!isOrders && !Model.HasOwnChannel)
+    @if (!isOrders && !detail.HasOwnChannel)
     {
         <p class="wasla-admin-panel__note">@L["Admin.OwnChannel.NotOrders"]</p>
     }
@@ -16,11 +20,29 @@
     {
         <div class="wasla-admin-package">
             <p class="mb-2">
-                <span class="wasla-admin-name">@L[Model.HasOwnChannel ? "Admin.OwnChannel.State.Granted" : "Admin.OwnChannel.State.None"]</span>
-                <span class="wasla-admin-dim">@L[Model.HasOwnChannel ? "Admin.OwnChannel.State.Granted.Text" : "Admin.OwnChannel.State.None.Text"]</span>
+                <span class="wasla-admin-name">@L[detail.HasOwnChannel ? "Admin.OwnChannel.State.Granted" : "Admin.OwnChannel.State.None"]</span>
+                <span class="wasla-admin-dim">@L[detail.HasOwnChannel ? "Admin.OwnChannel.State.Granted.Text" : "Admin.OwnChannel.State.None.Text"]</span>
             </p>
-            <p class="wasla-admin-dim mb-0">@L["Admin.OwnChannel.Note"]</p>
-            @if (Model.HasOwnChannel)
+            @if (!detail.HasOwnChannel && detail.OwnChannelRequestedAtUtc is { } requestedAt)
+            {
+                <p class="mb-2" data-own-channel-requested><span class="wasla-admin-name d-inline">@L["Admin.OwnChannel.Requested"]</span> @AdminOperationsPresenter.Time(requestedAt)<span class="wasla-admin-dim">@L["Admin.OwnChannel.Requested.Text"]</span></p>
+            }
+            @if (Model.Page is { } page && (detail.HasOwnChannel || page.FirstPublishedAtUtc is not null))
+            {
+                <p class="mb-2" data-own-channel-first-published>
+                    @if (page.FirstPublishedAtUtc is { } firstPublished)
+                    {
+                        <span class="wasla-admin-name d-inline">@L["Admin.OwnChannel.FirstPublished"]</span> @AdminOperationsPresenter.Time(firstPublished)
+                        <span class="wasla-admin-dim">@L["Admin.OwnChannel.FirstPublished.Text"]</span>
+                    }
+                    else
+                    {
+                        @L["Admin.OwnChannel.NotPublishedYet"]
+                    }
+                </p>
+            }
+            <p class="wasla-admin-dim mb-0">@L["Admin.OwnChannel.Note", PlanPriceText.Amount(OwnChannelPrice.Monthly, L)]</p>
+            @if (detail.HasOwnChannel)
             {
                 <button type="button" class="btn wasla-admin-action wasla-admin-action--danger" data-bs-toggle="modal" data-bs-target="#endOwnChannelModal">@L["Admin.OwnChannel.End"]</button>
             }
@@ -35,13 +57,13 @@
         </div>
     }
 </section>
-@if (Model.HasOwnChannel)
+@if (detail.HasOwnChannel)
 {
     <div class="modal fade" id="endOwnChannelModal" tabindex="-1" aria-labelledby="endOwnChannelModalLabel" aria-describedby="endOwnChannelModalEffect" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="modal-title h5" id="endOwnChannelModalLabel">@L["Admin.OwnChannel.EndConfirm.Title", Model.Name]</h2>
+                    <h2 class="modal-title h5" id="endOwnChannelModalLabel">@L["Admin.OwnChannel.EndConfirm.Title", detail.Name]</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Common.Close"]"></button>
                 </div>
                 <div class="modal-body">

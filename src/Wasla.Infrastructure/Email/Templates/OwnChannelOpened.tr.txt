@@ -1,0 +1,12 @@
+Merhaba {{FullName}},
+
+{{BusinessName}} için Web Sipariş açıldı.
+
+Artık kendi sipariş sayfanızı hazırlayabilirsiniz. Menünüzü ekleyin, teslimat ve çalışma saatlerinizi girin, sonra sayfayı yayınlayın.
+
+Sayfanızı burada hazırlayın: {{PageUrl}}
+
+Ücreti ayda {{MonthlyPrice}}, KDV dahil. Sayfanız yayına girince başlar.
+
+Bu e-posta Wasla tarafından otomatik olarak gönderildi.
+{{FromName}}

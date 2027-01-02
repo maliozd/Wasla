@@ -29,6 +29,7 @@ using YemeksepetiUnroutedOrder = Wasla.Domain.Entities.Central.YemeksepetiUnrout
 using StoreChangeRequest = Wasla.Domain.Entities.Central.StoreChangeRequest;
 using CourierPackageChange = Wasla.Domain.Entities.Central.CourierPackageChange;
 using CourierPhone = Wasla.Domain.Entities.Central.CourierPhone;
+using OwnChannelRequest = Wasla.Domain.Entities.Central.OwnChannelRequest;
 using OwnChannelRightChange = Wasla.Domain.Entities.Central.OwnChannelRightChange;
 using CourierCodeTries = Wasla.Domain.Entities.Central.CourierCodeTries;
 using TrendyolGoWebhookRoute = Wasla.Domain.Entities.Central.TrendyolGoWebhookRoute;
@@ -75,6 +76,7 @@ public class CentralDbContext : DbContext
     public DbSet<StoreChangeRequest> StoreChangeRequests => Set<StoreChangeRequest>();
     public DbSet<CourierPackageChange> CourierPackageChanges => Set<CourierPackageChange>();
     public DbSet<OwnChannelRightChange> OwnChannelRightChanges => Set<OwnChannelRightChange>();
+    public DbSet<OwnChannelRequest> OwnChannelRequests => Set<OwnChannelRequest>();
     public DbSet<CourierPhone> CourierPhones => Set<CourierPhone>();
     public DbSet<CourierCodeTries> CourierCodeTries => Set<CourierCodeTries>();
     public DbSet<TrendyolGoWebhookRoute> TrendyolGoWebhookRoutes => Set<TrendyolGoWebhookRoute>();
@@ -113,6 +115,7 @@ public class CentralDbContext : DbContext
         modelBuilder.ApplyConfiguration(new StoreChangeRequestConfiguration());
         modelBuilder.ApplyConfiguration(new CourierPackageChangeConfiguration());
         modelBuilder.ApplyConfiguration(new OwnChannelRightChangeConfiguration());
+        modelBuilder.ApplyConfiguration(new OwnChannelRequestConfiguration());
         modelBuilder.ApplyConfiguration(new CourierPhoneConfiguration());
         modelBuilder.ApplyConfiguration(new CourierCodeTriesConfiguration());
         modelBuilder.ApplyConfiguration(new TrendyolGoWebhookRouteConfiguration());

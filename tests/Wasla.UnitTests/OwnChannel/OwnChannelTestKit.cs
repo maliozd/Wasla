@@ -1,10 +1,17 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.OwnChannel;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Email;
+using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.OwnChannel;
+using Wasla.Infrastructure.Persistence.Central;
+using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Auth;
 
 namespace Wasla.UnitTests.OwnChannel;
@@ -109,6 +116,46 @@ internal static class OwnChannelTestKit
         Note: "Peçete lütfen",
         ShownTotal: 360m,
         [new OwnChannelCartLine(Pizza, 1, [Large, Cheese], "Az pişmiş"), new OwnChannelCartLine(Ayran, 2, null, null)]);
+}
+
+/// <summary>The channel's emails as they would be sent: kept here, or refused while <see cref="Fail"/> is set.</summary>
+internal sealed class RecordedMail : IEmailSender
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<EmailMessage> _sent = new();
+
+    public IReadOnlyList<EmailMessage> Sent => _sent.ToList();
+    public bool Fail { get; set; }
+
+    public Task SendAsync(EmailMessage message, CancellationToken ct)
+    {
+        if (Fail)
+            throw new InvalidOperationException("Synthetic SMTP failure.");
+        _sent.Enqueue(message);
+        return Task.CompletedTask;
+    }
+
+    public OwnChannelMail Channel()
+    {
+        var renderer = new EmailTemplateRenderer(Options.Create(new TenantOnboardingOptions { ApplicationBaseDomain = "app.wasla.test" }));
+        var options = Options.Create(new EmailOptions
+        {
+            Senders = new EmailSendersOptions
+            {
+                Support = new EmailSenderOptions { FromEmail = "destek@wasla.test", FromName = "Wasla Destek" },
+                Info = new EmailSenderOptions { FromEmail = "info@wasla.test", FromName = "Wasla" }
+            }
+        });
+        return new OwnChannelMail(
+            new OwnChannelEmailFactory(renderer, new StoreChangeRequestEmailFactory(renderer, options), options), this, NullLogger<OwnChannelMail>.Instance);
+    }
+}
+
+/// <summary>The channel's release settings as the running app has them.</summary>
+internal sealed class OwnChannelRelease(bool released = true) : IOptionsMonitor<OwnChannelOptions>
+{
+    public OwnChannelOptions CurrentValue { get; } = new() { Enabled = released, CustomerPrivacyNoticeUrl = OwnChannelTestKit.NoticeUrl };
+    public OwnChannelOptions Get(string? name) => CurrentValue;
+    public IDisposable? OnChange(Action<OwnChannelOptions, string?> listener) => null;
 }
 
 /// <summary>A restaurant without the own channel, for tests that call a screen's action directly.</summary>

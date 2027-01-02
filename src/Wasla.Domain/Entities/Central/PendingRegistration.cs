@@ -86,6 +86,12 @@ public class PendingRegistration
     /// </summary>
     public EmailLanguage? EmailLanguage { get; set; }
 
+    /// <summary>
+    /// The business also wants its own order page (WAS-410). It changes no price: provisioning turns it into an
+    /// <see cref="OwnChannelRequest"/> together with the tenant.
+    /// </summary>
+    public bool WantsOwnChannel { get; set; }
+
     public PendingRegistrationStatus Status { get; set; }
 
     public DateTime CreatedAtUtc { get; set; }

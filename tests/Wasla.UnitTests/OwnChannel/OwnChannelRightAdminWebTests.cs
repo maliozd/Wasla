@@ -86,6 +86,56 @@ public sealed class OwnChannelRightAdminWebTests : IAsyncLifetime
         Assert.Equal([false], Changes());
     }
 
+    /// <summary>WAS-410: an open request waits in the menu and on its own list, the business's page shows it, and the right answers it.</summary>
+    [Fact]
+    public async Task ARequest_WaitsInTheMenuAndTheList_UntilTheRightIsGiven()
+    {
+        const string list = "/admin/own-channel-requests";
+        using var anonymous = _host.NewBrowser();
+        Assert.Equal(HttpStatusCode.Redirect, (await anonymous.GetAsync(list)).Status);
+        using var admin = await _host.SignedInAdminAsync("en-US");
+        Assert.Contains("data-own-channel-requests-empty", (await admin.GetAsync(list)).Body, StringComparison.Ordinal);
+
+        var inactive = _central.AddTenant("kapali", name: "Kapalı", isActive: false).Id;
+        var pos = _central.AddTenant("kasa", name: "Kasa").Id;
+        using (var db = _central.CreateContext())
+        {
+            db.Tenants.Single(t => t.Id == pos).Product = TenantProduct.Pos;
+            foreach (var (tenant, user) in new[] { (_tenant, (Guid?)Guid.NewGuid()), (inactive, null), (pos, null) })
+                db.OwnChannelRequests.Add(new() { Id = Guid.NewGuid(), TenantId = tenant, RequestedByUserId = user, RequestedAtUtc = DateTime.UtcNow.AddDays(-1) });
+            db.SaveChanges();
+        }
+
+        var page = (await admin.GetAsync(list)).Body;
+        Assert.Contains($"href=\"/admin/restaurants/{_tenant}\"", page, StringComparison.Ordinal);
+        Assert.Contains("Bravo &amp; Pide", page, StringComparison.Ordinal);
+        Assert.DoesNotContain(inactive.ToString(), page, StringComparison.Ordinal);
+        Assert.DoesNotContain(pos.ToString(), page, StringComparison.Ordinal);
+
+        page = await DetailsAsync(admin);
+        Assert.Contains("data-own-channel-requested", page, StringComparison.Ordinal);
+        await admin.PostFormAsync(Address(_tenant), Form("true"), AdminBrowser.AntiforgeryTokenIn(page));
+        Assert.Contains("data-own-channel-requests-empty", (await admin.GetAsync(list)).Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-own-channel-requested", await DetailsAsync(admin), StringComparison.Ordinal);
+    }
+
+    /// <summary>The charge starts when the page is published, so the team sees that day; stopping the page does not hide it.</summary>
+    [Fact]
+    public async Task TheBusinessPage_SaysWhenTheOrderPageWasFirstPublished()
+    {
+        SetProduct(TenantProduct.Orders, hasRight: true);
+        using var admin = await _host.SignedInAdminAsync("en-US");
+        Assert.Contains("The page is not published yet, so no charge has started.", await DetailsAsync(admin), StringComparison.Ordinal);
+
+        _tenants.Seed(_tenant, db =>
+        {
+            var settings = OwnChannelTestKit.Settings(published: false);
+            settings.FirstPublishedAtUtc = new DateTime(2027, 1, 20, 9, 0, 0, DateTimeKind.Utc);
+            db.OwnChannelSettings.Add(settings);
+        });
+        Assert.Matches("data-own-channel-first-published>[\\s\\S]{0,200}2027", await DetailsAsync(admin));
+    }
+
     private async Task<string> DetailsAsync(AdminBrowser admin) => (await admin.GetAsync($"/admin/restaurants/{_tenant}")).Body;
 
     private static string Address(Guid tenant) => $"/admin/restaurants/{tenant}/own-channel";

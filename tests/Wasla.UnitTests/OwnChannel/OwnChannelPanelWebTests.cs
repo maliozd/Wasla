@@ -133,7 +133,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         Assert.False(ayran.IsSoldOut);
     }
 
-    /// <summary>Without the right every address is 404 and no page names it; a change counts from the next request.</summary>
+    /// <summary>Without the right every address is 404 and only the Owner's introduction names the channel; a change counts from the next request.</summary>
     [Fact]
     public async Task WithoutTheRight_ThePagesDoNotExist_FromTheNextRequest()
     {
@@ -145,7 +145,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
             foreach (var address in Addresses)
                 Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(owner, address, token)).StatusCode);
             foreach (var page in new[] { "/dashboard", "/settings/account" })
-                Assert.DoesNotContain("own-channel", await BodyAsync(await owner.GetAsync(page)), StringComparison.Ordinal);
+                Assert.Equal(["/own-channel/introduction"], Regex.Matches(await BodyAsync(await owner.GetAsync(page)), "/own-channel[^\"]*").Select(m => m.Value).Distinct());
         }
 
         await AssertClosedAsync();
@@ -188,6 +188,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         var token = await owner.AntiforgeryTokenAsync(Page);
         AssertRedirect(Page, await owner.PostFormAsync($"{Page}/publish", [new("__RequestVerificationToken", token)]));
         Assert.False((await SettingsAsync()).IsPublished);
+        Assert.Null(FirstPublished());
 
         // Friday ends on the next day, Sunday is open all day, and the other days are closed.
         AssertRedirect(Page, await owner.PostFormAsync(Page, Form(token, new()
@@ -210,8 +211,21 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
 
         AssertRedirect(Page, await owner.PostFormAsync($"{Page}/publish", [new("__RequestVerificationToken", token)]));
         Assert.Contains("data-own-channel-state=\"published\"", await BodyAsync(await owner.GetAsync(Page)), StringComparison.Ordinal);
+        var first = FirstPublished();
+        Assert.NotNull(first);
         AssertRedirect(Page, await owner.PostFormAsync($"{Page}/stop", [new("__RequestVerificationToken", token)]));
         Assert.False((await SettingsAsync()).IsPublished);
+
+        // The charge starts with the first time; publishing again is not a new start.
+        AssertRedirect(Page, await owner.PostFormAsync($"{Page}/publish", [new("__RequestVerificationToken", token)]));
+        Assert.Equal(first, FirstPublished());
+    }
+
+    private DateTime? FirstPublished()
+    {
+        DateTime? first = null;
+        _web.Tenants.Seed(_web.AlphaId, db => first = db.OwnChannelSettings.Select(s => s.FirstPublishedAtUtc).SingleOrDefault());
+        return first;
     }
 
     /// <summary>Nothing is stored, each field has its own sentence, and everything typed is still there.</summary>
@@ -317,6 +331,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
     private sealed class UnreadableGate : IOwnChannelGate
     {
         public Task<bool> IsOpenAsync(Guid tenantId, CancellationToken ct) => throw new TimeoutException("CentralDb does not answer.");
+        public Task<OwnChannelAccess> GetAccessAsync(Guid tenantId, CancellationToken ct) => throw new TimeoutException("CentralDb does not answer.");
     }
 
     /// <summary>The settings form as the browser sends it, complete but for the opening hours: every day is closed.</summary>
