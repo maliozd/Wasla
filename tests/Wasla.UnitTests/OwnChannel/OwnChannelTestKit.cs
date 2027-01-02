@@ -194,6 +194,16 @@ internal sealed class OwnChannelRelease(bool released = true) : IOptionsMonitor<
     public IDisposable? OnChange(Action<OwnChannelOptions, string?> listener) => null;
 }
 
+/// <summary>A restaurant that never published a page of its own, for tests that call a screen's action directly.</summary>
+internal sealed class NoOwnChannelPublishing : IOwnChannelPublishingService
+{
+    public Task<OwnChannelStoppedPage?> GetStoppedAsync(Guid tenantId, CancellationToken ct) => Task.FromResult<OwnChannelStoppedPage?>(null);
+    public Task<OwnChannelPublishing> GetAsync(Guid tenantId, CancellationToken ct) => throw new NotSupportedException();
+    public Task<OwnChannelPublishResult> RequestAsync(Guid tenantId, Guid userId, CancellationToken ct) => throw new NotSupportedException();
+    public Task<OwnChannelPublishResult> PublishAsync(Guid tenantId, CancellationToken ct) => throw new NotSupportedException();
+    public Task StopAsync(Guid tenantId, CancellationToken ct) => throw new NotSupportedException();
+}
+
 /// <summary>A restaurant without the own channel, for tests that call a screen's action directly.</summary>
 internal sealed class NoOwnChannel : IOwnChannelStorefront
 {

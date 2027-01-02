@@ -4409,6 +4409,7 @@
   <data name="OwnChannel.Store.Choose.Exactly" xml:space="preserve"><value>اختر {count}</value></data>
   <data name="OwnChannel.Store.Choose.UpTo" xml:space="preserve"><value>حتى {max}</value></data>
   <data name="OwnChannel.Store.Closed.Text" xml:space="preserve"><value>يمكنك التواصل مع المطعم مباشرة للطلب.</value></data>
+  <data name="OwnChannel.Store.Closed.Call" xml:space="preserve"><value>يمكنك الاتصال بالمطعم للطلب.</value></data>
   <data name="OwnChannel.Store.Closed.Title" xml:space="preserve"><value>لا تُستقبل الطلبات عبر هذه الصفحة الآن</value></data>
   <data name="OwnChannel.Store.NotFound.Title" xml:space="preserve"><value>لا توجد صفحة في هذا العنوان</value></data>
   <data name="OwnChannel.Store.CustomerName" xml:space="preserve"><value>الاسم الكامل</value></data>
@@ -6095,7 +6096,6 @@
   <data name="Admin.OwnChannelRequests.Error.NoteRequired" xml:space="preserve"><value>اكتب سببًا للنشاط التجاري.</value></data>
   <data name="Admin.OwnChannelRequests.Error.NoteTooLong" xml:space="preserve"><value>يمكن أن يتكون السبب من {0} حرفًا كحد أقصى.</value></data>
   <data name="OwnChannel.PageTitle" xml:space="preserve"><value>طلبات الويب</value></data>
-  <data name="OwnChannel.PageDescription" xml:space="preserve"><value>يطلب عملاؤك منك مباشرة عبر هذه الصفحة.</value></data>
   <data name="OwnChannel.Intro.Title" xml:space="preserve"><value>استقبل الطلبات باسمك</value></data>
   <data name="OwnChannel.Intro.Text" xml:space="preserve"><value>يطلب عملاؤك منك مباشرة عبر صفحتك الخاصة.</value></data>
   <data name="OwnChannel.Intro.LiveScreen" xml:space="preserve"><value>تظهر الطلبات على الشاشة المباشرة.</value></data>
@@ -6134,30 +6134,77 @@
   <data name="OwnChannel.Intro.Example.Kunefe.Text" xml:space="preserve"><value>جبن هاتاي، فستق</value></data>
   <data name="OwnChannel.Intro.Example.Ayran" xml:space="preserve"><value>عيران</value></data>
   <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>أقسام طلبات الويب</value></data>
-  <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>صفحة الطلبات</value></data>
-  <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>القائمة</value></data>
-  <data name="OwnChannel.State.Title" xml:space="preserve"><value>الحالة</value></data>
-  <data name="OwnChannel.State.Published" xml:space="preserve"><value>منشورة</value></data>
-  <data name="OwnChannel.State.Published.Text" xml:space="preserve"><value>يمكن للعملاء الطلب خلال ساعات عملك.</value></data>
+  <data name="OwnChannel.Setup.YourPage" xml:space="preserve"><value>صفحتك</value></data>
+  <data name="OwnChannel.Setup.Enlarge" xml:space="preserve"><value>عرض مكبّر</value></data>
+  <data name="OwnChannel.Setup.Failed" xml:space="preserve"><value>تعذّر الفتح. تحقق من اتصالك وحاول مرة أخرى.</value></data>
+  <data name="OwnChannel.Setup.Intro" xml:space="preserve"><value>أربع خطوات قصيرة، ثم تنشر صفحتك.</value></data>
+  <data name="OwnChannel.Setup.Ready" xml:space="preserve"><value>صفحتك جاهزة</value></data>
+  <data name="OwnChannel.Setup.Requested" xml:space="preserve"><value>وصلنا طلب النشر</value></data>
+  <data name="OwnChannel.Setup.Requested.Text" xml:space="preserve"><value>سنرسل إليك بريدًا إلكترونيًا عند فتح صفحتك. يمكنك الاستمرار في تعديل قائمتك وإعداداتك.</value></data>
+  <data name="OwnChannel.Setup.OnYourPage" xml:space="preserve"><value>في صفحتك</value></data>
+  <data name="OwnChannel.Setup.Price.Monthly" xml:space="preserve"><value>مجانية حتى أول دفعة شهرية لك بعد النشر.</value></data>
+  <data name="OwnChannel.Setup.Price.Yearly" xml:space="preserve"><value>الشهر الأول بعد النشر مجاني. تُدفع كل شهر بشكل منفصل عن باقتك السنوية.</value></data>
+  <data name="OwnChannel.Setup.Step.Menu" xml:space="preserve"><value>القائمة</value></data>
+  <data name="OwnChannel.Setup.Step.Menu.Text" xml:space="preserve"><value>منتجاتك وأسعارك</value></data>
+  <data name="OwnChannel.Setup.Step.Delivery" xml:space="preserve"><value>التسليم والدفع</value></data>
+  <data name="OwnChannel.Setup.Step.Delivery.Text" xml:space="preserve"><value>استلام أم توصيل؟ نقدًا أم بالبطاقة؟</value></data>
+  <data name="OwnChannel.Setup.Step.Phone" xml:space="preserve"><value>الهاتف</value></data>
+  <data name="OwnChannel.Setup.Step.Phone.Text" xml:space="preserve"><value>الرقم الذي يتصل به عميلك</value></data>
+  <data name="OwnChannel.Setup.Step.Hours" xml:space="preserve"><value>ساعات العمل</value></data>
+  <data name="OwnChannel.Setup.Step.Hours.Text" xml:space="preserve"><value>الساعات التي تستقبل فيها الطلبات</value></data>
+  <data name="OwnChannel.Setup.Done" xml:space="preserve"><value>مكتمل</value></data>
+  <data name="OwnChannel.Setup.Change" xml:space="preserve"><value>تغيير</value></data>
+  <data name="OwnChannel.Setup.PublishAfter" xml:space="preserve"><value>بعد إكمال الخطوات الأربع</value></data>
+  <data name="OwnChannel.Setup.SaveAndFinish" xml:space="preserve"><value>حفظ وإنهاء</value></data>
+  <data name="OwnChannel.Setup.SaveAndGo.Menu" xml:space="preserve"><value>حفظ والانتقال إلى القائمة</value></data>
+  <data name="OwnChannel.Setup.SaveAndGo.Delivery" xml:space="preserve"><value>حفظ والانتقال إلى التسليم</value></data>
+  <data name="OwnChannel.Setup.SaveAndGo.Phone" xml:space="preserve"><value>حفظ والانتقال إلى الهاتف</value></data>
+  <data name="OwnChannel.Setup.SaveAndGo.Hours" xml:space="preserve"><value>حفظ والانتقال إلى الساعات</value></data>
+  <data name="OwnChannel.Setup.Go.Delivery" xml:space="preserve"><value>الانتقال إلى التسليم</value></data>
+  <data name="OwnChannel.Setup.Go.Phone" xml:space="preserve"><value>الانتقال إلى الهاتف</value></data>
+  <data name="OwnChannel.Setup.Go.Hours" xml:space="preserve"><value>الانتقال إلى الساعات</value></data>
+  <data name="OwnChannel.Setup.Sum.Menu" xml:space="preserve"><value>المنتجات: {0}، الفئات: {1}</value></data>
+  <data name="OwnChannel.Setup.Sum.SoldOut" xml:space="preserve"><value>نفد: {0}</value></data>
+  <data name="OwnChannel.Setup.Sum.Comma" xml:space="preserve"><value>، </value></data>
+  <data name="OwnChannel.Setup.Sum.And" xml:space="preserve"><value>{0} و{1}</value></data>
+  <data name="OwnChannel.Setup.Sum.Pickup" xml:space="preserve"><value>الاستلام</value></data>
+  <data name="OwnChannel.Setup.Sum.Delivery" xml:space="preserve"><value>التوصيل</value></data>
+  <data name="OwnChannel.Setup.Sum.Cash" xml:space="preserve"><value>نقدًا</value></data>
+  <data name="OwnChannel.Setup.Sum.Card" xml:space="preserve"><value>البطاقة</value></data>
+  <data name="OwnChannel.Setup.Sum.MealCard" xml:space="preserve"><value>بطاقة الطعام</value></data>
+  <data name="OwnChannel.Setup.Sum.EveryDay" xml:space="preserve"><value>كل يوم {0}</value></data>
+  <data name="OwnChannel.Setup.Sum.AllDay" xml:space="preserve"><value>كل يوم، مفتوح طوال اليوم</value></data>
+  <data name="OwnChannel.Setup.Sum.ByDay" xml:space="preserve"><value>حسب اليوم</value></data>
+  <data name="OwnChannel.Setup.Sum.ByDayClosed" xml:space="preserve"><value>حسب اليوم، مغلق: {0}</value></data>
+  <data name="OwnChannel.Setup.Menu.Fetch" xml:space="preserve"><value>جلب القائمة ومراجعتها</value></data>
+  <data name="OwnChannel.Setup.Menu.Fetching" xml:space="preserve"><value>جارٍ جلب قائمتك</value></data>
+  <data name="OwnChannel.Setup.Menu.CategoryFirst" xml:space="preserve"><value>اكتب فئة أولًا، ثم أضف منتجاتها.</value></data>
+  <data name="OwnChannel.Setup.Menu.CategoryEmpty" xml:space="preserve"><value>لا يرى العميل الفئة الفارغة.</value></data>
+  <data name="OwnChannel.Setup.Menu.Remove" xml:space="preserve"><value>حذف</value></data>
+  <data name="OwnChannel.Setup.Menu.SoldOut" xml:space="preserve"><value>نفد</value></data>
+  <data name="OwnChannel.Setup.Menu.Out" xml:space="preserve"><value>ليس في القائمة</value></data>
+  <data name="OwnChannel.Setup.Review.Text" xml:space="preserve"><value>راجع القائمة. لا يُضاف أي شيء إلى صفحتك قبل موافقتك.</value></data>
+  <data name="OwnChannel.Setup.Options" xml:space="preserve"><value>الخيارات</value></data>
+  <data name="OwnChannel.Setup.Optional" xml:space="preserve"><value>(اختياري)</value></data>
+  <data name="OwnChannel.Setup.Address.Ready" xml:space="preserve"><value>عنوانك جاهز ويُفتح مع النشر</value></data>
+  <data name="OwnChannel.Setup.Copy" xml:space="preserve"><value>نسخ</value></data>
+  <data name="OwnChannel.Setup.State.Open" xml:space="preserve"><value>صفحتك مفتوحة</value></data>
+  <data name="OwnChannel.Setup.State.Closed" xml:space="preserve"><value>صفحتك مغلقة</value></data>
+  <data name="OwnChannel.Setup.Seen.Public" xml:space="preserve"><value>يرى العملاء هذه الصفحة</value></data>
+  <data name="OwnChannel.Setup.Seen.Now" xml:space="preserve"><value>يرى العملاء هذا الآن</value></data>
+  <data name="OwnChannel.Setup.Seen.AfterSave" xml:space="preserve"><value>سيرى العملاء هذا بعد الحفظ</value></data>
+  <data name="OwnChannel.Setup.Seen.OnlyYou" xml:space="preserve"><value>أنت فقط ترى هذا</value></data>
+  <data name="OwnChannel.Reopen" xml:space="preserve"><value>إعادة الفتح</value></data>
+  <data name="OwnChannel.Stopped" xml:space="preserve"><value>طلبات الويب مغلقة</value></data>
+  <data name="OwnChannel.Card.Alt" xml:space="preserve"><value>بطاقة المشاركة الخاصة بك</value></data>
+  <data name="OwnChannel.Card.Share" xml:space="preserve"><value>مشاركة</value></data>
+  <data name="OwnChannel.Card.Download" xml:space="preserve"><value>تنزيل</value></data>
+  <data name="OwnChannel.Card.File" xml:space="preserve"><value>sharing-card.jpg</value></data>
+  <data name="OwnChannel.Card.Failed" xml:space="preserve"><value>تعذّرت المشاركة. يمكنك تنزيل البطاقة ومشاركتها.</value></data>
   <data name="OwnChannel.State.PublishedIncomplete" xml:space="preserve"><value>منشورة، لكنها لا تستقبل الطلبات</value></data>
-  <data name="OwnChannel.State.PublishedIncomplete.Text" xml:space="preserve"><value>لا يمكن للعملاء الطلب حتى يكتمل ما يلي:</value></data>
-  <data name="OwnChannel.State.Incomplete" xml:space="preserve"><value>غير منشورة</value></data>
-  <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>أكمل ما يلي قبل النشر:</value></data>
-  <data name="OwnChannel.State.Stopped" xml:space="preserve"><value>متوقفة</value></data>
-  <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>كل شيء جاهز. لا تصل طلبات جديدة حتى تنشر الصفحة.</value></data>
-  <data name="OwnChannel.State.Ready" xml:space="preserve"><value>غير منشورة</value></data>
-  <data name="OwnChannel.State.Ready.Text" xml:space="preserve"><value>كل شيء جاهز. عند الضغط على «نشر» يصل طلبك إلى فريق Wasla، وتُفتح صفحتك بعد الموافقة.</value></data>
-  <data name="OwnChannel.State.Waiting" xml:space="preserve"><value>بانتظار الموافقة</value></data>
-  <data name="OwnChannel.State.Waiting.Text" xml:space="preserve"><value>وصلنا طلب النشر، وسنرسل إليك بريدًا إلكترونيًا عند فتح صفحتك.</value></data>
-  <data name="OwnChannel.State.Waiting.Note" xml:space="preserve"><value>يمكنك تعديل قائمتك وإعداداتك في هذه الأثناء. لا يُحصَّل الدفع عبر Wasla بعد.</value></data>
-  <data name="OwnChannel.State.Waiting.Missing" xml:space="preserve"><value>أكمل ما يلي حتى يمكن فتح صفحتك:</value></data>
   <data name="OwnChannel.Publish" xml:space="preserve"><value>نشر</value></data>
-  <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>هل تريد النشر دون حفظ؟</value></data>
   <data name="OwnChannel.Publish.Done" xml:space="preserve"><value>نُشرت صفحة الطلبات.</value></data>
   <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>لم تُنشر الصفحة. أكمل ما ينقص.</value></data>
-  <data name="OwnChannel.Publish.Requested" xml:space="preserve"><value>أُرسل طلب النشر.</value></data>
-  <data name="OwnChannel.Publish.Charge.Monthly" xml:space="preserve"><value>لا دفع الآن. بعد النشر تكون صفحتك مجانية حتى دفعتك الشهرية التالية. بعدها تُضاف إليها {0} شهريًا، شاملة ضريبة القيمة المضافة.</value></data>
-  <data name="OwnChannel.Publish.Charge.Yearly" xml:space="preserve"><value>لا دفع الآن. بعد النشر يكون الشهر الأول مجانيًا. بعده {0} شهريًا، شاملة ضريبة القيمة المضافة، تُدفع كل شهر بشكل منفصل عن باقتك السنوية.</value></data>
   <data name="OwnChannel.Publish.Declined" xml:space="preserve"><value>لم تتم الموافقة على طلب النشر:</value></data>
   <data name="OwnChannel.Publish.Declined.Again" xml:space="preserve"><value>يمكنك إرساله مجددًا بعد التصحيح.</value></data>
   <data name="OwnChannel.Publish.OwnerOnly" xml:space="preserve"><value>يطلب مالك النشاط التجاري نشر الصفحة للمرة الأولى.</value></data>
@@ -6165,7 +6212,6 @@
   <data name="OwnChannel.Stop.ConfirmTitle" xml:space="preserve"><value>هل تريد إيقاف استقبال الطلبات؟</value></data>
   <data name="OwnChannel.Stop.ConfirmBody" xml:space="preserve"><value>تُغلق الصفحة فورًا ولا تصل طلبات جديدة. يمكنك متابعة طلباتك المفتوحة حتى تكتمل.</value></data>
   <data name="OwnChannel.Stop.Done" xml:space="preserve"><value>توقف استقبال الطلبات.</value></data>
-  <data name="OwnChannel.Unsaved" xml:space="preserve"><value>ستضيع التغييرات التي لم تحفظها.</value></data>
   <data name="OwnChannel.Problem.NotReleased" xml:space="preserve"><value>هذه الميزة غير متاحة بعد. يمكنك النشر عند إتاحتها.</value></data>
   <data name="OwnChannel.Problem.NoProduct" xml:space="preserve"><value>أضف منتجًا واحدًا على الأقل إلى القائمة.</value></data>
   <data name="OwnChannel.Problem.NoFulfillment" xml:space="preserve"><value>اختر طريقة تسليم واحدة على الأقل.</value></data>
@@ -6179,88 +6225,63 @@
   <data name="OwnChannel.Problem.DeliveryAreasTooMany" xml:space="preserve"><value>يمكنك كتابة {0} حي كحد أقصى، وكل اسم لا يتجاوز {1} حرف.</value></data>
   <data name="OwnChannel.Problem.DeliveryAmountInvalid" xml:space="preserve"><value>اكتب مبلغًا بين 0 و{0}. مثال: {1}</value></data>
   <data name="OwnChannel.Address.Title" xml:space="preserve"><value>عنوان صفحتك</value></data>
-  <data name="OwnChannel.Address.Description" xml:space="preserve"><value>شارك هذا العنوان ورمز QR مع عملائك.</value></data>
-  <data name="OwnChannel.Address.NotYet" xml:space="preserve"><value>ما دامت الصفحة غير منشورة فلن تظهر القائمة في هذا العنوان.</value></data>
-  <data name="OwnChannel.Preview" xml:space="preserve"><value>شاهد صفحتك</value></data>
-  <data name="OwnChannel.Preview.Note" xml:space="preserve"><value>هذه معاينة. يمكنك تجربة صفحتك، ولا يُرسل أي طلب من هنا.</value></data>
-  <data name="OwnChannel.Preview.NoProduct" xml:space="preserve"><value>لا توجد في قائمتك منتجات لعرضها بعد.</value></data>
-  <data name="OwnChannel.Address.Copy" xml:space="preserve"><value>نسخ العنوان</value></data>
+  <data name="OwnChannel.Preview.NotSent" xml:space="preserve"><value>هذه معاينة، لم يُرسل أي طلب.</value></data>
+  <data name="OwnChannel.Preview.Example.Name" xml:space="preserve"><value>عميل تجريبي</value></data>
+  <data name="OwnChannel.Preview.Example.Address" xml:space="preserve"><value>شارع تجريبي 5</value></data>
+  <data name="OwnChannel.Preview.Again" xml:space="preserve"><value>العودة إلى القائمة</value></data>
+  <data name="OwnChannel.Preview.First.Category" xml:space="preserve"><value>فئتك الأولى</value></data>
+  <data name="OwnChannel.Preview.First.1" xml:space="preserve"><value>منتجك الأول</value></data>
+  <data name="OwnChannel.Preview.First.2" xml:space="preserve"><value>منتجك الثاني</value></data>
+  <data name="OwnChannel.Preview.First.3" xml:space="preserve"><value>منتجك الثالث</value></data>
+  <data name="OwnChannel.Preview.First.Description" xml:space="preserve"><value>وصفه</value></data>
+  <data name="OwnChannel.Preview.First.Price" xml:space="preserve"><value>السعر</value></data>
   <data name="OwnChannel.Address.Copied" xml:space="preserve"><value>نُسخ العنوان.</value></data>
   <data name="OwnChannel.Address.CopyFailed" xml:space="preserve"><value>تعذّر النسخ. حدّد العنوان وانسخه يدويًا.</value></data>
-  <data name="OwnChannel.Address.DownloadQr" xml:space="preserve"><value>تنزيل رمز QR</value></data>
-  <data name="OwnChannel.Address.QrAlt" xml:space="preserve"><value>رمز QR لصفحة طلباتك</value></data>
   <data name="OwnChannel.Settings.Saved" xml:space="preserve"><value>حُفظت الإعدادات.</value></data>
-  <data name="OwnChannel.Settings.Refused" xml:space="preserve"><value>لم يتم الحفظ. صحّح الحقول المحددة.</value></data>
-  <data name="OwnChannel.Settings.RefusedPublished" xml:space="preserve"><value>لم يتم الحفظ. يجب أن تبقى بيانات الصفحة مكتملة وهي منشورة. صحّحها أو أوقف استقبال الطلبات أولًا.</value></data>
   <data name="OwnChannel.Ways.Title" xml:space="preserve"><value>طريقة تسليم الطلب</value></data>
-  <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>اختر إحداهما أو كلتيهما.</value></data>
   <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>يستلمه العميل من المطعم</value></data>
   <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>يوصله مندوبي</value></data>
-  <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>يرى هذا العنوان العميل الذي يستلم طلبه بنفسه.</value></data>
-  <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>التوصيل</value></data>
-  <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>للطلبات التي يوصلها مندوبك.</value></data>
   <data name="OwnChannel.Delivery.Fee" xml:space="preserve"><value>رسوم التوصيل (₺)</value></data>
-  <data name="OwnChannel.Delivery.FeeHint" xml:space="preserve"><value>يعني 0 أن التوصيل مجاني.</value></data>
   <data name="OwnChannel.Delivery.Minimum" xml:space="preserve"><value>الحد الأدنى للطلب (₺)</value></data>
-  <data name="OwnChannel.Delivery.MinimumHint" xml:space="preserve"><value>دون رسوم التوصيل. يعني 0 عدم وجود حد أدنى.</value></data>
-  <data name="OwnChannel.Delivery.Areas" xml:space="preserve"><value>الأحياء التي توصّل إليها</value></data>
-  <data name="OwnChannel.Delivery.AreasHint" xml:space="preserve"><value>اكتب حيًا واحدًا في كل سطر. يختار العميل من هذه القائمة.</value></data>
+  <data name="OwnChannel.Delivery.AreasPerLine" xml:space="preserve"><value>الأحياء التي توصّل إليها (حي واحد في كل سطر)</value></data>
   <data name="OwnChannel.Payment.Title" xml:space="preserve"><value>الدفع عند الاستلام</value></data>
   <data name="OwnChannel.Payment.Description" xml:space="preserve"><value>تستلم المبلغ بنفسك عند تسليم الطلب.</value></data>
   <data name="OwnChannel.Payment.Cash" xml:space="preserve"><value>نقدًا</value></data>
   <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>بطاقة بنكية</value></data>
-  <data name="OwnChannel.Payment.MealCards" xml:space="preserve"><value>بطاقات الطعام</value></data>
-  <data name="OwnChannel.Payment.MealCardsHint" xml:space="preserve"><value>ضع علامة على البطاقات التي تقبلها. لا يمكن لعملائك اختيار غيرها.</value></data>
-  <data name="OwnChannel.Contact.Title" xml:space="preserve"><value>التواصل</value></data>
+  <data name="OwnChannel.Payment.MealCard" xml:space="preserve"><value>بطاقة طعام</value></data>
+  <data name="OwnChannel.Payment.MealCards.Which" xml:space="preserve"><value>بطاقات الطعام المقبولة</value></data>
+  <data name="OwnChannel.Payment.MealCards.None" xml:space="preserve"><value>اختر بطاقات الطعام التي تقبلها.</value></data>
   <data name="OwnChannel.Contact.Phone" xml:space="preserve"><value>الهاتف</value></data>
   <data name="OwnChannel.Contact.PhoneHint" xml:space="preserve"><value>يتصل العميل بهذا الرقم بشأن طلبه.</value></data>
-  <data name="OwnChannel.Hours.Title" xml:space="preserve"><value>ساعات العمل</value></data>
-  <data name="OwnChannel.Hours.Description" xml:space="preserve"><value>خارج هذه الساعات يرى العميل القائمة ولا يمكنه الطلب. إذا كان وقت الإغلاق أبكر من وقت الفتح فهو في اليوم التالي، وإذا تساويا فأنت مفتوح طوال اليوم.</value></data>
+  <data name="OwnChannel.Hours.Outside" xml:space="preserve"><value>خارج هذه الساعات يرى عميلك القائمة ولا يمكنه الطلب.</value></data>
+  <data name="OwnChannel.Hours.Same" xml:space="preserve"><value>الساعات نفسها كل يوم</value></data>
+  <data name="OwnChannel.Hours.Opening" xml:space="preserve"><value>الفتح</value></data>
+  <data name="OwnChannel.Hours.Closing" xml:space="preserve"><value>الإغلاق</value></data>
   <data name="OwnChannel.Hours.Closed" xml:space="preserve"><value>مغلق</value></data>
   <data name="OwnChannel.Hours.Opens" xml:space="preserve"><value>وقت الفتح يوم {0}</value></data>
   <data name="OwnChannel.Hours.Closes" xml:space="preserve"><value>وقت الإغلاق يوم {0}</value></data>
   <data name="OwnChannel.Hours.Invalid" xml:space="preserve"><value>أدخل وقت الفتح ووقت الإغلاق أو حدّد اليوم مغلقًا.</value></data>
-  <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>يُغلق في اليوم التالي</value></data>
+  <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>اليوم التالي</value></data>
   <data name="OwnChannel.Hours.AllDay" xml:space="preserve"><value>مفتوح طوال اليوم</value></data>
-  <data name="OwnChannel.Menu.Title" xml:space="preserve"><value>قائمة صفحة الطلبات</value></data>
-  <data name="OwnChannel.Menu.Description" xml:space="preserve"><value>يرى العملاء المنتجات بهذا الترتيب. لا تتغير قوائمك على المنصات.</value></data>
-  <data name="OwnChannel.Menu.Empty" xml:space="preserve"><value>قائمتك فارغة. أضف فئة أولًا ثم منتجاتك.</value></data>
-  <data name="OwnChannel.Menu.CategoryFirst" xml:space="preserve"><value>أضف فئة قبل إضافة منتج.</value></data>
   <data name="OwnChannel.Menu.AddCategory" xml:space="preserve"><value>فئة جديدة</value></data>
   <data name="OwnChannel.Menu.CategoryName" xml:space="preserve"><value>اسم الفئة</value></data>
   <data name="OwnChannel.Menu.CategoryExample" xml:space="preserve"><value>مثلًا: بيتزا</value></data>
   <data name="OwnChannel.Menu.Add" xml:space="preserve"><value>إضافة</value></data>
-  <data name="OwnChannel.Menu.CategoryAdded" xml:space="preserve"><value>أُضيفت الفئة.</value></data>
-  <data name="OwnChannel.Menu.CategoryRenamed" xml:space="preserve"><value>غُيّر اسم الفئة.</value></data>
-  <data name="OwnChannel.Menu.CategoryRemoved" xml:space="preserve"><value>حُذفت الفئة.</value></data>
-  <data name="OwnChannel.Menu.CategoryEmpty" xml:space="preserve"><value>لا توجد منتجات في هذه الفئة. لا يرى العملاء الفئة الفارغة.</value></data>
   <data name="OwnChannel.Menu.Rename" xml:space="preserve"><value>تغيير الاسم</value></data>
-  <data name="OwnChannel.Menu.RemoveCategory" xml:space="preserve"><value>حذف الفئة {0}</value></data>
   <data name="OwnChannel.Menu.MoveUp" xml:space="preserve"><value>نقل لأعلى: {0}</value></data>
   <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>نقل لأسفل: {0}</value></data>
   <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>إضافة منتج</value></data>
-  <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>تعديل: {0}</value></data>
   <data name="OwnChannel.Menu.Edit" xml:space="preserve"><value>تعديل</value></data>
-  <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>حُفظ المنتج.</value></data>
   <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>حُذف المنتج.</value></data>
   <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>إيقاف البيع</value></data>
   <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>إعادة إلى البيع</value></data>
   <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>نفد حاليًا</value></data>
-  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>مخفي عن العملاء</value></data>
   <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>الخيارات: {0}</value></data>
-  <data name="OwnChannel.Menu.ProductCount" xml:space="preserve"><value>المنتجات: {0}</value></data>
   <data name="OwnChannel.Import.WaysLabel" xml:space="preserve"><value>طرق أخرى لإضافة المنتجات</value></data>
-  <data name="OwnChannel.Import.StartTitle" xml:space="preserve"><value>كيف تريد إنشاء قائمتك؟</value></data>
-  <data name="OwnChannel.Import.StartText" xml:space="preserve"><value>اختر إحداها. بعد ذلك يمكنك تعديل كل المنتجات وإضافة منتجات أو حذفها.</value></data>
   <data name="OwnChannel.Import.Way.Copy" xml:space="preserve"><value>النسخ من Trendyol Go by Uber Eats</value></data>
   <data name="OwnChannel.Import.Way.Copy.Text" xml:space="preserve"><value>تأتي قائمتك على Trendyol Go by Uber Eats في جدول تراجعه ثم توافق عليه. لا يتغير أي شيء على Trendyol Go by Uber Eats.</value></data>
-  <data name="OwnChannel.Import.Way.Copy.Action" xml:space="preserve"><value>جلب القائمة</value></data>
   <data name="OwnChannel.Import.Way.Excel" xml:space="preserve"><value>الرفع من Excel</value></data>
-  <data name="OwnChannel.Import.Way.Excel.Text" xml:space="preserve"><value>نزّل القالب الجاهز واملأه ثم ارفعه. بعدها تراجع القائمة وتوافق عليها.</value></data>
-  <data name="OwnChannel.Import.Way.Excel.Action" xml:space="preserve"><value>البدء بـ Excel</value></data>
   <data name="OwnChannel.Import.Way.Type" xml:space="preserve"><value>الإدخال واحدًا واحدًا</value></data>
-  <data name="OwnChannel.Import.Way.Type.Text" xml:space="preserve"><value>أضف فئة أولًا، ثم اكتب منتجاتك.</value></data>
-  <data name="OwnChannel.Import.Way.Type.Action" xml:space="preserve"><value>إضافة فئة</value></data>
   <data name="OwnChannel.Import.ExcelTitle" xml:space="preserve"><value>رفع القائمة من Excel</value></data>
   <data name="OwnChannel.Import.NothingYet" xml:space="preserve"><value>لا يُضاف أي شيء إلى قائمتك قبل موافقتك.</value></data>
   <data name="OwnChannel.Import.Step.Template" xml:space="preserve"><value>1. نزّل القالب واملأه</value></data>
@@ -6288,7 +6309,6 @@
   <data name="OwnChannel.Import.AlreadyAdded" xml:space="preserve"><value>سبق أن أُضيفت هذه القائمة إلى قائمتك. لم تُضف مرة ثانية.</value></data>
   <data name="OwnChannel.Import.NothingAdded" xml:space="preserve"><value>لم يُضف أي شيء.</value></data>
   <data name="OwnChannel.Import.NamesTaken" xml:space="preserve"><value>{0} منتج له اسم موجود بالفعل في قائمتك. إذا كنت ما زلت تريده فاضغط «إضافة» بجانبه.</value></data>
-  <data name="OwnChannel.Import.ReviewTitle" xml:space="preserve"><value>راجع قائمتك</value></data>
   <data name="OwnChannel.Import.ReadFromPlatform" xml:space="preserve"><value>قُرئت من Trendyol Go by Uber Eats: ‏{0}.</value></data>
   <data name="OwnChannel.Import.ReadFromFile" xml:space="preserve"><value>قُرئت من الملف: {0}.</value></data>
   <data name="OwnChannel.Import.CopyIsOnce" xml:space="preserve"><value>لا تأتي الصور ولا قوائم المكونات. إذا غيّرت إحدى القائمتين لاحقًا فلن تتغير الأخرى.</value></data>
@@ -6331,8 +6351,6 @@
   <data name="OwnChannel.Import.Ask.LeaveGroup" xml:space="preserve"><value>عدم إضافة هذه الخيارات</value></data>
   <data name="OwnChannel.Import.Row" xml:space="preserve"><value>الصف {0} في الملف</value></data>
   <data name="OwnChannel.Import.OptionRow" xml:space="preserve"><value>الصف {0} في ورقة الخيارات</value></data>
-  <data name="OwnChannel.Import.List.Title" xml:space="preserve"><value>المنتجات التي ستُضاف إلى قائمتك</value></data>
-  <data name="OwnChannel.Import.List.Text" xml:space="preserve"><value>اضغط على المنتج الذي تريد تغييره.</value></data>
   <data name="OwnChannel.Import.List.Out" xml:space="preserve"><value>لن تُضاف المنتجات الباهتة وعددها {0}.</value></data>
   <data name="OwnChannel.Import.RemoveAll" xml:space="preserve"><value>استبعاد الكل</value></data>
   <data name="OwnChannel.Import.AddAll" xml:space="preserve"><value>إضافة الكل</value></data>
@@ -6419,6 +6437,7 @@
   <data name="OwnChannel.Catalog.Problem.NotFound" xml:space="preserve"><value>لم يعد هذا العنصر موجودًا. تحقق من القائمة.</value></data>
   <data name="OwnChannel.Catalog.Problem.NameRequired" xml:space="preserve"><value>اكتب اسمًا.</value></data>
   <data name="OwnChannel.Catalog.Problem.NameTooLong" xml:space="preserve"><value>الاسم طويل جدًا، اختصره.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameTaken" xml:space="preserve"><value>فئة «{0}» موجودة بالفعل.</value></data>
   <data name="OwnChannel.Catalog.Problem.DescriptionTooLong" xml:space="preserve"><value>يجب ألا يتجاوز الوصف {0} حرف.</value></data>
   <data name="OwnChannel.Catalog.Problem.PriceInvalid" xml:space="preserve"><value>اكتب سعرًا أكبر من 0 ولا يتجاوز {0}. مثال: {1}</value></data>
   <data name="OwnChannel.Catalog.Problem.OptionGroupInvalid" xml:space="preserve"><value>اكتب اسم المجموعة وأضف خيارًا واحدًا على الأقل أو احذف المجموعة.</value></data>
@@ -6427,8 +6446,7 @@
   <data name="OwnChannel.Catalog.Problem.CategoryNotEmpty" xml:space="preserve"><value>توجد منتجات في الفئة. احذفها أو انقلها إلى فئة أخرى أولًا.</value></data>
   <data name="OwnChannel.Catalog.Problem.TooMany" xml:space="preserve"><value>بلغت الحد الأقصى: {0} فئة و{1} منتج في القائمة، و{2} مجموعة خيارات في المنتج، و{3} خيار في المجموعة.</value></data>
   <data name="OwnChannel.Catalog.Problem.ChangedMeanwhile" xml:space="preserve"><value>تغيّرت القائمة في هذه الأثناء. أعد المحاولة.</value></data>
-  <data name="OwnChannel.Photo.Title" xml:space="preserve"><value>الصورة (اختياري)</value></data>
-  <data name="OwnChannel.Photo.Hint" xml:space="preserve"><value>تكفي صورة عادية بالهاتف. أي زاوية مناسبة، ويمكن أن تبقى الخلفية.</value></data>
+  <data name="OwnChannel.Photo.Title" xml:space="preserve"><value>الصورة</value></data>
   <data name="OwnChannel.Photo.Alt" xml:space="preserve"><value>صورة المنتج</value></data>
   <data name="OwnChannel.Photo.Add" xml:space="preserve"><value>إضافة صورة</value></data>
   <data name="OwnChannel.Photo.Replace" xml:space="preserve"><value>اختيار صورة أخرى</value></data>
@@ -6453,22 +6471,15 @@
   <data name="OwnChannel.Photo.Problem.NotLoaded" xml:space="preserve"><value>تعذّر تجهيز الصورة. تحقق من اتصالك وأعد المحاولة.</value></data>
   <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>منتج جديد</value></data>
   <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>تعديل المنتج</value></data>
-  <data name="OwnChannel.Product.About" xml:space="preserve"><value>بيانات المنتج</value></data>
   <data name="OwnChannel.Product.Name" xml:space="preserve"><value>اسم المنتج</value></data>
-  <data name="OwnChannel.Product.Description" xml:space="preserve"><value>الوصف (اختياري)</value></data>
+  <data name="OwnChannel.Product.Description" xml:space="preserve"><value>الوصف</value></data>
   <data name="OwnChannel.Product.Category" xml:space="preserve"><value>الفئة</value></data>
   <data name="OwnChannel.Product.Price" xml:space="preserve"><value>السعر (₺)</value></data>
-  <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>السعر الذي يدفعه العميل شاملًا ضريبة القيمة المضافة.</value></data>
-  <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>عدم الإظهار في صفحة الطلبات</value></data>
-  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>إذا نفد لفترة قصيرة فاضغط «إيقاف البيع» في القائمة بدلًا من إخفائه.</value></data>
-  <data name="OwnChannel.Product.Preview" xml:space="preserve"><value>هكذا سيراه العميل</value></data>
-  <data name="OwnChannel.Product.PreviewHidden" xml:space="preserve"><value>المنتج مخفي. لن يراه العملاء حتى تُظهره.</value></data>
   <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>غيّر شخص آخر هذا المنتج أثناء تعديلك له. لم يُحفظ تغييرك، وما كتبته ما زال أدناه. افتح النسخة الحالية وأجرِ تغييرك هناك ثم احفظه.</value></data>
   <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>فتح النسخة الحالية</value></data>
   <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>حذف المنتج</value></data>
   <data name="OwnChannel.Product.RemoveConfirmTitle" xml:space="preserve"><value>هل تريد حذف المنتج؟</value></data>
   <data name="OwnChannel.Product.RemoveConfirmBody" xml:space="preserve"><value>يُحذف المنتج من القائمة نهائيًا. لا تتغير الطلبات السابقة.</value></data>
-  <data name="OwnChannel.Options.Title" xml:space="preserve"><value>الخيارات</value></data>
   <data name="OwnChannel.Options.Description" xml:space="preserve"><value>ما يختاره العميل مثل الحجم أو الإضافات. اتركه فارغًا إن لم تحتج إليه.</value></data>
   <data name="OwnChannel.Options.Group" xml:space="preserve"><value>مجموعة خيارات</value></data>
   <data name="OwnChannel.Options.AddGroup" xml:space="preserve"><value>إضافة مجموعة خيارات</value></data>
@@ -6958,7 +6969,7 @@
   <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>يمنع تنبيهًا سبق أن رنّ من الرنين مجددًا، وإشعارًا أغلقته من الظهور من جديد.</value></data>
   <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>يُحذف عند إغلاق علامة التبويب.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>آخر حالة للصفحة</value></data>
-  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>يفتح الطلب نفسه عند إعادة تحميل الصفحة، والفترة الزمنية نفسها في التقارير. وعند نقل قائمة الطعام يحتفظ بتعديلاتك إلى أن توافق أو تلغي.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>يفتح الطلب نفسه عند إعادة تحميل الصفحة، والفترة الزمنية نفسها في التقارير. وعند نقل قائمة الطعام يحتفظ بتعديلاتك إلى أن توافق أو تلغي. وعند إعداد صفحة طلبات الويب يحتفظ أيضًا بما لم تحفظه بعد وبسلة التجربة في المعاينة.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>يُحذف عند إغلاق علامة التبويب.</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>إعداد الطابعة</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>يتيح متابعة إعداد الطابعة غير المكتمل من حيث توقف.</value></data>

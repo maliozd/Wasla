@@ -4409,6 +4409,7 @@
   <data name="OwnChannel.Store.Choose.Exactly" xml:space="preserve"><value>Choose {count}</value></data>
   <data name="OwnChannel.Store.Choose.UpTo" xml:space="preserve"><value>Up to {max}</value></data>
   <data name="OwnChannel.Store.Closed.Text" xml:space="preserve"><value>You can contact the restaurant directly to order.</value></data>
+  <data name="OwnChannel.Store.Closed.Call" xml:space="preserve"><value>You can call the restaurant to order.</value></data>
   <data name="OwnChannel.Store.Closed.Title" xml:space="preserve"><value>This page is not taking orders right now</value></data>
   <data name="OwnChannel.Store.NotFound.Title" xml:space="preserve"><value>There is no page at this address</value></data>
   <data name="OwnChannel.Store.CustomerName" xml:space="preserve"><value>Your full name</value></data>
@@ -6095,7 +6096,6 @@
   <data name="Admin.OwnChannelRequests.Error.NoteRequired" xml:space="preserve"><value>Write a reason for the business.</value></data>
   <data name="Admin.OwnChannelRequests.Error.NoteTooLong" xml:space="preserve"><value>The reason can have at most {0} characters.</value></data>
   <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Web orders</value></data>
-  <data name="OwnChannel.PageDescription" xml:space="preserve"><value>Your customers order from you directly on this page.</value></data>
   <data name="OwnChannel.Intro.Title" xml:space="preserve"><value>Take orders under your own name</value></data>
   <data name="OwnChannel.Intro.Text" xml:space="preserve"><value>Your customers order from you directly, on your own page.</value></data>
   <data name="OwnChannel.Intro.LiveScreen" xml:space="preserve"><value>Orders appear on the Live Screen.</value></data>
@@ -6134,30 +6134,77 @@
   <data name="OwnChannel.Intro.Example.Kunefe.Text" xml:space="preserve"><value>Hatay cheese, pistachio</value></data>
   <data name="OwnChannel.Intro.Example.Ayran" xml:space="preserve"><value>Ayran</value></data>
   <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Web orders sections</value></data>
-  <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>Order page</value></data>
-  <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>Menu</value></data>
-  <data name="OwnChannel.State.Title" xml:space="preserve"><value>Status</value></data>
-  <data name="OwnChannel.State.Published" xml:space="preserve"><value>Published</value></data>
-  <data name="OwnChannel.State.Published.Text" xml:space="preserve"><value>Customers can order during your opening hours.</value></data>
+  <data name="OwnChannel.Setup.YourPage" xml:space="preserve"><value>Your page</value></data>
+  <data name="OwnChannel.Setup.Enlarge" xml:space="preserve"><value>Open large</value></data>
+  <data name="OwnChannel.Setup.Failed" xml:space="preserve"><value>Could not open. Check your connection and try again.</value></data>
+  <data name="OwnChannel.Setup.Intro" xml:space="preserve"><value>Four short steps, then you publish your page.</value></data>
+  <data name="OwnChannel.Setup.Ready" xml:space="preserve"><value>Your page is ready</value></data>
+  <data name="OwnChannel.Setup.Requested" xml:space="preserve"><value>We received your request to publish</value></data>
+  <data name="OwnChannel.Setup.Requested.Text" xml:space="preserve"><value>We will email you when your page opens. You can keep changing your menu and settings.</value></data>
+  <data name="OwnChannel.Setup.OnYourPage" xml:space="preserve"><value>On your page</value></data>
+  <data name="OwnChannel.Setup.Price.Monthly" xml:space="preserve"><value>Free until your first monthly payment after publishing.</value></data>
+  <data name="OwnChannel.Setup.Price.Yearly" xml:space="preserve"><value>The first month after publishing is free. It is paid every month, apart from your yearly plan.</value></data>
+  <data name="OwnChannel.Setup.Step.Menu" xml:space="preserve"><value>Menu</value></data>
+  <data name="OwnChannel.Setup.Step.Menu.Text" xml:space="preserve"><value>Your products and prices</value></data>
+  <data name="OwnChannel.Setup.Step.Delivery" xml:space="preserve"><value>Delivery and payment</value></data>
+  <data name="OwnChannel.Setup.Step.Delivery.Text" xml:space="preserve"><value>Pickup or courier? Cash or card?</value></data>
+  <data name="OwnChannel.Setup.Step.Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="OwnChannel.Setup.Step.Phone.Text" xml:space="preserve"><value>The number your customer calls</value></data>
+  <data name="OwnChannel.Setup.Step.Hours" xml:space="preserve"><value>Opening hours</value></data>
+  <data name="OwnChannel.Setup.Step.Hours.Text" xml:space="preserve"><value>The hours you take orders</value></data>
+  <data name="OwnChannel.Setup.Done" xml:space="preserve"><value>Done</value></data>
+  <data name="OwnChannel.Setup.Change" xml:space="preserve"><value>Change</value></data>
+  <data name="OwnChannel.Setup.PublishAfter" xml:space="preserve"><value>When the four steps are done</value></data>
+  <data name="OwnChannel.Setup.SaveAndFinish" xml:space="preserve"><value>Save and finish</value></data>
+  <data name="OwnChannel.Setup.SaveAndGo.Menu" xml:space="preserve"><value>Save and go to the menu</value></data>
+  <data name="OwnChannel.Setup.SaveAndGo.Delivery" xml:space="preserve"><value>Save and go to delivery</value></data>
+  <data name="OwnChannel.Setup.SaveAndGo.Phone" xml:space="preserve"><value>Save and go to the phone</value></data>
+  <data name="OwnChannel.Setup.SaveAndGo.Hours" xml:space="preserve"><value>Save and go to the hours</value></data>
+  <data name="OwnChannel.Setup.Go.Delivery" xml:space="preserve"><value>Go to delivery</value></data>
+  <data name="OwnChannel.Setup.Go.Phone" xml:space="preserve"><value>Go to the phone</value></data>
+  <data name="OwnChannel.Setup.Go.Hours" xml:space="preserve"><value>Go to the hours</value></data>
+  <data name="OwnChannel.Setup.Sum.Menu" xml:space="preserve"><value>Products: {0}, categories: {1}</value></data>
+  <data name="OwnChannel.Setup.Sum.SoldOut" xml:space="preserve"><value>sold out: {0}</value></data>
+  <data name="OwnChannel.Setup.Sum.Comma" xml:space="preserve"><value>, </value></data>
+  <data name="OwnChannel.Setup.Sum.And" xml:space="preserve"><value>{0} and {1}</value></data>
+  <data name="OwnChannel.Setup.Sum.Pickup" xml:space="preserve"><value>pickup</value></data>
+  <data name="OwnChannel.Setup.Sum.Delivery" xml:space="preserve"><value>courier</value></data>
+  <data name="OwnChannel.Setup.Sum.Cash" xml:space="preserve"><value>cash</value></data>
+  <data name="OwnChannel.Setup.Sum.Card" xml:space="preserve"><value>card</value></data>
+  <data name="OwnChannel.Setup.Sum.MealCard" xml:space="preserve"><value>meal card</value></data>
+  <data name="OwnChannel.Setup.Sum.EveryDay" xml:space="preserve"><value>Every day {0}</value></data>
+  <data name="OwnChannel.Setup.Sum.AllDay" xml:space="preserve"><value>Every day, open all day</value></data>
+  <data name="OwnChannel.Setup.Sum.ByDay" xml:space="preserve"><value>Different by day</value></data>
+  <data name="OwnChannel.Setup.Sum.ByDayClosed" xml:space="preserve"><value>Different by day, closed on {0}</value></data>
+  <data name="OwnChannel.Setup.Menu.Fetch" xml:space="preserve"><value>Get the menu and check it</value></data>
+  <data name="OwnChannel.Setup.Menu.Fetching" xml:space="preserve"><value>Getting your menu</value></data>
+  <data name="OwnChannel.Setup.Menu.CategoryFirst" xml:space="preserve"><value>Write a category first, then add its products.</value></data>
+  <data name="OwnChannel.Setup.Menu.CategoryEmpty" xml:space="preserve"><value>Customers do not see an empty category.</value></data>
+  <data name="OwnChannel.Setup.Menu.Remove" xml:space="preserve"><value>Delete</value></data>
+  <data name="OwnChannel.Setup.Menu.SoldOut" xml:space="preserve"><value>Sold out</value></data>
+  <data name="OwnChannel.Setup.Menu.Out" xml:space="preserve"><value>Not on the menu</value></data>
+  <data name="OwnChannel.Setup.Review.Text" xml:space="preserve"><value>Check the list. Nothing is added to your page before you approve it.</value></data>
+  <data name="OwnChannel.Setup.Options" xml:space="preserve"><value>Options</value></data>
+  <data name="OwnChannel.Setup.Optional" xml:space="preserve"><value>(optional)</value></data>
+  <data name="OwnChannel.Setup.Address.Ready" xml:space="preserve"><value>Your address is ready and opens when you publish</value></data>
+  <data name="OwnChannel.Setup.Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="OwnChannel.Setup.State.Open" xml:space="preserve"><value>Your page is open</value></data>
+  <data name="OwnChannel.Setup.State.Closed" xml:space="preserve"><value>Your page is closed</value></data>
+  <data name="OwnChannel.Setup.Seen.Public" xml:space="preserve"><value>Customers see this page</value></data>
+  <data name="OwnChannel.Setup.Seen.Now" xml:space="preserve"><value>Customers see this right now</value></data>
+  <data name="OwnChannel.Setup.Seen.AfterSave" xml:space="preserve"><value>Customers see this once you save</value></data>
+  <data name="OwnChannel.Setup.Seen.OnlyYou" xml:space="preserve"><value>Only you see this</value></data>
+  <data name="OwnChannel.Reopen" xml:space="preserve"><value>Open again</value></data>
+  <data name="OwnChannel.Stopped" xml:space="preserve"><value>Web orders is closed</value></data>
+  <data name="OwnChannel.Card.Alt" xml:space="preserve"><value>Your sharing card</value></data>
+  <data name="OwnChannel.Card.Share" xml:space="preserve"><value>Share</value></data>
+  <data name="OwnChannel.Card.Download" xml:space="preserve"><value>Download</value></data>
+  <data name="OwnChannel.Card.File" xml:space="preserve"><value>sharing-card.jpg</value></data>
+  <data name="OwnChannel.Card.Failed" xml:space="preserve"><value>Could not share. You can download the card and share it.</value></data>
   <data name="OwnChannel.State.PublishedIncomplete" xml:space="preserve"><value>Published, but taking no orders</value></data>
-  <data name="OwnChannel.State.PublishedIncomplete.Text" xml:space="preserve"><value>Customers cannot order until this is done:</value></data>
-  <data name="OwnChannel.State.Incomplete" xml:space="preserve"><value>Not published</value></data>
-  <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>Complete this before you publish:</value></data>
-  <data name="OwnChannel.State.Stopped" xml:space="preserve"><value>Stopped</value></data>
-  <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>Everything is ready. No new orders arrive until you publish.</value></data>
-  <data name="OwnChannel.State.Ready" xml:space="preserve"><value>Not published</value></data>
-  <data name="OwnChannel.State.Ready.Text" xml:space="preserve"><value>Everything is ready. “Publish” sends your request to the Wasla team, and your page opens after their approval.</value></data>
-  <data name="OwnChannel.State.Waiting" xml:space="preserve"><value>Waiting for approval</value></data>
-  <data name="OwnChannel.State.Waiting.Text" xml:space="preserve"><value>We received your request to publish. We will email you when your page opens.</value></data>
-  <data name="OwnChannel.State.Waiting.Note" xml:space="preserve"><value>You can keep changing your menu and settings meanwhile. Payment is not collected through Wasla yet.</value></data>
-  <data name="OwnChannel.State.Waiting.Missing" xml:space="preserve"><value>Complete this so that your page can open:</value></data>
   <data name="OwnChannel.Publish" xml:space="preserve"><value>Publish</value></data>
-  <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>Publish without saving?</value></data>
   <data name="OwnChannel.Publish.Done" xml:space="preserve"><value>The order page is published.</value></data>
   <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>Not published. Complete what is missing.</value></data>
-  <data name="OwnChannel.Publish.Requested" xml:space="preserve"><value>Your request to publish was sent.</value></data>
-  <data name="OwnChannel.Publish.Charge.Monthly" xml:space="preserve"><value>No payment now. Once published, your page is free until your next monthly payment. After that, {0} a month is added to it, VAT included.</value></data>
-  <data name="OwnChannel.Publish.Charge.Yearly" xml:space="preserve"><value>No payment now. Once published, your page is free for the first month. After that it is {0} a month, VAT included, paid every month and apart from your yearly plan.</value></data>
   <data name="OwnChannel.Publish.Declined" xml:space="preserve"><value>Your request to publish was not approved:</value></data>
   <data name="OwnChannel.Publish.Declined.Again" xml:space="preserve"><value>You can send it again once this is fixed.</value></data>
   <data name="OwnChannel.Publish.OwnerOnly" xml:space="preserve"><value>The owner of the business asks to publish the page the first time.</value></data>
@@ -6165,7 +6212,6 @@
   <data name="OwnChannel.Stop.ConfirmTitle" xml:space="preserve"><value>Stop taking orders?</value></data>
   <data name="OwnChannel.Stop.ConfirmBody" xml:space="preserve"><value>The page closes at once and no new orders arrive. You can still finish your open orders.</value></data>
   <data name="OwnChannel.Stop.Done" xml:space="preserve"><value>Order taking has stopped.</value></data>
-  <data name="OwnChannel.Unsaved" xml:space="preserve"><value>Changes you have not saved will be lost.</value></data>
   <data name="OwnChannel.Problem.NotReleased" xml:space="preserve"><value>This feature is not released yet. You can publish once it is.</value></data>
   <data name="OwnChannel.Problem.NoProduct" xml:space="preserve"><value>Add at least one product to the menu.</value></data>
   <data name="OwnChannel.Problem.NoFulfillment" xml:space="preserve"><value>Choose at least one way to hand over orders.</value></data>
@@ -6179,88 +6225,63 @@
   <data name="OwnChannel.Problem.DeliveryAreasTooMany" xml:space="preserve"><value>You can enter at most {0} neighbourhoods, each with at most {1} characters.</value></data>
   <data name="OwnChannel.Problem.DeliveryAmountInvalid" xml:space="preserve"><value>Enter an amount between 0 and {0}. Example: {1}</value></data>
   <data name="OwnChannel.Address.Title" xml:space="preserve"><value>Your page’s address</value></data>
-  <data name="OwnChannel.Address.Description" xml:space="preserve"><value>Share this address and the QR code with your customers.</value></data>
-  <data name="OwnChannel.Address.NotYet" xml:space="preserve"><value>While the page is not published, this address shows no menu.</value></data>
-  <data name="OwnChannel.Preview" xml:space="preserve"><value>See your page</value></data>
-  <data name="OwnChannel.Preview.Note" xml:space="preserve"><value>This is a preview. You can try your page, no order is sent from here.</value></data>
-  <data name="OwnChannel.Preview.NoProduct" xml:space="preserve"><value>Your menu has no product to show yet.</value></data>
-  <data name="OwnChannel.Address.Copy" xml:space="preserve"><value>Copy address</value></data>
+  <data name="OwnChannel.Preview.NotSent" xml:space="preserve"><value>This is a preview, no order was sent.</value></data>
+  <data name="OwnChannel.Preview.Example.Name" xml:space="preserve"><value>Sample Customer</value></data>
+  <data name="OwnChannel.Preview.Example.Address" xml:space="preserve"><value>Sample Street 5</value></data>
+  <data name="OwnChannel.Preview.Again" xml:space="preserve"><value>Back to the menu</value></data>
+  <data name="OwnChannel.Preview.First.Category" xml:space="preserve"><value>Your first category</value></data>
+  <data name="OwnChannel.Preview.First.1" xml:space="preserve"><value>Your first product</value></data>
+  <data name="OwnChannel.Preview.First.2" xml:space="preserve"><value>Your second product</value></data>
+  <data name="OwnChannel.Preview.First.3" xml:space="preserve"><value>Your third product</value></data>
+  <data name="OwnChannel.Preview.First.Description" xml:space="preserve"><value>Its description</value></data>
+  <data name="OwnChannel.Preview.First.Price" xml:space="preserve"><value>Price</value></data>
   <data name="OwnChannel.Address.Copied" xml:space="preserve"><value>Address copied.</value></data>
   <data name="OwnChannel.Address.CopyFailed" xml:space="preserve"><value>Could not copy. Select the address and copy it by hand.</value></data>
-  <data name="OwnChannel.Address.DownloadQr" xml:space="preserve"><value>Download QR code</value></data>
-  <data name="OwnChannel.Address.QrAlt" xml:space="preserve"><value>QR code of your order page</value></data>
   <data name="OwnChannel.Settings.Saved" xml:space="preserve"><value>Settings saved.</value></data>
-  <data name="OwnChannel.Settings.Refused" xml:space="preserve"><value>Not saved. Correct the marked fields.</value></data>
-  <data name="OwnChannel.Settings.RefusedPublished" xml:space="preserve"><value>Not saved. While the page is published, its details must stay complete. Correct them or stop taking orders first.</value></data>
   <data name="OwnChannel.Ways.Title" xml:space="preserve"><value>How orders are handed over</value></data>
-  <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>Choose one or both.</value></data>
   <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>The customer picks it up</value></data>
   <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>My own courier delivers it</value></data>
-  <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>Customers who pick up their order see this address.</value></data>
-  <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>Delivery</value></data>
-  <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>For orders your own courier delivers.</value></data>
   <data name="OwnChannel.Delivery.Fee" xml:space="preserve"><value>Delivery fee (₺)</value></data>
-  <data name="OwnChannel.Delivery.FeeHint" xml:space="preserve"><value>0 means free delivery.</value></data>
   <data name="OwnChannel.Delivery.Minimum" xml:space="preserve"><value>Minimum order amount (₺)</value></data>
-  <data name="OwnChannel.Delivery.MinimumHint" xml:space="preserve"><value>Without the delivery fee. 0 means no minimum.</value></data>
-  <data name="OwnChannel.Delivery.Areas" xml:space="preserve"><value>Neighbourhoods you deliver to</value></data>
-  <data name="OwnChannel.Delivery.AreasHint" xml:space="preserve"><value>Write one neighbourhood per line. The customer chooses from this list.</value></data>
+  <data name="OwnChannel.Delivery.AreasPerLine" xml:space="preserve"><value>Neighbourhoods you deliver to (one per line)</value></data>
   <data name="OwnChannel.Payment.Title" xml:space="preserve"><value>Payment on receipt</value></data>
   <data name="OwnChannel.Payment.Description" xml:space="preserve"><value>You take the payment when you hand over the order.</value></data>
   <data name="OwnChannel.Payment.Cash" xml:space="preserve"><value>Cash</value></data>
   <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>Credit/debit card</value></data>
-  <data name="OwnChannel.Payment.MealCards" xml:space="preserve"><value>Meal cards</value></data>
-  <data name="OwnChannel.Payment.MealCardsHint" xml:space="preserve"><value>Tick the cards you take. Your customers can choose only these.</value></data>
-  <data name="OwnChannel.Contact.Title" xml:space="preserve"><value>Contact</value></data>
+  <data name="OwnChannel.Payment.MealCard" xml:space="preserve"><value>Meal card</value></data>
+  <data name="OwnChannel.Payment.MealCards.Which" xml:space="preserve"><value>Meal cards you take</value></data>
+  <data name="OwnChannel.Payment.MealCards.None" xml:space="preserve"><value>Choose the meal cards you take.</value></data>
   <data name="OwnChannel.Contact.Phone" xml:space="preserve"><value>Phone</value></data>
   <data name="OwnChannel.Contact.PhoneHint" xml:space="preserve"><value>Customers call this number about their order.</value></data>
-  <data name="OwnChannel.Hours.Title" xml:space="preserve"><value>Opening hours</value></data>
-  <data name="OwnChannel.Hours.Description" xml:space="preserve"><value>Outside these hours customers see the menu but cannot order. A closing time earlier than the opening time is on the next day; the same time means open all day.</value></data>
+  <data name="OwnChannel.Hours.Outside" xml:space="preserve"><value>Outside these hours your customer sees the menu but cannot order.</value></data>
+  <data name="OwnChannel.Hours.Same" xml:space="preserve"><value>The same hours every day</value></data>
+  <data name="OwnChannel.Hours.Opening" xml:space="preserve"><value>Opening</value></data>
+  <data name="OwnChannel.Hours.Closing" xml:space="preserve"><value>Closing</value></data>
   <data name="OwnChannel.Hours.Closed" xml:space="preserve"><value>Closed</value></data>
   <data name="OwnChannel.Hours.Opens" xml:space="preserve"><value>{0} opening time</value></data>
   <data name="OwnChannel.Hours.Closes" xml:space="preserve"><value>{0} closing time</value></data>
   <data name="OwnChannel.Hours.Invalid" xml:space="preserve"><value>Enter the opening and closing time, or mark the day as closed.</value></data>
-  <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>Closes the next day</value></data>
-  <data name="OwnChannel.Hours.AllDay" xml:space="preserve"><value>Open all day</value></data>
-  <data name="OwnChannel.Menu.Title" xml:space="preserve"><value>Order page menu</value></data>
-  <data name="OwnChannel.Menu.Description" xml:space="preserve"><value>Customers see the products in this order. Your menus on the platforms do not change.</value></data>
-  <data name="OwnChannel.Menu.Empty" xml:space="preserve"><value>Your menu is empty. Add a category first, then your products.</value></data>
-  <data name="OwnChannel.Menu.CategoryFirst" xml:space="preserve"><value>Add a category before you add a product.</value></data>
+  <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>next day</value></data>
+  <data name="OwnChannel.Hours.AllDay" xml:space="preserve"><value>open all day</value></data>
   <data name="OwnChannel.Menu.AddCategory" xml:space="preserve"><value>New category</value></data>
   <data name="OwnChannel.Menu.CategoryName" xml:space="preserve"><value>Category name</value></data>
   <data name="OwnChannel.Menu.CategoryExample" xml:space="preserve"><value>For example: Pizzas</value></data>
   <data name="OwnChannel.Menu.Add" xml:space="preserve"><value>Add</value></data>
-  <data name="OwnChannel.Menu.CategoryAdded" xml:space="preserve"><value>Category added.</value></data>
-  <data name="OwnChannel.Menu.CategoryRenamed" xml:space="preserve"><value>Category renamed.</value></data>
-  <data name="OwnChannel.Menu.CategoryRemoved" xml:space="preserve"><value>Category deleted.</value></data>
-  <data name="OwnChannel.Menu.CategoryEmpty" xml:space="preserve"><value>No products in this category. Customers do not see an empty category.</value></data>
   <data name="OwnChannel.Menu.Rename" xml:space="preserve"><value>Rename</value></data>
-  <data name="OwnChannel.Menu.RemoveCategory" xml:space="preserve"><value>Delete the category {0}</value></data>
   <data name="OwnChannel.Menu.MoveUp" xml:space="preserve"><value>Move up: {0}</value></data>
   <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>Move down: {0}</value></data>
   <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>Add product</value></data>
-  <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>Edit: {0}</value></data>
   <data name="OwnChannel.Menu.Edit" xml:space="preserve"><value>Edit</value></data>
-  <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>Product saved.</value></data>
   <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>Product deleted.</value></data>
   <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>Mark sold out</value></data>
   <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>Put on sale</value></data>
   <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>Sold out now</value></data>
-  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Hidden from customers</value></data>
   <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Options: {0}</value></data>
-  <data name="OwnChannel.Menu.ProductCount" xml:space="preserve"><value>Products: {0}</value></data>
   <data name="OwnChannel.Import.WaysLabel" xml:space="preserve"><value>Other ways to add products</value></data>
-  <data name="OwnChannel.Import.StartTitle" xml:space="preserve"><value>How do you want to create your menu?</value></data>
-  <data name="OwnChannel.Import.StartText" xml:space="preserve"><value>Choose one. Afterwards you can edit every product and add or remove products.</value></data>
   <data name="OwnChannel.Import.Way.Copy" xml:space="preserve"><value>Copy from Trendyol Go by Uber Eats</value></data>
   <data name="OwnChannel.Import.Way.Copy.Text" xml:space="preserve"><value>Your Trendyol Go by Uber Eats menu comes into a list. You check the list and approve it. Nothing changes on Trendyol Go by Uber Eats.</value></data>
-  <data name="OwnChannel.Import.Way.Copy.Action" xml:space="preserve"><value>Get the menu</value></data>
   <data name="OwnChannel.Import.Way.Excel" xml:space="preserve"><value>Upload from Excel</value></data>
-  <data name="OwnChannel.Import.Way.Excel.Text" xml:space="preserve"><value>Download the ready template, fill it in and upload it. You check the list and approve it.</value></data>
-  <data name="OwnChannel.Import.Way.Excel.Action" xml:space="preserve"><value>Start with Excel</value></data>
   <data name="OwnChannel.Import.Way.Type" xml:space="preserve"><value>Type it in</value></data>
-  <data name="OwnChannel.Import.Way.Type.Text" xml:space="preserve"><value>Add a category first, then write your products.</value></data>
-  <data name="OwnChannel.Import.Way.Type.Action" xml:space="preserve"><value>Add a category</value></data>
   <data name="OwnChannel.Import.ExcelTitle" xml:space="preserve"><value>Upload the menu from Excel</value></data>
   <data name="OwnChannel.Import.NothingYet" xml:space="preserve"><value>Nothing is added to your menu before you approve it.</value></data>
   <data name="OwnChannel.Import.Step.Template" xml:space="preserve"><value>1. Download the template and fill it in</value></data>
@@ -6288,7 +6309,6 @@
   <data name="OwnChannel.Import.AlreadyAdded" xml:space="preserve"><value>This list was already added to your menu. It was not added a second time.</value></data>
   <data name="OwnChannel.Import.NothingAdded" xml:space="preserve"><value>Nothing was added.</value></data>
   <data name="OwnChannel.Import.NamesTaken" xml:space="preserve"><value>{0} products have a name that is already in your menu. If you still want them, press “Add” beside them.</value></data>
-  <data name="OwnChannel.Import.ReviewTitle" xml:space="preserve"><value>Check your menu</value></data>
   <data name="OwnChannel.Import.ReadFromPlatform" xml:space="preserve"><value>Read from Trendyol Go by Uber Eats: {0}.</value></data>
   <data name="OwnChannel.Import.ReadFromFile" xml:space="preserve"><value>Read from the file: {0}.</value></data>
   <data name="OwnChannel.Import.CopyIsOnce" xml:space="preserve"><value>Photos and ingredient lists do not come along. If you change one of the two menus later, the other one stays as it is.</value></data>
@@ -6331,8 +6351,6 @@
   <data name="OwnChannel.Import.Ask.LeaveGroup" xml:space="preserve"><value>Leave these options out</value></data>
   <data name="OwnChannel.Import.Row" xml:space="preserve"><value>Row {0} of the file</value></data>
   <data name="OwnChannel.Import.OptionRow" xml:space="preserve"><value>Row {0} of the options sheet</value></data>
-  <data name="OwnChannel.Import.List.Title" xml:space="preserve"><value>Products that go into your menu</value></data>
-  <data name="OwnChannel.Import.List.Text" xml:space="preserve"><value>Press a product to change it.</value></data>
   <data name="OwnChannel.Import.List.Out" xml:space="preserve"><value>The {0} greyed products will not be added.</value></data>
   <data name="OwnChannel.Import.RemoveAll" xml:space="preserve"><value>Leave all out</value></data>
   <data name="OwnChannel.Import.AddAll" xml:space="preserve"><value>Add all</value></data>
@@ -6419,6 +6437,7 @@
   <data name="OwnChannel.Catalog.Problem.NotFound" xml:space="preserve"><value>This entry no longer exists. Check the menu.</value></data>
   <data name="OwnChannel.Catalog.Problem.NameRequired" xml:space="preserve"><value>Enter a name.</value></data>
   <data name="OwnChannel.Catalog.Problem.NameTooLong" xml:space="preserve"><value>The name is too long. Shorten it.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameTaken" xml:space="preserve"><value>There is already a “{0}” category.</value></data>
   <data name="OwnChannel.Catalog.Problem.DescriptionTooLong" xml:space="preserve"><value>The description can have at most {0} characters.</value></data>
   <data name="OwnChannel.Catalog.Problem.PriceInvalid" xml:space="preserve"><value>Enter a price above 0 and at most {0}. Example: {1}</value></data>
   <data name="OwnChannel.Catalog.Problem.OptionGroupInvalid" xml:space="preserve"><value>Name the group and add at least one option, or delete the group.</value></data>
@@ -6427,8 +6446,7 @@
   <data name="OwnChannel.Catalog.Problem.CategoryNotEmpty" xml:space="preserve"><value>The category has products. Delete them or move them to another category first.</value></data>
   <data name="OwnChannel.Catalog.Problem.TooMany" xml:space="preserve"><value>The limit is reached: a menu has at most {0} categories and {1} products, a product {2} option groups, a group {3} options.</value></data>
   <data name="OwnChannel.Catalog.Problem.ChangedMeanwhile" xml:space="preserve"><value>The menu changed in the meantime. Try again.</value></data>
-  <data name="OwnChannel.Photo.Title" xml:space="preserve"><value>Photo (optional)</value></data>
-  <data name="OwnChannel.Photo.Hint" xml:space="preserve"><value>An ordinary phone photo is enough. Any angle is fine, and the background may stay.</value></data>
+  <data name="OwnChannel.Photo.Title" xml:space="preserve"><value>Photo</value></data>
   <data name="OwnChannel.Photo.Alt" xml:space="preserve"><value>Photo of the product</value></data>
   <data name="OwnChannel.Photo.Add" xml:space="preserve"><value>Add a photo</value></data>
   <data name="OwnChannel.Photo.Replace" xml:space="preserve"><value>Choose another photo</value></data>
@@ -6453,22 +6471,15 @@
   <data name="OwnChannel.Photo.Problem.NotLoaded" xml:space="preserve"><value>The photo could not be prepared. Check your connection and try again.</value></data>
   <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>New product</value></data>
   <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>Edit product</value></data>
-  <data name="OwnChannel.Product.About" xml:space="preserve"><value>Product details</value></data>
   <data name="OwnChannel.Product.Name" xml:space="preserve"><value>Product name</value></data>
-  <data name="OwnChannel.Product.Description" xml:space="preserve"><value>Description (optional)</value></data>
+  <data name="OwnChannel.Product.Description" xml:space="preserve"><value>Description</value></data>
   <data name="OwnChannel.Product.Category" xml:space="preserve"><value>Category</value></data>
   <data name="OwnChannel.Product.Price" xml:space="preserve"><value>Price (₺)</value></data>
-  <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>The price the customer pays, VAT included.</value></data>
-  <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>Do not show on the order page</value></data>
-  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>If it is out only for a while, press “Mark sold out” in the menu instead.</value></data>
-  <data name="OwnChannel.Product.Preview" xml:space="preserve"><value>What the customer will see</value></data>
-  <data name="OwnChannel.Product.PreviewHidden" xml:space="preserve"><value>The product is hidden. Customers do not see it until you show it.</value></data>
   <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>Someone else changed this product while you were editing it. Your change was not saved; what you typed is still below. Open the current version, make your change there and save it.</value></data>
   <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>Open the current version</value></data>
   <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>Delete product</value></data>
   <data name="OwnChannel.Product.RemoveConfirmTitle" xml:space="preserve"><value>Delete this product?</value></data>
   <data name="OwnChannel.Product.RemoveConfirmBody" xml:space="preserve"><value>The product is permanently deleted from the menu. Orders already placed do not change.</value></data>
-  <data name="OwnChannel.Options.Title" xml:space="preserve"><value>Options</value></data>
   <data name="OwnChannel.Options.Description" xml:space="preserve"><value>What the customer chooses, such as size or extras. Leave it empty if you do not need it.</value></data>
   <data name="OwnChannel.Options.Group" xml:space="preserve"><value>Option group</value></data>
   <data name="OwnChannel.Options.AddGroup" xml:space="preserve"><value>Add option group</value></data>
@@ -6958,7 +6969,7 @@
   <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Stops an alert that has rung from ringing again and a notice you closed from opening again.</value></data>
   <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Deleted when the tab closes.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Last state of the page</value></data>
-  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Opens the same order when the page is reloaded, and the same date range in the reports. While you copy or upload your menu, it keeps your corrections until you approve or cancel.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Opens the same order when the page is reloaded, and the same date range in the reports. While you copy or upload your menu, it keeps your corrections until you approve or cancel. While you prepare your web orders page, it also keeps what you have not saved yet and the trial basket in the preview.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Deleted when the tab closes.</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Printer setup</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Lets an unfinished printer setup continue from where it stopped.</value></data>

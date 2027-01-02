@@ -12,7 +12,7 @@ namespace Wasla.Web.Models.OwnChannel;
 /// <param name="Error">Why the file was not read.</param>
 public sealed record MenuImportExcelViewModel(string? Error = null);
 
-/// <summary>The review page: a list that was read, before anything of it is stored.</summary>
+/// <summary>The list under review: what was read, before anything of it is stored.</summary>
 /// <param name="AsRead">The list as it was read. It decides which fields there are.</param>
 /// <param name="List">The list with what was typed since.</param>
 /// <param name="Token">The list as it was read, sealed (<see cref="MenuImportToken"/>).</param>
@@ -30,6 +30,9 @@ public sealed record MenuImportReviewViewModel(
     string? PercentError = null,
     string? Refused = null)
 {
+    /// <summary>New products and a new category that are typed and not in the list yet.</summary>
+    public MenuImportAdditions Typed { get; init; } = MenuImportAdditions.None;
+
     private readonly ILookup<MenuImportPlace, MenuImportProblem> _problems = Check.Issues.ToLookup(i => i.Place, i => i.Problem);
 
     public IEnumerable<MenuImportProblem> ProblemsAt(MenuImportPlace place) => _problems[place];

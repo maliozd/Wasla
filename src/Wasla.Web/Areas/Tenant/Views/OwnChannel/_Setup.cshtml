@@ -1,0 +1,87 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelSetupViewModel
+@using Wasla.Application.Abstractions.OwnChannel
+@using Wasla.Application.OwnChannel
+@using Wasla.Web.Formatting
+@using Wasla.Web.Models.OwnChannel
+@using Wasla.Web.OwnChannel
+@* The left side of the setup page; setup.js replaces it as a whole. What it says about itself is for that script. *@
+@{
+    var (eye, seen) = Model.Eye(L);
+    var isSetup = Model.State == OwnChannelSetupState.Setup;
+    var notReleased = Model.Missing.Contains(OwnChannelProblem.NotReleased);
+    // Only the answer to a request of the script: on a whole page the layout shows these.
+    var asked = Context.Request.Headers.XRequestedWith == "XMLHttpRequest";
+
+    void Declined()
+    {
+        if (Model.Publishing.DeclineNote is { } note)
+        {
+            <div class="wasla-own-channel__declined" data-publish-declined>
+                <p><strong>@L["OwnChannel.Publish.Declined"]</strong> <span dir="auto">@note</span></p>
+                @if (Model.MayRequest)
+                {
+                    <p>@L["OwnChannel.Publish.Declined.Again"]</p>
+                }
+            </div>
+        }
+    }
+}
+<div class="wasla-setup__pane" data-setup-pane data-state="@Model.State" data-step="@Model.Open" data-preview="@Model.Draft" data-eye="@eye" data-seen-text="@seen"
+     data-product="@Model.Menu?.Product?.ProductId" data-category="@Model.Menu?.Category?.Id" data-saved="@Model.Menu?.Saved"
+     data-success="@(asked ? TempData["Success"] : null)" data-error="@(asked ? TempData["Error"] : null)">
+    <form id="setupActions" method="post" hidden>@Html.AntiForgeryToken()</form>
+
+    @* A list under review stands alone with the steps: its work is only in this tab, and every other form would put another page in its place. *@
+    @switch (Model.State)
+    {
+        case not OwnChannelSetupState.Setup when Model.Review is not null:
+            break;
+        case OwnChannelSetupState.Setup:
+            <p class="wasla-setup__intro">@L["OwnChannel.Setup.Intro"]</p>
+            Declined();
+            break;
+        case OwnChannelSetupState.Ready:
+            <h2 class="wasla-setup__title" tabindex="-1" data-setup-title>@L["OwnChannel.Setup.Ready"]</h2>
+            Declined();
+            if (!Model.MayRequest)
+            {
+                <p class="wasla-setup__lead" data-publish-owner-only>@L["OwnChannel.Publish.OwnerOnly"]</p>
+            }
+            else
+            {
+                <div class="wasla-setup__actions">
+                    <form method="post" asp-area="Tenant" asp-controller="OwnChannel" asp-action="RequestPublishing" asp-antiforgery="true">
+                        <button type="submit" class="btn btn-primary wasla-settings-primary wasla-setup__go" disabled="@notReleased" aria-describedby="@(notReleased ? "setupNotReleased" : "setupPrice")" data-publish>@L["OwnChannel.Publish"]</button>
+                    </form>
+                    <p class="wasla-setup__price" id="setupPrice"><b><bdi>@L["OwnChannel.Intro.Price", PlanPriceText.Amount(OwnChannelPrice.Monthly, L)]</bdi> <small>@L["Billing.VatIncluded"]</small></b><span>@L[Model.Publishing.PaysYearly ? "OwnChannel.Setup.Price.Yearly" : "OwnChannel.Setup.Price.Monthly"]</span></p>
+                </div>
+            }
+            if (notReleased)
+            {
+                <p class="wasla-setup__note" id="setupNotReleased">@L.Text(OwnChannelProblem.NotReleased)</p>
+            }
+            break;
+        case OwnChannelSetupState.Waiting:
+            <h2 class="wasla-setup__title" tabindex="-1" data-setup-title>@L["OwnChannel.Setup.Requested"]</h2>
+            <p class="wasla-setup__received" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i><span>@L["OwnChannel.Setup.Requested.Text"]</span></p>
+            if (Model.Missing.Count > 0)
+            {
+                @* Something was taken away since: the team cannot publish the page like this. *@
+                <partial name="_Missing.cshtml" model="Model.Missing" />
+            }
+            break;
+    }
+
+    @if (!isSetup && Model.Review is null)
+    {
+        <partial name="_Address.cshtml" model="Model" />
+        <section class="wasla-setup__after">
+            <h3 class="wasla-setup__label">@L["OwnChannel.Setup.OnYourPage"]</h3>
+            <partial name="_Steps.cshtml" model="Model" />
+        </section>
+    }
+    else
+    {
+        <partial name="_Steps.cshtml" model="Model" />
+    }
+</div>

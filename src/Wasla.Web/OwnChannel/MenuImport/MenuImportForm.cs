@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Extensions.Primitives;
+using Wasla.Application.OwnChannel;
 using Wasla.Application.OwnChannel.MenuImport;
 
 namespace Wasla.Web.OwnChannel.MenuImport;
@@ -22,14 +23,23 @@ public static class MenuImportForm
     public const string LeaveOutProblems = "without-problems";
     public const string LookAgain = "check";
 
+    /// <summary>A product or a category the restaurant writes into the list. A product's category follows after a hyphen.</summary>
+    public const string NewProduct = "product";
+    public const string NewCategory = "category";
+    public const string NewCategoryName = "n.category";
+
     /// <summary>The page brings back what the tab kept over a reload or a change of language (menu-import-kept.js).</summary>
     public const string Restore = "restore";
 
-    /// <summary>The most fields a page sends: up to five of a product, five of a group, three of an option, and the rest.</summary>
-    public const int MaxFields = MenuImportLimits.Products * 6 + MenuImportLimits.Options * 8 + 100;
+    /// <summary>
+    /// The most fields a page sends: up to five of a product and four for a new one in its category, five of a group, three of an
+    /// option, and the rest.
+    /// </summary>
+    public const int MaxFields = MenuImportLimits.Products * 10 + MenuImportLimits.Options * 8 + 100;
 
     public static string Category(int category) => $"c{category}";
     public static string Product(int product, string field) => $"p{product}.{field}";
+    public static string New(int category, string field) => $"n{category}.{field}";
     public static string Group(int group, string field) => $"g{group}.{field}";
     public static string Option(int group, int option, string field) => $"g{group}.{option}.{field}";
 
@@ -51,13 +61,19 @@ public static class MenuImportForm
         bool Chosen(string name) => form.ContainsKey(name);
         int? Count(string name) => OwnChannelAmount.TryParse(Typed(name), out var number) && decimal.Truncate(number) == number ? (int)number : null;
 
-        var categories = asRead.Categories.Select((category, c) => MenuImportQuestion.AsksCategory(category) ? new MenuImportCategory(Typed(Category(c)).Trim()) : category).ToList();
+        // A name that was read can be changed. Without one, or with one that is too long, it stays as it was read.
+        MenuImportCategory Renamed(MenuImportCategory category, string typed) =>
+            CatalogRules.CategoryProblem(typed) is null ? new MenuImportCategory(typed.Trim()) : category;
+
+        var categories = asRead.Categories.Select((category, c) => MenuImportQuestion.AsksCategory(category)
+            ? new MenuImportCategory(Typed(Category(c)).Trim())
+            : Renamed(category, form[Category(c)].ToString())).ToList();
         var products = asRead.Products.Select((product, p) => product with
         {
             Add = Chosen(Product(p, "add")),
             Name = Typed(Product(p, "name")).Trim(),
             Price = Amount(Typed(Product(p, "price"))),
-            Description = HasDescriptionField(product) ? Typed(Product(p, "description")) : product.Description,
+            Description = HasDescriptionField(product) || form.ContainsKey(Product(p, "description")) ? Typed(Product(p, "description")) : product.Description,
             AskedName = form[Product(p, "asked")].ToString() is { Length: > 0 } asked ? asked : null
         }).ToList();
         var groups = asRead.Groups.Select((group, g) =>
@@ -104,9 +120,19 @@ public static class MenuImportForm
         }).ToList()
     };
 
-    /// <summary>A description is a field only when the one that was read is too long.</summary>
+    /// <summary>The pressed button, and the category of <see cref="NewProduct"/>.</summary>
+    public static (string Action, int? Place) ReadAction(IFormCollection form)
+    {
+        var action = form[Action].ToString();
+        return action.StartsWith(NewProduct + "-", StringComparison.Ordinal)
+               && int.TryParse(action.AsSpan(NewProduct.Length + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var place)
+            ? (NewProduct, place)
+            : (action, null);
+    }
+
+    /// <summary>A description that was read and is too long must be answered; any other can be changed.</summary>
     public static bool HasDescriptionField(MenuImportProduct asRead) =>
-        asRead.Description?.Trim().Length > Application.OwnChannel.OwnChannelLimits.ProductDescription;
+        asRead.Description?.Trim().Length > OwnChannelLimits.ProductDescription;
 
     /// <summary>The change typed with its direction, from -99 to 99 percent.</summary>
     public static bool TryReadPercent(IFormCollection form, out decimal percent)

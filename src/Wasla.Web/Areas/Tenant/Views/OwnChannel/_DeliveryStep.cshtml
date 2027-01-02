@@ -1,0 +1,68 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelSetupViewModel
+@using Wasla.Application.OwnChannel
+@* How the order reaches the customer and how it is paid. What belongs to a way is under it and only there while it is ticked. *@
+@{
+    var form = Model.Form!;
+    string? Invalid(string field) => form.ErrorOf(field) is null ? null : "true";
+}
+<form method="post" action="@Url.Action("Save", "OwnChannel", new { step = OwnChannelSetupStep.Delivery })" novalidate data-setup-form="delivery">
+    @Html.AntiForgeryToken()
+    <fieldset class="wasla-setup__set" aria-describedby="OffersPickupError">
+        <legend>@L["OwnChannel.Ways.Title"]</legend>
+        <div>
+            <label class="wasla-own-channel__check"><input class="form-check-input" type="checkbox" id="OffersPickup" name="OffersPickup" value="true" checked="@form.OffersPickup" aria-invalid="@Invalid("OffersPickup")" /><span>@L["OwnChannel.Ways.Pickup"]</span></label>
+            <div class="wasla-setup__under">
+                <div class="wasla-account-field">
+                    <label class="wasla-account-field__label" for="PickupAddress">@L["OwnChannel.Store.PickupAddress"]</label>
+                    <input type="text" class="form-control wasla-account-input" id="PickupAddress" name="PickupAddress" value="@form.PickupAddress" maxlength="@OwnChannelLimits.PickupAddress" autocomplete="off"
+                           aria-invalid="@Invalid("PickupAddress")" aria-describedby="PickupAddressError" />
+                    <partial name="_OwnChannelFieldError" model="@(("PickupAddressError", form.ErrorOf("PickupAddress")))" />
+                </div>
+            </div>
+        </div>
+        <div>
+            <label class="wasla-own-channel__check"><input class="form-check-input" type="checkbox" id="OffersDelivery" name="OffersDelivery" value="true" checked="@form.OffersDelivery" /><span>@L["OwnChannel.Ways.Delivery"]</span></label>
+            <div class="wasla-setup__under">
+                <div class="wasla-setup__pair">
+                    <div class="wasla-account-field">
+                        <label class="wasla-account-field__label" for="DeliveryFee">@L["OwnChannel.Delivery.Fee"]</label>
+                        <input type="text" class="form-control wasla-account-input" id="DeliveryFee" name="DeliveryFee" value="@form.DeliveryFee" inputmode="decimal" autocomplete="off" dir="ltr" maxlength="12"
+                               aria-invalid="@Invalid("DeliveryFee")" aria-describedby="DeliveryFeeError" />
+                        <partial name="_OwnChannelFieldError" model="@(("DeliveryFeeError", form.ErrorOf("DeliveryFee")))" />
+                    </div>
+                    <div class="wasla-account-field">
+                        <label class="wasla-account-field__label" for="MinimumDeliveryAmount">@L["OwnChannel.Delivery.Minimum"]</label>
+                        <input type="text" class="form-control wasla-account-input" id="MinimumDeliveryAmount" name="MinimumDeliveryAmount" value="@form.MinimumDeliveryAmount" inputmode="decimal" autocomplete="off" dir="ltr" maxlength="12"
+                               aria-invalid="@Invalid("MinimumDeliveryAmount")" aria-describedby="MinimumDeliveryAmountError" />
+                        <partial name="_OwnChannelFieldError" model="@(("MinimumDeliveryAmountError", form.ErrorOf("MinimumDeliveryAmount")))" />
+                    </div>
+                </div>
+                <div class="wasla-account-field">
+                    <label class="wasla-account-field__label" for="DeliveryAreas">@L["OwnChannel.Delivery.AreasPerLine"]</label>
+                    <textarea class="form-control wasla-account-input" id="DeliveryAreas" name="DeliveryAreas" rows="3" aria-invalid="@Invalid("DeliveryAreas")" aria-describedby="DeliveryAreasError">@form.DeliveryAreas</textarea>
+                    <partial name="_OwnChannelFieldError" model="@(("DeliveryAreasError", form.ErrorOf("DeliveryAreas")))" />
+                </div>
+            </div>
+        </div>
+        <partial name="_OwnChannelFieldError" model="@(("OffersPickupError", form.ErrorOf("OffersPickup")))" />
+    </fieldset>
+
+    <fieldset class="wasla-setup__set" aria-describedby="paymentHint AcceptsCashError">
+        <legend>@L["OwnChannel.Payment.Title"]</legend>
+        <p class="form-text" id="paymentHint">@L["OwnChannel.Payment.Description"]</p>
+        <div class="wasla-setup__beside">
+            <label class="wasla-own-channel__check"><input class="form-check-input" type="checkbox" id="AcceptsCash" name="AcceptsCash" value="true" checked="@form.AcceptsCash" aria-invalid="@Invalid("AcceptsCash")" /><span>@L["OwnChannel.Payment.Cash"]</span></label>
+            <label class="wasla-own-channel__check"><input class="form-check-input" type="checkbox" id="AcceptsCard" name="AcceptsCard" value="true" checked="@form.AcceptsCard" /><span>@L["OwnChannel.Payment.Card"]</span></label>
+            <label class="wasla-own-channel__check"><input class="form-check-input" type="checkbox" id="TakesMealCards" name="TakesMealCards" value="true" checked="@form.TakesMealCards" aria-invalid="@Invalid("MealCards")" /><span>@L["OwnChannel.Payment.MealCard"]</span></label>
+        </div>
+        <div class="wasla-setup__brands" role="group" aria-label="@L["OwnChannel.Payment.MealCards.Which"]" aria-describedby="MealCardsError">
+            @foreach (var brand in OwnChannelMealCards.Brands)
+            {
+                <label class="wasla-own-channel__check"><input class="form-check-input" type="checkbox" name="MealCards" value="@brand" checked="@form.MealCards.Contains(brand)" /><span>@Wasla.Application.Orders.MealCardNames.Get(brand)</span></label>
+            }
+        </div>
+        <partial name="_OwnChannelFieldError" model="@(("MealCardsError", form.ErrorOf("MealCards")))" />
+        <partial name="_OwnChannelFieldError" model="@(("AcceptsCashError", form.ErrorOf("AcceptsCash")))" />
+    </fieldset>
+    <partial name="_StepSave.cshtml" model="Model" />
+</form>

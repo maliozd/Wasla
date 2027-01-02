@@ -74,6 +74,10 @@ body.wasla-tenant.wasla-app .wasla-dash-link:hover { text-decoration: underline;
 .wasla-dash-work__item.is-off > .bi { color: var(--wasla-text-secondary); }
 .wasla-dash-work__item > strong { font-weight: 700; }
 .wasla-dash-work__note { color: var(--wasla-text-secondary); font-size: 14px; }
+.wasla-dash-work__item > form { margin: 0; }
+.wasla-dash-work__reopen { min-block-size: 34px; margin-inline-start: 4px; padding-inline: 14px; border: 1px solid var(--wasla-border-strong); border-radius: 8px; background: var(--wasla-surface); color: var(--wasla-text); font-size: 14px; font-weight: 500; }
+.wasla-dash-work__reopen:hover { border-color: var(--wasla-text-secondary); }
+.wasla-dash-work__reopen:focus-visible { outline: 2px solid var(--wasla-accent-hover); outline-offset: 2px; }
 
 /* The two steps of a new business */
 .wasla-dash-start { position: relative; margin-block-end: var(--dash-gap); }
@@ -234,7 +238,7 @@ body.wasla-tenant.wasla-app .wasla-dash-orders__number a:hover { text-decoration
   .wasla-dash-work { flex-direction: column; align-items: stretch; padding: 14px 16px; }
   .wasla-dash-work__items { flex-direction: column; align-items: stretch; gap: 10px; }
   .wasla-dash-work__item + .wasla-dash-work__item::before { content: none; }
-  .wasla-dash-button { min-block-size: 44px; }
+  .wasla-dash-button, .wasla-dash-work__reopen { min-block-size: 44px; }
   .wasla-dash-step { flex-wrap: wrap; padding: 14px 44px 14px 16px; }
   [dir="rtl"] .wasla-dash-step { padding: 14px 16px 14px 44px; }
   .wasla-dash-step + .wasla-dash-step { padding: 14px 16px; }

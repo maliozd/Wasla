@@ -15,7 +15,7 @@ namespace Wasla.UnitTests.Web;
 public sealed class ProductPhotoBrowserTests
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
-    private static readonly string Form = $"/own-channel/menu/products/{OwnChannelTestKit.Ayran}";
+    private static readonly string Form = $"/own-channel?step=menu&product={OwnChannelTestKit.Ayran}";
 
     [Theory]
     [InlineData("tr-TR", "light", false)]
@@ -76,11 +76,11 @@ public sealed class ProductPhotoBrowserTests
         await browser.EvaluateAsync<bool>("(document.querySelector('[data-photo-use]').click(), true)", ct);
         Assert.True(await browser.WaitForAsync("!document.querySelector('[data-photo-editor][open]') && document.querySelector('[data-photo-shown]').naturalWidth === 1024", Wait, ct),
             "The chosen photo is not shown in the form.");
-        Assert.True(await browser.WaitForAsync("document.querySelector('[data-product-preview]').contentDocument.querySelector('.sf-product__photo')?.naturalWidth === 512", Wait, ct),
-            "The preview of the order page's row does not show the chosen photo.");
-        await browser.EvaluateAsync<bool>("(window.__leaving = true, document.querySelector('.wasla-own-channel__save [type=submit]').click(), true)", ct);
-        await browser.WaitForNavigationAsync("__leaving", ct);
-        Assert.Equal("/own-channel/menu", await browser.EvaluateAsync<string>("location.pathname", ct));
+        // The page on the phone's second tab has the photo before it is saved.
+        Assert.True(await browser.WaitForAsync("document.querySelector('[data-preview-place] iframe:not([data-next])')?.contentDocument?.querySelector('.sf-product__photo')?.src.startsWith('data:image/jpeg') === true", Wait, ct),
+            "The preview of the order page does not show the chosen photo.");
+        await browser.EvaluateAsync<bool>("(document.querySelector('[data-setup-form] .wasla-setup__form-end [type=submit]').click(), true)", ct);
+        Assert.True(await browser.WaitForAsync($"!document.querySelector('[data-setup-form]') && !!document.querySelector('.is-saved[data-product=\"{OwnChannelTestKit.Ayran}\"]')", Wait, ct), $"The product was not saved. {host.ServerErrors}");
 
         await browser.NavigateAsync(new Uri(host.BaseAddress, "/order"), ct);
         Assert.True(await browser.WaitForAsync("(i => !!i && i.complete && i.naturalWidth === 512)(document.querySelector('.sf-product__photo'))", Wait, ct), $"The menu shows no photo. {host.ServerErrors}");

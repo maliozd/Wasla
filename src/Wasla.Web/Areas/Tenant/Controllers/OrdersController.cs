@@ -393,6 +393,7 @@ public sealed class OrdersController : BaseController
         [FromServices] ILiveScreenPrintStatusReader printStatus,
         [FromServices] IOrderRefundReader refunds,
         [FromServices] IOwnChannelStorefront ownChannel,
+        [FromServices] IOwnChannelPublishingService ownPublishing,
         CancellationToken ct = default)
     {
         var tenant = _currentTenant.CurrentTenant;
@@ -409,6 +410,7 @@ public sealed class OrdersController : BaseController
         {
             var automation = await operationalModes.GetAutomationStatusAsync(tenant.Id, ct);
             snapshot = snapshot with { Automation = LiveScreenAutomationStatus.From(automation) };
+            snapshot = snapshot with { OwnPageStopped = automation.OwnPageIsOff && await ownPublishing.GetStoppedAsync(tenant.Id, ct) is not null };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

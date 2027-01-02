@@ -1,0 +1,19 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelSetupViewModel
+@using Wasla.Web.Models.OwnChannel
+@using Wasla.Web.OwnChannel
+@* The button of a settings step. During the setup it says where it leads; afterwards the step can also be left as it was. *@
+@{
+    var isSetup = Model.State == OwnChannelSetupState.Setup;
+    var next = OwnChannelSetupViewModel.NextOf(Model.Missing, Model.Open);
+}
+@if (Model.Form?.ErrorOf(string.Empty) is { } error)
+{
+    <p class="wasla-setup__error" role="alert">@error</p>
+}
+<div class="wasla-setup__actions">
+    <button type="submit" class="btn btn-primary wasla-settings-primary wasla-setup__go">@L[!isSetup ? "Common.Save" : next is null ? "OwnChannel.Setup.SaveAndFinish" : $"OwnChannel.Setup.SaveAndGo.{next}"]</button>
+    @if (!isSetup)
+    {
+        <a class="wasla-setup__quiet" href="@Url.OwnChannelStep(null)" data-setup-cancel>@L["Confirm.Cancel"]</a>
+    }
+</div>

@@ -525,10 +525,24 @@ Tests: `Signup/RegistrationStatusPagesRenderedTests` (state-dependent actions, o
 - **Photos (WAS-427).** Any angle and any background: the circle is a window onto the photo. In a row (`.sf-product__photo`) it is 168 px wide and reaches over the page's edge, with the button on its corner; `.sf-main` cuts it off, because cut off on the body a phone still lets the page move sideways. A row without a photo keeps no empty room. In two columns a category with a photo has no lines between its products, so that no product has a line its neighbour lacks. A sold-out product's photo is grey and has no shadow. The product window shows the photo over its full width, nearly the whole square, and not the drawing's circle, which would cut off the top of a photo taken from the side.
 - **Payment (WAS-410).** What a way to pay asks besides stands under its name and only while it is chosen (`.sf-choice__more`): the field for the cash, or the meal cards as boxes with their logos (`.sf-brands`), two beside each other on most phones. The boxes are white at night too, because the logos keep their colours.
 - **Status.** The steps stand side by side; the five steps of a delivery stand under each other below 544 px. Above the title stand up to four photos of what was ordered (`.sf-plates`), the first one largest.
-- **The panel's menu list and product form** (owner, 2027-01-01). Each row of the list has the product's round photo or the quiet place "Add a photo", and the photo loses its colour when the product is sold out or hidden. In the form the photo stands first: from 1200 px at the top left with its buttons, the order page's own row beside it as a live preview, the fields under them and the option groups two in a row; on a phone one column. The preview follows the panel's light or dark.
-- **Placing a photo in the panel.** The product form's editor (`wasla-product-photo.css`, `.wasla-photo-editor`) is a native dialog with the photo in a square, the circle on top of it, the part outside darker, and a slider. It uses the panel's tokens and buttons. The photo is moved by its picture and never mirrored in Arabic.
 
-Tests: `OwnChannel/StorefrontWebTests`, `OwnChannel/ProductPhotoWebTests`, `Web/ProductPhotoBrowserTests` (a phone, light and dark, Arabic), `OwnChannel/storefront-cart.test.js`, `OwnChannel/product-photo.test.js`, `OwnChannel/product-form.test.js`. The rest of the look was checked in a browser only.
+- **A closed page** the restaurant had published has its phone number as a button that calls (`_CallButton.cshtml`).
+
+Tests: `OwnChannel/StorefrontWebTests`, `OwnChannel/ProductPhotoWebTests`, `Web/ProductPhotoBrowserTests` (a phone, light and dark, Arabic), `OwnChannel/storefront-cart.test.js`. The rest of the look was checked in a browser only.
+
+### Setup in the panel (WAS-410)
+
+`/own-channel`, drawing "A" (owner, 2027-01-02). Styles: `wwwroot/css/wasla-own-channel-setup.css`, the list under review in `wasla-own-channel.css`, a photo's place in `wasla-product-photo.css`. What the page does is in [../orders/own-channel.md](../orders/own-channel.md#the-setup-page-was-410).
+
+- **Two sides.** The steps on one side, the order page on the other in a frame that stays in the window while the steps scroll. Below 768 px the preview is the second tab.
+- **Steps.** One is open. A finished one is a line with a tick, its title, what was set in the second text colour, and "Değiştir" as a text link. A step that comes later has only its title.
+- **One orange button** per state: the next step, or "Yayına al". Everything else is a text link.
+- **Rows of the menu.** Photo, name, quiet line, price, and two text links. Sold out and out of the menu take the photo's colour away and say it in words. An open product stands in the place of its row.
+- **The product form** has its own edge. The options are a closed part with their number; the order buttons and "Ürünü sil" stand apart from "Kaydet".
+- **The card** ("Tek tabak") is drawn on a canvas and shown small beside the address. Instagram covers 250 dots at the top and 300 at the bottom, so everything to read is between them.
+- **Placing a photo.** The editor (`.wasla-photo-editor`) is a native dialog with the photo in a square, the circle on top of it, the part outside darker, and a slider. It uses the panel's tokens and buttons. The photo is moved by its picture and never mirrored in Arabic.
+
+Tests: `OwnChannel/OwnChannelPanelWebTests`, `OwnChannel/OwnChannelMenuWebTests`, `OwnChannel/OwnChannelPublishingWebTests`, `OwnChannel/OwnChannelPreviewWebTests`, `OwnChannel/OwnChannelSetupBrowserTests` (computer and phone, light and dark, Arabic), `OwnChannel/setup.test.js`, `OwnChannel/product-form.test.js`, `OwnChannel/product-photo.test.js`. The look was checked in a browser only.
 
 ### Introduction in the panel (WAS-410)
 
@@ -600,6 +614,7 @@ Tests: `Web/StatusPageWebTests` (which answers get the page, the equal answers f
 | Registration status and checkout pages | `src/Wasla.Web/wwwroot/css/wasla-registration-status.css`, `Views/Shared/_RegistrationStatus*.cshtml`, `Views/Signup/Pending.cshtml`, `Views/Checkout/*.cshtml`, `Models/Signup/RegistrationStatusPresentation.cs` |
 | Not-found and not-saved pages | `src/Wasla.Web/StatusPages/`, `Views/Error/StatusPage.cshtml`, `Views/Error/PublicStatusPage.cshtml`, `Views/Error/_StatusPage*.cshtml`, `wwwroot/css/wasla-status-page.css`, `wwwroot/images/status-pages/` |
 | First printer setup | `src/Wasla.Web/wwwroot/css/wasla-print-bridge-first-install.css`, `Areas/Tenant/Views/PrintBridge/_PrintBridgeFirstInstall.cshtml`, `_PrintBridgeCableScene.cshtml`, `wwwroot/js/print-bridge/print-bridge-setup.js` |
-| Order page of the own channel | `src/Wasla.Web/wwwroot/css/wasla-storefront.css`, `wwwroot/js/storefront/*.js`, `Areas/Tenant/Views/Storefront/*`; a photo's place in the panel: `wwwroot/css/wasla-product-photo.css`, `wwwroot/js/own-channel/product-photo.js` |
+| Order page of the own channel | `src/Wasla.Web/wwwroot/css/wasla-storefront.css`, `wwwroot/js/storefront/*.js`, `Areas/Tenant/Views/Storefront/*` |
+| Setup of the own channel in the panel | `src/Wasla.Web/wwwroot/css/wasla-own-channel-setup.css`, `wasla-own-channel.css`, `wasla-product-photo.css`, `wwwroot/js/own-channel/*.js`, `Areas/Tenant/Views/OwnChannel/*` |
 | Report page | `src/Wasla.Web/wwwroot/css/wasla-reports.css`, `wwwroot/js/reports/reports-page.js`, `Areas/Tenant/Views/Reports/*` |
 | Public marketing site | `src/Wasla.Web/wwwroot/css/wasla-marketing.css`, `wwwroot/js/wasla-marketing.js`, `wwwroot/fonts/`, `wwwroot/lib/bootstrap-5.3.3/`, `wwwroot/lib/bootstrap-icons-1.11.3/`, `wwwroot/images/marketing/`, `Views/Home/Index.cshtml`, `Views/Home/ComingSoon.cshtml`, `Views/Marketing/Pos.cshtml`, `Views/Marketing/PrivacyNotice.cshtml`, `Views/Contact/Index.cshtml`, `Views/Legal/Document.cshtml`, `Views/Shared/_LegalFrame.cshtml`, `Views/Shared/_Public*.cshtml`, `Views/Shared/_Marketing*.cshtml` |

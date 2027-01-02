@@ -21,7 +21,7 @@
     // The word joiner keeps the plus sign and its amount on one line.
     string Option(MenuImportOption option) => option.ExtraPrice.Value is > 0m ? $"{option.Name} +\u2060{OrderUiHelper.FormatMoney(option.ExtraPrice.Value.Value)}" : option.Name;
 }
-<li class="wasla-own-channel__item" id="p@(p)" data-item>
+<li class="wasla-own-channel__item@(page.Typed.Added == p ? " is-saved" : null)" id="p@(p)" data-item>
     <details>
         <summary>
             <span class="wasla-own-channel__item-name"><bdi data-show-name="@nameField">@label</bdi></span>
@@ -68,14 +68,15 @@
                 <input type="text" class="form-control wasla-account-input" name="@(asksName ? null : nameField)" data-mirror="@(asksName ? nameField : null)" value="@product.Name" maxlength="@Math.Max(OwnChannelLimits.ProductName, read.Name.Length)" autocomplete="off" /></label>
             <label class="wasla-account-field__label" data-live="@(asksPrice ? "true" : null)">@L["OwnChannel.Product.Price"]
                 <input type="text" class="form-control wasla-account-input" name="@(asksPrice ? null : priceField)" data-mirror="@(asksPrice ? priceField : null)" value="@priceText" inputmode="decimal" dir="ltr" maxlength="40" autocomplete="off" /></label>
+            @if (!page.Asks(MenuImportQuestionKind.ProductDescription, p))
+            {
+                <label class="wasla-account-field__label wasla-setup__item-description"><span>@L["OwnChannel.Product.Description"] <span class="wasla-setup__optional">@L["OwnChannel.Setup.Optional"]</span></span>
+                    <textarea class="form-control wasla-account-input" name="@MenuImportForm.Product(p, "description")" rows="2" maxlength="@OwnChannelLimits.ProductDescription">@product.Description</textarea></label>
+            }
             <div class="wasla-own-channel__item-more">
                 @if (readPrice is { } before)
                 {
                     <p>@L[page.List.Source == MenuImportSource.TrendyolGo ? "OwnChannel.Import.PriceOnPlatform" : "OwnChannel.Import.PriceInFile", OrderUiHelper.FormatMoney(before)]</p>
-                }
-                @if (!string.IsNullOrWhiteSpace(read.Description) && !MenuImportForm.HasDescriptionField(read))
-                {
-                    <p><bdi>@read.Description</bdi></p>
                 }
                 @if (soldOut)
                 {
@@ -103,6 +104,7 @@
     </details>
     <span class="wasla-own-channel__item-choice">
         <label class="wasla-own-channel__pick" data-plain><input type="checkbox" class="form-check-input" name="@MenuImportForm.Product(p, "add")" value="1" checked="@product.Add" data-import-add /><span class="visually-hidden">@L["OwnChannel.Import.AddProduct", label]</span></label>
+        <button type="button" class="wasla-own-channel__quiet" data-live="true" data-import-edit>@L["OwnChannel.Menu.Edit"]<span class="visually-hidden">: @label</span></button>
         <button type="button" class="wasla-own-channel__quiet" data-live="true" data-toggle="@MenuImportForm.Product(p, "add")"><span data-when="in">@L["OwnChannel.Import.Item.Remove"]</span><span data-when="out">@L["OwnChannel.Import.Item.Add"]</span><span class="visually-hidden">: @label</span></button>
     </span>
     @if (product.AskedName is not null)

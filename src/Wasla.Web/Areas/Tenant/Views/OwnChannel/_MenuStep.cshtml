@@ -1,0 +1,139 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelSetupViewModel
+@using Wasla.Application.OwnChannel
+@using Wasla.Web.Models.OwnChannel
+@using Wasla.Web.OwnChannel
+@* The menu step (WAS-415): how the first products come, then the list of what is stored. One form is open at a time, in its place. *@
+@{
+    var menu = Model.Menu!;
+    var (here, excel, copy) = (OwnChannelSetupStep.Menu, Url.Action("Excel", "OwnChannelMenuImport"), Url.Action("TrendyolGo", "OwnChannelMenuImport"));
+    var newProduct = menu.Product is { ProductId: null } added ? added : null;
+    var newCategory = menu.Category is { Id: null } typed ? typed : null;
+    var isBusy = menu.Product is not null || menu.Category is not null;
+    var hasList = menu.Categories.Count > 0;
+    var next = OwnChannelSetupViewModel.NextOf(Model.Missing, here);
+}
+@if (!hasList && newCategory is null)
+{
+    <p class="wasla-setup__lead">@L["OwnChannel.Import.Way.Copy.Text"]</p>
+    <div class="wasla-setup__actions" data-menu-start>
+        <a class="btn btn-primary wasla-settings-primary wasla-setup__go" href="@copy" data-import-copy>@L["OwnChannel.Setup.Menu.Fetch"]</a>
+        <div class="wasla-setup__ways">
+            <a href="@excel" data-import-excel>@L["OwnChannel.Import.Way.Excel"]</a>
+            <a href="@Url.OwnChannelStep(here, new { typing = true })" data-menu-typing>@L["OwnChannel.Import.Way.Type"]</a>
+        </div>
+    </div>
+    return;
+}
+@if (!hasList)
+{
+    <p class="wasla-setup__lead">@L["OwnChannel.Setup.Menu.CategoryFirst"]</p>
+    <partial name="_CategoryForm.cshtml" model="newCategory" view-data="@(new ViewDataDictionary(ViewData) { ["IsFirst"] = true })" />
+    <div class="wasla-setup__ways">
+        <a href="@excel" data-import-excel>@L["OwnChannel.Import.Way.Excel"]</a>
+        @if (menu.CanCopy)
+        {
+            <a href="@copy" data-import-copy>@L["OwnChannel.Import.Way.Copy"]</a>
+        }
+    </div>
+    return;
+}
+<div class="wasla-setup__list@(menu.IsLive ? " is-live" : null)">
+    @foreach (var category in menu.Categories)
+    {
+        var adds = newProduct?.Form.CategoryId == category.Id;
+        <section data-category="@category.Id">
+            @if (menu.Category is { } renamed && renamed.Id == category.Id)
+            {
+                <partial name="_CategoryForm.cshtml" model="renamed" />
+            }
+            else
+            {
+                <div class="wasla-setup__category@(menu.Saved == category.Id ? " is-saved" : null)">
+                    <h3><a href="@Url.OwnChannelStep(here, new { category = category.Id })" data-from="category-@category.Id"><bdi>@category.Name</bdi></a></h3>
+                    <span class="wasla-setup__acts">
+                        <a class="wasla-setup__quiet" href="@Url.OwnChannelStep(here, new { category = category.Id })" data-from="category-@(category.Id)-edit">@L["OwnChannel.Menu.Edit"]<span class="visually-hidden">: @category.Name</span></a>
+                        @if (category.Products.Count == 0 && !adds)
+                        {
+                            <button type="submit" form="setupActions" class="wasla-setup__quiet" formaction="@Url.Action("RemoveCategory", "OwnChannelMenu", new { id = category.Id })">@L["OwnChannel.Setup.Menu.Remove"]<span class="visually-hidden">: @category.Name</span></button>
+                        }
+                    </span>
+                </div>
+            }
+            @if (category.Products.Count > 0)
+            {
+                <ul>
+                    @foreach (var product in category.Products)
+                    {
+                        if (menu.Product is { } edited && edited.ProductId == product.Id)
+                        {
+                            <li class="is-open"><partial name="_ProductForm.cshtml" model="edited" /></li>
+                            continue;
+                        }
+                        var edit = Url.OwnChannelStep(here, new { product = product.Id });
+                        var (isOut, from) = (product.IsHidden || product.IsSoldOut, $"product-{product.Id}");
+                        <li class="@(isOut ? "is-out" : null)@(menu.Saved == product.Id ? " is-saved" : null)" data-product="@product.Id" data-state="@(product.IsHidden ? "hidden" : product.IsSoldOut ? "sold-out" : null)">
+                            <a class="wasla-setup__product" href="@edit" data-from="@from">
+                                <span><span><bdi>@product.Name</bdi></span>@if (product.OptionGroups.Count > 0)
+                                    {<small>@L["OwnChannel.Menu.OptionGroups", string.Join(", ", product.OptionGroups.Select(g => g.Name))]</small>}</span>
+                                <span>@(product.IsHidden ? L["OwnChannel.Setup.Menu.Out"].Value : product.IsSoldOut ? L["OwnChannel.Setup.Menu.SoldOut"].Value : OrderUiHelper.FormatMoney(product.Price))</span>
+                            </a>
+                            <span class="wasla-setup__acts">
+                                <a class="wasla-setup__quiet" href="@edit" data-from="@(from)-edit">@L["OwnChannel.Menu.Edit"]<span class="visually-hidden">: @product.Name</span></a>
+                                @if (!product.IsHidden && (menu.IsLive || product.IsSoldOut))
+                                {
+                                    <button type="submit" form="setupActions" class="wasla-setup__quiet" formaction="@Url.Action("SetSoldOut", "OwnChannelMenu", new { id = product.Id })" name="soldOut" value="@(product.IsSoldOut ? "false" : "true")" data-from="@(from)-sale">@L[product.IsSoldOut ? "OwnChannel.Menu.PutOnSale" : "OwnChannel.Menu.MarkSoldOut"]<span class="visually-hidden">: @product.Name</span></button>
+                                }
+                                @if (!menu.IsLive || product.IsHidden)
+                                {
+                                    <button type="submit" form="setupActions" class="wasla-setup__quiet" formaction="@Url.Action("SetHidden", "OwnChannelMenu", new { id = product.Id })" name="hidden" value="@(product.IsHidden ? "false" : "true")" data-from="@(from)-shown">@L[product.IsHidden ? "OwnChannel.Import.Item.Add" : "OwnChannel.Import.Item.Remove"]<span class="visually-hidden">: @product.Name</span></button>
+                                }
+                            </span>
+                        </li>
+                    }
+                </ul>
+            }
+            else if (!adds)
+            {
+                <p class="wasla-setup__note">@L["OwnChannel.Setup.Menu.CategoryEmpty"]</p>
+            }
+            @if (adds)
+            {
+                <partial name="_ProductForm.cshtml" model="newProduct!" />
+            }
+            else
+            {
+                <a class="wasla-setup__add" href="@Url.OwnChannelStep(here, new { add = category.Id })" data-from="add-@category.Id"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>@L["OwnChannel.Menu.AddProduct"]<span class="visually-hidden">: @category.Name</span></span></a>
+            }
+        </section>
+    }
+    <section class="wasla-setup__list-end">
+        @if (newCategory is not null)
+        {
+            <partial name="_CategoryForm.cshtml" model="newCategory" />
+        }
+        else
+        {
+            <a class="wasla-setup__add" href="@Url.OwnChannelStep(here, new { category = OwnChannelSetupPage.NewCategory })" data-from="add-category"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>@L["OwnChannel.Menu.AddCategory"]</span></a>
+        }
+    </section>
+</div>
+@if (!isBusy)
+{
+    <div class="wasla-setup__actions">
+        @if (Model.State != OwnChannelSetupState.Setup)
+        {
+            <a class="wasla-settings-action" href="@Url.OwnChannelStep(null)" data-setup-close>@L["Common.Close"]</a>
+        }
+        else if (Model.IsDone(here))
+        {
+            <a class="btn btn-primary wasla-settings-primary wasla-setup__go" href="@Url.OwnChannelStep(next)" data-setup-next>@L[next is null ? "Common.Close" : $"OwnChannel.Setup.Go.{next}"]</a>
+        }
+        <div class="wasla-setup__ways" role="group" aria-label="@L["OwnChannel.Import.WaysLabel"]">
+            <a href="@excel" data-import-excel>@L["OwnChannel.Import.Way.Excel"]</a>
+            @if (menu.CanCopy)
+            {
+                <a href="@copy" data-import-copy>@L["OwnChannel.Import.Way.Copy"]</a>
+            }
+        </div>
+    </div>
+}

@@ -16,6 +16,12 @@ public sealed record TenantAutomationStatus(bool AutoApproveConfigured, bool Aut
     /// <summary>A tenant without a settings row: no automatic approval or receipts.</summary>
     public static TenantAutomationStatus WithoutSettings { get; } = new(false, false);
 
+    /// <summary>
+    /// The restaurant has an own order page that is not public (WAS-410). Read with the settings, so that the Live Screen's poll asks
+    /// whether the page was stopped only for such a restaurant.
+    /// </summary>
+    public bool OwnPageIsOff { get; init; }
+
     public AutomationState AutoApprove => State(AutoApproveConfigured);
 
     public AutomationState AutoReceipt => State(AutoReceiptConfigured);

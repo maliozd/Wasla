@@ -21,7 +21,16 @@ public interface IOwnChannelPublishingService
 
     /// <summary>Stops new orders at once. Open orders stay as they are.</summary>
     Task StopAsync(Guid tenantId, CancellationToken ct);
+
+    /// <summary>
+    /// The restaurant's page while it is stopped, so that it is not forgotten: the team approved it, the business still has the
+    /// right, and it takes no orders. Null for a page that is public and for one that never was.
+    /// </summary>
+    Task<OwnChannelStoppedPage?> GetStoppedAsync(Guid tenantId, CancellationToken ct);
 }
+
+/// <param name="ContactPhone">What a customer who finds the page closed can call.</param>
+public sealed record OwnChannelStoppedPage(string? ContactPhone);
 
 /// <param name="IsApproved">The team approved the page once, so the restaurant opens and closes it by itself.</param>
 /// <param name="WaitingSinceUtc">When the open request was sent; null without one.</param>

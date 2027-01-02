@@ -466,7 +466,7 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
             connections ?? new PlatformConnectionService(_tenants, null!, null!),
             intake ?? new FakeYemeksepetiOrderIntake(),
             new FakeLiveScreenPrintStatus(),
-            new FakeOrderRefunds(), new OwnChannel.NoOwnChannel(),
+            new FakeOrderRefunds(), new OwnChannel.NoOwnChannel(), new OwnChannel.NoOwnChannelPublishing(),
             Ct));
         return Assert.IsType<LiveScreenSnapshotResult>(ok.Value);
     }

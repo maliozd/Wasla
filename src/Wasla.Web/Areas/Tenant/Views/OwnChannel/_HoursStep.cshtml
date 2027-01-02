@@ -1,0 +1,53 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelSetupViewModel
+@using System.Globalization
+@using Wasla.Application.OwnChannel
+@* Both ways to write the hours are in the form and the stylesheet shows one of them, so that what was typed for each day is still
+   there when "the same hours every day" is ticked and unticked again. *@
+@{
+    var form = Model.Form!;
+    string? Invalid(string field) => form.ErrorOf(field) is null ? null : "true";
+    string DayName(DayOfWeek day)
+    {
+        var name = CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(day);
+        return char.ToUpper(name[0], CultureInfo.CurrentCulture) + name[1..];
+    }
+}
+<form class="wasla-setup__hours" method="post" action="@Url.Action("Save", "OwnChannel", new { step = OwnChannelSetupStep.Hours })" novalidate data-setup-form="hours">
+    @Html.AntiForgeryToken()
+    <p class="wasla-setup__lead">@L["OwnChannel.Hours.Outside"]</p>
+    <label class="wasla-own-channel__check wasla-setup__same">
+        <input class="form-check-input" type="checkbox" id="SameEveryDay" name="SameEveryDay" value="true" checked="@form.SameEveryDay" data-same-hours />
+        <span>@L["OwnChannel.Hours.Same"]</span>
+    </label>
+
+    <div class="wasla-setup__every" data-day>
+        <span class="wasla-setup__times">
+            <input type="time" class="form-control wasla-account-input" id="Opens" name="Opens" value="@form.Opens" aria-label="@L["OwnChannel.Hours.Opening"]" aria-invalid="@Invalid("Opens")" aria-describedby="OpensError" data-opens />
+            <span aria-hidden="true">–</span>
+            <input type="time" class="form-control wasla-account-input" id="Closes" name="Closes" value="@form.Closes" aria-label="@L["OwnChannel.Hours.Closing"]" aria-describedby="OpensError" data-closes />
+            <small class="wasla-setup__day-note" role="status" data-day-note></small>
+        </span>
+        <partial name="_OwnChannelFieldError" model="@(("OpensError", form.ErrorOf("Opens")))" />
+    </div>
+
+    <div class="wasla-setup__week">
+        @for (var i = 0; i < OwnChannelOpeningHours.Week.Count; i++)
+        {
+            var (day, typed, field) = (DayName(OwnChannelOpeningHours.Week[i]), form.Days[i], $"Days[{i}]");
+            var error = form.ErrorOf($"{field}.Opens");
+            <div data-day role="group" aria-labelledby="day-@i">
+                <b id="day-@i">@day</b>
+                <label class="wasla-own-channel__check"><input class="form-check-input" type="checkbox" name="@(field).IsClosed" value="true" checked="@typed.IsClosed" aria-describedby="day-@i" data-day-closed /><span>@L["OwnChannel.Hours.Closed"]</span></label>
+                <span class="wasla-setup__times">
+                    <input type="time" class="form-control wasla-account-input" id="day-@i-opens" name="@(field).Opens" value="@typed.Opens" aria-label="@L["OwnChannel.Hours.Opens", day]" aria-invalid="@(error is null ? null : "true")" aria-describedby="day-@i-error" data-opens />
+                    <span aria-hidden="true">–</span>
+                    <input type="time" class="form-control wasla-account-input" name="@(field).Closes" value="@typed.Closes" aria-label="@L["OwnChannel.Hours.Closes", day]" aria-describedby="day-@i-error" data-closes />
+                    <small class="wasla-setup__day-note" role="status" data-day-note></small>
+                </span>
+                <partial name="_OwnChannelFieldError" model="@(($"day-{i}-error", error))" />
+            </div>
+        }
+        <partial name="_OwnChannelFieldError" model="@(("DaysError", form.ErrorOf("Days")))" />
+    </div>
+    <partial name="_StepSave.cshtml" model="Model" />
+</form>

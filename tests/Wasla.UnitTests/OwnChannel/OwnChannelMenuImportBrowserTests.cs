@@ -19,7 +19,8 @@ namespace Wasla.UnitTests.OwnChannel;
 [Trait("Category", "Browser")]
 public sealed class OwnChannelMenuImportBrowserTests
 {
-    private const string Menu = "/own-channel/menu";
+    private const string Setup = "/own-channel";
+    private const string Menu = $"{Setup}/menu";
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
 
     [Theory]
@@ -36,13 +37,13 @@ public sealed class OwnChannelMenuImportBrowserTests
         async Task True(string expression, string what) =>
             Assert.True(await browser.WaitForAsync(expression, Wait, ct), $"{label}: {what} {host.ServerErrors}");
 
-        // The start: three ways, and the third one puts the focus in the field for a category.
-        await True("document.querySelectorAll('[data-menu-start] .wasla-settings-row').length === 3", "the three ways are not there.");
+        // The start: three ways, and the third one puts the focus in the field for the first category.
+        await True("document.querySelectorAll('[data-menu-start] a').length === 3", "the three ways are not there.");
         await AssertFitsAsync(browser, label, ct);
-        await ClickAsync(browser, "[data-menu-start] a[href='#ownChannelCategoryName']", ct);
-        await True("location.hash === '#ownChannelCategoryName'", "typing in does not lead to its field.");
+        await ClickAsync(browser, "[data-menu-typing]", ct);
+        await True("document.activeElement.id === 'categoryName'", "typing in does not lead to its field.");
 
-        await ClickAsync(browser, "[data-menu-start] [data-import-copy]", ct);
+        await ClickAsync(browser, "[data-import-copy]", ct);
         await True("document.readyState === 'complete' && !!document.querySelector('[data-import-review].is-live')", "the list is not there.");
         await AssertFitsAsync(browser, label, ct);
         const string open = "[...document.querySelectorAll('[data-question]')].filter(q => !q.hidden && q.dataset.open === 'true').map(q => q.dataset.question).join()";
@@ -96,7 +97,7 @@ public sealed class OwnChannelMenuImportBrowserTests
         await AssertFitsAsync(browser, label, ct);
 
         await ClickAsync(browser, "[data-import-approve]", ct);
-        await True($"document.readyState === 'complete' && location.pathname === '{Menu}' && document.querySelectorAll('.wasla-own-channel__products > li').length === 4", "the menu is not filled.");
+        await True($"document.readyState === 'complete' && location.pathname === '{Setup}' && !!document.querySelector('[data-setup-step=\"Menu\"].is-done') && !!document.querySelector('[data-setup-step=\"Delivery\"].is-open')", "the menu is not filled.");
         await AssertFitsAsync(browser, label, ct);
         Assert.Equal([180m, 150m, 36m, 108m], (await CatalogAsync(host, ct)).SelectMany(c => c.Products).Select(p => p.Price));
     }
@@ -125,16 +126,16 @@ public sealed class OwnChannelMenuImportBrowserTests
         await browser.EvaluateAsync<bool>("(() => { window.before = true; location.reload(); return true; })()", ct);
         await True($"!window.before && {ReviewIsThere} && {Work} === '{Corrected}'", "A second reload lost the work.");
         await browser.EvaluateAsync<bool>("(() => { history.back(); return true; })()", ct);
-        await True($"document.readyState === 'complete' && location.pathname === '{Menu}' && !!document.querySelector('[data-menu-start]')", "Back does not lead to the menu.");
+        await True($"document.readyState === 'complete' && location.pathname === '{Setup}' && !!document.querySelector('[data-menu-start]')", "Back does not lead to the menu.");
         await browser.EvaluateAsync<bool>("(() => { history.forward(); return true; })()", ct);
         await True($"{ReviewIsThere} && {Work} === '{Corrected}'", "Forward lost the work.");
         Assert.Empty(await CatalogAsync(host, ct));
 
         await ClickAsync(browser, "[name='g0.rule'][value='one']", ct);
         await ClickAsync(browser, "[data-import-approve]", ct);
-        await True($"document.readyState === 'complete' && location.pathname === '{Menu}' && document.querySelectorAll('.wasla-own-channel__products > li').length === 3 && {NothingKept}", "The menu is not filled, or the list is still kept.");
+        await True($"document.readyState === 'complete' && location.pathname === '{Setup}' && !!document.querySelector('[data-setup-step=\"Menu\"].is-done') && {NothingKept}", "The menu is not filled, or the list is still kept.");
         await browser.EvaluateAsync<bool>("(() => { window.before = true; history.back(); return true; })()", ct);
-        await True($"!window.before && document.readyState === 'complete' && location.pathname === '{Menu}' && {NothingKept}", "An added list came back.");
+        await True($"!window.before && document.readyState === 'complete' && location.pathname === '{Setup}' && {NothingKept}", "An added list came back.");
         Assert.Equal(3, (await CatalogAsync(host, ct)).Sum(c => c.Products.Count));
     }
 
@@ -159,10 +160,10 @@ public sealed class OwnChannelMenuImportBrowserTests
         }
         Assert.Equal(1, ((ScriptedMenuClient)host.Services.GetRequiredService<IPlatformMenuClient>()).Reads);
 
-        await ClickAsync(browser, ".wasla-own-channel__buttons [data-import-leave]", ct);
-        await True($"document.readyState === 'complete' && location.pathname === '{Menu}' && {NothingKept}", "A cancelled list is still kept.");
+        await ClickAsync(browser, "[data-import-leave]", ct);
+        await True($"document.readyState === 'complete' && location.pathname === '{Setup}' && {NothingKept}", "A cancelled list is still kept.");
         await browser.EvaluateAsync<bool>($"(() => {{ window.before = true; location.href = '{Menu}/import/review'; return true; }})()", ct);
-        await True($"!window.before && document.readyState === 'complete' && location.pathname === '{Menu}' && !!document.querySelector('[data-menu-start]')", "A list that is gone does not lead to the menu.");
+        await True($"!window.before && document.readyState === 'complete' && location.pathname === '{Setup}' && !!document.querySelector('[data-menu-start]')", "A list that is gone does not lead to the menu.");
         Assert.Empty(await CatalogAsync(host, ct));
     }
 
@@ -256,7 +257,7 @@ public sealed class OwnChannelMenuImportBrowserTests
             await started.SetSystemColorSchemeAsync(theme, ct);
             await started.NavigateAsync(new Uri(host.BaseAddress, "/css/site.css"), ct);
             await started.EvaluateAsync<bool>($"(() => {{ localStorage.clear(); localStorage.setItem('Wasla.tenant.theme', '{theme}'); return true; }})()", ct);
-            await started.NavigateAsync(new Uri(host.BaseAddress, Menu), ct);
+            await started.NavigateAsync(new Uri(host.BaseAddress, Setup), ct);
             if (!await started.WaitForAsync("getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", Wait, ct))
                 Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the tenant layout cannot be exercised.");
             Assert.True(await started.WaitForAsync("document.readyState === 'complete' && !!document.querySelector('.wasla-own-channel')", Wait, ct), $"The page did not finish loading. {host.ServerErrors}");

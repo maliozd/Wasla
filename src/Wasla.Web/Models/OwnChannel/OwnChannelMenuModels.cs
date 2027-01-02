@@ -3,20 +3,6 @@ using Wasla.Web.OwnChannel;
 
 namespace Wasla.Web.Models.OwnChannel;
 
-/// <summary>/own-channel/menu: the categories and their products in the restaurant's order.</summary>
-/// <param name="Refused">The category name that was not saved, shown again in its field with the reason.</param>
-public sealed record OwnChannelMenuViewModel(IReadOnlyList<CatalogCategoryView> Categories, RefusedCategoryName? Refused = null)
-{
-    /// <summary>The version of each product's photo; a product without one is not in it.</summary>
-    public required IReadOnlyDictionary<Guid, string> Photos { get; init; }
-
-    /// <summary>Whether the copy from Trendyol Go is offered (WAS-425).</summary>
-    public bool CanCopyFromTrendyolGo { get; init; }
-}
-
-/// <param name="CategoryId">The category to rename; null for a new one.</param>
-public sealed record RefusedCategoryName(Guid? CategoryId, string? Name, string Error);
-
 /// <summary>The product form, for a new product and for an edit.</summary>
 /// <param name="ProductId">Null for a new product.</param>
 /// <param name="Errors">
@@ -28,7 +14,7 @@ public sealed record RefusedCategoryName(Guid? CategoryId, string? Name, string 
 public sealed record OwnChannelProductViewModel(
     Guid? ProductId,
     CatalogProductForm Form,
-    IReadOnlyList<CatalogCategoryView> Categories,
+    IReadOnlyList<CategoryChoice> Categories,
     IReadOnlyDictionary<string, string> Errors,
     bool ChangedMeanwhile = false,
     ProductPhotoView? Photo = null)
@@ -36,6 +22,8 @@ public sealed record OwnChannelProductViewModel(
     public static string GroupKey(int group) => $"Groups[{group}]";
     public static string OptionKey(int group, int option) => $"Groups[{group}].Options[{option}]";
 }
+
+public sealed record CategoryChoice(Guid Id, string Name);
 
 /// <summary>
 /// A product as it is typed. The browser adds and removes groups and options, so their indexes are names and not places
@@ -50,7 +38,6 @@ public sealed class CatalogProductForm
     public string? Name { get; set; }
     public string? Description { get; set; }
     public string? Price { get; set; }
-    public bool IsHidden { get; set; }
     public List<CatalogOptionGroupForm> Groups { get; set; } = [];
     public ProductPhotoForm Photo { get; set; } = new();
 
@@ -61,7 +48,6 @@ public sealed class CatalogProductForm
         Name = p.Name,
         Description = p.Description,
         Price = OwnChannelAmount.Format(p.Price),
-        IsHidden = p.IsHidden,
         Groups = p.OptionGroups.Select(g => new CatalogOptionGroupForm
         {
             Id = g.Id,

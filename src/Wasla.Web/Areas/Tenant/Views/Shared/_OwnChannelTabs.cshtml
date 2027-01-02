@@ -1,9 +1,0 @@
-@model string
-@* The own order channel's two pages: "page" (state, address and settings) and "menu". The look is the Deliveries tabs'. *@
-@{
-    string? Current(string tab) => Model == tab ? "page" : null;
-}
-<nav class="wasla-delivery-tabs wasla-own-channel__tabs" aria-label="@L["OwnChannel.TabsLabel"]">
-    <a asp-area="Tenant" asp-controller="OwnChannel" asp-action="Index" aria-current="@Current("page")">@L["OwnChannel.Tab.Page"]</a>
-    <a asp-area="Tenant" asp-controller="OwnChannelMenu" asp-action="Index" aria-current="@Current("menu")">@L["OwnChannel.Tab.Menu"]</a>
-</nav>
