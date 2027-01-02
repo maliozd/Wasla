@@ -352,14 +352,16 @@ List<JsonMap> threePackages(String state) => [
 final twoPackages = [...threePackages('on_the_way').take(2)];
 
 /// As the server sends it after the end: without the customer.
-JsonMap endedPackage(
-  String id,
-  String number, {
-  String state = 'delivered',
-  String by = 'courier',
-  String method = 'cash',
-}) => {
-  ...packageWith(id, number: number, state: state, payment: {'method': method, 'amount': 285.5}),
+JsonMap endedPackage(String id, String number, {String state = 'delivered', String by = 'courier', JsonMap? payment}) =>
+    ended(
+      packageWith(id, number: number, state: state, payment: payment),
+      state: state,
+      by: by,
+    );
+
+JsonMap ended(JsonMap package, {String state = 'delivered', String by = 'courier'}) => {
+  ...package,
+  'state': state,
   'customer': null,
   'end': {'at': '2027-01-02T11:41:00Z', 'by': by, 'recipient': 'customer', 'reason': null},
 };
@@ -522,21 +524,14 @@ Map<String, (Widget, Session)> get everyScreen => {
   ),
   'trip-over': (
     const HomeScreen(),
-    StillSession(
-      packages: [
-        endedPackage('a', '149'),
-        endedPackage('b', '151', method: 'card'),
-        endedPackage('c', '152'),
-      ],
-    )..freshReport = null,
+    StillSession(packages: [for (final package in threePackages('on_the_way')) ended(package)])..freshReport = null,
   ),
   'trip-over-back': (
     const HomeScreen(),
     StillSession(
       packages: [
-        endedPackage('a', '149', state: 'undelivered'),
-        endedPackage('b', '151', method: 'card'),
-        endedPackage('c', '152'),
+        for (final package in threePackages('on_the_way'))
+          ended(package, state: package['number'] == '152' ? 'undelivered' : 'delivered'),
       ],
     ),
   ),

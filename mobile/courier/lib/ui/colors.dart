@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'type.dart';
+
 /// The colours of the design, by what they are for (Figma "Temeller"). One set for the day, one for the night.
 @immutable
 class CourierColors extends ThemeExtension<CourierColors> {
@@ -138,6 +140,7 @@ ThemeData courierTheme(Brightness brightness) {
   return ThemeData(
     brightness: brightness,
     fontFamily: 'Figtree',
+    fontFamilyFallback: bodyFallback,
     scaffoldBackgroundColor: colors.screen,
     colorScheme: ColorScheme.fromSeed(
       seedColor: colors.door,

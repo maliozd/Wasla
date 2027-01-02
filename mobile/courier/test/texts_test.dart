@@ -2,7 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:courier/api/courier_api.dart';
+import 'package:courier/ui/type.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/letters.dart';
 
 void main() {
   Map<String, Object?> texts(String language) =>
@@ -32,6 +35,20 @@ void main() {
         expect(letter.hasMatch(value), isTrue, reason: '$language $key');
       }
     }
+  });
+
+  for (final language in ['tr', 'en', 'ar', 'ru']) {
+    test('every letter of $language and the lira sign are in the packaged fonts, or are the phone\'s own', () {
+      for (final MapEntry(:key, :value) in {...only(texts(language)), 'money': '₺0123456789.,'}.entries) {
+        expect(missingLetters(value, ['Figtree', ...bodyFallback], language), isEmpty, reason: key);
+      }
+    });
+  }
+
+  test('a letter that is in no packaged font is found', () {
+    expect(missingLetters('₺5', ['Figtree'], 'tr'), {'₺'});
+    expect(missingLetters('Ж', ['Figtree', 'Plate'], 'tr'), {'Ж'});
+    expect(missingLetters('Ж', ['Figtree', 'Plate'], 'ru'), isEmpty);
   });
 
   test('the version that is sent is the version that is built', () {

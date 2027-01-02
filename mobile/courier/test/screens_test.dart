@@ -8,6 +8,7 @@ import 'package:courier/ui/settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/letters.dart';
 import 'support/screens.dart';
 
 void main() {
@@ -23,13 +24,14 @@ void main() {
   // A text that does not fit is an error of the framework, and with it of the test.
   for (final language in Settings.languages.keys) {
     for (final name in everyScreen.keys) {
-      testWidgets('$name fits in $language: on a small phone, and in large letters', (tester) async {
+      testWidgets('$name fits in $language, with every letter: on a small phone, and in large type', (tester) async {
         for (final (size, text) in [(const Size(320, 568), 1.0), (const Size(390, 844), 2.0)]) {
           phone(tester, size: size, text: text);
           final (screen, session) = everyScreen[name]!;
           await tester.pumpWidget(appWith(screen, session, language: language));
           await tester.pump();
           expect(tester.takeException(), isNull, reason: '$size $text');
+          expectLettersOnScreen(tester, language);
           await tester.pumpWidget(const SizedBox());
         }
       });

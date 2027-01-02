@@ -5,6 +5,7 @@ import 'package:courier/ui/trip_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/letters.dart';
 import 'support/screens.dart';
 import 'support/server.dart';
 
@@ -149,6 +150,7 @@ void main() {
       await press(tester, 'Kapı');
       expect(find.textContaining('340,00'), findsOneWidget);
       expect(find.textContaining('para üstü'), findsOneWidget);
+      expectLettersOnScreen(tester, 'tr');
       expect(find.text('Zili çalmayın'), findsOneWidget);
       expect(find.text('Hesap'), findsNothing);
     });
@@ -289,14 +291,19 @@ void main() {
     testWidgets('the end of the trip adds up the cash, and its button waits for the finger', (tester) async {
       final session = StillSession(
         packages: [
-          endedPackage('a', '149'),
-          endedPackage('b', '150'),
-          endedPackage('c', '151', method: 'card'),
-          endedPackage('d', '152', state: 'cancelled'),
+          endedPackage('a', '149', payment: {'method': 'cash', 'amount': 285.5}),
+          endedPackage('b', '150', payment: {'method': 'cash', 'amount': 120}),
+          endedPackage('c', '151', payment: {'method': 'card', 'amount': 70}),
+          endedPackage('d', '152', state: 'cancelled', payment: {'method': 'cash', 'amount': 1000}),
+          // Paid already, or not known to be open: nobody gave the courier money for these.
+          endedPackage('e', '153', payment: {'method': 'online', 'toCollect': false, 'amount': 2000}),
+          endedPackage('f', '154', payment: {'method': 'cash', 'toCollect': false, 'amount': 4000}),
         ],
       );
       await open(tester, session);
-      expect(find.textContaining('571,00'), findsOneWidget);
+      expect(find.textContaining('405,50'), findsOneWidget);
+      expect(find.textContaining(RegExp('149.*ve.*150.*numaralı')), findsOneWidget);
+      expect(find.textContaining('70,00'), findsOneWidget);
       expect(find.textContaining('1 paket geri dönüyor'), findsOneWidget);
       // pumpAndSettle does not wait for a timer.
       await press(tester, 'Paketi geri verdim');
