@@ -458,6 +458,26 @@ public sealed class PendingRegistrationProvisioningServiceTests : IDisposable
         Assert.Equal(TenantBillingPaymentStatus.Paid, (await _db.Tenants.SingleAsync(TestContext.Current.CancellationToken)).BillingPaymentStatus);
     }
 
+    /// <summary>WAS-430: the tenant gets the package its registration named; a value no package has any more becomes Pro.</summary>
+    [Theory]
+    [InlineData("Starter", TenantPackage.Starter)]
+    [InlineData("Pro", TenantPackage.Pro)]
+    [InlineData("Enterprise", TenantPackage.Enterprise)]
+    [InlineData("Platinum", TenantPackage.Pro)]
+    public async Task ProvisionAsync_GivesTheTenantThePackageOfItsPlan(string planCode, TenantPackage package)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reg = SeedRegistration(PendingRegistrationStatus.PaymentSucceeded, "package");
+        reg.PlanCode = planCode;
+        await _db.SaveChangesAsync(ct);
+
+        var result = await BuildService().ProvisionAsync(reg.Id, ct: ct);
+
+        Assert.Equal(ProvisioningOutcome.Success, result.Outcome);
+        Assert.Equal(package, await _db.Tenants.AsNoTracking().Where(t => t.Id == result.TenantId).Select(t => t.Package).SingleAsync(ct));
+        Assert.False(await _db.TenantPackageChanges.AnyAsync(ct));
+    }
+
     /// <summary>WAS-410: "yes" at signup opens the own order page with the tenant and is recorded once; a retry changes nothing.</summary>
     [Theory]
     [InlineData(true)]

@@ -124,7 +124,6 @@ public sealed partial class PublicMarketingSiteTests : IClassFixture<PublicMarke
         Assert.Contains("/signup", homeLinks);
         Assert.Contains("/signup?plan=Starter", homeLinks);
         Assert.Contains("/signup?plan=Pro", homeLinks);
-        Assert.Contains("/signup?plan=ProPlus", homeLinks);
         // The header's navigation, the header's narrow-screen link next to the menu button, and the footer.
         Assert.Equal(3, homeLinks.Count(l => l == ApplicationLoginUrl));
         Assert.DoesNotContain("/auth/login", homeLinks);

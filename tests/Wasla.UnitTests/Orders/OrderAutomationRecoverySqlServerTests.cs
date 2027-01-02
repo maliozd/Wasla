@@ -249,7 +249,7 @@ public sealed class OrderAutomationRecoverySqlServerTests(SqlServerTenantDatabas
             [_provider],
             new PassthroughSecrets(),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
-            new OrderAutoApproveService(tenants, actions, receipts, NullLogger<OrderAutoApproveService>.Instance),
+            new OrderAutoApproveService(tenants, actions, receipts, new Plans.FixedPackageGate(), NullLogger<OrderAutoApproveService>.Instance),
             receipts,
             NullTenantChangeNotifier.Instance,
             NullLogger<OrderSyncService>.Instance);

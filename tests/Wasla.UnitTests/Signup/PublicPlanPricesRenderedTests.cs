@@ -32,7 +32,7 @@ namespace Wasla.UnitTests.Signup;
 public sealed partial class PublicPlanPricesRenderedTests : IAsyncLifetime
 {
     private static readonly ResourceManager Resources = new("Wasla.Web.Resources.SharedResource", typeof(Wasla.Web.SharedResource).Assembly);
-    private static readonly string[] SelfServicePlans = ["Starter", "Pro", "ProPlus"];
+    private static readonly string[] SelfServicePlans = ["Starter", "Pro"];
 
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
     private readonly string _keyRing = Directory.CreateTempSubdirectory("wasla-plan-price-keys-").FullName;
@@ -215,6 +215,25 @@ public sealed partial class PublicPlanPricesRenderedTests : IAsyncLifetime
         Assert.Equal((b, 400m), (secondView!.PlanPriceId, secondView.Price.Amount));
         // The new price is shown to new restaurants; the first subscription's summary is unchanged.
         Assert.Equal("300 TL", ReviewPrice(await ReviewAsync(first)).Amount);
+    }
+
+    /// <summary>WAS-430: the add-ons under the packages are only those a business can really buy: Web Sipariş, once it is released.</summary>
+    [Fact]
+    public async Task TheExtrasUnderThePackages_AreNamedOnlyOnceTheyCanBeBought()
+    {
+        const string extras = "data-pricing-extras";
+        Assert.DoesNotContain(extras, (await GetAsync("/", "tr-TR")).Body, StringComparison.Ordinal);
+
+        await using var released = await SignupWebHost.StartAsync(
+            _connection,
+            _keyRing,
+            configuration: new Dictionary<string, string?>([.. SignupWebHost.FullMarketingSite, .. OwnChannel.OwnChannelTestKit.Released]));
+        using var browser = released.NewBrowser();
+
+        var body = WebUtility.HtmlDecode((await browser.GetAsync("/")).Body);
+
+        var line = body[body.IndexOf(extras, StringComparison.Ordinal)..];
+        Assert.Contains("Web Sipariş", line[..line.IndexOf("</p>", StringComparison.Ordinal)], StringComparison.Ordinal);
     }
 
     [Fact]

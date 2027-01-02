@@ -2316,34 +2316,25 @@
   <data name="Pricing.ContactSales" xml:space="preserve"><value>Custom pricing</value></data>
   <data name="Pricing.Cta.StartStarter" xml:space="preserve"><value>Start with Starter</value></data>
   <data name="Pricing.Cta.StartPro" xml:space="preserve"><value>Start with Pro</value></data>
-  <data name="Pricing.Cta.StartProPlus" xml:space="preserve"><value>Start with Pro+</value></data>
   <data name="Pricing.Cta.RequestOffer" xml:space="preserve"><value>Request offer</value></data>
   <data name="Pricing.BillingNote" xml:space="preserve"><value>Prices are indicative. Real billing is not active yet.</value></data>
   <data name="Pricing.Plan.Starter.Name" xml:space="preserve"><value>Starter</value></data>
-  <data name="Pricing.Plan.Starter.Description" xml:space="preserve"><value>For small restaurants and first-time setup</value></data>
-  <data name="Pricing.Plan.Starter.Feature1" xml:space="preserve"><value>Basic order dashboard</value></data>
-  <data name="Pricing.Plan.Starter.Feature2" xml:space="preserve"><value>Supported platform connections</value></data>
-  <data name="Pricing.Plan.Starter.Feature3" xml:space="preserve"><value>Basic receipt settings</value></data>
+  <data name="Pricing.Plan.Starter.Description" xml:space="preserve"><value>For those who want all their orders on one screen</value></data>
+  <data name="Pricing.Plan.Starter.Feature1" xml:space="preserve"><value>All orders on one screen</value></data>
+  <data name="Pricing.Plan.Starter.Feature2" xml:space="preserve"><value>Live Screen with sound</value></data>
+  <data name="Pricing.Plan.Starter.Feature3" xml:space="preserve"><value>Receipt printing</value></data>
   <data name="Pricing.Plan.Starter.Feature4" xml:space="preserve"><value>Order history</value></data>
   <data name="Pricing.Plan.Pro.Name" xml:space="preserve"><value>Pro</value></data>
-  <data name="Pricing.Plan.Pro.Description" xml:space="preserve"><value>For active restaurants</value></data>
+  <data name="Pricing.Plan.Pro.Description" xml:space="preserve"><value>For those who also want to manage their menu, store and reports in Wasla</value></data>
   <data name="Pricing.Plan.Pro.Feature1" xml:space="preserve"><value>Everything in Starter</value></data>
-  <data name="Pricing.Plan.Pro.Feature2" xml:space="preserve"><value>Automatic order synchronization</value></data>
-  <data name="Pricing.Plan.Pro.Feature3" xml:space="preserve"><value>Auto approve support where available</value></data>
-  <data name="Pricing.Plan.Pro.Feature4" xml:space="preserve"><value>Live kitchen display</value></data>
-  <data name="Pricing.Plan.Pro.Feature5" xml:space="preserve"><value>Order history and reports</value></data>
-  <data name="Pricing.Plan.ProPlus.Name" xml:space="preserve"><value>Pro+</value></data>
-  <data name="Pricing.Plan.ProPlus.Description" xml:space="preserve"><value>For busy restaurants or larger operations</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature1" xml:space="preserve"><value>Everything in Pro</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature2" xml:space="preserve"><value>Better fit for multiple stations</value></data>
-  <data name="Pricing.Plan.ProPlus.Feature3" xml:space="preserve"><value>Priority setup support</value></data>
+  <data name="Pricing.Plan.Pro.Feature2" xml:space="preserve"><value>Automatic approval</value></data>
+  <data name="Pricing.Plan.Pro.Feature3" xml:space="preserve"><value>Reports: on screen, in Excel and PDF, and by email</value></data>
+  <data name="Pricing.Plan.Pro.Feature4" xml:space="preserve"><value>Managing your menu and products on the platform</value></data>
+  <data name="Pricing.Plan.Pro.Feature5" xml:space="preserve"><value>Opening and closing the store from Wasla</value></data>
   <data name="Pricing.Plan.Enterprise.Name" xml:space="preserve"><value>Enterprise</value></data>
-  <data name="Pricing.Plan.Enterprise.Description" xml:space="preserve"><value>For chains and businesses with custom requirements</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature1" xml:space="preserve"><value>Everything in Pro+</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature2" xml:space="preserve"><value>Multi-branch support</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature3" xml:space="preserve"><value>Custom integrations</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature4" xml:space="preserve"><value>Custom setup and support</value></data>
-  <data name="Pricing.Plan.Enterprise.Feature5" xml:space="preserve"><value>Custom agreement and limits</value></data>
+  <data name="Pricing.Plan.Enterprise.Description" xml:space="preserve"><value>For businesses with more than one branch. Write to us.</value></data>
+  <data name="Pricing.Plan.Enterprise.Feature1" xml:space="preserve"><value>Everything in Pro</value></data>
+  <data name="Pricing.Extras" xml:space="preserve"><value>Can be added to any package: web orders, {0} a month, VAT included.</value></data>
   <data name="Signup.Title" xml:space="preserve"><value>Create your Wasla account</value></data>
   <data name="Signup.StepPlan" xml:space="preserve"><value>Plan</value></data>
   <data name="Signup.SelectedPlanPackageLabel" xml:space="preserve"><value>{0} package</value></data>
@@ -2455,8 +2446,8 @@
   <data name="Checkout.StatusExpired" xml:space="preserve"><value>This registration has expired. Please register again.</value></data>
   <data name="Signup.SlugUnavailable" xml:space="preserve"><value>This subdomain is already taken.</value></data>
   <data name="Signup.ProvisioningFailed" xml:space="preserve"><value>Could not create the account. Please try again or contact support.</value></data>
-  <data name="Signup.EnterpriseNoticeTitle" xml:space="preserve"><value>Request an Enterprise offer</value></data>
-  <data name="Signup.EnterpriseNoticeBody" xml:space="preserve"><value>The Enterprise plan is offered with custom limits and agreement. Contact us to request an offer instead of using the self-service signup form.</value></data>
+  <data name="Signup.EnterpriseNoticeTitle" xml:space="preserve"><value>Write to us about Enterprise</value></data>
+  <data name="Signup.EnterpriseNoticeBody" xml:space="preserve"><value>Enterprise is for businesses with more than one branch. It is not bought with this form; write to us and we will prepare the offer together.</value></data>
   <data name="Signup.EnterpriseContactOnly" xml:space="preserve"><value>Please contact us for the Enterprise plan.</value></data>
   <data name="Validation.BusinessNameRequired" xml:space="preserve"><value>Business name is required.</value></data>
   <data name="Validation.BusinessTypeInvalid" xml:space="preserve"><value>The selected business type is invalid.</value></data>
@@ -2991,8 +2982,7 @@
   <data name="Admin.Ops.List.SearchPlaceholder" xml:space="preserve"><value>Name, slug or domain</value></data>
   <data name="Admin.Ops.List.MigrationRecord" xml:space="preserve"><value>Migration record</value></data>
   <data name="Admin.Ops.List.AnyMigrationRecord" xml:space="preserve"><value>Any record</value></data>
-  <data name="Admin.Ops.List.AnyPlan" xml:space="preserve"><value>All plans</value></data>
-  <data name="Admin.Ops.List.NoPlan" xml:space="preserve"><value>No membership</value></data>
+  <data name="Admin.Ops.List.AnyPlan" xml:space="preserve"><value>All packages</value></data>
   <data name="Admin.Ops.List.PageSize" xml:space="preserve"><value>Per page</value></data>
   <data name="Admin.Ops.List.ClearFilters" xml:space="preserve"><value>Clear filters</value></data>
   <data name="Admin.Ops.List.NoMatches" xml:space="preserve"><value>No businesses match these filters.</value></data>
@@ -3661,8 +3651,8 @@
   <data name="Signup.Flow.PlanTitle" xml:space="preserve"><value>Which plan would you like to start with?</value></data>
   <data name="Signup.Flow.PlanLead" xml:space="preserve"><value>Choose your plan and billing period. You can change your choice until you complete the registration.</value></data>
   <data name="Signup.Flow.PlanPriceMeta" xml:space="preserve"><value>{0} · {1}</value></data>
-  <data name="Signup.Flow.EnterpriseQuestion" xml:space="preserve"><value>Need several locations or a custom integration?</value></data>
-  <data name="Signup.Flow.EnterpriseLink" xml:space="preserve"><value>Request an Enterprise quote</value></data>
+  <data name="Signup.Flow.EnterpriseQuestion" xml:space="preserve"><value>Do you have more than one branch?</value></data>
+  <data name="Signup.Flow.EnterpriseLink" xml:space="preserve"><value>Write to us about Enterprise</value></data>
   <data name="Signup.Flow.ToRestaurant" xml:space="preserve"><value>Continue to business details</value></data>
   <data name="Signup.Flow.RestaurantTitle" xml:space="preserve"><value>Your business</value></data>
   <data name="Signup.Flow.RestaurantLead" xml:space="preserve"><value>Let's create your panel address and note how to reach your business. You set up platform connections in the panel after payment.</value></data>
@@ -3796,6 +3786,17 @@
   <data name="Signup.Review.ReverifyNote" xml:space="preserve"><value>If you change the mobile phone, you need to verify the new number by SMS again.</value></data>
   <data name="Signup.Pay.SupportLine" xml:space="preserve"><value>For questions about your subscription or to cancel it, write to {0}.</value></data>
   <data name="Layout.Reports" xml:space="preserve"><value>Reports</value></data>
+  <data name="Package.AutoApproval.Refused" xml:space="preserve"><value>Automatic approval is included in the Pro package.</value></data>
+  <data name="Package.AutoApproval.Stopped" xml:space="preserve"><value>Automatic approval has stopped. You need to approve new orders yourself. The platform may cancel an order nobody approves after a while; Yemeksepeti does.</value></data>
+  <data name="Package.AutoApproval.Text" xml:space="preserve"><value>Wasla approves suitable orders for you.</value></data>
+  <data name="Package.Menu.Now" xml:space="preserve"><value>For now you can change your menu in the platform’s own panel.</value></data>
+  <data name="Package.Menu.Text" xml:space="preserve"><value>You see your platform menu in Wasla, take products off sale and change prices.</value></data>
+  <data name="Package.StoreStatus.Now" xml:space="preserve"><value>For now you can open and close your store in the platform’s own panel.</value></data>
+  <data name="Package.StoreStatus.Text" xml:space="preserve"><value>You open and close your store on the platform from Wasla.</value></data>
+  <data name="Package.Reports.Text" xml:space="preserve"><value>Shows your sales, best-selling products and platforms day by day. You can download it as Excel or PDF and receive it by email.</value></data>
+  <data name="Package.AskOwner" xml:space="preserve"><value>The owner of the business decides on the package, please ask them.</value></data>
+  <data name="Package.Contact" xml:space="preserve"><value>To move to Pro, write to us:</value></data>
+  <data name="Package.InPro" xml:space="preserve"><value>Included in the Pro package.</value></data>
   <data name="Reports.Title" xml:space="preserve"><value>Reports</value></data>
   <data name="Reports.Subtitle" xml:space="preserve"><value>A summary of your orders for the selected period</value></data>
   <data name="Reports.FiltersLabel" xml:space="preserve"><value>Report filters</value></data>
@@ -6682,6 +6683,23 @@
   <data name="Admin.CourierPackage.Closed.Text" xml:space="preserve"><value>The business sees nothing about couriers.</value></data>
   <data name="Admin.CourierPackage.Basic.Text" xml:space="preserve"><value>Adding couriers and giving them orders.</value></data>
   <data name="Admin.CourierPackage.WithLocation.Text" xml:space="preserve"><value>Everything in Courier, plus live location and the delivery report.</value></data>
+  <data name="Admin.Package.SavedOnly" xml:space="preserve"><value>Saved as on, not in the package</value></data>
+  <data name="Admin.Package.StarterConfirm.AutoApproveOn" xml:space="preserve"><value>Automatic approval is on for this business right now.</value></data>
+  <data name="Admin.Package.StarterConfirm.Orders" xml:space="preserve"><value>From then on the business approves every order itself. Yemeksepeti cancels an order nobody approves after a while. Tell the business first.</value></data>
+  <data name="Admin.Package.StarterConfirm.Effect" xml:space="preserve"><value>Automatic approval, reports, report emails, and menu and store management stop at once. The settings are kept and work again after a return to Pro.</value></data>
+  <data name="Admin.Package.StarterConfirm.Title" xml:space="preserve"><value>Move {0} to the Starter package?</value></data>
+  <data name="Admin.Package.Saved" xml:space="preserve"><value>Package saved: {0}.</value></data>
+  <data name="Admin.Package.Set" xml:space="preserve"><value>Set to {0}</value></data>
+  <data name="Admin.Package.NotOrders" xml:space="preserve"><value>The package can only be changed for a business that uses Wasla Orders.</value></data>
+  <data name="Admin.Package.Note" xml:space="preserve"><value>The change takes effect at once. The price is not changed from here.</value></data>
+  <data name="Admin.Package.Changed" xml:space="preserve"><value>Last change: {1} instead of {0}</value></data>
+  <data name="Admin.Package.Enterprise.Text" xml:space="preserve"><value>Everything in Pro. For an agreement with a business that has more than one branch.</value></data>
+  <data name="Admin.Package.Enterprise" xml:space="preserve"><value>Enterprise</value></data>
+  <data name="Admin.Package.Pro.Text" xml:space="preserve"><value>Everything in Starter, plus automatic approval, reports, and menu and store management.</value></data>
+  <data name="Admin.Package.Pro" xml:space="preserve"><value>Pro</value></data>
+  <data name="Admin.Package.Starter.Text" xml:space="preserve"><value>Orders, Live Screen, receipt printing and order history.</value></data>
+  <data name="Admin.Package.Starter" xml:space="preserve"><value>Starter</value></data>
+  <data name="Admin.Package.Title" xml:space="preserve"><value>Package</value></data>
   <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>The change takes effect at once. When closed, the couriers’ app stops working; couriers and records are kept and come back when it is opened again. The business finishes orders on the way from its order screens.</value></data>
   <data name="Admin.CourierPackage.NotOrders" xml:space="preserve"><value>The courier package can only be opened for a business that uses Wasla Orders.</value></data>
   <data name="Orders.Refund.Title" xml:space="preserve"><value>Refund request</value></data>

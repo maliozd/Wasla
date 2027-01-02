@@ -68,6 +68,13 @@ public class Tenant : BaseEntity
     public TenantProduct Product { get; set; } = TenantProduct.Orders;
 
     /// <summary>
+    /// The Wasla Orders package, the one record of it: what the business may use. Changed through
+    /// <c>ITenantPackageService</c>, which also records every change, and read again at every entry it closes
+    /// (<c>IPackageGate</c>). <see cref="TenantMembership.PlanCode"/> only remembers what the signup named.
+    /// </summary>
+    public TenantPackage Package { get; set; } = TenantPackage.Pro;
+
+    /// <summary>
     /// The Wasla Kurye package (WAS-381), the one record of it. Closed unless somebody opened one (<c>ICourierPackageService</c>, which also records every change); every courier
     /// operation reads it again (<c>ICourierModuleGate</c>).
     /// </summary>

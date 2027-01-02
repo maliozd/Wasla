@@ -122,9 +122,6 @@ public sealed record TenantListQuery
     public const int DefaultPageSize = 25;
     public const int MaxSearchLength = 100;
 
-    /// <summary>Plan filter value for tenants without a membership row.</summary>
-    public const string NoPlan = "none";
-
     public static IReadOnlyList<int> AllowedPageSizes { get; } = [10, 25, 50, 100];
 
     /// <summary>Browser tokens for the sortable columns. Nothing else is accepted.</summary>
@@ -159,7 +156,7 @@ public sealed record TenantListQuery
     public TenantListStatusFilter Status { get; init; }
     public TenantMigrationRecordFilter Migration { get; init; }
 
-    /// <summary>A plan code from the plan catalog, <see cref="NoPlan"/>, or null for all plans.</summary>
+    /// <summary>The plan code of a package (<c>TenantPackages.PlanCode</c>), or null for every package.</summary>
     public string? Plan { get; init; }
 
     public TenantListSortField Sort { get; init; } = TenantListSortField.CreatedAt;
@@ -246,9 +243,6 @@ public sealed record TenantListQuery
             return null;
 
         var trimmed = plan.Trim();
-        if (string.Equals(trimmed, NoPlan, StringComparison.OrdinalIgnoreCase))
-            return NoPlan;
-
         return knownPlanCodes.FirstOrDefault(code => string.Equals(code, trimmed, StringComparison.OrdinalIgnoreCase));
     }
 }
@@ -269,7 +263,7 @@ public sealed record TenantListItem(
     string PrimaryDomain,
     bool IsActive,
     TenantProduct Product,
-    string? PlanCode,
+    TenantPackage Package,
     MembershipStatus? MembershipStatus,
     TenantMigrationRecord MigrationRecord,
     DateTime CreatedAtUtc,
@@ -298,6 +292,7 @@ public sealed record TenantOperationsDetail(
     string DatabaseName,
     bool IsActive,
     TenantProduct Product,
+    TenantPackageSummary Package,
     CourierPackage CourierPackage,
     TenantOwnChannelSummary OwnChannel,
     DateTime CreatedAtUtc,
@@ -310,6 +305,11 @@ public sealed record TenantOperationsDetail(
     TenantPrintBridgeDevicePage PrintBridgeDevices,
     TenantPrintBridgeDeviceCounts PrintBridgeDeviceCounts,
     DateTime ReadAtUtc);
+
+/// <summary>The business's package (WAS-430) and the latest change of it; no change when it still has the one it started with.</summary>
+public sealed record TenantPackageSummary(TenantPackage Package, TenantPackageChangeSummary? LastChange = null);
+
+public sealed record TenantPackageChangeSummary(TenantPackage Before, TenantPackage After, DateTime ChangedAtUtc);
 
 /// <summary>The business's own order channel (WAS-412, WAS-410).</summary>
 /// <param name="LastChange">The latest record of the right; null when it never had one.</param>
@@ -334,6 +334,7 @@ public enum OwnChannelRightSource
 
 public sealed record OwnChannelRightRecord(bool Granted, OwnChannelRightSource By, DateTime ChangedAtUtc);
 
+/// <param name="PlanCode">What the tenant started with. What it has now is its package.</param>
 public sealed record TenantMembershipSummary(
     string PlanCode,
     MembershipStatus Status,

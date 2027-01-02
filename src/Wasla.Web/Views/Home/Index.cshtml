@@ -2,6 +2,7 @@
 @using System.Globalization
 @using Microsoft.Extensions.Localization
 @using Wasla.Application.Abstractions.Plans
+@using Wasla.Application.OwnChannel
 @using Wasla.Web.Formatting
 @using Wasla.Web.Models.Marketing
 @using Wasla.Web.Routing
@@ -534,6 +535,11 @@
                 </article>
             }
         </div>
+        @* What can be added to any package, at one price: only what a business can really buy today. *@
+        @if (Model.OffersOwnChannel)
+        {
+            <p class="wm-pricing__note" data-pricing-extras>@L["Pricing.Extras", PlanPriceText.Amount(OwnChannelPrice.Monthly, L)]</p>
+        }
         <p class="wm-pricing__note">@L["Pricing.BillingNote"]</p>
     </div>
 </section>

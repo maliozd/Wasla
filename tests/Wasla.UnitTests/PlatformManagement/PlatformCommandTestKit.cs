@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.PlatformManagement;
+using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
@@ -64,12 +65,12 @@ internal static class PlatformCommandTestKit
     /// <summary>
     /// The real tenant check over a fake registry: <paramref name="ordersTenants"/> are the active Orders tenants. The
     /// Worker's tenant list is <paramref name="listed"/> when given, otherwise the same tenants, so a test can list a
-    /// tenant that has left Orders by the time it is checked.
+    /// tenant that has left Orders by the time it is checked. Every tenant has Pro unless <paramref name="packages"/> says otherwise.
     /// </summary>
-    public static IPlatformManagementGate Gate(IEnumerable<Guid> ordersTenants, IEnumerable<Guid>? listed = null)
+    public static IPlatformManagementGate Gate(IEnumerable<Guid> ordersTenants, IEnumerable<Guid>? listed = null, IPackageGate? packages = null)
     {
         var orders = ordersTenants.ToList();
-        return new PlatformManagementGate(new FakeProducts(orders, listed?.ToList() ?? orders));
+        return new PlatformManagementGate(new FakeProducts(orders, listed?.ToList() ?? orders), packages ?? new Plans.FixedPackageGate());
     }
 
     public static PlatformCommandService NewService(

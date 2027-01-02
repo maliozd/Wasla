@@ -41,8 +41,9 @@ public sealed partial class PlatformCommandService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        // 1. Checks: the gate and the Orders assignment before the database, the idempotency lookup and any provider call.
-        var access = await _gate.CheckTenantAsync(request.TenantId, ct).ConfigureAwait(false);
+        // 1. Checks: the gate, with the Orders assignment and the package, before the database, the idempotency lookup and
+        //    any provider call.
+        var access = await _gate.CheckUseAsync(request.TenantId, ct).ConfigureAwait(false);
         if (access != PlatformManagementTenantAccess.Allowed)
         {
             _logger.LogInformation(

@@ -56,7 +56,7 @@ public sealed class HelpController : BaseController
         });
     }
 
-    /// <summary>The tenant check of the Store status page. When it cannot be read, Help leaves that page out.</summary>
+    /// <summary>The tenant and package check of the Store status page. When it cannot be read, Help leaves that page out.</summary>
     private async Task<bool> IsStoreStatusOpenAsync(IPlatformManagementGate gate, CancellationToken ct)
     {
         if (_currentTenant.CurrentTenant is not { } tenant)
@@ -64,7 +64,7 @@ public sealed class HelpController : BaseController
 
         try
         {
-            return await gate.CheckTenantAsync(tenant.Id, ct) == PlatformManagementTenantAccess.Allowed;
+            return await gate.CheckUseAsync(tenant.Id, ct) == PlatformManagementTenantAccess.Allowed;
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or TimeoutException)
         {

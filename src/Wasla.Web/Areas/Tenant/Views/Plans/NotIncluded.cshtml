@@ -1,0 +1,28 @@
+@model Wasla.Web.Models.Plans.PackagePageModel
+@using Wasla.Web.Models.Plans
+@{
+    var title = L[Model.Page switch
+    {
+        PackagePage.StoreStatus => "PlatformManagement.Title",
+        PackagePage.Menu => "PlatformMenu.Title",
+        _ => "Reports.Title"
+    }];
+    ViewData["Title"] = title.Value;
+}
+@*
+    The one page in place of a page that the business's package does not include: what the page does, that it is part of Pro,
+    the price and whom to ask. Nothing else asks for the package.
+*@
+<div class="wasla-settings-page" data-package-page="@Model.Page">
+    <div class="wasla-tenant-page-header mb-3">
+        <h1 class="wasla-tenant-page-header__title wasla-package-title h4 mb-1">@title <partial name="_PackageMark" /></h1>
+    </div>
+    <section class="wasla-settings-panel wasla-package-card">
+        <p class="wasla-package-card__text">@L[$"Package.{Model.Page}.Text"]</p>
+        @if (Model.Page != PackagePage.Reports)
+        {
+            <p class="wasla-package-card__now">@L[$"Package.{Model.Page}.Now"]</p>
+        }
+        <partial name="_PackageOffer" model="Model.Offer" />
+    </section>
+</div>

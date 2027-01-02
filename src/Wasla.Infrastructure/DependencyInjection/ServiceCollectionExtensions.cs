@@ -95,6 +95,9 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<ITenantResolver, TenantResolver>();
         services.AddScoped<ITenantProductReader, TenantProductReader>();
+        // What the business's package includes, asked at every entry that not every package has, and its change.
+        services.AddScoped<IPackageGate, PackageGate>();
+        services.AddScoped<ITenantPackageService, TenantPackageService>();
 
         // Platform branch and menu management (WAS-268): open to every active Orders tenant (the gate checks that); its
         // settings section holds only the menu refresh interval, which startup validates.

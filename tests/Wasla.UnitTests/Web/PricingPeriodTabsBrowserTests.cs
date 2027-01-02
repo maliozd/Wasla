@@ -129,7 +129,7 @@ public sealed class PricingPeriodTabsBrowserTests : IAsyncLifetime
         }
     }
 
-    /// <summary>What each card must show for a period, from the fixed prices: Starter both, Pro monthly only, Pro+ none.</summary>
+    /// <summary>What each card must show for a period, from the fixed prices: Starter both, Pro monthly only.</summary>
     private static Dictionary<string, (string Price, string? Vat)> Expected(string period, string culture)
     {
         var notSet = Text("Billing.PriceNotSet", culture);
@@ -138,14 +138,12 @@ public sealed class PricingPeriodTabsBrowserTests : IAsyncLifetime
             {
                 ["Starter"] = (PerMonth(300m, culture), Text("Billing.VatIncluded", culture)),
                 ["Pro"] = (PerMonth(1234.50m, culture), Text("Billing.VatIncluded", culture)),
-                ["ProPlus"] = (notSet, null),
                 ["Enterprise"] = (Text("Pricing.ContactSales", culture), null)
             }
             : new()
             {
                 ["Starter"] = (PerYear(2750m, culture), Text("Billing.VatExcluded", culture)),
                 ["Pro"] = (notSet, null),
-                ["ProPlus"] = (notSet, null),
                 ["Enterprise"] = (Text("Pricing.ContactSales", culture), null)
             };
     }

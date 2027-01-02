@@ -310,7 +310,7 @@ public sealed class SignupFlowBrowserTests : IAsyncLifetime
                     onboarding: new Wasla.Infrastructure.Options.TenantOnboardingOptions { MarketingBaseDomain = Host, ApplicationBaseDomain = ApplicationDomain })
                 .CreateAsync(new Wasla.Application.Abstractions.Onboarding.PilotInvitations.PilotInvitationRequest(
                     "pilot-burger", "Pilot Burger", "Sedat Can ÖZSOY", "İstanbul", "Kadıköy", NeighborhoodName, "Moda Cad.", "34710",
-                    null, "Starter", TimeSpan.FromDays(7)), ct);
+                    null, TimeSpan.FromDays(7)), ct);
             Assert.True(created.Succeeded, created.Message);
             token = created.Token!;
             registrationId = created.RegistrationId!.Value;

@@ -22,6 +22,7 @@ public sealed class HomeController : Controller
     private readonly IPendingRegistrationService _pendingRegistrations;
     private readonly IWebHostEnvironment _environment;
     private readonly IBillingPlanPriceReader _planPrices;
+    private readonly IOptionsMonitor<OwnChannelOptions> _ownChannel;
     private readonly ILogger<HomeController> _logger;
 
     public HomeController(
@@ -30,6 +31,7 @@ public sealed class HomeController : Controller
         IPendingRegistrationService pendingRegistrations,
         IWebHostEnvironment environment,
         IBillingPlanPriceReader planPrices,
+        IOptionsMonitor<OwnChannelOptions> ownChannel,
         ILogger<HomeController> logger)
     {
         _onboardingOptions = onboardingOptions.Value;
@@ -37,6 +39,7 @@ public sealed class HomeController : Controller
         _pendingRegistrations = pendingRegistrations;
         _environment = environment;
         _planPrices = planPrices;
+        _ownChannel = ownChannel;
         _logger = logger;
     }
 
@@ -63,7 +66,7 @@ public sealed class HomeController : Controller
             prices = [];
         }
 
-        return View(new MarketingHomeViewModel(prices));
+        return View(new MarketingHomeViewModel(prices, _ownChannel.CurrentValue.IsReleased));
     }
 
     [AllowAnonymous]
