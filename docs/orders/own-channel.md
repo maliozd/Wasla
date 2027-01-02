@@ -14,9 +14,9 @@ Customers order on the restaurant's own page, at [an address of its own](#the-ad
 
 ## The right
 
-An add-on of 500 TL a month, VAT included, separate from the plans. The amount is in one place, `OwnChannelPrice.Monthly`; every page and email formats it from there, and no translated text holds it. Having the right costs nothing: [the charge](#the-charge) starts after the page is published, and Wasla charges nothing automatically.
+An add-on of 599 TL a month, VAT included, separate from the plans. The amount is in one place, `OwnChannelPrice.Monthly`; every page and email formats it from there, and no translated text holds it. Having the right costs nothing: [the charge](#the-charge) starts after the page is published, and Wasla charges nothing automatically.
 
-Two more are decided but not built, and come after the pilot: a custom design, 2,000 TL once (WAS-423), and the restaurant's own domain, 350 TL a month more (WAS-424), VAT included as well. When the domain ends, the standard address keeps working while the channel's own add-on is active.
+Two more are decided but not built, and come after the pilot: a custom design, 2,000 TL once (WAS-423), and the restaurant's own domain, 399 TL a month more (WAS-424), VAT included as well. When the domain ends, the standard address keeps working while the channel's own add-on is active.
 
 - **The Owner opens it at once** (`IOwnChannelRightService.OpenAsync`), with one press on [the introduction](#the-introduction-was-410) or with "yes" at signup ([signup-registration.md](../architecture/signup-registration.md#web-orders-question)), where the tenant gets it in the transaction that creates it. No request, no waiting and no email. What opens is the setup: the menu, the settings and the private preview. Customers still reach nothing.
 - **The team can end it and give it again** on the business's page (`SetAsync`, `_OwnChannelRight.cshtml`, `POST /admin/restaurants/{id}/own-channel`, `OwnChannelRightsController`). Ending it asks first. After that the restaurant cannot open it again by itself: the introduction's address says so in plain words, with Wasla's support address. Only a business on Wasla Orders can have the right; ending it always works.

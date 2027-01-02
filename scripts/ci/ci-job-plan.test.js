@@ -65,7 +65,7 @@ function assertScope(testPlan, scope, fullScopeBy) {
   for (const project of testPlan.projects) {
     const shards = project.shards.map(s => s.id);
     if (project.project === 'Wasla.UnitTests') {
-      assert.deepEqual(shards, ['nonbrowser-1', 'nonbrowser-2', 'nonbrowser-3', ...(scope === 'full' ? browserShards : [])]);
+      assert.deepEqual(shards, ['nonbrowser-1', 'nonbrowser-2', 'nonbrowser-3', 'nonbrowser-4', ...(scope === 'full' ? browserShards : [])]);
       assert.deepEqual(project.scopeExcludesTraits, scope === 'full' ? [] : ['Category=Browser']);
     } else {
       assert.deepEqual(project.scopeExcludesTraits, scope === 'full' ? [] : ['Category=WebView2Runtime']);
@@ -622,7 +622,7 @@ test('guard: every source, test, installer and script folder the tests read is i
 const docsReaders = {
   'Wasla.UnitTests': {
     // "docs" is a host label in the routing tests, not a folder.
-    docsLiteral: ['Configuration/WaslaConfigurationKeyTests.cs', 'Onboarding/WaslaHostClassifierTests.cs', 'Routing/WaslaHostRoutingTests.cs'],
+    docsLiteral: ['Configuration/WaslaConfigurationKeyTests.cs', 'Couriers/CourierAppApiTests.cs', 'Onboarding/WaslaHostClassifierTests.cs', 'Routing/WaslaHostRoutingTests.cs'],
     // Files the test writes into its own temporary repository.
     temporary: { 'Web/GitWorkingTreeTests.cs': ['notes.md', 'tracked.md', 'missing.md'] },
   },

@@ -2319,6 +2319,9 @@
   <data name="Pricing.Cta.StartProPlus" xml:space="preserve"><value>Pro+ ile Başla</value></data>
   <data name="Pricing.Cta.RequestOffer" xml:space="preserve"><value>Teklif Al</value></data>
   <data name="Pricing.BillingNote" xml:space="preserve"><value>Fiyatlar bilgilendirme amaçlıdır. Gerçek faturalandırma henüz aktif değildir.</value></data>
+  <data name="Pricing.CancelNoteYearly" xml:space="preserve"><value>Yıllık ücret peşin alınır. İptal ederseniz erişiminiz, ödediğiniz 12 aylık dönemin sonuna kadar devam eder. Kalan aylar için iade yapılmaz.</value></data>
+  <data name="Pricing.CancelNoteMonthly" xml:space="preserve"><value>İptal ederseniz erişiminiz, ödediğiniz aylık dönemin sonuna kadar devam eder. Kalan günler için iade yapılmaz.</value></data>
+  <data name="Pricing.CancelNoteRefundCases" xml:space="preserve"><value>İade yapılan durumlar</value></data>
   <data name="Pricing.Plan.Starter.Name" xml:space="preserve"><value>Starter</value></data>
   <data name="Pricing.Plan.Starter.Description" xml:space="preserve"><value>Küçük restoranlar ve ilk kurulum için</value></data>
   <data name="Pricing.Plan.Starter.Feature1" xml:space="preserve"><value>Temel sipariş paneli</value></data>
@@ -6829,6 +6832,9 @@
   <data name="Legal.Fact.Email" xml:space="preserve"><value>E-posta</value></data>
   <data name="Legal.Fact.Phone" xml:space="preserve"><value>Telefon</value></data>
   <data name="Legal.Fact.PublishedOn" xml:space="preserve"><value>Yayın tarihi</value></data>
+  <data name="Legal.Fact.CancellationEmail" xml:space="preserve"><value>iptal yolu: e-posta adresi veya paneldeki sayfa</value></data>
+  <data name="Legal.Unverified.PlatformOrders" xml:space="preserve"><value>gerçek siparişle doğrulanacak</value></data>
+  <data name="Legal.Unverified.PaymentFlow" xml:space="preserve"><value>ödeme akışı kurulunca doğrulanacak</value></data>
   <data name="Legal.Links.Label" xml:space="preserve"><value>Yasal metinler</value></data>
   <data name="Legal.Print" xml:space="preserve"><value>Yazdır veya PDF kaydet</value></data>
   <data name="Legal.Frame.Menu" xml:space="preserve"><value>İletişim ve yasal metinler</value></data>
@@ -7071,6 +7077,144 @@
   <data name="Legal.Annex.S9.Item1" xml:space="preserve"><value>İşletme, müşterilerini ve kuryelerini kişisel verilerinin işlenmesi hakkında bilgilendirir.</value></data>
   <data name="Legal.Annex.S9.Item2" xml:space="preserve"><value>İşletme, Müşteri verilerini yalnız sipariş için kullanır. Müşterilere izinsiz reklam iletisi göndermez.</value></data>
   <data name="Legal.Annex.S9.Item3" xml:space="preserve"><value>İşletme, basılı fişleri korur ve işi biten fişleri yok eder.</value></data>
+  <data name="Legal.About.Title" xml:space="preserve"><value>Hakkımızda</value></data>
+  <data name="Legal.About.MetaDescription" xml:space="preserve"><value>Wasla, restoranların sipariş ve satış operasyonları için yazılım geliştiren bir markadır.</value></data>
+  <data name="Legal.About.Subtitle" xml:space="preserve"><value>Restoranların sipariş ve satış işleri için yazılım</value></data>
+  <data name="Legal.About.Intro" xml:space="preserve"><value>Wasla, restoranların sipariş ve satış operasyonları için yazılım geliştiren bir markadır. Online siparişler ile restoran içindeki satış farklı işler olduğu için her biri ayrı bir ana ürünle yönetilir: Wasla Orders ve Wasla POS.</value></data>
+  <data name="Legal.About.S1.Heading" xml:space="preserve"><value>Wasla Orders</value></data>
+  <data name="Legal.About.S1.Tagline" xml:space="preserve"><value>Online sipariş yönetimi</value></data>
+  <data name="Legal.About.S1.Text" xml:space="preserve"><value>Wasla Orders, restoranın online siparişlerini tek panelden takip edip yönetmesi için geliştirilir.</value></data>
+  <data name="Legal.About.S1.Item1.Lead" xml:space="preserve"><value>Platform bağlantıları:</value></data>
+  <data name="Legal.About.S1.Item1" xml:space="preserve"><value>Yemeksepeti ve Trendyol Go by Uber Eats{0} siparişleri aynı panelde toplanır.</value></data>
+  <data name="Legal.About.S1.Item2.Lead" xml:space="preserve"><value>Canlı Ekran:</value></data>
+  <data name="Legal.About.S1.Item2" xml:space="preserve"><value>Siparişler hazırlıktan teslime kadar tek ekranda izlenir.</value></data>
+  <data name="Legal.About.S1.Item3.Lead" xml:space="preserve"><value>Sipariş bildirimleri:</value></data>
+  <data name="Legal.About.S1.Item3" xml:space="preserve"><value>Yeni sipariş ekranda öne çıkar ve sesle bildirilir.</value></data>
+  <data name="Legal.About.S1.Item4.Lead" xml:space="preserve"><value>Raporlar:</value></data>
+  <data name="Legal.About.S1.Item4" xml:space="preserve"><value>Online siparişlerin sayısı ve tutarı döneme ve platforma göre görülür. Raporlar Pro planında sunulur.</value></data>
+  <data name="Legal.About.S2.Heading" xml:space="preserve"><value>Wasla POS</value></data>
+  <data name="Legal.About.S2.Tagline" xml:space="preserve"><value>Restoran içi satış ve kasa</value></data>
+  <data name="Legal.About.S2.Text" xml:space="preserve"><value>Wasla POS, restoran içindeki masa, adisyon, tezgâh satışı ve kasa operasyonlarını yönetmek için geliştirilen bağımsız bir üründür.</value></data>
+  <data name="Legal.About.S2.Item1.Lead" xml:space="preserve"><value>Masa ve adisyon:</value></data>
+  <data name="Legal.About.S2.Item1" xml:space="preserve"><value>Masaya sipariş eklenir, açık hesap takip edilir.</value></data>
+  <data name="Legal.About.S2.Item2.Lead" xml:space="preserve"><value>Tezgâh satışı:</value></data>
+  <data name="Legal.About.S2.Item2" xml:space="preserve"><value>Ürünler dokunmatik ekrandan seçilir, satış masa açmadan tamamlanır.</value></data>
+  <data name="Legal.About.S2.Item3.Lead" xml:space="preserve"><value>Kasa:</value></data>
+  <data name="Legal.About.S2.Item3" xml:space="preserve"><value>Hesap alınır ve satış kapatılır.</value></data>
+  <data name="Legal.About.S2.Status" xml:space="preserve"><value>Wasla POS geliştirme aşamasındadır, henüz satışta değildir.</value></data>
+  <data name="Legal.About.S3.Heading" xml:space="preserve"><value>Geliştirdiğimiz diğer çözümler</value></data>
+  <data name="Legal.About.S3.Item1.Lead" xml:space="preserve"><value>Web Sipariş:</value></data>
+  <data name="Legal.About.S3.Item1" xml:space="preserve"><value>Restoranın müşterilerinden kendi sipariş sayfasıyla doğrudan sipariş almasını sağlar. Siparişler Wasla Orders’ta yönetilir.</value></data>
+  <data name="Legal.About.S3.Item2.Lead" xml:space="preserve"><value>Wasla Kurye:</value></data>
+  <data name="Legal.About.S3.Item2" xml:space="preserve"><value>Restoranın kendi kuryeleriyle yaptığı teslimatları yönetmesi için geliştirilir.</value></data>
+  <data name="Legal.About.S3.Status" xml:space="preserve"><value>Bu çözümler henüz müşterilere açık değildir.</value></data>
+  <data name="Legal.About.S4.Heading" xml:space="preserve"><value>Wasla’yı kim işletiyor?</value></data>
+  <data name="Legal.About.S4.Text" xml:space="preserve"><value>Wasla, Türkiye’de {0} tarafından işletilir. Adresimiz ve telefonumuz {1} sayfasındadır.</value></data>
+  <data name="Legal.Delivery.Title" xml:space="preserve"><value>Teslimat ve İade Şartları</value></data>
+  <data name="Legal.Delivery.MetaDescription" xml:space="preserve"><value>Wasla’yı ticari veya mesleki amaçla satın alan işletmelerin ücretli aboneliklerinde hizmetin sunulması, iptal ve iade.</value></data>
+  <data name="Legal.Delivery.S1.Heading" xml:space="preserve"><value>Kapsam</value></data>
+  <data name="Legal.Delivery.S1.Item1" xml:space="preserve"><value>Bu şartlar, Wasla’yı ticari veya mesleki amaçla satın alan işletmelerin (“İşletme”) ücretli abonelikleri için geçerlidir.</value></data>
+  <data name="Legal.Delivery.S1.Item2.Lead" xml:space="preserve"><value>Ana ürün:</value></data>
+  <data name="Legal.Delivery.S1.Item2" xml:space="preserve"><value>İşletme’nin satın alma sırasında seçtiği, satışa açık Wasla ürünüdür.</value></data>
+  <data name="Legal.Delivery.S1.Item3.Lead" xml:space="preserve"><value>Ek hizmet:</value></data>
+  <data name="Legal.Delivery.S1.Item3" xml:space="preserve"><value>Ana ürünle birlikte kullanılan, ayrıca ücretlendirilen ve satışa açık Wasla hizmetidir.</value></data>
+  <data name="Legal.Delivery.S1.Item4" xml:space="preserve"><value>Satın alınabilen ürün ve hizmetler, satın alma ekranında gösterilenlerdir. Ücretsiz pilot kullanım bu şartların dışındadır.</value></data>
+  <data name="Legal.Delivery.S2.Heading" xml:space="preserve"><value>Hizmetin sunulması</value></data>
+  <data name="Legal.Delivery.S2.Item1" xml:space="preserve"><value>Wasla bir yazılım hizmetidir. Fiziksel ürün gönderilmez ve kargo ücreti alınmaz.</value></data>
+  <data name="Legal.Delivery.S2.Item2" xml:space="preserve"><value>Ödeme onaylandıktan sonra satın alınan hizmet hazırlanır ve kullanıma açıldığında İşletme’ye bildirilir.</value></data>
+  <data name="Legal.Delivery.S2.Item3" xml:space="preserve"><value>İnternet üzerinden kullanılan ürünlere panelden erişilir. Cihaza kurulan ürünler, kurulum ve etkinleştirmeden sonra kullanılır.</value></data>
+  <data name="Legal.Delivery.S2.Item4" xml:space="preserve"><value>Bir sipariş platformunun bağlanması, o platformun onayına ve İşletme’nin vereceği bilgilere bağlıdır.</value></data>
+  <data name="Legal.Delivery.S2.Item5" xml:space="preserve"><value>Bilgisayar, yazıcı ve internet bağlantısı gibi gerekli donanım ve hizmetleri İşletme sağlar.</value></data>
+  <data name="Legal.Delivery.S3.Heading" xml:space="preserve"><value>İptal</value></data>
+  <data name="Legal.Delivery.S3.Item1" xml:space="preserve"><value>İşletme, satın aldığı her hizmetin yenilenmesini istediği zaman ayrı ayrı iptal edebilir. Bunun için {0} kullanılır.</value></data>
+  <data name="Legal.Delivery.S3.Item2" xml:space="preserve"><value>İptal edilen hizmet, ödenen dönemin sonuna kadar devam eder. Sonraki dönem için ücret alınmaz.</value></data>
+  <data name="Legal.Delivery.S4.Heading" xml:space="preserve"><value>Olağan iptalde iade</value></data>
+  <data name="Legal.Delivery.S4.Text" xml:space="preserve"><value>İşletme’nin kendi isteğiyle yaptığı iptalde, başlamış dönemin kalan süresi için iade yapılmaz. Bu kural aylık ve yıllık aboneliklerde geçerlidir. Yıllık abonelikte kalan aylar da buna dâhildir.</value></data>
+  <data name="Legal.Delivery.S5.Heading" xml:space="preserve"><value>İade yapılan durumlar</value></data>
+  <data name="Legal.Delivery.S5.Item1.Lead" xml:space="preserve"><value>Hatalı veya çift çekim:</value></data>
+  <data name="Legal.Delivery.S5.Item1" xml:space="preserve"><value>Fazla alınan tutar iade edilir.</value></data>
+  <data name="Legal.Delivery.S5.Item2.Lead" xml:space="preserve"><value>İptale rağmen sonraki dönem için yapılan çekim:</value></data>
+  <data name="Legal.Delivery.S5.Item2" xml:space="preserve"><value>Çekilen tutarın tamamı iade edilir.</value></data>
+  <data name="Legal.Delivery.S5.Item3.Lead" xml:space="preserve"><value>Mücbir sebep:</value></data>
+  <data name="Legal.Delivery.S5.Item3" xml:space="preserve"><value>{0} göre 30 günden uzun süren olay nedeniyle sözleşme feshedilirse kalan süreye ait ücret iade edilir.</value></data>
+  <data name="Legal.Delivery.S5.Item3.Link" xml:space="preserve"><value>Kullanım Koşulları’nın 9. maddesine</value></data>
+  <data name="Legal.Delivery.S5.Item4.Lead" xml:space="preserve"><value>Sözleşme değişikliği veya devir:</value></data>
+  <data name="Legal.Delivery.S5.Item4" xml:space="preserve"><value>İşletme, {0} değişikliği veya devri kabul etmeyip sözleşmeyi feshederse kalan süreye ait ücret iade edilir.</value></data>
+  <data name="Legal.Delivery.S5.Item4.Link" xml:space="preserve"><value>Kullanım Koşulları’nın 13. maddesindeki</value></data>
+  <data name="Legal.Delivery.S5.Text" xml:space="preserve"><value>Kanundan doğan haklar saklıdır.</value></data>
+  <data name="Legal.Delivery.S6.Heading" xml:space="preserve"><value>İade talebi</value></data>
+  <data name="Legal.Delivery.S6.Text" xml:space="preserve"><value>İade talebi, ilgili hizmet belirtilerek {0} adresine yazılır. İade, ödemenin yapıldığı kredi kartına gönderilir. Tutarın karta yansıma süresi bankaya göre değişebilir.</value></data>
+  <data name="Legal.Sales.Title" xml:space="preserve"><value>Mesafeli Satış Sözleşmesi</value></data>
+  <data name="Legal.Sales.MetaDescription" xml:space="preserve"><value>İşletme’nin internet üzerinden satın aldığı Wasla ürün, plan ve hizmetlerinin satış şartları.</value></data>
+  <data name="Legal.Sales.S1.Heading" xml:space="preserve"><value>Taraflar</value></data>
+  <data name="Legal.Sales.S1.Item1.Lead" xml:space="preserve"><value>Hizmet sağlayıcı:</value></data>
+  <data name="Legal.Sales.S1.Item1" xml:space="preserve"><value>{0} (“Wasla”). Adresi ve telefonu {1} sayfasındadır. E-posta: {2}</value></data>
+  <data name="Legal.Sales.S1.Item2.Lead" xml:space="preserve"><value>Alıcı:</value></data>
+  <data name="Legal.Sales.S1.Item2" xml:space="preserve"><value>Satın alma sırasında yazılan resmî fatura unvanı (“İşletme”). Wasla’yı ticari veya mesleki amaçla satın alır.</value></data>
+  <data name="Legal.Sales.S2.Heading" xml:space="preserve"><value>Konu ve kapsam</value></data>
+  <data name="Legal.Sales.S2.Item1" xml:space="preserve"><value>Bu sözleşme, İşletme’nin internet üzerinden satın aldığı ve ödeme özetinde yazan ürün, plan ve hizmetlerin satış şartlarını düzenler.</value></data>
+  <data name="Legal.Sales.S2.Item2" xml:space="preserve"><value>Ödeme özetinde yer almayan ürün ve hizmetler bu sözleşmenin konusu değildir.</value></data>
+  <data name="Legal.Sales.S2.Item3" xml:space="preserve"><value>Bir işletme hesabında aynı anda tek bir ana ürün kullanılır.</value></data>
+  <data name="Legal.Sales.S2.Item4" xml:space="preserve"><value>Sözleşme yalnızca ticari veya mesleki amaçla yapılan satın almalar içindir. Tüketicilere satış yapılmaz.</value></data>
+  <data name="Legal.Sales.S2.Item5" xml:space="preserve"><value>{0} ile {1} bu sözleşmenin parçasıdır.</value></data>
+  <data name="Legal.Sales.S3.Heading" xml:space="preserve"><value>Ödeme özeti ve bedel</value></data>
+  <data name="Legal.Sales.S3.Text" xml:space="preserve"><value>Ödemeden önce, İşletme’nin seçtiği her kalem ayrı satırda gösterilir:</value></data>
+  <data name="Legal.Sales.S3.Column1" xml:space="preserve"><value>Kalem</value></data>
+  <data name="Legal.Sales.S3.Column2" xml:space="preserve"><value>Dönem</value></data>
+  <data name="Legal.Sales.S3.Column3" xml:space="preserve"><value>Ücret</value></data>
+  <data name="Legal.Sales.S3.Column4" xml:space="preserve"><value>KDV</value></data>
+  <data name="Legal.Sales.S3.Column5" xml:space="preserve"><value>Bugün ödenecek</value></data>
+  <data name="Legal.Sales.S3.Column6" xml:space="preserve"><value>Sonraki ödeme</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell1" xml:space="preserve"><value>Ana ürün – plan</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell2" xml:space="preserve"><value>Aylık / yıllık</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell3" xml:space="preserve"><value>Tutar (TL)</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell4" xml:space="preserve"><value>KDV durumu</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell5" xml:space="preserve"><value>Tutar (TL)</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell6" xml:space="preserve"><value>Tarih / yenilenmez</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell1" xml:space="preserve"><value>Seçilen ek hizmet, varsa</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell2" xml:space="preserve"><value>Dönem</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell3" xml:space="preserve"><value>Tutar (TL)</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell4" xml:space="preserve"><value>KDV durumu</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell5" xml:space="preserve"><value>Tutar (TL)</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell6" xml:space="preserve"><value>Tarih / yenilenmez</value></data>
+  <data name="Legal.Sales.S3.Row3.Cell1" xml:space="preserve"><value>Toplam</value></data>
+  <data name="Legal.Sales.S3.Row3.Cell5" xml:space="preserve"><value>Tutar (TL)</value></data>
+  <data name="Legal.Sales.S3.Item1" xml:space="preserve"><value>Planın kapsamı ödeme özetinde yazar. Ek hizmet satırı, yalnızca satışa açık bir ek hizmet seçildiyse görünür.</value></data>
+  <data name="Legal.Sales.S3.Item2" xml:space="preserve"><value>Sözleşmede geçerli bedel, İşletme’nin onayladığı ödeme özetindeki bedeldir. Onaylanan özet sözleşmenin parçasıdır.</value></data>
+  <data name="Legal.Sales.S4.Heading" xml:space="preserve"><value>Ödeme</value></data>
+  <data name="Legal.Sales.S4.Item1" xml:space="preserve"><value>Ödeme, iyzico Abonelik altyapısıyla {0} alınır.</value></data>
+  <data name="Legal.Sales.S4.Item1.Strong" xml:space="preserve"><value>kredi kartından</value></data>
+  <data name="Legal.Sales.S4.Item2" xml:space="preserve"><value>Ücret, ödeme özetinde yazan dönemin başında peşin alınır.</value></data>
+  <data name="Legal.Sales.S4.Item3" xml:space="preserve"><value>Kart bilgileri iyzico’nun ödeme formuna girilir. Wasla kart numarasını görmez ve saklamaz.{0}</value></data>
+  <data name="Legal.Sales.S4.Item4" xml:space="preserve"><value>Ana ürünün ücreti alınamazsa Wasla bunu bildirir ve 7 gün süre verir. Bu sürede ödeme yapılmazsa hesap askıya alınabilir.</value></data>
+  <data name="Legal.Sales.S5.Heading" xml:space="preserve"><value>Otomatik yenileme</value></data>
+  <data name="Legal.Sales.S5.Item1" xml:space="preserve"><value>Abonelik, yalnızca İşletme ödeme sırasında buna ayrıca ve açıkça onay verirse otomatik yenilenir. Onay kutusu önceden işaretli gelmez.</value></data>
+  <data name="Legal.Sales.S5.Item2" xml:space="preserve"><value>Onayın hangi kalemleri, tutarları ve dönemleri kapsadığı kutunun yanında yazar.</value></data>
+  <data name="Legal.Sales.S5.Item3" xml:space="preserve"><value>Onay verilen her kalem, kendi döneminin sonunda aynı süreyle yenilenir ve ücreti kayıtlı kredi kartından alınır.</value></data>
+  <data name="Legal.Sales.S5.Item4" xml:space="preserve"><value>Onay verilmeyen kalem, ödenen dönemin sonunda sona erer.</value></data>
+  <data name="Legal.Sales.S5.Item5" xml:space="preserve"><value>İşletme, her kalemin yenilenmesini istediği zaman iptal edebilir.</value></data>
+  <data name="Legal.Sales.S6.Heading" xml:space="preserve"><value>Ücret değişikliği</value></data>
+  <data name="Legal.Sales.S6.Text" xml:space="preserve"><value>Ücret değişikliği, ilgili kalem belirtilerek en az 30 gün önce bildirilir. Yeni tutar, ancak İşletme onaylarsa sonraki dönemde uygulanır. İşletme onaylamazsa o hizmet, ödenen dönemin sonunda sona erer ve yeni tutar karttan çekilmez.</value></data>
+  <data name="Legal.Sales.S7.Heading" xml:space="preserve"><value>Hizmetin sunulması</value></data>
+  <data name="Legal.Sales.S7.Text" xml:space="preserve"><value>Satın alınan hizmetler, {0} göre sunulur.</value></data>
+  <data name="Legal.Sales.S7.Text.Link" xml:space="preserve"><value>Teslimat ve İade Şartları’nın 2. maddesine</value></data>
+  <data name="Legal.Sales.S8.Heading" xml:space="preserve"><value>İptal ve iade</value></data>
+  <data name="Legal.Sales.S8.Item1" xml:space="preserve"><value>İptal edilen hizmet, ödenen dönemin sonuna kadar devam eder. Olağan iptalde kalan süre için iade yapılmaz. Yıllık abonelikte kalan aylar da buna dâhildir.</value></data>
+  <data name="Legal.Sales.S8.Item2" xml:space="preserve"><value>İade yapılan durumlar {0}.</value></data>
+  <data name="Legal.Sales.S8.Item2.Link" xml:space="preserve"><value>Teslimat ve İade Şartları’nın 5. maddesindedir</value></data>
+  <data name="Legal.Sales.S8.Item3" xml:space="preserve"><value>Kanundan doğan haklar saklıdır.</value></data>
+  <data name="Legal.Sales.S9.Heading" xml:space="preserve"><value>Cayma hakkı</value></data>
+  <data name="Legal.Sales.S9.Text" xml:space="preserve"><value>6502 sayılı Kanun’daki 14 günlük cayma hakkı tüketicilere tanınmıştır. Bu sözleşme yalnızca ticari veya mesleki amaçla yapılan satın almaları kapsadığından bu hak uygulanmaz.</value></data>
+  <data name="Legal.Sales.S10.Heading" xml:space="preserve"><value>Kişisel veriler</value></data>
+  <data name="Legal.Sales.S10.Text" xml:space="preserve"><value>Ödeme ve abonelik için gereken bilgiler iyzico’ya aktarılır. Hangi verilerin hangi amaçla aktarıldığı {0} ayrıca açıklanır.</value></data>
+  <data name="Legal.Sales.S10.Text.Link" xml:space="preserve"><value>Aydınlatma Metni’nde</value></data>
+  <data name="Legal.Sales.S11.Heading" xml:space="preserve"><value>Uyuşmazlık</value></data>
+  <data name="Legal.Sales.S11.Text" xml:space="preserve"><value>Türk hukuku uygulanır. Yetkili mahkeme kanuna göre belirlenir.</value></data>
+  <data name="Legal.Sales.S12.Heading" xml:space="preserve"><value>Kabul ve kayıt</value></data>
+  <data name="Legal.Sales.S12.Item1" xml:space="preserve"><value>İşletme adına onay veren kişi, İşletme adına işlem yapmaya yetkili olduğunu ve satın almanın ticari veya mesleki amaçla yapıldığını beyan eder.</value></data>
+  <data name="Legal.Sales.S12.Item2" xml:space="preserve"><value>Sözleşme, ödeme sayfasında onay verilmesiyle kurulur.</value></data>
+  <data name="Legal.Sales.S12.Item3" xml:space="preserve"><value>Wasla, onaylanan ödeme özetini, onay anında geçerli sözleşme sürümü ve onay zamanıyla birlikte saklar.</value></data>
+  <data name="Legal.Sales.S12.Item4" xml:space="preserve"><value>İşletme, sözleşmeyi ve ödeme özetini kaydedebilir ve yazdırabilir.</value></data>
   <data name="Signup.Terms.Accept" xml:space="preserve"><value>{0}’nı ve ekindeki {1}’nı okudum, işletmem adına kabul ediyorum.</value></data>
   <data name="Signup.Terms.NoticeLine" xml:space="preserve"><value>Bilgilerinizi nasıl kullandığımız: {0}</value></data>
   <data name="Signup.Terms.Required" xml:space="preserve"><value>Devam etmek için Kullanım Koşulları’nı kabul edin.</value></data>

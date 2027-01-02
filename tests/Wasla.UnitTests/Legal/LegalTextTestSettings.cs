@@ -9,6 +9,7 @@ internal static class LegalTextTestSettings
     public const string Phone = "+90 500 000 00 00";
     public const string Email = "basvuru@wasla.test";
     public const string HostingProvider = "Deneme Hosting";
+    public const string CancellationEmail = "iptal@wasla.test";
 
     /// <summary>What every published text needs.</summary>
     private static readonly Dictionary<string, string?> Facts = new()
@@ -29,6 +30,19 @@ internal static class LegalTextTestSettings
         [Section + "Confirmed:ServerLogs90Days"] = "true",
         [Section + "Confirmed:OrderCustomerData30Days"] = "true",
         [Section + "Confirmed:PageFilesFromOwnServer"] = "true"
+    };
+
+    /// <summary>The about page is published as well, where the full site is.</summary>
+    public static readonly IReadOnlyDictionary<string, string?> About = new Dictionary<string, string?>(UserTexts)
+    {
+        [Section + "Confirmed:RealPlatformOrders"] = "true"
+    };
+
+    /// <summary>The delivery and refund terms and the distance sales contract are published as well, where the full site is.</summary>
+    public static readonly IReadOnlyDictionary<string, string?> SalesTexts = new Dictionary<string, string?>(UserTexts)
+    {
+        [Section + "CancellationEmail"] = CancellationEmail,
+        [Section + "Confirmed:PaymentFlow"] = "true"
     };
 
     /// <summary>The contact form's notice is published; the other texts are not.</summary>

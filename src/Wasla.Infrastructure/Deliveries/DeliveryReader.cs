@@ -1,6 +1,5 @@
 using System.Data.Common;
 using System.Linq.Expressions;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Deliveries;
@@ -12,11 +11,6 @@ using Wasla.Infrastructure.Persistence.Tenant;
 namespace Wasla.Infrastructure.Deliveries;
 
 /// <summary><see cref="IDeliveryReader"/>, from the tenant's own database and a fixed number of statements a read.</summary>
-/// <remarks>
-/// A statement here reads orders, couriers and deliveries together, against the order in which the steps lock them. In a
-/// database without row versioning the two can deadlock. The read then always gives way, never the step, which may already
-/// have told a platform, and is read again.
-/// </remarks>
 internal sealed class DeliveryReader(ICourierModuleGate module, ITenantDbContextFactory dbFactory, ILogger<DeliveryReader> logger) : IDeliveryReader
 {
     /// <summary>More than a restaurant has open at once. Orders a courier has had come first, then the newest.</summary>
@@ -24,9 +18,6 @@ internal sealed class DeliveryReader(ICourierModuleGate module, ITenantDbContext
 
     /// <summary>The notice above the Orders list never grows without end.</summary>
     internal const int MaxUndelivered = 20;
-
-    private const int DeadlockVictim = 1205;
-    private const int MaxAttempts = 4;
 
     private static readonly OrderStatus[] OpenStatuses = [OrderStatus.Preparing, OrderStatus.ReadyForPickup, OrderStatus.OnTheWay];
 
@@ -89,11 +80,14 @@ internal sealed class DeliveryReader(ICourierModuleGate module, ITenantDbContext
 
         var orderIds = facts.Select(o => o.Id).ToList();
         var deliveries = (await RecordsAsync(db, d => orderIds.Contains(d.OrderId), ct).ConfigureAwait(false)).ToLookup(d => d.OrderId);
-        var orders = facts
-            .Where(o => OrderDeliveryPolicy.RestaurantReportsCourierSteps(o.Platform, OrderFulfillmentMode.RestaurantCourier))
-            .OrderBy(o => o.OrderedAt).ThenBy(o => o.Id)
-            .Select(o => ToOrder(o, deliveries[o.Id].OrderBy(d => d.Attempt).ToList()))
-            .ToList();
+        var orders = await WithoutReportsInTheQueueAsync(
+            db,
+            facts
+                .Where(o => OrderDeliveryPolicy.RestaurantReportsCourierSteps(o.Platform, OrderFulfillmentMode.RestaurantCourier))
+                .OrderBy(o => o.OrderedAt).ThenBy(o => o.Id)
+                .Select(o => ToOrder(o, deliveries[o.Id].OrderBy(d => d.Attempt).ToList()))
+                .ToList(),
+            ct).ConfigureAwait(false);
         // Left with nobody Wasla knows, and the platform did not answer: not ready any more, as for DeliveryService.
         var gone = facts.Where(o => HasLeft(o.InternalStatus, o.ProviderCallTarget)).Select(o => o.Id).ToHashSet();
         var stopsOf = stops.ToLookup(s => s.CourierId, s => new DeliveryStop(
@@ -133,7 +127,7 @@ internal sealed class DeliveryReader(ICourierModuleGate module, ITenantDbContext
             return null;
 
         var facts = await db.Orders.AsNoTracking().Where(o => o.Id == orderId).Select(OrderFacts.From).SingleAsync(ct).ConfigureAwait(false);
-        var order = ToOrder(facts, deliveries);
+        var order = (await WithoutReportsInTheQueueAsync(db, [ToOrder(facts, deliveries)], ct).ConfigureAwait(false))[0];
         var current = deliveries[^1];
         var waitsForDecision = order.Undelivered is not null && !IsOpen(current);
         var open = await module.IsOpenAsync(tenantId, ct).ConfigureAwait(false);
@@ -198,27 +192,8 @@ internal sealed class DeliveryReader(ICourierModuleGate module, ITenantDbContext
         return rows.Select(r => new UndeliveredOrder(r.Id, Code(r.WaslaOrderNumber, r.ExternalOrderCode), r.Platform, r.UndeliveredAt ?? r.UpdatedAt)).ToList();
     }
 
-    private async Task<T> ReadAsync<T>(Guid tenantId, Func<TenantDbContext, CancellationToken, Task<T>> read, CancellationToken ct)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            await using var db = await dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
-            try
-            {
-                if (db.Database.IsSqlServer())
-                {
-                    // For this session only: the pool resets it before the connection is used again.
-                    await db.Database.OpenConnectionAsync(ct).ConfigureAwait(false);
-                    await db.Database.ExecuteSqlRawAsync("SET DEADLOCK_PRIORITY LOW;", ct).ConfigureAwait(false);
-                }
-
-                return await read(db, ct).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (attempt < MaxAttempts && (ex as SqlException ?? ex.InnerException as SqlException)?.Number == DeadlockVictim)
-            {
-            }
-        }
-    }
+    private Task<T> ReadAsync<T>(Guid tenantId, Func<TenantDbContext, CancellationToken, Task<T>> read, CancellationToken ct) =>
+        DeliveryReads.RunAsync(dbFactory, tenantId, read, ct);
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetOrderCodesAsync(Guid tenantId, IReadOnlyCollection<Guid> orderIds, CancellationToken ct)
     {
@@ -272,6 +247,30 @@ internal sealed class DeliveryReader(ICourierModuleGate module, ITenantDbContext
             last,
             undelivered,
             gap);
+    }
+
+    /// <summary>
+    /// A courier's report is in the delivery before its platform is asked (WAS-428), and on a slow platform it waits behind
+    /// others. Until a first try has failed nobody refused it, so the order shows no <see cref="PlatformGap.DeliveryNotTaken"/>.
+    /// </summary>
+    private static async Task<IReadOnlyList<DeliveryOrder>> WithoutReportsInTheQueueAsync(
+        TenantDbContext db, IReadOnlyList<DeliveryOrder> orders, CancellationToken ct)
+    {
+        var notTaken = orders.Where(o => o.Gap == PlatformGap.DeliveryNotTaken).Select(o => o.Id).ToList();
+        if (notTaken.Count == 0)
+            return orders;
+
+        var inTheQueue = await (
+                from report in db.CourierOperations.AsNoTracking()
+                where report.State == CourierOperationState.Recorded && report.DueAt != null && report.FailingSince == null
+                join delivery in db.Deliveries.AsNoTracking() on report.DeliveryId equals (Guid?)delivery.Id
+                where notTaken.Contains(delivery.OrderId)
+                select delivery.OrderId)
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+        return inTheQueue.Count == 0
+            ? orders
+            : orders.Select(o => inTheQueue.Contains(o.Id) ? o with { Gap = PlatformGap.None } : o).ToList();
     }
 
     private static bool IsOpen(DeliveryRecord? delivery) => delivery?.Status is DeliveryStatus.Assigned or DeliveryStatus.OnTheWay;

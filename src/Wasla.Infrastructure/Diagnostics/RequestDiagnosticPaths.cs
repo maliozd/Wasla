@@ -22,7 +22,8 @@ public static class RequestDiagnosticPaths
     [
         "/orders/table",
         "/orders/live-data",
-        "/api/print-bridge/jobs/pending"
+        "/api/print-bridge/jobs/pending",
+        "/courier/v1/packages"
     ];
 
     private static readonly string[] QuietExtensions =

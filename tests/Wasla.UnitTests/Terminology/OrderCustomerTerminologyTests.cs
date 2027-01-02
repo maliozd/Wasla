@@ -101,6 +101,14 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Domain.Enums.DeliveryRecipient.Customer",
         "Wasla.Domain.Enums.UndeliveredReason.CustomerDeclined",
         "Wasla.Domain.Enums.UndeliveredReason.CustomerUnreachable",
+        // WAS-428: whom the courier brings the package to, as the couriers' phones get it.
+        "Wasla.Application.Abstractions.Couriers.CarriedPackage.Customer",
+        "Wasla.Application.Abstractions.Couriers.CarriedPackage.ctor(Customer)",
+        "Wasla.Application.Abstractions.Couriers.CourierCustomer",
+        "Wasla.Application.Orders.CustomerShortName",
+        "Wasla.Contracts.Couriers.CourierCustomerDto",
+        "Wasla.Contracts.Couriers.CourierPackageDto.Customer",
+        "Wasla.Contracts.Couriers.CourierPackageDto.ctor(Customer)",
         // WAS-369: removing the order customer's data 30 days after the order ended.
         "Wasla.Application.Abstractions.Dashboard.DashboardResult+RecentOrderRow.CustomerDataRemoved",
         "Wasla.Application.Abstractions.Orders.OrderDetailResult.CustomerDataRemoved",

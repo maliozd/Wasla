@@ -2343,6 +2343,9 @@
   <data name="Pricing.BillingNote" xml:space="preserve">
     <value>Цены являются ориентировочными. Реальный биллинг еще не активен.</value>
   </data>
+  <data name="Pricing.CancelNoteYearly" xml:space="preserve"><value>Годовая плата берётся вперёд. При отмене доступ сохраняется до конца оплаченных 12 месяцев. За оставшиеся месяцы деньги не возвращаются.</value></data>
+  <data name="Pricing.CancelNoteMonthly" xml:space="preserve"><value>При отмене доступ сохраняется до конца оплаченного месяца. За оставшиеся дни деньги не возвращаются.</value></data>
+  <data name="Pricing.CancelNoteRefundCases" xml:space="preserve"><value>Когда деньги возвращаются</value></data>
   <data name="Pricing.Plan.Starter.Name" xml:space="preserve">
     <value>Стартер</value>
   </data>
@@ -7205,6 +7208,9 @@
   <data name="Legal.Fact.Email" xml:space="preserve"><value>Эл. почта</value></data>
   <data name="Legal.Fact.Phone" xml:space="preserve"><value>Телефон</value></data>
   <data name="Legal.Fact.PublishedOn" xml:space="preserve"><value>Дата публикации</value></data>
+  <data name="Legal.Fact.CancellationEmail" xml:space="preserve"><value>способ отмены: адрес эл. почты или страница в панели</value></data>
+  <data name="Legal.Unverified.PlatformOrders" xml:space="preserve"><value>подтвердить реальным заказом</value></data>
+  <data name="Legal.Unverified.PaymentFlow" xml:space="preserve"><value>подтвердить, когда будет готов процесс оплаты</value></data>
   <data name="Legal.Links.Label" xml:space="preserve"><value>Юридические документы</value></data>
   <data name="Legal.Print" xml:space="preserve"><value>Печать или сохранить PDF</value></data>
   <data name="Legal.Frame.Menu" xml:space="preserve"><value>Контакты и юридические документы</value></data>
@@ -7447,6 +7453,144 @@
   <data name="Legal.Annex.S9.Item1" xml:space="preserve"><value>Заведение сообщает своим клиентам и курьерам об обработке их персональных данных.</value></data>
   <data name="Legal.Annex.S9.Item2" xml:space="preserve"><value>Заведение использует данные Клиентов только для заказа. Оно не отправляет Клиентам рекламу без разрешения.</value></data>
   <data name="Legal.Annex.S9.Item3" xml:space="preserve"><value>Заведение бережёт напечатанные чеки и уничтожает те, которые больше не нужны.</value></data>
+  <data name="Legal.About.Title" xml:space="preserve"><value>О нас</value></data>
+  <data name="Legal.About.MetaDescription" xml:space="preserve"><value>Wasla — бренд, который разрабатывает программы для работы ресторанов с заказами и продажами.</value></data>
+  <data name="Legal.About.Subtitle" xml:space="preserve"><value>Программы для работы ресторанов с заказами и продажами</value></data>
+  <data name="Legal.About.Intro" xml:space="preserve"><value>Wasla — бренд, который разрабатывает программы для работы ресторанов с заказами и продажами. Онлайн-заказы и продажи внутри ресторана — разная работа, поэтому для каждой есть свой основной продукт: Wasla Orders и Wasla POS.</value></data>
+  <data name="Legal.About.S1.Heading" xml:space="preserve"><value>Wasla Orders</value></data>
+  <data name="Legal.About.S1.Tagline" xml:space="preserve"><value>Управление онлайн-заказами</value></data>
+  <data name="Legal.About.S1.Text" xml:space="preserve"><value>Wasla Orders создаётся для того, чтобы ресторан следил за онлайн-заказами и управлял ими в одной панели.</value></data>
+  <data name="Legal.About.S1.Item1.Lead" xml:space="preserve"><value>Подключение платформ:</value></data>
+  <data name="Legal.About.S1.Item1" xml:space="preserve"><value>Заказы из Yemeksepeti и Trendyol Go by Uber Eats{0} собираются в одной панели.</value></data>
+  <data name="Legal.About.S1.Item2.Lead" xml:space="preserve"><value>Живой экран:</value></data>
+  <data name="Legal.About.S1.Item2" xml:space="preserve"><value>Заказы видны на одном экране от приготовления до доставки.</value></data>
+  <data name="Legal.About.S1.Item3.Lead" xml:space="preserve"><value>Уведомления о заказах:</value></data>
+  <data name="Legal.About.S1.Item3" xml:space="preserve"><value>Новый заказ выделяется на экране и сопровождается звуком.</value></data>
+  <data name="Legal.About.S1.Item4.Lead" xml:space="preserve"><value>Отчёты:</value></data>
+  <data name="Legal.About.S1.Item4" xml:space="preserve"><value>Количество и сумма онлайн-заказов видны по периодам и платформам. Отчёты входят в план Pro.</value></data>
+  <data name="Legal.About.S2.Heading" xml:space="preserve"><value>Wasla POS</value></data>
+  <data name="Legal.About.S2.Tagline" xml:space="preserve"><value>Продажи и касса внутри ресторана</value></data>
+  <data name="Legal.About.S2.Text" xml:space="preserve"><value>Wasla POS — самостоятельный продукт, который создаётся для работы со столами, открытыми счетами, продажами у стойки и кассой внутри ресторана.</value></data>
+  <data name="Legal.About.S2.Item1.Lead" xml:space="preserve"><value>Стол и счёт:</value></data>
+  <data name="Legal.About.S2.Item1" xml:space="preserve"><value>Заказ добавляется к столу, открытый счёт остаётся под контролем.</value></data>
+  <data name="Legal.About.S2.Item2.Lead" xml:space="preserve"><value>Продажа у стойки:</value></data>
+  <data name="Legal.About.S2.Item2" xml:space="preserve"><value>Товары выбираются на сенсорном экране, продажа завершается без открытия стола.</value></data>
+  <data name="Legal.About.S2.Item3.Lead" xml:space="preserve"><value>Касса:</value></data>
+  <data name="Legal.About.S2.Item3" xml:space="preserve"><value>Оплата принимается, продажа закрывается.</value></data>
+  <data name="Legal.About.S2.Status" xml:space="preserve"><value>Wasla POS находится в разработке и пока не продаётся.</value></data>
+  <data name="Legal.About.S3.Heading" xml:space="preserve"><value>Другие решения, которые мы разрабатываем</value></data>
+  <data name="Legal.About.S3.Item1.Lead" xml:space="preserve"><value>Веб-заказы:</value></data>
+  <data name="Legal.About.S3.Item1" xml:space="preserve"><value>Ресторан принимает заказы от своих гостей напрямую, на собственной странице заказов. Заказы обрабатываются в Wasla Orders.</value></data>
+  <data name="Legal.About.S3.Item2.Lead" xml:space="preserve"><value>Wasla Kurye:</value></data>
+  <data name="Legal.About.S3.Item2" xml:space="preserve"><value>Создаётся для управления доставками, которые выполняют собственные курьеры ресторана.</value></data>
+  <data name="Legal.About.S3.Status" xml:space="preserve"><value>Эти решения пока недоступны клиентам.</value></data>
+  <data name="Legal.About.S4.Heading" xml:space="preserve"><value>Кто управляет Wasla?</value></data>
+  <data name="Legal.About.S4.Text" xml:space="preserve"><value>Сервисом Wasla в Турции управляет {0}. Наш адрес и телефон указаны на странице «{1}».</value></data>
+  <data name="Legal.Delivery.Title" xml:space="preserve"><value>Условия предоставления и возврата</value></data>
+  <data name="Legal.Delivery.MetaDescription" xml:space="preserve"><value>Предоставление услуги, отмена и возврат по платным подпискам заведений, которые покупают Wasla в коммерческих или профессиональных целях.</value></data>
+  <data name="Legal.Delivery.S1.Heading" xml:space="preserve"><value>Область действия</value></data>
+  <data name="Legal.Delivery.S1.Item1" xml:space="preserve"><value>Эти условия действуют для платных подписок заведений, которые покупают Wasla в коммерческих или профессиональных целях («Заведение»).</value></data>
+  <data name="Legal.Delivery.S1.Item2.Lead" xml:space="preserve"><value>Основной продукт:</value></data>
+  <data name="Legal.Delivery.S1.Item2" xml:space="preserve"><value>продукт Wasla, открытый для продажи, который Заведение выбирает при покупке.</value></data>
+  <data name="Legal.Delivery.S1.Item3.Lead" xml:space="preserve"><value>Дополнительная услуга:</value></data>
+  <data name="Legal.Delivery.S1.Item3" xml:space="preserve"><value>услуга Wasla, открытая для продажи, которая используется вместе с основным продуктом и оплачивается отдельно.</value></data>
+  <data name="Legal.Delivery.S1.Item4" xml:space="preserve"><value>Купить можно те продукты и услуги, которые показаны на экране покупки. Бесплатный пилот под эти условия не подпадает.</value></data>
+  <data name="Legal.Delivery.S2.Heading" xml:space="preserve"><value>Предоставление услуги</value></data>
+  <data name="Legal.Delivery.S2.Item1" xml:space="preserve"><value>Wasla — программный сервис. Физические товары не отправляются, плата за доставку не взимается.</value></data>
+  <data name="Legal.Delivery.S2.Item2" xml:space="preserve"><value>После подтверждения оплаты купленная услуга подготавливается; когда она открыта для использования, Заведению сообщают.</value></data>
+  <data name="Legal.Delivery.S2.Item3" xml:space="preserve"><value>Продукты, работающие через интернет, открываются в панели. Продукты, которые устанавливаются на устройство, используются после установки и активации.</value></data>
+  <data name="Legal.Delivery.S2.Item4" xml:space="preserve"><value>Подключение платформы заказов зависит от согласия этой платформы и от сведений, которые предоставит Заведение.</value></data>
+  <data name="Legal.Delivery.S2.Item5" xml:space="preserve"><value>Необходимое оборудование и услуги, такие как компьютер, принтер и интернет, обеспечивает Заведение.</value></data>
+  <data name="Legal.Delivery.S3.Heading" xml:space="preserve"><value>Отмена</value></data>
+  <data name="Legal.Delivery.S3.Item1" xml:space="preserve"><value>Заведение может в любое время отменить продление каждой купленной услуги отдельно. Для этого используется {0}.</value></data>
+  <data name="Legal.Delivery.S3.Item2" xml:space="preserve"><value>Отменённая услуга работает до конца оплаченного периода. За следующий период плата не взимается.</value></data>
+  <data name="Legal.Delivery.S4.Heading" xml:space="preserve"><value>Возврат при обычной отмене</value></data>
+  <data name="Legal.Delivery.S4.Text" xml:space="preserve"><value>Если Заведение отменяет услугу по собственному желанию, за оставшееся время начавшегося периода деньги не возвращаются. Это правило действует для месячных и годовых подписок. В годовой подписке оно распространяется и на оставшиеся месяцы.</value></data>
+  <data name="Legal.Delivery.S5.Heading" xml:space="preserve"><value>Когда деньги возвращаются</value></data>
+  <data name="Legal.Delivery.S5.Item1.Lead" xml:space="preserve"><value>Ошибочное или двойное списание:</value></data>
+  <data name="Legal.Delivery.S5.Item1" xml:space="preserve"><value>Излишне списанная сумма возвращается.</value></data>
+  <data name="Legal.Delivery.S5.Item2.Lead" xml:space="preserve"><value>Списание за следующий период несмотря на отмену:</value></data>
+  <data name="Legal.Delivery.S5.Item2" xml:space="preserve"><value>Списанная сумма возвращается полностью.</value></data>
+  <data name="Legal.Delivery.S5.Item3.Lead" xml:space="preserve"><value>Непреодолимая сила:</value></data>
+  <data name="Legal.Delivery.S5.Item3" xml:space="preserve"><value>Если договор расторгнут по {0} из-за события, которое длится больше 30 дней, плата за оставшийся срок возвращается.</value></data>
+  <data name="Legal.Delivery.S5.Item3.Link" xml:space="preserve"><value>разделу 9 Условий использования</value></data>
+  <data name="Legal.Delivery.S5.Item4.Lead" xml:space="preserve"><value>Изменение или передача договора:</value></data>
+  <data name="Legal.Delivery.S5.Item4" xml:space="preserve"><value>Если Заведение не согласно с изменением или передачей, описанными в {0}, и расторгает договор, плата за оставшийся срок возвращается.</value></data>
+  <data name="Legal.Delivery.S5.Item4.Link" xml:space="preserve"><value>разделе 13 Условий использования</value></data>
+  <data name="Legal.Delivery.S5.Text" xml:space="preserve"><value>Права, вытекающие из закона, сохраняются.</value></data>
+  <data name="Legal.Delivery.S6.Heading" xml:space="preserve"><value>Запрос на возврат</value></data>
+  <data name="Legal.Delivery.S6.Text" xml:space="preserve"><value>Запрос на возврат отправляют на адрес {0} с указанием услуги. Деньги возвращаются на кредитную карту, с которой была оплата. Срок зачисления на карту зависит от банка.</value></data>
+  <data name="Legal.Sales.Title" xml:space="preserve"><value>Договор дистанционной продажи</value></data>
+  <data name="Legal.Sales.MetaDescription" xml:space="preserve"><value>Условия продажи продуктов, планов и услуг Wasla, которые заведение покупает через интернет.</value></data>
+  <data name="Legal.Sales.S1.Heading" xml:space="preserve"><value>Стороны</value></data>
+  <data name="Legal.Sales.S1.Item1.Lead" xml:space="preserve"><value>Поставщик услуги:</value></data>
+  <data name="Legal.Sales.S1.Item1" xml:space="preserve"><value>{0} («Wasla»). Адрес и телефон указаны на странице «{1}». Эл. почта: {2}</value></data>
+  <data name="Legal.Sales.S1.Item2.Lead" xml:space="preserve"><value>Покупатель:</value></data>
+  <data name="Legal.Sales.S1.Item2" xml:space="preserve"><value>Официальное наименование для счёта, указанное при покупке («Заведение»). Покупает Wasla в коммерческих или профессиональных целях.</value></data>
+  <data name="Legal.Sales.S2.Heading" xml:space="preserve"><value>Предмет и область действия</value></data>
+  <data name="Legal.Sales.S2.Item1" xml:space="preserve"><value>Этот договор определяет условия продажи продуктов, планов и услуг, которые Заведение покупает через интернет и которые указаны в сводке платежа.</value></data>
+  <data name="Legal.Sales.S2.Item2" xml:space="preserve"><value>Продукты и услуги, которых нет в сводке платежа, не являются предметом этого договора.</value></data>
+  <data name="Legal.Sales.S2.Item3" xml:space="preserve"><value>В одном аккаунте заведения одновременно используется только один основной продукт.</value></data>
+  <data name="Legal.Sales.S2.Item4" xml:space="preserve"><value>Договор предназначен только для покупок в коммерческих или профессиональных целях. Потребителям продажа не ведётся.</value></data>
+  <data name="Legal.Sales.S2.Item5" xml:space="preserve"><value>Документы «{0}» и «{1}» являются частью этого договора.</value></data>
+  <data name="Legal.Sales.S3.Heading" xml:space="preserve"><value>Сводка платежа и цена</value></data>
+  <data name="Legal.Sales.S3.Text" xml:space="preserve"><value>Перед оплатой каждая выбранная Заведением позиция показана отдельной строкой:</value></data>
+  <data name="Legal.Sales.S3.Column1" xml:space="preserve"><value>Позиция</value></data>
+  <data name="Legal.Sales.S3.Column2" xml:space="preserve"><value>Период</value></data>
+  <data name="Legal.Sales.S3.Column3" xml:space="preserve"><value>Цена</value></data>
+  <data name="Legal.Sales.S3.Column4" xml:space="preserve"><value>НДС</value></data>
+  <data name="Legal.Sales.S3.Column5" xml:space="preserve"><value>К оплате сегодня</value></data>
+  <data name="Legal.Sales.S3.Column6" xml:space="preserve"><value>Следующий платёж</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell1" xml:space="preserve"><value>Основной продукт – план</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell2" xml:space="preserve"><value>Месяц / год</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell3" xml:space="preserve"><value>Сумма (TL)</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell4" xml:space="preserve"><value>Статус НДС</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell5" xml:space="preserve"><value>Сумма (TL)</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell6" xml:space="preserve"><value>Дата / не продлевается</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell1" xml:space="preserve"><value>Выбранная дополнительная услуга, если есть</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell2" xml:space="preserve"><value>Период</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell3" xml:space="preserve"><value>Сумма (TL)</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell4" xml:space="preserve"><value>Статус НДС</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell5" xml:space="preserve"><value>Сумма (TL)</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell6" xml:space="preserve"><value>Дата / не продлевается</value></data>
+  <data name="Legal.Sales.S3.Row3.Cell1" xml:space="preserve"><value>Итого</value></data>
+  <data name="Legal.Sales.S3.Row3.Cell5" xml:space="preserve"><value>Сумма (TL)</value></data>
+  <data name="Legal.Sales.S3.Item1" xml:space="preserve"><value>Состав плана указан в сводке платежа. Строка дополнительной услуги появляется, только если выбрана дополнительная услуга, открытая для продажи.</value></data>
+  <data name="Legal.Sales.S3.Item2" xml:space="preserve"><value>По договору действует цена из сводки платежа, одобренной Заведением. Одобренная сводка — часть договора.</value></data>
+  <data name="Legal.Sales.S4.Heading" xml:space="preserve"><value>Оплата</value></data>
+  <data name="Legal.Sales.S4.Item1" xml:space="preserve"><value>Оплата списывается {0} через сервис подписок iyzico.</value></data>
+  <data name="Legal.Sales.S4.Item1.Strong" xml:space="preserve"><value>с кредитной карты</value></data>
+  <data name="Legal.Sales.S4.Item2" xml:space="preserve"><value>Плата берётся вперёд, в начале периода, указанного в сводке платежа.</value></data>
+  <data name="Legal.Sales.S4.Item3" xml:space="preserve"><value>Данные карты вводятся в платёжную форму iyzico. Wasla не видит и не хранит номер карты.{0}</value></data>
+  <data name="Legal.Sales.S4.Item4" xml:space="preserve"><value>Если плату за основной продукт не удалось списать, Wasla сообщает об этом и даёт 7 дней. Если за это время оплаты нет, аккаунт может быть приостановлен.</value></data>
+  <data name="Legal.Sales.S5.Heading" xml:space="preserve"><value>Автоматическое продление</value></data>
+  <data name="Legal.Sales.S5.Item1" xml:space="preserve"><value>Подписка продлевается автоматически, только если Заведение при оплате отдельно и прямо согласилось на это. Флажок согласия заранее не отмечен.</value></data>
+  <data name="Legal.Sales.S5.Item2" xml:space="preserve"><value>Какие позиции, суммы и периоды охватывает согласие, написано рядом с флажком.</value></data>
+  <data name="Legal.Sales.S5.Item3" xml:space="preserve"><value>Каждая позиция, на которую дано согласие, в конце своего периода продлевается на такой же срок, а плата списывается с сохранённой кредитной карты.</value></data>
+  <data name="Legal.Sales.S5.Item4" xml:space="preserve"><value>Позиция без согласия заканчивается в конце оплаченного периода.</value></data>
+  <data name="Legal.Sales.S5.Item5" xml:space="preserve"><value>Заведение может в любое время отменить продление каждой позиции.</value></data>
+  <data name="Legal.Sales.S6.Heading" xml:space="preserve"><value>Изменение цены</value></data>
+  <data name="Legal.Sales.S6.Text" xml:space="preserve"><value>Об изменении цены сообщают не менее чем за 30 дней с указанием позиции. Новая сумма действует со следующего периода, только если Заведение согласно. Если не согласно, эта услуга заканчивается в конце оплаченного периода и новая сумма с карты не списывается.</value></data>
+  <data name="Legal.Sales.S7.Heading" xml:space="preserve"><value>Предоставление услуги</value></data>
+  <data name="Legal.Sales.S7.Text" xml:space="preserve"><value>Купленные услуги предоставляются согласно {0}.</value></data>
+  <data name="Legal.Sales.S7.Text.Link" xml:space="preserve"><value>разделу 2 Условий предоставления и возврата</value></data>
+  <data name="Legal.Sales.S8.Heading" xml:space="preserve"><value>Отмена и возврат</value></data>
+  <data name="Legal.Sales.S8.Item1" xml:space="preserve"><value>Отменённая услуга работает до конца оплаченного периода. При обычной отмене деньги за оставшийся срок не возвращаются. В годовой подписке это относится и к оставшимся месяцам.</value></data>
+  <data name="Legal.Sales.S8.Item2" xml:space="preserve"><value>Когда деньги возвращаются, указано в {0}.</value></data>
+  <data name="Legal.Sales.S8.Item2.Link" xml:space="preserve"><value>разделе 5 Условий предоставления и возврата</value></data>
+  <data name="Legal.Sales.S8.Item3" xml:space="preserve"><value>Права, вытекающие из закона, сохраняются.</value></data>
+  <data name="Legal.Sales.S9.Heading" xml:space="preserve"><value>Право на отказ</value></data>
+  <data name="Legal.Sales.S9.Text" xml:space="preserve"><value>Право на отказ в течение 14 дней по Закону № 6502 предоставлено потребителям. Этот договор охватывает только покупки в коммерческих или профессиональных целях, поэтому это право не применяется.</value></data>
+  <data name="Legal.Sales.S10.Heading" xml:space="preserve"><value>Персональные данные</value></data>
+  <data name="Legal.Sales.S10.Text" xml:space="preserve"><value>Сведения, нужные для оплаты и подписки, передаются iyzico. Какие данные и с какой целью передаются, отдельно объяснено в {0}.</value></data>
+  <data name="Legal.Sales.S10.Text.Link" xml:space="preserve"><value>Уведомлении о персональных данных</value></data>
+  <data name="Legal.Sales.S11.Heading" xml:space="preserve"><value>Споры</value></data>
+  <data name="Legal.Sales.S11.Text" xml:space="preserve"><value>Применяется турецкое право. Компетентный суд определяется по закону.</value></data>
+  <data name="Legal.Sales.S12.Heading" xml:space="preserve"><value>Принятие и запись</value></data>
+  <data name="Legal.Sales.S12.Item1" xml:space="preserve"><value>Тот, кто даёт согласие от имени Заведения, заявляет, что вправе действовать от его имени и что покупка делается в коммерческих или профессиональных целях.</value></data>
+  <data name="Legal.Sales.S12.Item2" xml:space="preserve"><value>Договор заключается, когда на странице оплаты дано согласие.</value></data>
+  <data name="Legal.Sales.S12.Item3" xml:space="preserve"><value>Wasla хранит одобренную сводку платежа вместе с версией договора, действующей в момент согласия, и временем согласия.</value></data>
+  <data name="Legal.Sales.S12.Item4" xml:space="preserve"><value>Заведение может сохранить и распечатать договор и сводку платежа.</value></data>
   <data name="Signup.Terms.Accept" xml:space="preserve"><value>Я прочитал(а) документ «{0}» и приложение «{1}» и принимаю их от имени моего заведения.</value></data>
   <data name="Signup.Terms.NoticeLine" xml:space="preserve"><value>Как мы используем ваши данные: {0}</value></data>
   <data name="Signup.Terms.Required" xml:space="preserve"><value>Чтобы продолжить, примите Условия использования.</value></data>

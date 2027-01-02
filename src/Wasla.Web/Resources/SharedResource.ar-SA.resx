@@ -2319,6 +2319,9 @@
   <data name="Pricing.Cta.StartProPlus" xml:space="preserve"><value>ابدأ مع Pro+</value></data>
   <data name="Pricing.Cta.RequestOffer" xml:space="preserve"><value>اطلب عرضًا</value></data>
   <data name="Pricing.BillingNote" xml:space="preserve"><value>الأسعار إرشادية. الفوترة الفعلية غير مفعّلة بعد.</value></data>
+  <data name="Pricing.CancelNoteYearly" xml:space="preserve"><value>تُحصَّل الرسوم السنوية مقدمًا. إذا ألغيت يستمر وصولك حتى نهاية فترة 12 شهرًا التي دفعتها. ولا يُردّ مبلغ عن الأشهر المتبقية.</value></data>
+  <data name="Pricing.CancelNoteMonthly" xml:space="preserve"><value>إذا ألغيت يستمر وصولك حتى نهاية الفترة الشهرية التي دفعتها. ولا يُردّ مبلغ عن الأيام المتبقية.</value></data>
+  <data name="Pricing.CancelNoteRefundCases" xml:space="preserve"><value>الحالات التي يُردّ فيها المبلغ</value></data>
   <data name="Pricing.Plan.Starter.Name" xml:space="preserve"><value>Starter</value></data>
   <data name="Pricing.Plan.Starter.Description" xml:space="preserve"><value>للمطاعم الصغيرة والإعداد لأول مرة</value></data>
   <data name="Pricing.Plan.Starter.Feature1" xml:space="preserve"><value>لوحة طلبات أساسية</value></data>
@@ -6829,6 +6832,9 @@
   <data name="Legal.Fact.Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
   <data name="Legal.Fact.Phone" xml:space="preserve"><value>الهاتف</value></data>
   <data name="Legal.Fact.PublishedOn" xml:space="preserve"><value>تاريخ النشر</value></data>
+  <data name="Legal.Fact.CancellationEmail" xml:space="preserve"><value>طريقة الإلغاء: عنوان بريد إلكتروني أو صفحة في اللوحة</value></data>
+  <data name="Legal.Unverified.PlatformOrders" xml:space="preserve"><value>يُتحقق منه بطلب حقيقي</value></data>
+  <data name="Legal.Unverified.PaymentFlow" xml:space="preserve"><value>يُتحقق منه عند إنشاء مسار الدفع</value></data>
   <data name="Legal.Links.Label" xml:space="preserve"><value>النصوص القانونية</value></data>
   <data name="Legal.Print" xml:space="preserve"><value>طباعة أو حفظ PDF</value></data>
   <data name="Legal.Frame.Menu" xml:space="preserve"><value>التواصل والنصوص القانونية</value></data>
@@ -7071,6 +7077,144 @@
   <data name="Legal.Annex.S9.Item1" xml:space="preserve"><value>تُعلِم المنشأة زبائنها وسائقيها بمعالجة بياناتهم الشخصية.</value></data>
   <data name="Legal.Annex.S9.Item2" xml:space="preserve"><value>لا تستخدم المنشأة بيانات الزبائن إلا للطلب. ولا ترسل إليهم رسائل إعلانية دون إذن.</value></data>
   <data name="Legal.Annex.S9.Item3" xml:space="preserve"><value>تحمي المنشأة الإيصالات المطبوعة وتتلف ما انتهت الحاجة إليه.</value></data>
+  <data name="Legal.About.Title" xml:space="preserve"><value>من نحن</value></data>
+  <data name="Legal.About.MetaDescription" xml:space="preserve"><value>Wasla علامة تجارية تطوّر برمجيات لعمليات الطلبات والمبيعات في المطاعم.</value></data>
+  <data name="Legal.About.Subtitle" xml:space="preserve"><value>برمجيات لأعمال الطلبات والمبيعات في المطاعم</value></data>
+  <data name="Legal.About.Intro" xml:space="preserve"><value>Wasla علامة تجارية تطوّر برمجيات لعمليات الطلبات والمبيعات في المطاعم. ولأن الطلبات عبر الإنترنت والبيع داخل المطعم عملان مختلفان، يُدار كل منهما بمنتج رئيسي مستقل: Wasla Orders وWasla POS.</value></data>
+  <data name="Legal.About.S1.Heading" xml:space="preserve"><value>Wasla Orders</value></data>
+  <data name="Legal.About.S1.Tagline" xml:space="preserve"><value>إدارة الطلبات عبر الإنترنت</value></data>
+  <data name="Legal.About.S1.Text" xml:space="preserve"><value>يُطوَّر Wasla Orders ليتابع المطعم طلباته عبر الإنترنت ويديرها من لوحة واحدة.</value></data>
+  <data name="Legal.About.S1.Item1.Lead" xml:space="preserve"><value>الربط بالمنصات:</value></data>
+  <data name="Legal.About.S1.Item1" xml:space="preserve"><value>تُجمع طلبات Yemeksepeti وTrendyol Go by Uber Eats{0} في اللوحة نفسها.</value></data>
+  <data name="Legal.About.S1.Item2.Lead" xml:space="preserve"><value>الشاشة المباشرة:</value></data>
+  <data name="Legal.About.S1.Item2" xml:space="preserve"><value>تُتابَع الطلبات على شاشة واحدة من التحضير حتى التسليم.</value></data>
+  <data name="Legal.About.S1.Item3.Lead" xml:space="preserve"><value>إشعارات الطلبات:</value></data>
+  <data name="Legal.About.S1.Item3" xml:space="preserve"><value>يبرز الطلب الجديد على الشاشة ويُعلَن عنه بالصوت.</value></data>
+  <data name="Legal.About.S1.Item4.Lead" xml:space="preserve"><value>التقارير:</value></data>
+  <data name="Legal.About.S1.Item4" xml:space="preserve"><value>يظهر عدد الطلبات عبر الإنترنت ومبلغها حسب الفترة والمنصة. وتُقدَّم التقارير في خطة Pro.</value></data>
+  <data name="Legal.About.S2.Heading" xml:space="preserve"><value>Wasla POS</value></data>
+  <data name="Legal.About.S2.Tagline" xml:space="preserve"><value>البيع والصندوق داخل المطعم</value></data>
+  <data name="Legal.About.S2.Text" xml:space="preserve"><value>Wasla POS منتج مستقل يُطوَّر لإدارة الطاولات والحسابات المفتوحة والبيع على الكاونتر وعمليات الصندوق داخل المطعم.</value></data>
+  <data name="Legal.About.S2.Item1.Lead" xml:space="preserve"><value>الطاولة والحساب:</value></data>
+  <data name="Legal.About.S2.Item1" xml:space="preserve"><value>تُضاف الطلبات إلى الطاولة ويُتابَع الحساب المفتوح.</value></data>
+  <data name="Legal.About.S2.Item2.Lead" xml:space="preserve"><value>البيع على الكاونتر:</value></data>
+  <data name="Legal.About.S2.Item2" xml:space="preserve"><value>تُختار المنتجات من شاشة اللمس ويكتمل البيع دون فتح طاولة.</value></data>
+  <data name="Legal.About.S2.Item3.Lead" xml:space="preserve"><value>الصندوق:</value></data>
+  <data name="Legal.About.S2.Item3" xml:space="preserve"><value>يُحصَّل الحساب ويُغلَق البيع.</value></data>
+  <data name="Legal.About.S2.Status" xml:space="preserve"><value>Wasla POS قيد التطوير ولم يُطرح للبيع بعد.</value></data>
+  <data name="Legal.About.S3.Heading" xml:space="preserve"><value>حلول أخرى نطوّرها</value></data>
+  <data name="Legal.About.S3.Item1.Lead" xml:space="preserve"><value>طلبات الويب:</value></data>
+  <data name="Legal.About.S3.Item1" xml:space="preserve"><value>يتيح للمطعم استقبال الطلبات مباشرة من زبائنه عبر صفحة الطلبات الخاصة به. وتُدار الطلبات في Wasla Orders.</value></data>
+  <data name="Legal.About.S3.Item2.Lead" xml:space="preserve"><value>Wasla Kurye:</value></data>
+  <data name="Legal.About.S3.Item2" xml:space="preserve"><value>يُطوَّر ليدير المطعم عمليات التوصيل التي ينفذها مندوبوه.</value></data>
+  <data name="Legal.About.S3.Status" xml:space="preserve"><value>هذه الحلول غير متاحة للعملاء بعد.</value></data>
+  <data name="Legal.About.S4.Heading" xml:space="preserve"><value>من يشغّل Wasla؟</value></data>
+  <data name="Legal.About.S4.Text" xml:space="preserve"><value>يشغّل خدمة Wasla في تركيا {0}. ويوجد عنواننا ورقم هاتفنا في صفحة «{1}».</value></data>
+  <data name="Legal.Delivery.Title" xml:space="preserve"><value>شروط التسليم والاسترداد</value></data>
+  <data name="Legal.Delivery.MetaDescription" xml:space="preserve"><value>تقديم الخدمة والإلغاء والاسترداد في الاشتراكات المدفوعة للمنشآت التي تشتري Wasla لغرض تجاري أو مهني.</value></data>
+  <data name="Legal.Delivery.S1.Heading" xml:space="preserve"><value>النطاق</value></data>
+  <data name="Legal.Delivery.S1.Item1" xml:space="preserve"><value>تسري هذه الشروط على الاشتراكات المدفوعة للمنشآت التي تشتري Wasla لغرض تجاري أو مهني («المنشأة»).</value></data>
+  <data name="Legal.Delivery.S1.Item2.Lead" xml:space="preserve"><value>المنتج الرئيسي:</value></data>
+  <data name="Legal.Delivery.S1.Item2" xml:space="preserve"><value>منتج Wasla المطروح للبيع الذي تختاره المنشأة أثناء الشراء.</value></data>
+  <data name="Legal.Delivery.S1.Item3.Lead" xml:space="preserve"><value>الخدمة الإضافية:</value></data>
+  <data name="Legal.Delivery.S1.Item3" xml:space="preserve"><value>خدمة من Wasla مطروحة للبيع تُستخدم مع المنتج الرئيسي وتُحتسب رسومها على حدة.</value></data>
+  <data name="Legal.Delivery.S1.Item4" xml:space="preserve"><value>المنتجات والخدمات التي يمكن شراؤها هي المعروضة على شاشة الشراء. ولا تشمل هذه الشروط الاستخدام التجريبي المجاني.</value></data>
+  <data name="Legal.Delivery.S2.Heading" xml:space="preserve"><value>تقديم الخدمة</value></data>
+  <data name="Legal.Delivery.S2.Item1" xml:space="preserve"><value>Wasla خدمة برمجية. لا يُرسَل أي منتج مادي ولا تُحصَّل رسوم شحن.</value></data>
+  <data name="Legal.Delivery.S2.Item2" xml:space="preserve"><value>بعد تأكيد الدفع تُجهَّز الخدمة المشتراة، وتُبلَّغ المنشأة عند إتاحتها للاستخدام.</value></data>
+  <data name="Legal.Delivery.S2.Item3" xml:space="preserve"><value>يُدخَل إلى المنتجات المستخدمة عبر الإنترنت من اللوحة. أما المنتجات التي تُثبَّت على جهاز فتُستخدم بعد التثبيت والتفعيل.</value></data>
+  <data name="Legal.Delivery.S2.Item4" xml:space="preserve"><value>يتوقف ربط منصة طلبات على موافقة تلك المنصة وعلى المعلومات التي تقدّمها المنشأة.</value></data>
+  <data name="Legal.Delivery.S2.Item5" xml:space="preserve"><value>توفّر المنشأة ما يلزم من أجهزة وخدمات، مثل الكمبيوتر والطابعة والاتصال بالإنترنت.</value></data>
+  <data name="Legal.Delivery.S3.Heading" xml:space="preserve"><value>الإلغاء</value></data>
+  <data name="Legal.Delivery.S3.Item1" xml:space="preserve"><value>يمكن للمنشأة إلغاء تجديد كل خدمة اشترتها على حدة في أي وقت. ويُستخدم لذلك {0}.</value></data>
+  <data name="Legal.Delivery.S3.Item2" xml:space="preserve"><value>تستمر الخدمة الملغاة حتى نهاية الفترة المدفوعة. ولا تُحصَّل رسوم عن الفترة التالية.</value></data>
+  <data name="Legal.Delivery.S4.Heading" xml:space="preserve"><value>الاسترداد عند الإلغاء العادي</value></data>
+  <data name="Legal.Delivery.S4.Text" xml:space="preserve"><value>عندما تلغي المنشأة برغبتها، لا يُردّ مبلغ عن المدة المتبقية من فترة بدأت. وتسري هذه القاعدة على الاشتراكات الشهرية والسنوية. وتشمل في الاشتراك السنوي الأشهر المتبقية أيضًا.</value></data>
+  <data name="Legal.Delivery.S5.Heading" xml:space="preserve"><value>الحالات التي يُردّ فيها المبلغ</value></data>
+  <data name="Legal.Delivery.S5.Item1.Lead" xml:space="preserve"><value>تحصيل خاطئ أو مزدوج:</value></data>
+  <data name="Legal.Delivery.S5.Item1" xml:space="preserve"><value>يُردّ المبلغ المحصَّل زيادة.</value></data>
+  <data name="Legal.Delivery.S5.Item2.Lead" xml:space="preserve"><value>تحصيل عن الفترة التالية رغم الإلغاء:</value></data>
+  <data name="Legal.Delivery.S5.Item2" xml:space="preserve"><value>يُردّ المبلغ المحصَّل كاملًا.</value></data>
+  <data name="Legal.Delivery.S5.Item3.Lead" xml:space="preserve"><value>القوة القاهرة:</value></data>
+  <data name="Legal.Delivery.S5.Item3" xml:space="preserve"><value>إذا فُسخ العقد وفق {0} بسبب حدث استمر أكثر من 30 يومًا، تُردّ الرسوم الخاصة بالمدة المتبقية.</value></data>
+  <data name="Legal.Delivery.S5.Item3.Link" xml:space="preserve"><value>المادة 9 من شروط الاستخدام</value></data>
+  <data name="Legal.Delivery.S5.Item4.Lead" xml:space="preserve"><value>تغيير العقد أو التنازل عنه:</value></data>
+  <data name="Legal.Delivery.S5.Item4" xml:space="preserve"><value>إذا لم تقبل المنشأة التغيير أو التنازل المذكور في {0} وفسخت العقد، تُردّ الرسوم الخاصة بالمدة المتبقية.</value></data>
+  <data name="Legal.Delivery.S5.Item4.Link" xml:space="preserve"><value>المادة 13 من شروط الاستخدام</value></data>
+  <data name="Legal.Delivery.S5.Text" xml:space="preserve"><value>تبقى الحقوق الناشئة عن القانون محفوظة.</value></data>
+  <data name="Legal.Delivery.S6.Heading" xml:space="preserve"><value>طلب الاسترداد</value></data>
+  <data name="Legal.Delivery.S6.Text" xml:space="preserve"><value>يُرسَل طلب الاسترداد إلى {0} مع ذكر الخدمة المعنية. ويُعاد المبلغ إلى بطاقة الائتمان التي تم الدفع بها. وقد تختلف مدة ظهوره على البطاقة حسب البنك.</value></data>
+  <data name="Legal.Sales.Title" xml:space="preserve"><value>عقد البيع عن بُعد</value></data>
+  <data name="Legal.Sales.MetaDescription" xml:space="preserve"><value>شروط بيع منتجات Wasla وخططه وخدماته التي تشتريها المنشأة عبر الإنترنت.</value></data>
+  <data name="Legal.Sales.S1.Heading" xml:space="preserve"><value>الطرفان</value></data>
+  <data name="Legal.Sales.S1.Item1.Lead" xml:space="preserve"><value>مقدّم الخدمة:</value></data>
+  <data name="Legal.Sales.S1.Item1" xml:space="preserve"><value>{0} («Wasla»). عنوانه ورقم هاتفه في صفحة «{1}». البريد الإلكتروني: {2}</value></data>
+  <data name="Legal.Sales.S1.Item2.Lead" xml:space="preserve"><value>المشتري:</value></data>
+  <data name="Legal.Sales.S1.Item2" xml:space="preserve"><value>الاسم الرسمي للفاتورة المدوَّن أثناء الشراء («المنشأة»). تشتري Wasla لغرض تجاري أو مهني.</value></data>
+  <data name="Legal.Sales.S2.Heading" xml:space="preserve"><value>الموضوع والنطاق</value></data>
+  <data name="Legal.Sales.S2.Item1" xml:space="preserve"><value>ينظّم هذا العقد شروط بيع المنتجات والخطط والخدمات التي تشتريها المنشأة عبر الإنترنت والمذكورة في ملخص الدفع.</value></data>
+  <data name="Legal.Sales.S2.Item2" xml:space="preserve"><value>المنتجات والخدمات غير الواردة في ملخص الدفع ليست موضوع هذا العقد.</value></data>
+  <data name="Legal.Sales.S2.Item3" xml:space="preserve"><value>يُستخدم في حساب المنشأة الواحد منتج رئيسي واحد فقط في الوقت نفسه.</value></data>
+  <data name="Legal.Sales.S2.Item4" xml:space="preserve"><value>هذا العقد مخصص لعمليات الشراء لغرض تجاري أو مهني فقط. ولا يُباع للمستهلكين.</value></data>
+  <data name="Legal.Sales.S2.Item5" xml:space="preserve"><value>تُعدّ {0} و{1} جزءًا من هذا العقد.</value></data>
+  <data name="Legal.Sales.S3.Heading" xml:space="preserve"><value>ملخص الدفع والمقابل</value></data>
+  <data name="Legal.Sales.S3.Text" xml:space="preserve"><value>قبل الدفع يُعرض كل بند اختارته المنشأة في سطر مستقل:</value></data>
+  <data name="Legal.Sales.S3.Column1" xml:space="preserve"><value>البند</value></data>
+  <data name="Legal.Sales.S3.Column2" xml:space="preserve"><value>الفترة</value></data>
+  <data name="Legal.Sales.S3.Column3" xml:space="preserve"><value>الرسوم</value></data>
+  <data name="Legal.Sales.S3.Column4" xml:space="preserve"><value>ضريبة القيمة المضافة</value></data>
+  <data name="Legal.Sales.S3.Column5" xml:space="preserve"><value>المستحق اليوم</value></data>
+  <data name="Legal.Sales.S3.Column6" xml:space="preserve"><value>الدفعة التالية</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell1" xml:space="preserve"><value>المنتج الرئيسي – الخطة</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell2" xml:space="preserve"><value>شهري / سنوي</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell3" xml:space="preserve"><value>المبلغ (TL)</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell4" xml:space="preserve"><value>حالة الضريبة</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell5" xml:space="preserve"><value>المبلغ (TL)</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell6" xml:space="preserve"><value>التاريخ / لا يتجدد</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell1" xml:space="preserve"><value>الخدمة الإضافية المختارة، إن وُجدت</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell2" xml:space="preserve"><value>الفترة</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell3" xml:space="preserve"><value>المبلغ (TL)</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell4" xml:space="preserve"><value>حالة الضريبة</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell5" xml:space="preserve"><value>المبلغ (TL)</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell6" xml:space="preserve"><value>التاريخ / لا يتجدد</value></data>
+  <data name="Legal.Sales.S3.Row3.Cell1" xml:space="preserve"><value>المجموع</value></data>
+  <data name="Legal.Sales.S3.Row3.Cell5" xml:space="preserve"><value>المبلغ (TL)</value></data>
+  <data name="Legal.Sales.S3.Item1" xml:space="preserve"><value>يُذكر نطاق الخطة في ملخص الدفع. ولا يظهر سطر الخدمة الإضافية إلا إذا اختيرت خدمة إضافية مطروحة للبيع.</value></data>
+  <data name="Legal.Sales.S3.Item2" xml:space="preserve"><value>المقابل المعتمد في العقد هو المقابل الوارد في ملخص الدفع الذي وافقت عليه المنشأة. والملخص الموافَق عليه جزء من العقد.</value></data>
+  <data name="Legal.Sales.S4.Heading" xml:space="preserve"><value>الدفع</value></data>
+  <data name="Legal.Sales.S4.Item1" xml:space="preserve"><value>يُحصَّل الدفع {0} عبر خدمة الاشتراكات من iyzico.</value></data>
+  <data name="Legal.Sales.S4.Item1.Strong" xml:space="preserve"><value>من بطاقة ائتمان</value></data>
+  <data name="Legal.Sales.S4.Item2" xml:space="preserve"><value>تُحصَّل الرسوم مقدمًا في بداية الفترة المذكورة في ملخص الدفع.</value></data>
+  <data name="Legal.Sales.S4.Item3" xml:space="preserve"><value>تُدخَل بيانات البطاقة في نموذج الدفع الخاص بـ iyzico. ولا يرى Wasla رقم البطاقة ولا يحفظه.{0}</value></data>
+  <data name="Legal.Sales.S4.Item4" xml:space="preserve"><value>إذا تعذّر تحصيل رسوم المنتج الرئيسي يُبلغ Wasla بذلك ويمنح مهلة 7 أيام. وإذا لم يتم الدفع خلالها يمكن إيقاف الحساب.</value></data>
+  <data name="Legal.Sales.S5.Heading" xml:space="preserve"><value>التجديد التلقائي</value></data>
+  <data name="Legal.Sales.S5.Item1" xml:space="preserve"><value>لا يتجدد الاشتراك تلقائيًا إلا إذا وافقت المنشأة على ذلك موافقة منفصلة وصريحة أثناء الدفع. ولا يكون مربع الموافقة محددًا مسبقًا.</value></data>
+  <data name="Legal.Sales.S5.Item2" xml:space="preserve"><value>تُذكر بجانب المربع البنود والمبالغ والفترات التي تشملها الموافقة.</value></data>
+  <data name="Legal.Sales.S5.Item3" xml:space="preserve"><value>يتجدد كل بند تمت الموافقة عليه في نهاية فترته لمدة مماثلة، وتُحصَّل رسومه من بطاقة الائتمان المسجَّلة.</value></data>
+  <data name="Legal.Sales.S5.Item4" xml:space="preserve"><value>ينتهي البند الذي لم تُمنح الموافقة عليه بانتهاء الفترة المدفوعة.</value></data>
+  <data name="Legal.Sales.S5.Item5" xml:space="preserve"><value>يمكن للمنشأة إلغاء تجديد كل بند في أي وقت.</value></data>
+  <data name="Legal.Sales.S6.Heading" xml:space="preserve"><value>تغيير الرسوم</value></data>
+  <data name="Legal.Sales.S6.Text" xml:space="preserve"><value>يُعلَن عن تغيير الرسوم قبل 30 يومًا على الأقل مع ذكر البند المعني. ولا يُطبَّق المبلغ الجديد في الفترة التالية إلا إذا وافقت المنشأة. وإذا لم توافق تنتهي تلك الخدمة بانتهاء الفترة المدفوعة ولا يُحصَّل المبلغ الجديد من البطاقة.</value></data>
+  <data name="Legal.Sales.S7.Heading" xml:space="preserve"><value>تقديم الخدمة</value></data>
+  <data name="Legal.Sales.S7.Text" xml:space="preserve"><value>تُقدَّم الخدمات المشتراة وفق {0}.</value></data>
+  <data name="Legal.Sales.S7.Text.Link" xml:space="preserve"><value>المادة 2 من شروط التسليم والاسترداد</value></data>
+  <data name="Legal.Sales.S8.Heading" xml:space="preserve"><value>الإلغاء والاسترداد</value></data>
+  <data name="Legal.Sales.S8.Item1" xml:space="preserve"><value>تستمر الخدمة الملغاة حتى نهاية الفترة المدفوعة. وعند الإلغاء العادي لا يُردّ مبلغ عن المدة المتبقية. ويشمل ذلك في الاشتراك السنوي الأشهر المتبقية.</value></data>
+  <data name="Legal.Sales.S8.Item2" xml:space="preserve"><value>الحالات التي يُردّ فيها المبلغ مذكورة في {0}.</value></data>
+  <data name="Legal.Sales.S8.Item2.Link" xml:space="preserve"><value>المادة 5 من شروط التسليم والاسترداد</value></data>
+  <data name="Legal.Sales.S8.Item3" xml:space="preserve"><value>تبقى الحقوق الناشئة عن القانون محفوظة.</value></data>
+  <data name="Legal.Sales.S9.Heading" xml:space="preserve"><value>حق العدول</value></data>
+  <data name="Legal.Sales.S9.Text" xml:space="preserve"><value>حق العدول خلال 14 يومًا المنصوص عليه في القانون رقم 6502 ممنوح للمستهلكين. ولأن هذا العقد يشمل فقط عمليات الشراء لغرض تجاري أو مهني، لا يُطبَّق هذا الحق.</value></data>
+  <data name="Legal.Sales.S10.Heading" xml:space="preserve"><value>البيانات الشخصية</value></data>
+  <data name="Legal.Sales.S10.Text" xml:space="preserve"><value>تُنقل إلى iyzico المعلومات اللازمة للدفع والاشتراك. ويُوضَّح بشكل منفصل في {0} ما البيانات التي تُنقل ولأي غرض.</value></data>
+  <data name="Legal.Sales.S10.Text.Link" xml:space="preserve"><value>إشعار الخصوصية</value></data>
+  <data name="Legal.Sales.S11.Heading" xml:space="preserve"><value>النزاعات</value></data>
+  <data name="Legal.Sales.S11.Text" xml:space="preserve"><value>يُطبَّق القانون التركي. وتُحدَّد المحكمة المختصة وفق القانون.</value></data>
+  <data name="Legal.Sales.S12.Heading" xml:space="preserve"><value>القبول والسجل</value></data>
+  <data name="Legal.Sales.S12.Item1" xml:space="preserve"><value>يقرّ من يوافق باسم المنشأة بأنه مخوّل بالتصرف باسمها وبأن الشراء يتم لغرض تجاري أو مهني.</value></data>
+  <data name="Legal.Sales.S12.Item2" xml:space="preserve"><value>يُبرم العقد بمنح الموافقة في صفحة الدفع.</value></data>
+  <data name="Legal.Sales.S12.Item3" xml:space="preserve"><value>يحفظ Wasla ملخص الدفع الموافَق عليه مع إصدار العقد الساري لحظة الموافقة ووقت الموافقة.</value></data>
+  <data name="Legal.Sales.S12.Item4" xml:space="preserve"><value>يمكن للمنشأة حفظ العقد وملخص الدفع وطباعتهما.</value></data>
   <data name="Signup.Terms.Accept" xml:space="preserve"><value>قرأت {0} و{1} الملحقة بها، وأقبلها باسم منشأتي.</value></data>
   <data name="Signup.Terms.NoticeLine" xml:space="preserve"><value>كيف نستخدم بياناتك: {0}</value></data>
   <data name="Signup.Terms.Required" xml:space="preserve"><value>للمتابعة اقبل شروط الاستخدام.</value></data>

@@ -16,7 +16,8 @@ namespace Wasla.UnitTests.Legal;
 
 /// <summary>
 /// The legal texts, the contact page and the acceptance in signup over real HTTP (WAS-314). The facts are made up. The
-/// full marketing site stays unpublished, as in production: the pages do not depend on it.
+/// full marketing site stays unpublished, as in production, except for the about page and the texts of a paid subscription,
+/// which belong to it.
 /// </summary>
 public sealed class LegalTextPagesWebTests : IAsyncLifetime
 {
@@ -29,6 +30,25 @@ public sealed class LegalTextPagesWebTests : IAsyncLifetime
         (PublicSiteUrls.TermsPath, "Legal.Terms.Title"),
         (PublicSiteUrls.DataProcessingPath, "Legal.Annex.Title")
     ];
+
+    /// <summary>The pages that belong to the full site, in menu order.</summary>
+    private static readonly (string Path, string TitleKey)[] FullSitePages =
+    [
+        (PublicSiteUrls.AboutPath, "Legal.About.Title"),
+        (PublicSiteUrls.DeliveryTermsPath, "Legal.Delivery.Title"),
+        (PublicSiteUrls.SalesContractPath, "Legal.Sales.Title")
+    ];
+
+    private static readonly string[] MenuOrder =
+    [
+        PublicSiteUrls.ContactPath, PublicSiteUrls.AboutPath, PublicSiteUrls.UserPrivacyNoticePath, PublicSiteUrls.CookiePolicyPath, PublicSiteUrls.TermsPath,
+        PublicSiteUrls.DataProcessingPath, PublicSiteUrls.DeliveryTermsPath, PublicSiteUrls.SalesContractPath
+    ];
+
+    private const string FullSiteKey = MarketingSiteOptions.SectionName + ":" + nameof(MarketingSiteOptions.FullSiteEnabled);
+
+    private static readonly IReadOnlyDictionary<string, string?> FullSite =
+        LegalTextTestSettings.About.Concat(LegalTextTestSettings.SalesTexts).Append(new(FullSiteKey, "true")).DistinctBy(s => s.Key).ToDictionary();
 
     private static readonly ResourceManager Resources =
         new("Wasla.Web.Resources.SharedResource", typeof(Wasla.Web.SharedResource).Assembly);
@@ -107,6 +127,134 @@ public sealed class LegalTextPagesWebTests : IAsyncLifetime
             Assert.Matches("<article [^>]*lang=\"tr-TR\" dir=\"ltr\"", turkish.Body);
             Assert.Contains(Text("tr-TR", "Legal.BindingNote"), Article(turkishHtml), StringComparison.Ordinal);
             Assert.Contains("1 Şubat 2027", Article(turkishHtml), StringComparison.Ordinal);
+        }
+    }
+
+    // --- The about page and the texts of a paid subscription ------------------------------------------------------
+
+    [Theory]
+    [InlineData("tr-TR")]
+    [InlineData("en-US")]
+    [InlineData("ar-SA")]
+    [InlineData("ru-RU")]
+    public async Task OnTheFullSite_TheAboutPageAndTheSalesTexts_AreShownAndLinked(string culture)
+    {
+        var host = await StartAsync(FullSite);
+        using var browser = Browser(host, culture);
+
+        foreach (var (path, title) in FullSitePages)
+        {
+            var page = await browser.GetAsync(path);
+            Assert.Equal(HttpStatusCode.OK, page.Status);
+            var html = WebUtility.HtmlDecode(page.Body);
+            var article = Article(html);
+
+            Assert.Matches($"<h1[^>]*>{Regex.Escape(Text(culture, title))}</h1>", html);
+            Assert.Contains($"<link rel=\"canonical\" href=\"http://wasla.local{path}\" />", page.Body);
+            Assert.DoesNotContain("data-legal-draft", page.Body);
+            Assert.DoesNotContain("wm-legal__blank", page.Body);
+            Assert.DoesNotMatch(@"[{}\[\]]", article);
+            // Who runs Wasla comes from configuration; the address and the phone number stand on the contact page only.
+            Assert.Equal(path != PublicSiteUrls.DeliveryTermsPath, article.Contains(LegalTextTestSettings.ControllerName, StringComparison.Ordinal));
+            Assert.DoesNotContain("<Deneme", page.Body, StringComparison.Ordinal);
+            Assert.DoesNotContain(LegalTextTestSettings.Address, html, StringComparison.Ordinal);
+            Assert.DoesNotContain(LegalTextTestSettings.Phone, html, StringComparison.Ordinal);
+            AssertMenu(html, path, FullSitePages);
+
+            // The about page is no legal text: no version, no numbers and nothing to print.
+            var legalText = path != PublicSiteUrls.AboutPath;
+            Assert.Equal(legalText, article.Contains("data-legal-version=\"1\"", StringComparison.Ordinal));
+            Assert.Equal(legalText, article.Contains("data-wm-print", StringComparison.Ordinal));
+            Assert.Equal(legalText, Headings(article)[0].StartsWith("1. ", StringComparison.Ordinal));
+            Assert.Equal(culture != "tr-TR", article.Contains($"href=\"{path}?text=tr\"", StringComparison.Ordinal));
+        }
+
+        var footer = Between((await browser.GetAsync("/")).Body, "<footer", "</footer>");
+        foreach (var (path, title) in FullSitePages)
+            Assert.Contains($"<a class=\"wm-footer__legal\" href=\"{path}\">{Text(culture, title)}</a>", WebUtility.HtmlDecode(footer));
+    }
+
+    [Fact]
+    public async Task TheSalesTexts_LeadToTheSectionsTheyName_AndTheContractShowsNeutralWordsForThePurchase()
+    {
+        var host = await StartAsync(FullSite);
+        using var browser = Browser(host, "tr-TR");
+
+        var delivery = Article(WebUtility.HtmlDecode((await browser.GetAsync(PublicSiteUrls.DeliveryTermsPath)).Body));
+        var contract = Article(WebUtility.HtmlDecode((await browser.GetAsync(PublicSiteUrls.SalesContractPath)).Body));
+        var about = Article(WebUtility.HtmlDecode((await browser.GetAsync(PublicSiteUrls.AboutPath)).Body));
+
+        Assert.Contains("<a href=\"/terms#legal-9\">Kullanım Koşulları’nın 9. maddesine</a> göre", delivery);
+        Assert.Contains("<a href=\"/terms#legal-13\">Kullanım Koşulları’nın 13. maddesindeki</a> değişikliği", delivery);
+        Assert.Contains($"href=\"mailto:{LegalTextTestSettings.CancellationEmail}\"", delivery);
+        Assert.Contains($"href=\"mailto:{LegalTextTestSettings.Email}\"", delivery);
+
+        Assert.Contains("<a href=\"/delivery-and-refund-terms#legal-2\">Teslimat ve İade Şartları’nın 2. maddesine</a> göre", contract);
+        Assert.Contains("<a href=\"/delivery-and-refund-terms#legal-5\">Teslimat ve İade Şartları’nın 5. maddesindedir</a>.", contract);
+        foreach (var path in new[] { "/terms", "/delivery-and-refund-terms", "/contact", "/user-privacy-notice" })
+            Assert.Contains($"href=\"{path}\"", contract);
+        Assert.Contains("<strong>kredi kartından</strong>", contract);
+        Assert.Contains("<strong>Alıcı:</strong> Satın alma sırasında yazılan resmî fatura unvanı (“İşletme”).", contract);
+        // The total's row: its name and one amount; the other cells are empty.
+        var total = Regex.Matches(contract, "<tr role=\"row\">(.*?)</tr>", RegexOptions.Singleline)[^1].Groups[1].Value;
+        Assert.Equal(6, Regex.Count(total, "<td "));
+        Assert.Equal(4, Regex.Count(total, "<td role=\"cell\"></td>"));
+
+        Assert.Contains("href=\"/contact\"", about);
+    }
+
+    /// <summary>Until the full site is published, filled settings open nothing here: no page and no link, not even in the menu.</summary>
+    [Fact]
+    public async Task WithoutTheFullSite_TheAboutPageAndTheSalesTexts_StayClosed()
+    {
+        var host = await StartAsync(FullSite, (FullSiteKey, "false"));
+        using var browser = Browser(host, "tr-TR");
+
+        foreach (var path in FullSitePages.Select(p => p.Path))
+            Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync(path)).Status);
+        var terms = await browser.GetAsync(PublicSiteUrls.TermsPath);
+        Assert.Equal(HttpStatusCode.OK, terms.Status);
+        AssertMenu(WebUtility.HtmlDecode(terms.Body), PublicSiteUrls.TermsPath);
+        var home = await browser.GetAsync("/");
+        Assert.All(FullSitePages, page => Assert.DoesNotContain($"href=\"{page.Path}", home.Body + terms.Body));
+    }
+
+    [Theory]
+    [InlineData("Confirmed:RealPlatformOrders", PublicSiteUrls.AboutPath)]
+    [InlineData("CancellationEmail", PublicSiteUrls.DeliveryTermsPath, PublicSiteUrls.SalesContractPath)]
+    [InlineData("Confirmed:PaymentFlow", PublicSiteUrls.DeliveryTermsPath, PublicSiteUrls.SalesContractPath)]
+    public async Task OnTheFullSite_AMissingValueClosesThePagesThatWaitForIt_AndTheirLinks(string key, params string[] closed)
+    {
+        var host = await StartAsync(FullSite, (LegalTextTestSettings.Section + key, ""));
+        using var browser = Browser(host, "tr-TR");
+
+        foreach (var path in FullSitePages.Select(p => p.Path))
+            Assert.Equal(closed.Contains(path) ? HttpStatusCode.NotFound : HttpStatusCode.OK, (await browser.GetAsync(path)).Status);
+        AssertMenu(WebUtility.HtmlDecode((await browser.GetAsync(PublicSiteUrls.TermsPath)).Body), PublicSiteUrls.TermsPath, [.. FullSitePages.Where(p => !closed.Contains(p.Path))]);
+        var footer = Between((await browser.GetAsync("/")).Body, "<footer", "</footer>");
+        foreach (var path in FullSitePages.Select(p => p.Path))
+            Assert.Equal(!closed.Contains(path), footer.Contains($"href=\"{path}\"", StringComparison.Ordinal));
+    }
+
+    /// <summary>In a draft the unconfirmed statements carry the owner's mark behind them, and the page names its own missing settings.</summary>
+    [Fact]
+    public async Task InDevelopment_TheDraftsMarkWhatIsNotConfirmed()
+    {
+        _host = await SignupWebHost.StartAsync(_connection, _keyRing, "Development", configuration: new Dictionary<string, string?> { [FullSiteKey] = "true" });
+        using var browser = Browser(_host, "tr-TR");
+        string Mark(string text) => $"<mark class=\"wm-legal__blank\">[{text}]</mark>";
+
+        foreach (var (path, key, sentence) in new[]
+                 {
+                     (PublicSiteUrls.AboutPath, "Confirmed:RealPlatformOrders", $"Trendyol Go by Uber Eats {Mark("gerçek siparişle doğrulanacak")} siparişleri"),
+                     (PublicSiteUrls.DeliveryTermsPath, "CancellationEmail", $"Bunun için {Mark("iptal yolu: e-posta adresi veya paneldeki sayfa")} kullanılır."),
+                     (PublicSiteUrls.SalesContractPath, "Confirmed:PaymentFlow", $"görmez ve saklamaz. {Mark("ödeme akışı kurulunca doğrulanacak")}</li>")
+                 })
+        {
+            var page = WebUtility.HtmlDecode((await browser.GetAsync(path)).Body);
+            Assert.Contains("data-legal-draft", page);
+            Assert.Contains($"<code>{LegalTextTestSettings.Section}{key}</code>", page);
+            Assert.Contains(sentence, page);
         }
     }
 
@@ -316,9 +464,10 @@ public sealed class LegalTextPagesWebTests : IAsyncLifetime
     }
 
     /// <summary>The menu lists the contact page and the texts in order, twice: beside the text and, for a narrow screen, above it.</summary>
-    private static void AssertMenu(string html, string current)
+    private static void AssertMenu(string html, string current, params (string Path, string TitleKey)[] onFullSite)
     {
-        string[] pages = [PublicSiteUrls.ContactPath, .. TextPages.Select(p => p.Path)];
+        string[] shown = [PublicSiteUrls.ContactPath, .. TextPages.Concat(onFullSite).Select(p => p.Path)];
+        string[] pages = [.. MenuOrder.Where(shown.Contains)];
         foreach (var menu in new[] { Between(html, "data-wm-legal-bar", "</nav>"), Between(html, "data-legal-nav", "</nav>") })
         {
             Assert.Equal(pages, Regex.Matches(menu, "href=\"(/[^\"]*)\"").Select(m => m.Groups[1].Value));

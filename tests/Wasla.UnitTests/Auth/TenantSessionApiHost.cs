@@ -13,6 +13,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wasla.Api;
+using Wasla.Api.Couriers;
 using Wasla.Api.Security;
 using Wasla.Application.Abstractions.Orders.Services;
 using Wasla.Application.Abstractions.Security;
@@ -95,6 +96,7 @@ internal sealed class TenantSessionApiHost : IAsyncDisposable
         services.AddWaslaInfrastructure(builder.Configuration);
         services.AddTrendyolGoMealWebhook(builder.Configuration);
         services.AddYemeksepetiDirect(builder.Configuration);
+        services.AddWaslaCourierApp(builder.Configuration);
         services.AddWaslaHealthChecks();
         services.Configure<RequestDiagnosticsOptions>(options => options.LogRequestCompletion = false);
         services.AddWaslaApiTenantAuthentication(CookieSecurePolicy.Always);

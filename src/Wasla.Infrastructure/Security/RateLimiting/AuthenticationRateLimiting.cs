@@ -67,6 +67,7 @@ public static class AuthenticationRateLimiting
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<CredentialAttemptLimiter>();
         services.TryAddSingleton<PrintBridgeDeviceAttempts>();
+        services.TryAddSingleton<CourierPhoneAttempts>();
 
         services.AddOptions<AccountAuthenticationBackoffOptions>()
             .Bind(configuration.GetSection(AccountAuthenticationBackoffOptions.SectionName))

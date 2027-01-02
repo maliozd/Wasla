@@ -80,7 +80,7 @@ public sealed partial class TenantHostPublicSiteTests : IClassFixture<TenantHost
                 ["Wasla:PilotApplication:Enabled"] = "true",
                 ["Wasla:TenantOnboarding:OrderPageBaseDomain"] = Marketing
             };
-            foreach (var (key, value) in LegalTextTestSettings.UserTexts)
+            foreach (var (key, value) in LegalTextTestSettings.About.Concat(LegalTextTestSettings.SalesTexts))
                 settings[key] = value;
             var notice = PilotApplicationModelTests.CompleteNotice();
             foreach (var property in typeof(PilotPrivacyNoticeOptions).GetProperties())
@@ -124,7 +124,7 @@ public sealed partial class TenantHostPublicSiteTests : IClassFixture<TenantHost
         Assert.True(reached.Count == 0, "Reached on a tenant host:\n" + string.Join('\n', reached));
         // The list is not empty by accident: the same routes are the public site on the marketing host.
         Assert.Superset(
-            new HashSet<string>(["/Home/Index", "/pos", "/contact", "/privacy-notice", "/pilot", "/signup", "/terms", "/data-processing-terms", "/user-privacy-notice", "/cookie-policy", "/robots.txt", "/sitemap.xml"]),
+            new HashSet<string>(["/Home/Index", "/pos", "/contact", "/privacy-notice", "/pilot", "/signup", "/terms", "/data-processing-terms", "/user-privacy-notice", "/cookie-policy", "/about", "/delivery-and-refund-terms", "/distance-sales-contract", "/robots.txt", "/sitemap.xml"]),
             publicPages.ToHashSet());
     }
 

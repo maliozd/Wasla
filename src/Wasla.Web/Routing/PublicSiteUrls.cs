@@ -42,6 +42,15 @@ public static class PublicSiteUrls
     /// <summary>The privacy notice (KVKK Aydınlatma Metni) for business owners and staff (<c>LegalController</c>).</summary>
     public const string UserPrivacyNoticePath = "/user-privacy-notice";
 
+    /// <summary>The about page (<c>LegalController</c>), part of the full site.</summary>
+    public const string AboutPath = "/about";
+
+    /// <summary>The delivery and refund terms of paid subscriptions (<c>LegalController</c>), part of the full site.</summary>
+    public const string DeliveryTermsPath = "/delivery-and-refund-terms";
+
+    /// <summary>The distance sales contract (<c>LegalController</c>), part of the full site.</summary>
+    public const string SalesContractPath = "/distance-sales-contract";
+
     /// <summary>The Trendyol GO Yemek integration page (<c>IntegrationsController</c>).</summary>
     public const string TrendyolGoIntegrationPath = "/integrations/trendyol-go";
 

@@ -57,7 +57,7 @@ public sealed class OwnChannelIntroductionWebTests : IAsyncLifetime
         Assert.Contains("no-store", answer.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
         var page = WebUtility.HtmlDecode(await BodyAsync(answer));
         Assert.Contains("alpha.app.wasla.local/order", page, StringComparison.Ordinal);
-        Assert.Contains("500 TL", page, StringComparison.Ordinal);
+        Assert.Contains(OwnChannelTestKit.Price, page, StringComparison.Ordinal);
         Assert.Contains($"action=\"{Page}/open\"", page, StringComparison.Ordinal);
         // The page opens without the platform; the preview is asked for afterwards.
         Assert.Equal(0, _provider.Reads);

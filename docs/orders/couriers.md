@@ -2,9 +2,9 @@
 
 **Owns:** the courier package of a business, the restaurant's own couriers, their one-time connection codes and their phones' access (Wasla Kurye part 4, WAS-381), and the screens on which a restaurant gives orders to its couriers (part 6, WAS-384).
 
-**Does not own:** the delivery rules ([lifecycle.md](lifecycle.md#courier-deliveries-was-373)), roles ([../product/roles-and-permissions.md](../product/roles-and-permissions.md)), prices ([../architecture/billing.md](../architecture/billing.md)).
+**Does not own:** the delivery rules ([lifecycle.md](lifecycle.md#courier-deliveries-was-373)), what the courier's phone calls ([courier-app-api.md](courier-app-api.md)), roles ([../product/roles-and-permissions.md](../product/roles-and-permissions.md)), prices ([../architecture/billing.md](../architecture/billing.md)).
 
-**Status:** the package is closed for every business, and nobody is meant to open it before the courier app exists. There is no HTTP address for the courier's phone yet.
+**Status:** the package is closed for every business, and nobody is meant to open it before the courier app exists. The phone's API is built ([courier-app-api.md](courier-app-api.md)); the app is not.
 
 ## The package
 
@@ -42,7 +42,7 @@ Deliveries → Assignment (WAS-384, `/deliveries`, `DeliveriesController`), for 
 | Preparing | The same orders before they are ready. They cannot be chosen |
 | Couriers | Everybody who is not removed: what waits for them, or how many stops are left. A square a package opens its order. "Take back" returns every package that has not left |
 | Undelivered (red) | Every order whose package came back and that no courier has, until it leaves again or is closed. "Give again" chooses it |
-| Platform (amber) | A courier's step whose answer from the platform is missing or was no. It goes away with a status from the platform |
+| Platform (amber) | A courier's step whose answer from the platform is missing or was no. It goes away with a status from the platform. A handover the phone reported and Wasla has not sent yet is not here: nobody was asked |
 
 - **Each order is decided on its own.** Of two people who give the same order the first one wins, and the other is told which orders were not given and why.
 - **Nothing here tells a platform,** except the order's own "Courier left" and "Mark delivered" in the order's window. Giving and taking back ask no question: both are undone with one press.
@@ -76,18 +76,20 @@ One row per courier in CentralDb's `CourierPhones` holds the code that waits and
 - **Two forms of one code.** The QR code holds `WASLA-KURYE:` and a 256-bit secret. The six digits are for a phone that cannot scan. Using either uses up both.
 - **Life.** 30 minutes, one use. A new code replaces the old one in the same write. A phone that is connected keeps working until another phone uses the new code; then it stops.
 - **Stored only as hashes.** SHA-256 for the secret and the phone's token, as in Print Bridge setup. The digits have a million values, so their hash is an HMAC with a key derived from `ENCRYPTION_MASTER_KEY`: replacing that key ends the codes that wait. The digits are unique among all stored codes. Codes and tokens are never logged; the code is in the answer to the request that made it (`no-store`) and nowhere else.
-- **One phone wins.** `ICourierPhoneAccess.ConnectAsync` uses the code with one conditional update. Of several phones, in any process, one connects.
-- **Wrong tries.** Typed codes are counted in `CourierCodeTries` before they are looked up, and given back when they were right: 5 wrong ones per client network and 30 from all networks together, per 30 minutes. Over a limit no typed code is checked, also a right one, and the QR code still works. Somebody who sends wrong codes from many networks can stop typed codes for everybody that way, but not scanning.
+- **Seen first, then used.** `ICourierPhoneAccess.LookAsync` answers the courier's and the restaurant's name and changes nothing (owner, 2027-01-02).
+- **One phone wins.** `ConnectAsync` uses the code with one conditional update. Of several phones, in any process, also when they all looked at it, one connects.
+- **Wrong tries.** Typed codes are counted in `CourierCodeTries` before they are looked up, to look or to connect, and given back when they were right: 5 wrong ones per client network and 30 from all networks together, per 30 minutes. Over a limit no typed code is checked, also a right one, and the QR code still works. Somebody who sends wrong codes from many networks can stop typed codes for everybody that way, but not scanning.
 - **One answer.** A wrong, used, replaced or expired code, a removed courier and a closed package are all `InvalidCode`.
-- **What is left.** With 30 tries per half hour, guessing goes on at 1,440 a day; with ten codes waiting all day long, one of them would be hit on about 1.4 % of such days. The courier would then find their code used, and the restaurant would see "connected" without them; a new code ends the stranger's access.
+- **What is left.** With 30 tries per half hour, guessing goes on at 1,440 a day; with ten codes waiting all day long, one of them would be hit on about 1.4 % of such days. The courier would then find their code used, and the restaurant would see "connected" without them; a new code ends the stranger's access. A stranger who only looks sees the two names, and nobody notices.
 
 `FindCourierAsync` says whose phone holds a token. It reads the package and the courier's row in the tenant's database every time, so a removed courier's phone is nobody's, whatever CentralDb still holds.
 
-**For the courier app's API (part 5).** It calls `ConnectAsync` with the client network partition of the request (`ClientNetworkPartition`), never with a value from the body, and needs its own request limit for QR codes, which are not counted. The app shows the restaurant and the courier's name before it connects (drawing 02); no operation reads a code without using it yet.
+**From the phone (WAS-428).** `POST /courier/v1/connection/preview` calls `LookAsync` and `POST /courier/v1/connection` calls `ConnectAsync`, with the client network partition of the request (`ClientNetworkPartition`), never with a value from the body. QR codes are not counted here, so the two addresses share a [request limit](courier-app-api.md#limits) of their own. Why they are two calls stands in the [contract](courier-app-api.md#connecting).
 
 ## Cutting a phone and removing a courier
 
 - **Disconnect** deletes the courier's row in `CourierPhones`: the phone's token and a waiting code stop at once. The courier and their packages stay.
+- **Signing out on the phone** (`ICourierPhoneAccess.SignOutAsync`) ends only that phone's own token. A code that waits for the courier's next phone stays, and so does a phone that connected with it meanwhile.
 - **Remove** does that first, on its own. Then one tenant transaction gives every package back and sets `RemovedAt`:
 
 | The package | Its delivery | The order |
