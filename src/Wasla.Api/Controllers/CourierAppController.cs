@@ -26,6 +26,23 @@ public sealed class CourierAppController(
 {
     private ConnectedCourier Courier => CourierAppMiddleware.Courier(HttpContext);
 
+    /// <summary>Whose the code is. It is not used, and the limit is the one of connecting, in one count with it.</summary>
+    [HttpPost("connection/preview")]
+    [CourierAppEndpoint(WithoutPhone = true)]
+    [ApiCredentialAttemptLimit(AuthenticationRateLimitPolicies.CourierConnect)]
+    public async Task<IActionResult> Preview([FromBody] CourierConnectRequest? request, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(request?.Code))
+            return Invalid();
+
+        var look = await access.LookAsync(request.Code, AuthenticationRateLimiting.ClientNetwork(HttpContext), ct);
+        if (look.Outcome != CourierConnectOutcome.Connected)
+            return NoSuchCode(look.Outcome, look.RetryAfter);
+
+        CredentialAttempts.Complete(HttpContext, CredentialAttemptResult.Succeeded);
+        return Ok(new CourierConnectPreviewResponse(new CourierDto(look.CourierName!), new CourierPreviewRestaurantDto(look.RestaurantName!)));
+    }
+
     [HttpPost("connection")]
     [CourierAppEndpoint(WithoutPhone = true)]
     [ApiCredentialAttemptLimit(AuthenticationRateLimitPolicies.CourierConnect)]
@@ -35,30 +52,32 @@ public sealed class CourierAppController(
             return Invalid();
 
         var connection = await access.ConnectAsync(request.Code, AuthenticationRateLimiting.ClientNetwork(HttpContext), ct);
-        switch (connection.Outcome)
-        {
-            case CourierConnectOutcome.Connected:
-                CredentialAttempts.Complete(HttpContext, CredentialAttemptResult.Succeeded);
-                var courier = connection.Courier!;
-                // The code is used up: whatever happens to the request now, the phone should get its token.
-                return Ok(new CourierConnectResponse(
-                    connection.Token!, new CourierDto(courier.Name), ToDto(await reader.GetRestaurantAsync(courier, CancellationToken.None))));
+        if (connection.Outcome != CourierConnectOutcome.Connected)
+            return NoSuchCode(connection.Outcome, connection.RetryAfter);
 
-            case CourierConnectOutcome.TooManyTries:
-                CredentialAttempts.Complete(HttpContext, CredentialAttemptResult.NotChecked);
-                AuthenticationRateLimiting.ApplyRejection(Response, connection.RetryAfter ?? CourierLimits.TriesWindow);
-                return Error(StatusCodes.Status429TooManyRequests, CourierAppCodes.TooManyTypedCodes);
+        CredentialAttempts.Complete(HttpContext, CredentialAttemptResult.Succeeded);
+        var courier = connection.Courier!;
+        // The code is used up: whatever happens to the request now, the phone should get its token.
+        return Ok(new CourierConnectResponse(
+            connection.Token!, new CourierDto(courier.Name), ToDto(await reader.GetRestaurantAsync(courier, CancellationToken.None))));
+    }
 
-            default:
-                return Error(StatusCodes.Status409Conflict, CourierAppCodes.InvalidCode);
-        }
+    /// <summary>The answer to a code that does not work, the same for looking and for connecting.</summary>
+    private ObjectResult NoSuchCode(CourierConnectOutcome outcome, TimeSpan? retryAfter)
+    {
+        if (outcome != CourierConnectOutcome.TooManyTries)
+            return Error(StatusCodes.Status409Conflict, CourierAppCodes.InvalidCode);
+
+        CredentialAttempts.Complete(HttpContext, CredentialAttemptResult.NotChecked);
+        AuthenticationRateLimiting.ApplyRejection(Response, retryAfter ?? CourierLimits.TriesWindow);
+        return Error(StatusCodes.Status429TooManyRequests, CourierAppCodes.TooManyTypedCodes);
     }
 
     [HttpGet("connection")]
     public async Task<IActionResult> Connection(CancellationToken ct) =>
         Ok(new CourierConnectionResponse(new CourierDto(Courier.Name), ToDto(await reader.GetRestaurantAsync(Courier, ct))));
 
-    /// <summary>"Not my restaurant" and "sign out". The courier stays, and so does a code that waits for their next phone.</summary>
+    /// <summary>"Sign out". The courier stays, and so does a code that waits for their next phone.</summary>
     [HttpDelete("connection")]
     public async Task<IActionResult> Disconnect()
     {

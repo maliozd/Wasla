@@ -5,6 +5,11 @@ namespace Wasla.Contracts.Couriers;
 
 public sealed record CourierConnectRequest(string? Code);
 
+/// <summary>All a code shows before the phone is connected.</summary>
+public sealed record CourierConnectPreviewResponse(CourierDto Courier, CourierPreviewRestaurantDto Restaurant);
+
+public sealed record CourierPreviewRestaurantDto(string Name);
+
 /// <param name="Token">The phone's secret, sent once.</param>
 public sealed record CourierConnectResponse(string Token, CourierDto Courier, CourierRestaurantDto Restaurant)
 {

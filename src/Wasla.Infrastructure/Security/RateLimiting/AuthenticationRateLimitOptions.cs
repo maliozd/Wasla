@@ -99,8 +99,9 @@ public static class AuthenticationRateLimitPolicies
     public const string PrintBridgeDevice = "auth-print-bridge-device";
 
     /// <summary>
-    /// Connecting a courier's phone, <c>POST /courier/v1/connection</c> of Wasla.Api (WAS-428), with a scanned or a typed
-    /// code. Partitioned by client network. Wrong typed codes are also counted in CentralDb, far more strictly
+    /// A courier's connection code, scanned or typed, shown with <c>POST /courier/v1/connection/preview</c> of Wasla.Api and
+    /// used with <c>POST /courier/v1/connection</c> (WAS-428), in one count. Partitioned by client network. Wrong
+    /// typed codes are also counted in CentralDb, far more strictly
     /// (<see cref="Wasla.Application.Abstractions.Couriers.CourierLimits.TriesPerNetwork"/>).
     /// </summary>
     public const string CourierConnect = "auth-courier-connect";
@@ -155,7 +156,8 @@ public sealed class AuthenticationRateLimitOptions
 
     /// <summary>
     /// Phones connecting (WAS-428): a restaurant connects all its couriers from one network in a few minutes, and a mobile
-    /// operator's address is shared by many restaurants. A scanned code cannot be guessed, so this bounds the requests.
+    /// operator's address is shared by many restaurants. Each phone uses two, to see whose the code is and to connect. A
+    /// scanned code cannot be guessed, so this bounds the requests.
     /// </summary>
     public CredentialAttemptRule CourierConnect { get; set; } = new() { PermitLimit = 60, FailureLimit = 20, Window = TimeSpan.FromMinutes(10) };
 

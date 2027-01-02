@@ -6,7 +6,7 @@ using Wasla.Infrastructure.Security.RateLimiting;
 
 namespace Wasla.Api.Couriers;
 
-/// <summary>Marks an endpoint of the courier app's API. Without a phone: only connecting, which is how a phone gets its token.</summary>
+/// <summary>Marks an endpoint of the courier app's API. Without a phone: only looking at a code and connecting with it, which is how a phone gets its token.</summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false)]
 public sealed class CourierAppEndpointAttribute : Attribute
 {

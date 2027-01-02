@@ -58,16 +58,29 @@ public abstract class CourierConcurrencyTests(SqlServerCentralDatabase central, 
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    /// <summary>Of eight phones with one code, half scanning and half typing, one connects and only its token works.</summary>
+    /// <summary>
+    /// Eight phones look at one code and then connect with it, half scanning and half typing: one connects, and only its
+    /// token works. A look sees the two names, or a code that is used.
+    /// </summary>
     [Fact]
     public async Task OneCodeUsedByEightPhonesAtOnce_ConnectsOne()
     {
         for (var round = 0; round < Rounds; round++)
         {
             var code = await _kit.AddAsync($"Kurye {round}");
+            // The phones that come too late use up the tries all networks share; every round has its own.
+            await using (var db = _kit.OpenCentral())
+                await db.CourierCodeTries.ExecuteDeleteAsync(Ct);
 
-            var results = await RaceAsync(Callers, i =>
-                _kit.ConnectAsync(i % 2 == 0 ? code.QrText : code.Digits, $"203.0.113.{(round * Callers) + i}", $"phone-{i}"));
+            var results = await RaceAsync(Callers, async i =>
+            {
+                var (text, network, phone) = (i % 2 == 0 ? code.QrText : code.Digits, $"203.0.113.{(round * Callers) + i}", $"phone-{i}");
+                var look = await _kit.LookAsync(text, network, phone);
+                Assert.True(
+                    look == new CourierCodeLook(CourierConnectOutcome.Connected, $"Kurye {round}", "Kurgu Ocakbaşı") || look == new CourierCodeLook(CourierConnectOutcome.InvalidCode),
+                    look.ToString());
+                return await _kit.ConnectAsync(text, network, phone);
+            });
 
             var winner = Assert.Single(results, r => r.Outcome == CourierConnectOutcome.Connected);
             Assert.All(results.Where(r => r != winner), r => Assert.Equal((CourierConnectOutcome.InvalidCode, null), (r.Outcome, r.Token)));
@@ -96,16 +109,18 @@ public abstract class CourierConcurrencyTests(SqlServerCentralDatabase central, 
         }
     }
 
-    /// <summary>Wrong codes sent together cannot pass the network's limit together, also when the counter does not exist yet.</summary>
+    /// <summary>Wrong codes sent together, to look and to connect, cannot pass the network's limit together, also when the counter does not exist yet.</summary>
     [Fact]
     public async Task WrongCodesSentAtOnce_StayWithinTheLimit()
     {
         var code = await _kit.AddAsync();
 
-        var results = await RaceAsync(Callers * 2, i => _kit.ConnectAsync(CourierTestKit.WrongDigits(code, i), "198.51.100.7", $"phone-{i}"));
+        var results = await RaceAsync(Callers * 2, async i => i % 2 == 0
+            ? (await _kit.ConnectAsync(CourierTestKit.WrongDigits(code, i), "198.51.100.7", $"phone-{i}")).Outcome
+            : (await _kit.LookAsync(CourierTestKit.WrongDigits(code, i), "198.51.100.7", $"phone-{i}")).Outcome);
 
-        Assert.Equal(CourierLimits.TriesPerNetwork, results.Count(r => r.Outcome == CourierConnectOutcome.InvalidCode));
-        Assert.Equal((Callers * 2) - CourierLimits.TriesPerNetwork, results.Count(r => r.Outcome == CourierConnectOutcome.TooManyTries));
+        Assert.Equal(CourierLimits.TriesPerNetwork, results.Count(r => r == CourierConnectOutcome.InvalidCode));
+        Assert.Equal((Callers * 2) - CourierLimits.TriesPerNetwork, results.Count(r => r == CourierConnectOutcome.TooManyTries));
     }
 
     /// <summary>

@@ -71,8 +71,15 @@ public sealed class CourierAppApiTests : IAsyncLifetime
     {
         await StartAsync();
         var code = await AddCourierAsync(_web.AlphaId);
+        var typed = new { code = $"{code.Digits[..3]} {code.Digits[3..]}" };
 
-        var connected = await JsonAsync(await SendAsync(HttpMethod.Post, "/connection", null, new { code = $"{code.Digits[..3]} {code.Digits[3..]}" }));
+        var seen = await JsonAsync(await SendAsync(HttpMethod.Post, "/connection/preview", null, typed));
+        var connected = await JsonAsync(await SendAsync(HttpMethod.Post, "/connection", null, typed));
+        // Before the connection two names and nothing else.
+        Assert.Equal(["courier.name", "restaurant.name"], seen.EnumerateObject().SelectMany(part => part.Value.EnumerateObject().Select(f => $"{part.Name}.{f.Name}")));
+        foreach (var part in new[] { "courier", "restaurant" })
+            Assert.Equal(connected.GetProperty(part).GetProperty("name").GetString(), seen.GetProperty(part).GetProperty("name").GetString());
+
         var token = connected.GetProperty("token").GetString()!;
         Assert.Equal("Okan Örnek", connected.GetProperty("courier").GetProperty("name").GetString());
         Assert.False(string.IsNullOrEmpty(connected.GetProperty("restaurant").GetProperty("name").GetString()));
@@ -133,7 +140,30 @@ public sealed class CourierAppApiTests : IAsyncLifetime
             Assert.DoesNotContain(_api.Logs.Entries, line => line.Contains(secret, StringComparison.Ordinal));
     }
 
-    /// <summary>"Not my restaurant" right after connecting, and "sign out": the phone is out at once and the code does not work again.</summary>
+    /// <summary>
+    /// "Not my restaurant" sends nothing: the code still works, on the phone of the courier it was made for. Their old phone
+    /// works until "Connect" is pressed on the new one.
+    /// </summary>
+    [Fact]
+    public async Task ACodeThatWasOnlyLookedAt_StillConnects()
+    {
+        await StartAsync();
+        var (old, oldToken) = await ConnectedAsync(_web.AlphaId);
+        var code = (await CouriersAsync(c => c.CreateCodeAsync(_web.AlphaId, old.CourierId, Ct))).Code!;
+        foreach (var text in new[] { code.QrText, code.Digits, code.QrText })
+            Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, "/connection/preview", null, new { code = text })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, "/packages", oldToken)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, "/connection", null, new { code = code.Digits })).StatusCode);
+
+        await AssertErrorAsync(HttpStatusCode.Unauthorized, "not_connected", await SendAsync(HttpMethod.Get, "/packages", oldToken));
+        foreach (var path in new[] { "/connection/preview", "/connection" })
+            await AssertErrorAsync(HttpStatusCode.Conflict, "invalid_code", await SendAsync(HttpMethod.Post, path, null, new { code = code.Digits }));
+        foreach (var secret in new[] { code.Digits, code.QrText })
+            Assert.DoesNotContain(_api.Logs.Entries, line => line.Contains(secret, StringComparison.Ordinal));
+    }
+
+    /// <summary>"Sign out": the phone is out at once and the code does not work again.</summary>
     [Fact]
     public async Task APhoneThatCutsItself_IsOut_AndNeedsANewCode()
     {
@@ -170,7 +200,7 @@ public sealed class CourierAppApiTests : IAsyncLifetime
 
     // ---- Who is let in ---------------------------------------------------------------------------------------------------
 
-    /// <summary>Every address of the API, as the controller declares them. All but connecting need a phone.</summary>
+    /// <summary>Every address of the API, as the controller declares them. All but looking at a code and connecting with it need a phone.</summary>
     private static IReadOnlyList<(HttpMethod Method, string Path, bool WithoutPhone)> Addresses(Guid package) =>
         typeof(CourierAppController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .SelectMany(m => m.GetCustomAttributes<HttpMethodAttribute>().Select(a => (
@@ -180,12 +210,12 @@ public sealed class CourierAppApiTests : IAsyncLifetime
             .ToList();
 
     [Fact]
-    public async Task WithoutAPhonesToken_OnlyConnectingIsPossible()
+    public async Task WithoutAPhonesToken_OnlyACodeCanBeUsed()
     {
         await StartAsync();
         var addresses = Addresses(Nobody);
-        Assert.Equal(10, addresses.Count);
-        Assert.Equal("/connection", Assert.Single(addresses, a => a.WithoutPhone).Path);
+        Assert.Equal(11, addresses.Count);
+        Assert.Equal(["/connection", "/connection/preview"], addresses.Where(a => a.WithoutPhone).Select(a => a.Path).Order());
 
         foreach (var (method, path, _) in addresses.Where(a => !a.WithoutPhone))
         {
@@ -237,7 +267,7 @@ public sealed class CourierAppApiTests : IAsyncLifetime
             await AssertErrorAsync(HttpStatusCode.Unauthorized, "not_connected", await SendAsync(method, path, token, method == HttpMethod.Post ? new { } : null));
     }
 
-    /// <summary>With the package closed a code does not connect, and the answer is the one of a wrong code.</summary>
+    /// <summary>With the package closed a code shows nobody and does not connect, and the answer is the one of a wrong code.</summary>
     [Fact]
     public async Task WithAClosedPackage_NobodyConnects()
     {
@@ -245,8 +275,11 @@ public sealed class CourierAppApiTests : IAsyncLifetime
         var code = await AddCourierAsync(_web.AlphaId);
         ChangeTenant(_web.AlphaId, t => t.CourierPackage = CourierPackage.Closed);
 
-        foreach (var text in new[] { code.QrText, code.Digits, "000000", "no code at all" })
-            await AssertErrorAsync(HttpStatusCode.Conflict, "invalid_code", await SendAsync(HttpMethod.Post, "/connection", null, new { code = text }));
+        foreach (var path in new[] { "/connection/preview", "/connection" })
+        {
+            foreach (var text in new[] { code.QrText, code.Digits, "no code at all" })
+                await AssertErrorAsync(HttpStatusCode.Conflict, "invalid_code", await SendAsync(HttpMethod.Post, path, null, new { code = text }));
+        }
     }
 
     /// <summary>A colleague's package and another restaurant's are not there: one answer, the same as for a made-up id.</summary>
@@ -367,19 +400,24 @@ public sealed class CourierAppApiTests : IAsyncLifetime
 
     // ---- The limits --------------------------------------------------------------------------------------------------------
 
-    /// <summary>Scanned codes are not counted in CentralDb, so the network's own limit stops them, also with the right code at last.</summary>
+    /// <summary>
+    /// Scanned codes are not counted in CentralDb, so the network's own limit stops them, also with the right code at last.
+    /// Looking and connecting are one count.
+    /// </summary>
     [Fact]
     public async Task TooManyWrongScannedCodes_StopTheNetwork()
     {
         await StartAsync(new() { ["AuthenticationRateLimiting:CourierConnect:FailureLimit"] = "3" });
         var code = await AddCourierAsync(_web.AlphaId);
         for (var i = 0; i < 3; i++)
-            await AssertErrorAsync(HttpStatusCode.Conflict, "invalid_code", await SendAsync(HttpMethod.Post, "/connection", null, new { code = code.QrText + i }));
+            await AssertErrorAsync(HttpStatusCode.Conflict, "invalid_code", await SendAsync(HttpMethod.Post, i == 1 ? "/connection" : "/connection/preview", null, new { code = code.QrText + i }));
 
-        var limited = await SendAsync(HttpMethod.Post, "/connection", null, new { code = code.QrText });
-
-        Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(limited), 1, 600);
-        await AssertErrorAsync(HttpStatusCode.TooManyRequests, "too_many_requests", limited);
+        foreach (var path in new[] { "/connection/preview", "/connection" })
+        {
+            var limited = await SendAsync(HttpMethod.Post, path, null, new { code = code.QrText });
+            Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(limited), 1, 600);
+            await AssertErrorAsync(HttpStatusCode.TooManyRequests, "too_many_requests", limited);
+        }
     }
 
     [Fact]
@@ -388,12 +426,15 @@ public sealed class CourierAppApiTests : IAsyncLifetime
         await StartAsync();
         var code = await AddCourierAsync(_web.AlphaId);
         for (var i = 0; i < CourierLimits.TriesPerNetwork; i++)
-            await AssertErrorAsync(HttpStatusCode.Conflict, "invalid_code", await SendAsync(HttpMethod.Post, "/connection", null, new { code = CourierTestKit.WrongDigits(code, i) }));
+            await AssertErrorAsync(HttpStatusCode.Conflict, "invalid_code", await SendAsync(HttpMethod.Post, i == 1 ? "/connection" : "/connection/preview", null, new { code = CourierTestKit.WrongDigits(code, i) }));
 
-        var limited = await SendAsync(HttpMethod.Post, "/connection", null, new { code = code.Digits });
+        foreach (var path in new[] { "/connection/preview", "/connection" })
+        {
+            var limited = await SendAsync(HttpMethod.Post, path, null, new { code = code.Digits });
+            Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(limited), 1, (int)CourierLimits.TriesWindow.TotalSeconds);
+            await AssertErrorAsync(HttpStatusCode.TooManyRequests, "too_many_typed_codes", limited);
+        }
 
-        Assert.InRange(RateLimitTestConfig.RetryAfterSeconds(limited), 1, (int)CourierLimits.TriesWindow.TotalSeconds);
-        await AssertErrorAsync(HttpStatusCode.TooManyRequests, "too_many_typed_codes", limited);
         // Scanning still works: nobody guesses a QR code.
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, "/connection", null, new { code = code.QrText })).StatusCode);
     }
@@ -441,6 +482,8 @@ public sealed class CourierAppApiTests : IAsyncLifetime
         { "/connection", "{}" },
         { "/connection", """{"code":" "}""" },
         { "/connection", """{"code":123456}""" },
+        { "/connection/preview", "{}" },
+        { "/connection/preview", """{"code":123456}""" },
         { "/packages/{id}/refuse", "not json" },
         { "/packages/{id}/refuse", """{"reason":"vehicle_problem"}""" },
         { "/packages/{id}/refuse", """{"operationId":"00000000-0000-0000-0000-000000000000","reason":"vehicle_problem"}""" },

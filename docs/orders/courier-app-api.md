@@ -15,7 +15,7 @@
 | Restaurant | The phone never names it. Its token says which courier and which restaurant a request is for |
 | Body | JSON, at most 16 KB, `Content-Type: application/json` |
 | Version | Every request sends `X-Courier-App-Version`, two to four numbers with points (`1.4.0`) |
-| Sign-in | Every request but connecting sends `Authorization: Bearer <token>`. A token never expires and is never renewed: it works until the phone signs out, another phone connects, the restaurant disconnects it, or the courier is removed |
+| Sign-in | Every request but the two with a code ([connecting](#connecting)) sends `Authorization: Bearer <token>`. A token never expires and is never renewed: it works until the phone signs out, another phone connects, the restaurant disconnects it, or the courier is removed |
 | Times | UTC, ISO 8601 with a `Z`. `serverTime` lets the app count down although its own clock is wrong |
 | Texts | None. States, reasons and refusals are codes, and the app holds its own texts in its four languages |
 | Caching | Every answer is `Cache-Control: no-store` |
@@ -42,13 +42,29 @@ The version is checked before the token, so an old app is told to update even wh
 
 ## Connecting
 
-### `POST /connection`
+The courier reads the code, sees the restaurant and their own name, and presses "Connect" (drawing 02). That is two calls with the same body and without a token:
 
 ```json
 { "code": "418 207" }
 ```
 
-`code` is the whole text of the QR code or the six digits; spaces in the digits do not matter. No token is sent.
+`code` is the whole text of the QR code or the six digits; spaces in the digits do not matter.
+
+### `POST /connection/preview`
+
+Whose the code is. Two names and nothing else:
+
+```json
+{ "courier": { "name": "Okan Örnek" }, "restaurant": { "name": "Kurgu Ocakbaşı" } }
+```
+
+- Nothing changes. The code still works, on this phone or another one, for as long as it would have, and a phone this courier connected before stays connected.
+- "This is not my restaurant" sends nothing. The app forgets the code.
+- 409 and 429 are the same as when connecting.
+
+### `POST /connection`
+
+Sent when the courier presses "Connect". It uses the code up, and the phone this courier had connected before stops working.
 
 ```json
 {
@@ -60,10 +76,13 @@ The version is checked before the token, so an old app is told to update even wh
 
 - The token is stored in the phone's protected storage. Wasla keeps only its hash and cannot send it again.
 - `phone` is the business phone of the restaurant's owner. `address` is the pickup address of the restaurant's own order channel. Both are null when the restaurant gave none.
-- 409 `invalid_code`: wrong, used, replaced or expired, or the package is closed. One answer for all of them.
+- 409 `invalid_code`: wrong, used, replaced or expired, or the package is closed. One answer for all of them. It can also come after a preview that showed the names: another phone connected with the code meanwhile, or its 30 minutes ended. Of several phones that looked at one code, the first to connect gets it. The app says that a new code is needed.
 - 429 `too_many_typed_codes`: too many wrong digits. Scanning the QR code still works, and the app offers it.
 
-**Connecting first, showing afterwards.** Drawing 02 shows the restaurant and the courier's name before connecting. The call connects at once and its answer fills that screen: "Connect" goes on, "This is not my restaurant" calls `DELETE /connection`. A separate call that only reads a code would tell anybody who tries codes whether one is right without using it up. The price: whoever says "not my restaurant" has used up the code, and the restaurant makes a new one.
+**Shown first, then connected** (owner, 2027-01-02). Looking only reads. Reserving the code for the phone that looked was the other way: it needs a state with an end of its own, and whoever saw the code could keep the courier from it by looking again and again.
+
+- **Looking does not make guessing cheaper.** Typed digits count as a try before they are looked up, for looking and connecting together, in the same [limits](#limits), and the answer to a code that does not work is the same on both calls. Whoever guessed a code could connect with it before, too; looking shows them less.
+- **The price:** a person who has a working code can read the two names without using it up, so the restaurant does not notice. The restaurant's phone number and address are sent only after connecting.
 
 **A lost answer.** The code is used up, and the token is gone. A repeated call answers `invalid_code`, and the restaurant makes a new code.
 
@@ -73,7 +92,7 @@ The same `courier` and `restaurant`, without a token. The app reads it when it s
 
 ### `DELETE /connection`
 
-204. This phone is disconnected at once. The courier and their packages stay, and so does a code the restaurant has already made for another phone: a courier with a new phone may sign out on the old one before or after connecting the new one. A repeated call answers 401, which the app reads as done.
+204. "Sign out": this phone is disconnected at once. The courier and their packages stay, and so does a code the restaurant has already made for another phone: a courier with a new phone may sign out on the old one before or after connecting the new one. A repeated call answers 401, which the app reads as done.
 
 ### When the phone is not connected
 
@@ -236,8 +255,8 @@ A report that was sent late is therefore recorded late. The phone does not send 
 
 | What | Limit | Answer |
 | --- | --- | --- |
-| `POST /connection`, every form of code | 60 tries, 20 wrong ones, per client network and 10 minutes (`AuthenticationRateLimiting:CourierConnect`) | `too_many_requests` |
-| Typed digits | 5 wrong ones per client network, 30 from all networks, per 30 minutes, counted in CentralDb ([couriers.md](couriers.md#the-connection-code)) | `too_many_typed_codes` |
+| `POST /connection/preview` and `POST /connection` together, every form of code | 60 tries, 20 wrong ones, per client network and 10 minutes (`AuthenticationRateLimiting:CourierConnect`). A phone needs two tries, so about 30 phones connect in that time | `too_many_requests` |
+| Typed digits, both calls together | 5 wrong ones per client network, 30 from all networks, per 30 minutes, counted in CentralDb ([couriers.md](couriers.md#the-connection-code)) | `too_many_typed_codes` |
 | Missing and wrong tokens | 60 per client network and minute (`AuthenticationRateLimiting:CourierPhone`) | `too_many_requests` |
 | All requests of one connected phone | 120 per minute, counted by its token (`AuthenticationRateLimiting:CourierPhoneRequests`). The app needs about ten | `too_many_requests` |
 | Steps of one courier at the same moment | 2 in one process: one runs, one waits for it | `busy`, at once |
@@ -249,7 +268,7 @@ The network is the address of the connection, never a value the phone sends. A t
 
 Invented data. Every request also sends `X-Courier-App-Version: 1.0.0`, and from the second one on `Authorization: Bearer …`.
 
-1. The courier types the code. `POST /connection` `{"code":"418 207"}` answers the token, "Okan Örnek" and "Kurgu Ocakbaşı". They press "Connect".
+1. The courier types the code. `POST /connection/preview` `{"code":"418 207"}` answers "Okan Örnek" and "Kurgu Ocakbaşı". They press "Connect", and `POST /connection` with the same body answers the token.
 2. `GET /packages` shows two packages:
 
    ```json
@@ -323,7 +342,8 @@ Their calls do not exist and answer 404. The app must not expect them before the
 | Calls and codes | `CourierAppController`, `CourierAppCodes`; fields in `Wasla.Contracts/Couriers` |
 | Reading | `ICourierPhoneReader` |
 | Steps | `ICourierStepService` over `IDeliveryService`'s rules. One courier's steps run one after another, in every process; `CourierStepTurns` lets one more wait |
-| Operations | Tenant table `CourierOperations`: one row per courier and number, with the answer. Ids, times and fixed choices, nothing of the customer |
+| Codes | `ICourierPhoneAccess`: `LookAsync` and `ConnectAsync` look a code up in one way, with the same count of tries |
+| Operations | Tenant table `CourierOperations`: one row per courier and number, with the answer, and for a report the press (`PressedAt`) beside the arrival (`CreatedAt`). Ids, times and fixed choices, nothing of the customer |
 | The end of the ten seconds | `CourierReportWorker` in Wasla.Worker. Every two seconds it writes what is due into the deliveries (`CourierReportFinisher.RecordDueAsync`), and beside these rounds it tells the platforms, one restaurant's reports after another and up to 20 restaurants at once (`TellDueAsync`), for active Orders businesses whose package is open or was changed in the last day. With every package closed it opens no tenant's database |
 
 **Configuration** (Wasla.Api): `CourierApp:Hosts`, committed as `api.wasla.tr`, and `CourierApp:MinimumVersion`, `1.0.0`. The Api does not start with a host or version it cannot read. A new lowest version needs a restart.

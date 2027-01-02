@@ -49,6 +49,7 @@ public sealed class ApiAuthorizationContractTests : IAsyncLifetime
         ["POST api/print-bridge/jobs/{jobId:guid}/reprint"] = Expected.Anonymous(PrintBridgeDeviceToken),
         ["POST api/print-bridge/jobs/{jobId:guid}/mark-failed"] = Expected.Anonymous(PrintBridgeDeviceToken),
         ["POST api/print-bridge/jobs/{jobId:guid}/mark-claim-lost"] = Expected.Anonymous(PrintBridgeDeviceToken),
+        ["POST courier/v1/connection/preview"] = Expected.Anonymous("Shows whose a courier's one-time code is, two names and nothing else (WAS-428); in one limit with connecting, 404 on every host but the configured ones."),
         ["POST courier/v1/connection"] = Expected.Anonymous("Connects a courier's phone with a one-time code (WAS-428); limited per network, 404 on every host but the configured ones."),
         ["GET courier/v1/connection"] = Expected.Anonymous(CourierPhoneToken),
         ["DELETE courier/v1/connection"] = Expected.Anonymous(CourierPhoneToken),
