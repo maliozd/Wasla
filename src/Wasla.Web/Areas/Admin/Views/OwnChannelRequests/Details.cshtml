@@ -39,42 +39,44 @@
         </div>
     }
 
-    <section class="wasla-admin-panel" aria-label="@title" data-own-channel-request="@r.Status">
-        <dl class="wasla-admin-facts">
-            <div><dt>@L["Admin.Ops.Section.Identity"]</dt><dd><a href="/admin/restaurants/@r.TenantId">@r.TenantName</a> <span class="wasla-admin-dim" dir="ltr">@r.TenantSlug</span></dd></div>
-            <div><dt>@T("SentAt")</dt><dd>@AdminOperationsPresenter.Time(r.RequestedAtUtc)</dd></div>
-            <div><dt>@T("Payment")</dt><dd>@T($"Payment.{r.Payment}")</dd></div>
-            <div><dt>@T("Price")</dt><dd>@L[r.PaysYearly ? "Admin.OwnChannelRequests.Price.Yearly" : "Admin.OwnChannelRequests.Price.Monthly", PlanPriceText.Amount(OwnChannelPrice.Monthly, L)]</dd></div>
-            <div><dt>@T("DecidedAt")</dt><dd>@T($"Status.{r.Status}") @if (r.DecidedAtUtc is not null) {@AdminOperationsPresenter.Time(r.DecidedAtUtc)}</dd></div>
-            @if (r.DecisionNote is not null)
-            {
-                <div><dt>@T("Note")</dt><dd dir="auto" class="text-break">@r.DecisionNote</dd></div>
-            }
-        </dl>
-    </section>
-
-    @if (r.Status == OwnChannelRequestStatus.Open)
-    {
-        <section class="wasla-admin-panel" aria-labelledby="ownChannelApprove">
-            <div class="wasla-admin-panel__head"><h2 id="ownChannelApprove">@T("Approve")</h2></div>
-            <form class="wasla-admin-package" method="post" asp-area="Admin" asp-controller="OwnChannelRequests" asp-action="Approve" asp-route-id="@r.Id" asp-antiforgery="true">
-                <p class="wasla-admin-dim mb-0">@T("Approve.Text")</p>
-                <button type="submit" class="btn btn-primary">@T("Approve")</button>
-            </form>
-        </section>
-        <section class="wasla-admin-panel" aria-labelledby="ownChannelDecline">
-            <div class="wasla-admin-panel__head"><h2 id="ownChannelDecline">@T("Decline")</h2></div>
-            <form class="wasla-admin-package" method="post" asp-area="Admin" asp-controller="OwnChannelRequests" asp-action="Decline" asp-route-id="@r.Id" asp-antiforgery="true">
-                <label class="form-label" for="ownChannelNote">@T("Note")</label>
-                <textarea class="form-control@(noteError is null ? null : " is-invalid")" id="ownChannelNote" name="note" rows="3" dir="auto" maxlength="@OwnChannelRequest.DecisionNoteMaxLength"
-                          aria-describedby="ownChannelNoteHelp@(noteError is null ? null : " ownChannelNoteError")" aria-invalid="@(noteError is null ? null : "true")">@Model.Note</textarea>
-                @if (noteError is not null)
+    <div class="wasla-admin-stack">
+        <section class="wasla-admin-panel" aria-label="@title" data-own-channel-request="@r.Status">
+            <dl class="wasla-admin-facts">
+                <div><dt>@L["Admin.Ops.Section.Identity"]</dt><dd><a class="wasla-admin-name d-inline" href="/admin/restaurants/@r.TenantId">@r.TenantName</a> <span class="wasla-admin-dim" dir="ltr">@r.TenantSlug</span></dd></div>
+                <div><dt>@T("SentAt")</dt><dd>@AdminOperationsPresenter.Time(r.RequestedAtUtc)</dd></div>
+                <div><dt>@T("Payment")</dt><dd>@T($"Payment.{r.Payment}")</dd></div>
+                <div><dt>@T("Price")</dt><dd>@L[r.PaysYearly ? "Admin.OwnChannelRequests.Price.Yearly" : "Admin.OwnChannelRequests.Price.Monthly", PlanPriceText.Amount(OwnChannelPrice.Monthly, L)]</dd></div>
+                <div><dt>@T("DecidedAt")</dt><dd>@T($"Status.{r.Status}") @if (r.DecidedAtUtc is not null) {@AdminOperationsPresenter.Time(r.DecidedAtUtc)}</dd></div>
+                @if (r.DecisionNote is not null)
                 {
-                    <p class="text-danger small mb-0" role="alert" id="ownChannelNoteError">@noteError</p>
+                    <div><dt>@T("Note")</dt><dd dir="auto" class="text-break">@r.DecisionNote</dd></div>
                 }
-                <p class="wasla-admin-dim mb-0" id="ownChannelNoteHelp">@L["Admin.OwnChannelRequests.Note.Help", OwnChannelRequest.DecisionNoteMaxLength]</p>
-                <button type="submit" class="btn wasla-admin-action wasla-admin-action--danger">@T("Decline")</button>
-            </form>
+            </dl>
         </section>
-    }
+
+        @if (r.Status == OwnChannelRequestStatus.Open)
+        {
+            <section class="wasla-admin-panel" aria-labelledby="ownChannelApprove">
+                <div class="wasla-admin-panel__head"><h2 id="ownChannelApprove">@T("Approve")</h2></div>
+                <form class="wasla-admin-package" method="post" asp-area="Admin" asp-controller="OwnChannelRequests" asp-action="Approve" asp-route-id="@r.Id" asp-antiforgery="true">
+                    <p class="wasla-admin-dim mb-0">@T("Approve.Text")</p>
+                    <button type="submit" class="btn wasla-admin-action wasla-admin-action--main">@T("Approve")</button>
+                </form>
+            </section>
+            <section class="wasla-admin-panel" aria-labelledby="ownChannelDecline">
+                <div class="wasla-admin-panel__head"><h2 id="ownChannelDecline">@T("Decline")</h2></div>
+                <form class="wasla-admin-package" method="post" asp-area="Admin" asp-controller="OwnChannelRequests" asp-action="Decline" asp-route-id="@r.Id" asp-antiforgery="true">
+                    <label class="form-label" for="ownChannelNote">@T("Note")</label>
+                    <textarea class="form-control@(noteError is null ? null : " is-invalid")" id="ownChannelNote" name="note" rows="3" dir="auto" maxlength="@OwnChannelRequest.DecisionNoteMaxLength"
+                              aria-describedby="ownChannelNoteHelp@(noteError is null ? null : " ownChannelNoteError")" aria-invalid="@(noteError is null ? null : "true")">@Model.Note</textarea>
+                    @if (noteError is not null)
+                    {
+                        <p class="text-danger small mb-0" role="alert" id="ownChannelNoteError">@noteError</p>
+                    }
+                    <p class="wasla-admin-dim mb-0" id="ownChannelNoteHelp">@L["Admin.OwnChannelRequests.Note.Help", OwnChannelRequest.DecisionNoteMaxLength]</p>
+                    <button type="submit" class="btn wasla-admin-action wasla-admin-action--danger">@T("Decline")</button>
+                </form>
+            </section>
+        }
+    </div>
 </div>

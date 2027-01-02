@@ -6048,7 +6048,7 @@
   <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>{0} için Web Sipariş kapatılsın mı?</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Sipariş sayfası hemen kapanır ve yeni sipariş gelmez. Açık siparişler tamamlanabilir. İşletme yeniden kendisi açamaz. Menü ve ayarlar silinmez; siz yeniden açınca sayfa kaldığı yerden devam eder.</value></data>
   <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Web Sipariş yalnızca Wasla Orders kullanan işletmeye açılır.</value></data>
-  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Web Sipariş yayın talepleri</value></data>
+  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Web Sipariş talepleri</value></data>
   <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Sipariş sayfasını ilk kez yayına almak isteyen işletmeler. Onaylayınca sayfa yayına girer ve işletmeye e-posta gider. Sonra işletme sayfasını kendisi kapatıp açar.</value></data>
   <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>Bekleyen talep yok.</value></data>
   <data name="Admin.OwnChannelRequests.SentAt" xml:space="preserve"><value>Gönderildi</value></data>

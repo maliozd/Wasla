@@ -29,7 +29,10 @@
         <div class="wasla-admin-package">
             <p class="mb-2">
                 <span class="wasla-admin-name">@L[channel.HasRight ? "Admin.OwnChannel.State.Granted" : "Admin.OwnChannel.State.None"]</span>
-                <span class="wasla-admin-dim">@L[$"Admin.OwnChannel.State.{about}.Text"]</span>
+                @if (!channel.HasRight || channel.FirstPublishedAtUtc is null)
+                {
+                    <span class="wasla-admin-dim">@L[$"Admin.OwnChannel.State.{about}.Text"]</span>
+                }
             </p>
             @if (channel.LastChange is { } change)
             {

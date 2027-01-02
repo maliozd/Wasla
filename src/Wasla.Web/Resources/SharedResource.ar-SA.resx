@@ -6048,7 +6048,7 @@
   <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>هل تريد إغلاق طلبات الويب لـ {0}؟</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>تُغلق صفحة الطلبات فورًا ولا تصل طلبات جديدة. يمكن إكمال الطلبات المفتوحة. لا يستطيع النشاط التجاري فتحها بنفسه مجددًا. لا تُحذف القائمة والإعدادات، وعندما تفتحها من جديد تعود الصفحة كما كانت.</value></data>
   <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>لا تُفتح طلبات الويب إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
-  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>طلبات الويب: طلبات النشر</value></data>
+  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>طلبات النشر</value></data>
   <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>أنشطة تجارية تريد نشر صفحة طلباتها للمرة الأولى. عند الموافقة تُنشر الصفحة ويصل بريد إلكتروني إلى النشاط التجاري. بعدها يغلقها ويفتحها بنفسه.</value></data>
   <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>لا توجد طلبات في الانتظار.</value></data>
   <data name="Admin.OwnChannelRequests.SentAt" xml:space="preserve"><value>أُرسل</value></data>

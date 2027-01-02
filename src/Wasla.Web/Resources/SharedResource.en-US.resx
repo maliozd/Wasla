@@ -6048,7 +6048,7 @@
   <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Close web orders for {0}?</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>The order page closes at once and no new orders arrive. Open orders can be finished. The business cannot open it again itself. The menu and settings are kept; when you open it again, the page continues where it stopped.</value></data>
   <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Web orders can only be opened for a business that uses Wasla Orders.</value></data>
-  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Web orders: requests to publish</value></data>
+  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Web orders: requests</value></data>
   <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Businesses that want to publish their order page for the first time. Approving publishes the page and emails the business. From then on the business closes and opens it itself.</value></data>
   <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>No request is waiting.</value></data>
   <data name="Admin.OwnChannelRequests.SentAt" xml:space="preserve"><value>Sent</value></data>

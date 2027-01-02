@@ -33,7 +33,7 @@
     <h1 class="sf-hidden">@Model.Header.RestaurantName</h1>
     @if (Model.IsPreview)
     {
-        <p class="sf-notice" data-preview>@L["OwnChannel.Preview.Note"]</p>
+        <p class="sf-hint" data-preview>@L["OwnChannel.Preview.Note"]</p>
         if (Model.Page.Menu.Count == 0)
         {
             <p class="sf-notice">@L["OwnChannel.Preview.NoProduct"]</p>

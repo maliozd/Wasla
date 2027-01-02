@@ -6424,7 +6424,7 @@
   <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Закрыть веб-заказы для {0}?</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Страница заказов закроется сразу, новые заказы не поступят. Открытые заказы можно завершить. Заведение не сможет открыть её само. Меню и настройки сохраняются; когда вы откроете её снова, страница продолжит работать как прежде.</value></data>
   <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Веб-заказы открываются только бизнесу, который использует Wasla Orders.</value></data>
-  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Веб-заказы: запросы на публикацию</value></data>
+  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Веб-заказы: запросы</value></data>
   <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Заведения, которые хотят впервые опубликовать страницу заказов. После одобрения страница публикуется, заведение получает письмо. Дальше оно само закрывает и открывает её.</value></data>
   <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>Ожидающих запросов нет.</value></data>
   <data name="Admin.OwnChannelRequests.SentAt" xml:space="preserve"><value>Отправлен</value></data>
