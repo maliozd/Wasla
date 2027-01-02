@@ -5,6 +5,7 @@ using Wasla.Application.OwnChannel;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Services;
 
 namespace Wasla.Infrastructure.OwnChannel;
 
@@ -18,35 +19,55 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
         return new OwnChannelSettingsView(stored.IsPublished, ToInput(stored), await MissingAsync(db, stored, options.CurrentValue, ct).ConfigureAwait(false));
     }
 
-    public async Task<OwnChannelSettingsResult> SaveAsync(Guid tenantId, OwnChannelSettingsInput input, CancellationToken ct)
+    public async Task<OwnChannelSettingsResult> SaveAsync(Guid tenantId, OwnChannelSetupStep step, OwnChannelSettingsInput input, CancellationToken ct)
     {
-        var invalid = Invalid(input);
-        if (invalid.Count > 0)
+        bool OfStep(OwnChannelProblem problem) => OwnChannelSetup.StepOf(problem) == step;
+        if (Invalid(input).Where(OfStep).ToList() is { Count: > 0 } invalid)
             return new OwnChannelSettingsResult(invalid);
 
         await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
         var settings = await db.OwnChannelSettings.FirstOrDefaultAsync(s => s.Id == OwnChannelSettings.SingletonId, ct).ConfigureAwait(false);
+        var isFirst = settings is null;
         if (settings is null)
             db.OwnChannelSettings.Add(settings = new OwnChannelSettings { Id = OwnChannelSettings.SingletonId });
 
-        settings.OffersPickup = input.OffersPickup;
-        settings.OffersDelivery = input.OffersDelivery;
-        settings.AcceptsCash = input.AcceptsCash;
-        settings.AcceptsCard = input.AcceptsCard;
-        settings.MealCards = OwnChannelMealCards.Join(input.MealCards);
-        settings.ContactPhone = input.ContactPhone?.Trim() ?? string.Empty;
-        settings.PickupAddress = input.PickupAddress?.Trim() ?? string.Empty;
-        settings.DeliveryFee = input.DeliveryFee;
-        settings.MinimumDeliveryAmount = input.MinimumDeliveryAmount;
-        settings.DeliveryAreas = OwnChannelDeliveryAreas.Join(input.DeliveryAreas);
-        settings.OpeningHours = input.OpeningHours.ToString();
+        switch (step)
+        {
+            case OwnChannelSetupStep.Delivery:
+                settings.OffersPickup = input.OffersPickup;
+                settings.OffersDelivery = input.OffersDelivery;
+                settings.AcceptsCash = input.AcceptsCash;
+                settings.AcceptsCard = input.AcceptsCard;
+                settings.MealCards = OwnChannelMealCards.Join(input.MealCards);
+                settings.PickupAddress = input.PickupAddress?.Trim() ?? string.Empty;
+                settings.DeliveryFee = input.DeliveryFee;
+                settings.MinimumDeliveryAmount = input.MinimumDeliveryAmount;
+                settings.DeliveryAreas = OwnChannelDeliveryAreas.Join(input.DeliveryAreas);
+                break;
+            case OwnChannelSetupStep.Phone:
+                settings.ContactPhone = input.ContactPhone?.Trim() ?? string.Empty;
+                break;
+            case OwnChannelSetupStep.Hours:
+                settings.OpeningHours = input.OpeningHours.ToString();
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(step), step, "The menu is stored by the catalog.");
+        }
 
-        // Only what this form holds can refuse it. The release and the menu are missing for other reasons, and must not
-        // keep the restaurant from correcting its phone number.
-        if (settings.IsPublished && Incomplete(settings) is { Count: > 0 } missing)
+        // What another step or the release misses must not keep the restaurant from correcting this one.
+        if (Incomplete(settings).Where(OfStep).ToList() is { Count: > 0 } missing)
             return new OwnChannelSettingsResult(missing);
 
-        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (isFirst && BillingSubscriptionStore.IsUniqueViolation(ex))
+        {
+            // Somebody saved another step at the same moment and made the row; this step goes into it.
+            return await SaveAsync(tenantId, step, input, ct).ConfigureAwait(false);
+        }
+
         return Done;
     }
 
@@ -115,7 +136,7 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
             problems.Add(OwnChannelProblem.PickupAddressTooLong);
         if (input.DeliveryAreas.Count > OwnChannelLimits.DeliveryAreas || input.DeliveryAreas.Any(a => a.Length > OwnChannelLimits.DeliveryAreaName))
             problems.Add(OwnChannelProblem.DeliveryAreasTooMany);
-        if (!IsAmount(input.DeliveryFee) || !IsAmount(input.MinimumDeliveryAmount))
+        if (!CatalogRules.IsAmount(input.DeliveryFee) || !CatalogRules.IsAmount(input.MinimumDeliveryAmount))
             problems.Add(OwnChannelProblem.DeliveryAmountInvalid);
         return problems;
     }
@@ -125,7 +146,4 @@ internal sealed class OwnChannelSettingsService(ITenantDbContextFactory tenants,
         phone.Length <= OwnChannelLimits.ContactPhone
         && phone.All(c => char.IsAsciiDigit(c) || c is ' ' or '+' or '(' or ')' or '-')
         && phone.Count(char.IsAsciiDigit) is >= 10 and <= 13;
-
-    internal static bool IsAmount(decimal amount) =>
-        amount is >= 0m and <= OwnChannelLimits.MaxPrice && decimal.Round(amount, 2) == amount;
 }

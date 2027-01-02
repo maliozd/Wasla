@@ -33,6 +33,14 @@ public class TenantConfiguration : IEntityTypeConfiguration<CentralTenant>
             .HasDefaultValue(TenantProduct.Orders)
             .HasSentinel((TenantProduct)0);
 
+        // The database default makes every existing row, and every insert from a build that predates the column, Pro
+        // (owner, 2027-01-02). The sentinel is 0, which is no package: EF sends every real value it holds.
+        builder.Property(c => c.Package)
+            .HasConversion<int>()
+            .IsRequired()
+            .HasDefaultValue(TenantPackage.Pro)
+            .HasSentinel((TenantPackage)0);
+
         // WAS-381: the database default keeps every existing row, and every insert from a build that predates the column,
         // without the courier module.
         builder.Property(c => c.CourierPackage)

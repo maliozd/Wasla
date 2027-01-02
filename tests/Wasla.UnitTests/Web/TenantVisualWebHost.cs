@@ -28,6 +28,7 @@ using Wasla.UnitTests.Admin;
 using Wasla.UnitTests.Platform;
 using Wasla.Web;
 using Wasla.Web.Localization;
+using Wasla.Web.OwnChannel;
 using Wasla.Web.Reports.Export;
 using Wasla.Web.Realtime;
 using Wasla.Infrastructure.Security;
@@ -184,6 +185,8 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();
         services.AddScoped<ITenantNavigationAuthorizationService, TenantNavigationAuthorizationService>();
         services.AddScoped<Wasla.Web.Ui.NoPlatformReader>();
+        services.AddWaslaOwnChannelPages();
+        services.AddScoped<Wasla.Web.Plans.PackageOfferReader>();
         services.Configure<Wasla.Web.Legal.LegalTextOptions>(builder.Configuration.GetSection(Wasla.Web.Legal.LegalTextOptions.SectionName));
         services.AddWaslaTenantLandingPages();
         // The report export endpoint's gate, as in Web Program.cs (WAS-184).

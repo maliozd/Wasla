@@ -16,7 +16,8 @@ public enum DashboardStartStep
 /// <param name="MayApprove">Approves orders (<c>CanManageOrders</c>): the button leads to approving, otherwise to looking.</param>
 /// <param name="MayManageConnections">Opens Platform connections (<c>CanManageTenantSettings</c>).</param>
 /// <param name="MayOpenDevices">Opens Print Bridge devices and the receipts printed there (<c>CanManagePrintBridgeDevices</c>).</param>
-public sealed record DashboardUser(bool MayApprove, bool MayManageConnections, bool MayOpenDevices);
+/// <param name="HasReports">The business's package includes the reports, so the day's card leads to today's report.</param>
+public sealed record DashboardUser(bool MayApprove, bool MayManageConnections, bool MayOpenDevices, bool HasReports = true);
 
 /// <summary>
 /// The Panel as it is drawn; <see cref="DashboardPresenter"/> fills it. A part that could not be read is null, and the page
@@ -106,22 +107,26 @@ public sealed record DashboardStartPlatform(string Title, string? Note);
 /// <param name="IsConnected">It has its tick; without one it was connected before and is not now.</param>
 public sealed record DashboardStartPrinter(string Title, bool IsConnected);
 
-public sealed record DashboardWork(DashboardTone Tone, IReadOnlyList<DashboardWorkItem> Items, string ActionText, bool ActionIsPrimary);
+/// <param name="ActionText">The button to the Live Screen; null when nothing waits there.</param>
+public sealed record DashboardWork(DashboardTone Tone, IReadOnlyList<DashboardWorkItem> Items, string? ActionText, bool ActionIsPrimary);
 
-public sealed record DashboardWorkItem(string Icon, DashboardTone Tone, string Title, string? Note = null, DashboardLink? Link = null);
+/// <param name="ReopensOwnPage">The restaurant's own order page is stopped and the user may open it again here.</param>
+public sealed record DashboardWorkItem(string Icon, DashboardTone Tone, string Title, string? Note = null, DashboardLink? Link = null, bool ReopensOwnPage = false);
 
 public sealed record DashboardLink(string Href, string Text);
 
 /// <param name="Change">The value against the same part of the same weekday last week; null when there is nothing to compare or no difference.</param>
 /// <param name="ValueNote">What stands under the value: last week's value, or a word to a business without an order yet.</param>
 /// <param name="LastWeekday">The name of the marks in the chart ("Geçen çarşamba"); null without orders on that day.</param>
+/// <param name="LinksToReport">Whether the card ends with the link to today's report.</param>
 public sealed record DashboardDayCard(
     string Value,
     DashboardChange? Change,
     string? ValueNote,
     IReadOnlyList<DashboardMeasure> Measures,
     string? LastWeekday,
-    DashboardChart Chart);
+    DashboardChart Chart,
+    bool LinksToReport);
 
 public sealed record DashboardChange(bool IsMore, string Percent, string Spoken);
 

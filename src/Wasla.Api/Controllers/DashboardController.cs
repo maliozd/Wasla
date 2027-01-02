@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Wasla.Application.Abstractions.Dashboard;
+using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Reports;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Reports;
@@ -111,7 +112,8 @@ public sealed class DashboardController : ControllerBase
     /// <summary>
     /// The order report for a period and optional platform (WAS-182). Query: <c>preset</c> (today, yesterday,
     /// last7days, last30days, custom), <c>startDate</c> and <c>endDate</c> (yyyy-MM-dd, custom only), <c>platform</c>.
-    /// An invalid filter answers 400 with an error code per parameter; nothing is widened.
+    /// An invalid filter answers 400 with an error code per parameter; nothing is widened. A business whose package does not
+    /// include reports gets 403, as on Web; the day's figures above stay open to it.
     /// </summary>
     /// <remarks>
     /// The filter values are bound as submitted (<see cref="FromQueryAsSubmittedAttribute"/>): MVC's own binding turns a
@@ -120,6 +122,7 @@ public sealed class DashboardController : ControllerBase
     /// </remarks>
     [HttpGet("report")]
     public async Task<ActionResult<OrderReportDto>> Report(
+        [FromServices] IPackageGate packages,
         [FromQueryAsSubmitted] string? preset,
         [FromQueryAsSubmitted] string? startDate,
         [FromQueryAsSubmitted] string? endDate,
@@ -128,6 +131,8 @@ public sealed class DashboardController : ControllerBase
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound("Tenant not found");
+        if (!await packages.IncludesAsync(tenant.Id, PackageFeature.Reports, ct))
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Not in package", detail: "Reports are part of the Pro package.");
 
         var errors = new ModelStateDictionary();
         foreach (var parameter in new[]

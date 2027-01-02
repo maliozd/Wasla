@@ -331,6 +331,22 @@ public sealed partial class PlatformCommandServiceTests : IDisposable
         AssertNothingSentOrRecorded();
     }
 
+    /// <summary>WAS-430: a press of a business whose package does not include it records and sends nothing.</summary>
+    [Fact]
+    public async Task APackageWithoutManagement_NothingIsOpenedReadOrSent()
+    {
+        var gate = Gate([Tenant], packages: new Plans.FixedPackageGate(TenantPackage.Starter));
+        var service = NewService(_databases, gate, _clock, [_store], [_menu]);
+
+        var branch = await service.SetBranchStatusAsync(new(Tenant, _connectionId, User, PlatformTargetStatus.Closed, "press-1"), Ct);
+        var product = await service.SetProductSaleStatusAsync(new(Tenant, _connectionId, User, "P-1", PlatformTargetStatus.Passive, "press-2"), Ct);
+
+        Assert.Equal(new PlatformCommandResult(PlatformCommandAnswer.NotAvailable), branch);
+        Assert.Equal(new PlatformCommandResult(PlatformCommandAnswer.NotAvailable), product);
+        Assert.Empty(_databases.Opened);
+        AssertNothingSentOrRecorded();
+    }
+
     [Fact]
     public async Task AnInactiveConnection_IsRefusedBeforeAnyProviderCall()
     {

@@ -469,7 +469,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         };
         controller.HttpContext.Request.QueryString = new QueryString("?preset=custom&startDate=2026-11-05&endDate=2026-11-07&platform=3");
 
-        var result = await controller.Report("custom", "2026-11-05", "2026-11-07", "3", Ct);
+        var result = await controller.Report(new Plans.FixedPackageGate(), "custom", "2026-11-05", "2026-11-07", "3", Ct);
 
         var dto = Assert.IsType<OrderReportDto>(Assert.IsType<OkObjectResult>(result.Result).Value);
         Assert.Equal(
@@ -747,7 +747,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         };
         controller.HttpContext.Request.QueryString = new QueryString("?preset=custom&startDate=2026-11-05&endDate=2026-11-07");
 
-        var result = await controller.Report("custom", "2026-11-05", "2026-11-07", null, Ct);
+        var result = await controller.Report(new Plans.FixedPackageGate(), "custom", "2026-11-05", "2026-11-07", null, Ct);
 
         var dto = Assert.IsType<OrderReportDto>(Assert.IsType<OkObjectResult>(result.Result).Value);
         Assert.Equal(new OrderReportFiguresDto(13, 190m, 1, 50m, 50m, 11, 0, 1, 0, 4, 3, 4, 2, 6), dto.Summary);

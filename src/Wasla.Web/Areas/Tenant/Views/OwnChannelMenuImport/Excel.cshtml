@@ -1,5 +1,6 @@
 @model Wasla.Web.Models.OwnChannel.MenuImportExcelViewModel
 @using System.Text.Json
+@using Wasla.Web.OwnChannel
 @using Wasla.Web.OwnChannel.MenuImport
 @{
     ViewData["Title"] = L["OwnChannel.Import.ExcelTitle"];
@@ -10,8 +11,8 @@
 
 @* The menu from an Excel file (WAS-426): the template, and the filled file back. What was read is shown on the review page first. *@
 <div class="wasla-own-channel wasla-settings-page">
-    <a class="wasla-btn wasla-settings-link wasla-pc-back" href="@Url.Action("Index", "OwnChannelMenu", new { area = "Tenant" })">
-        <i class="bi bi-chevron-left wasla-pc-back__icon" aria-hidden="true"></i><span>@L["OwnChannel.Menu.Title"]</span>
+    <a class="wasla-btn wasla-settings-link wasla-pc-back" href="@Url.OwnChannelStep(Wasla.Application.OwnChannel.OwnChannelSetupStep.Menu)">
+        <i class="bi bi-chevron-left wasla-pc-back__icon" aria-hidden="true"></i><span>@L["OwnChannel.PageTitle"]</span>
     </a>
     <header class="wasla-page-header">
         <div class="wasla-page-header__main">

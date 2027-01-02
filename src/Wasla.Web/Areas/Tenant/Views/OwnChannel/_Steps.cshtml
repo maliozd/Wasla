@@ -1,0 +1,67 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelSetupViewModel
+@using Wasla.Application.OwnChannel
+@using Wasla.Web.Models.OwnChannel
+@using Wasla.Web.OwnChannel
+@* The four steps in one list: a finished one says what it holds, the open one is large, the others wait for their turn. *@
+@{
+    var isSetup = Model.State == OwnChannelSetupState.Setup;
+}
+<ol class="wasla-setup__steps">
+    @for (var i = 0; i < OwnChannelSetup.Steps.Count; i++)
+    {
+        var step = OwnChannelSetup.Steps[i];
+        var name = L[$"OwnChannel.Setup.Step.{step}"].Value;
+        var done = Model.IsDone(step);
+        if (Model.Open == step)
+        {
+            <li class="wasla-setup__step is-open" aria-current="step" data-setup-step="@step">
+                <h2 tabindex="-1" data-setup-title>@if (isSetup)
+                    {<span aria-hidden="true">@(i + 1)</span>}
+                    else
+                    {<span aria-hidden="true">@if (done) {<i class="bi bi-check-lg"></i>}</span>}@name</h2>
+                <div class="wasla-setup__content">
+                    <div>
+                        @switch (step)
+                        {
+                            case OwnChannelSetupStep.Menu when Model.Review is { } review:
+                                <partial name="_Review.cshtml" model="review" />
+                                break;
+                            case OwnChannelSetupStep.Menu:
+                                <partial name="_MenuStep.cshtml" model="Model" />
+                                break;
+                            case OwnChannelSetupStep.Delivery:
+                                <partial name="_DeliveryStep.cshtml" model="Model" />
+                                break;
+                            case OwnChannelSetupStep.Phone:
+                                <partial name="_PhoneStep.cshtml" model="Model" />
+                                break;
+                            case OwnChannelSetupStep.Hours:
+                                <partial name="_HoursStep.cshtml" model="Model" />
+                                break;
+                        }
+                    </div>
+                </div>
+            </li>
+        }
+        else
+        {
+            <li class="wasla-setup__step@(done ? " is-done" : null)" data-setup-step="@step">
+                <a href="@Url.OwnChannelStep(step)">
+                    <span class="wasla-setup__number">@if (done) {<i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">@L["OwnChannel.Setup.Done"]</span>} else if (isSetup) {<text>@(i + 1)</text>}</span>
+                    <b>@name</b>
+                    <span class="wasla-setup__value"><bdi>@(done ? Model.Summaries[step] : L[$"OwnChannel.Setup.Step.{step}.Text"].Value)</bdi></span>
+                    @if (done)
+                    {
+                        <u>@L["OwnChannel.Setup.Change"]</u>
+                    }
+                </a>
+            </li>
+        }
+    }
+    @if (isSetup)
+    {
+        <li class="wasla-setup__step is-last">
+            <span class="wasla-setup__number"></span><b>@L["OwnChannel.Publish"]</b><span class="wasla-setup__value">@L["OwnChannel.Setup.PublishAfter"]</span>
+        </li>
+    }
+</ol>

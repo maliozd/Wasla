@@ -277,13 +277,13 @@ public sealed class OwnChannelStorefrontTests : IAsyncLifetime
         Assert.Empty(stored.MealCards);
         var cardsOnly = stored with { AcceptsCash = false, AcceptsCard = false, MealCards = [MealCardBrand.Paye, MealCardBrand.Tokenflex, MealCardBrand.Multinet, (MealCardBrand)99] };
 
-        Assert.True((await settings.SaveAsync(_host.AlphaId, cardsOnly, Ct)).Succeeded);
+        Assert.True((await settings.SaveAsync(_host.AlphaId, OwnChannelSetupStep.Delivery, cardsOnly, Ct)).Succeeded);
 
         var saved = await settings.GetAsync(_host.AlphaId, Ct);
         Assert.Empty(saved.Missing);
         Assert.Equal([MealCardBrand.Multinet, MealCardBrand.Paye], saved.Settings.MealCards);
         Assert.Equal([StorefrontField.Payment], (await PlaceAsync(OwnChannelTestKit.Pickup())).InvalidFields);
-        Assert.Equal([OwnChannelProblem.NoPayment], (await settings.SaveAsync(_host.AlphaId, cardsOnly with { MealCards = [MealCardBrand.Tokenflex] }, Ct)).Problems);
+        Assert.Equal([OwnChannelProblem.NoPayment], (await settings.SaveAsync(_host.AlphaId, OwnChannelSetupStep.Delivery, cardsOnly with { MealCards = [MealCardBrand.Tokenflex] }, Ct)).Problems);
     }
 
     [Fact]
@@ -341,23 +341,27 @@ public sealed class OwnChannelStorefrontTests : IAsyncLifetime
             empty.Missing);
 
         var complete = (await settings.GetAsync(_host.AlphaId, Ct)).Settings;
-        Assert.True((await settings.SaveAsync(_host.BetaId, complete, Ct)).Succeeded);
+        foreach (var step in new[] { OwnChannelSetupStep.Delivery, OwnChannelSetupStep.Phone, OwnChannelSetupStep.Hours })
+            Assert.True((await settings.SaveAsync(_host.BetaId, step, complete, Ct)).Succeeded);
         Assert.Equal([OwnChannelProblem.NoProduct], (await publishing.PublishAsync(_host.BetaId, Ct)).Missing);
         var category = await Service<ICatalogService>().AddCategoryAsync(_host.BetaId, "İçecek", Ct);
         Assert.True((await Service<ICatalogService>().SaveProductAsync(
-            _host.BetaId, new CatalogProductInput(null, 0, category.Id!.Value, "Su", null, 10m, false, []), Ct)).Succeeded);
+            _host.BetaId, new CatalogProductInput(null, 0, category.Id!.Value, "Su", null, 10m, []), Ct)).Succeeded);
         Assert.Equal(OwnChannelPublishOutcome.Published, (await publishing.PublishAsync(_host.BetaId, Ct)).Outcome);
 
-        Assert.Equal([OwnChannelProblem.NoDeliveryArea], (await settings.SaveAsync(_host.BetaId, complete with { DeliveryAreas = [] }, Ct)).Problems);
+        Assert.Equal([OwnChannelProblem.NoDeliveryArea], (await settings.SaveAsync(_host.BetaId, OwnChannelSetupStep.Delivery, complete with { DeliveryAreas = [] }, Ct)).Problems);
         Assert.Equal(2, (await settings.GetAsync(_host.BetaId, Ct)).Settings.DeliveryAreas.Count);
-        Assert.Equal(
-            [OwnChannelProblem.ContactPhoneInvalid, OwnChannelProblem.DeliveryAmountInvalid],
-            (await settings.SaveAsync(_host.BetaId, complete with { ContactPhone = "ara beni", DeliveryFee = -1m }, Ct)).Problems);
+        // A step saves and judges its own fields only.
+        var wrong = complete with { ContactPhone = "ara beni", DeliveryFee = -1m };
+        Assert.Equal([OwnChannelProblem.ContactPhoneInvalid], (await settings.SaveAsync(_host.BetaId, OwnChannelSetupStep.Phone, wrong, Ct)).Problems);
+        Assert.Equal([OwnChannelProblem.DeliveryAmountInvalid], (await settings.SaveAsync(_host.BetaId, OwnChannelSetupStep.Delivery, wrong, Ct)).Problems);
+        Assert.True((await settings.SaveAsync(_host.BetaId, OwnChannelSetupStep.Hours, wrong, Ct)).Succeeded);
+        Assert.Equal((complete.ContactPhone, complete.DeliveryFee), ((await settings.GetAsync(_host.BetaId, Ct)).Settings is var kept ? (kept.ContactPhone, kept.DeliveryFee) : default));
 
         // A hidden menu is not this form's fault: the phone number of a published page can still be corrected.
         await using (var db = await _host.Tenants.CreateAsync(_host.BetaId, Ct))
             await db.CatalogProducts.ExecuteUpdateAsync(s => s.SetProperty(p => p.IsHidden, true), Ct);
-        Assert.True((await settings.SaveAsync(_host.BetaId, complete with { ContactPhone = "0212 111 11 11" }, Ct)).Succeeded);
+        Assert.True((await settings.SaveAsync(_host.BetaId, OwnChannelSetupStep.Phone, complete with { ContactPhone = "0212 111 11 11" }, Ct)).Succeeded);
         Assert.Equal([OwnChannelProblem.NoProduct], (await settings.GetAsync(_host.BetaId, Ct)).Missing);
     }
 
@@ -447,7 +451,7 @@ public sealed class OwnChannelStorefrontTests : IAsyncLifetime
     };
 
     private static CatalogProductInput Edit(CatalogProductView p) => new(
-        p.Id, p.Version, p.CategoryId, p.Name, p.Description, p.Price, p.IsHidden,
+        p.Id, p.Version, p.CategoryId, p.Name, p.Description, p.Price,
         p.OptionGroups.Select(g => new CatalogOptionGroupInput(
             g.Id, g.Name, g.MinChoices, g.MaxChoices, g.Options.Select(o => new CatalogOptionInput(o.Id, o.Name, o.ExtraPrice)).ToList())).ToList());
 

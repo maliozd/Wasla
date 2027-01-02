@@ -1,0 +1,17 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelSetupViewModel
+@using Wasla.Application.OwnChannel
+@{
+    var form = Model.Form!;
+    var error = form.ErrorOf(nameof(form.ContactPhone));
+}
+<form method="post" action="@Url.Action("Save", "OwnChannel", new { step = OwnChannelSetupStep.Phone })" novalidate data-setup-form="phone">
+    @Html.AntiForgeryToken()
+    <p class="wasla-setup__lead" id="ContactPhoneHint">@L["OwnChannel.Contact.PhoneHint"]</p>
+    <div class="wasla-account-field wasla-setup__single">
+        <label class="wasla-account-field__label" for="ContactPhone">@L["OwnChannel.Contact.Phone"]</label>
+        <input type="tel" class="form-control wasla-account-input" id="ContactPhone" name="ContactPhone" value="@form.ContactPhone" autocomplete="off" dir="ltr" maxlength="@OwnChannelLimits.ContactPhone"
+               aria-invalid="@(error is null ? null : "true")" aria-describedby="ContactPhoneHint ContactPhoneError" />
+        <partial name="_OwnChannelFieldError" model="@(("ContactPhoneError", error))" />
+    </div>
+    <partial name="_StepSave.cshtml" model="Model" />
+</form>

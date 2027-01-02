@@ -103,6 +103,24 @@ internal sealed class OwnChannelPublishingService(
         await OwnChannelSettingsService.SetPublishedAsync(db, false, ct).ConfigureAwait(false);
     }
 
+    public async Task<OwnChannelStoppedPage?> GetStoppedAsync(Guid tenantId, CancellationToken ct)
+    {
+        if (!options.CurrentValue.IsReleased)
+            return null;
+
+        var wasPublic = await OwnChannelGate.WithTheRight(central)
+            .AnyAsync(t => t.Id == tenantId && central.OwnChannelRequests.Any(r =>
+                r.TenantId == t.Id && r.Kind == OwnChannelRequestKind.Publish && r.Status == OwnChannelRequestStatus.Approved), ct)
+            .ConfigureAwait(false);
+        if (!wasPublic)
+            return null;
+
+        await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        return await OwnChannelSettingsService.ReadAsync(db, ct).ConfigureAwait(false) is { IsPublished: false } settings
+            ? new OwnChannelStoppedPage(settings.ContactPhone)
+            : null;
+    }
+
     /// <summary>The business's plan is paid once a year (<see cref="BillingSubscription.YearlyPeriod"/>).</summary>
     internal static IQueryable<TenantMembership> PaysYearly(CentralDbContext central, Guid tenantId) =>
         central.TenantMemberships.AsNoTracking().Where(m => m.TenantId == tenantId && m.BillingPeriod == BillingSubscription.YearlyPeriod);

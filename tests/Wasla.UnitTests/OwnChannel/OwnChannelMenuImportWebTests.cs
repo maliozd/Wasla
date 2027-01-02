@@ -24,7 +24,11 @@ namespace Wasla.UnitTests.OwnChannel;
 /// </summary>
 public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
 {
-    private const string Menu = "/own-channel/menu";
+    private const string Setup = "/own-channel";
+    private const string Menu = $"{Setup}/menu";
+
+    /// <summary>The setup page with the menu step open.</summary>
+    private const string Step = $"{Setup}?step=menu";
     private const string Copy = $"{Menu}/import/trendyol-go";
     private const string Excel = $"{Menu}/import/excel";
     private const string Review = $"{Menu}/import/review";
@@ -61,21 +65,21 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
     {
         await StartAsync(enabled, connected);
 
-        var start = await PageAsync(Menu);
-        Assert.Contains("data-menu-start", start, StringComparison.Ordinal);
+        // With the copy it is the one large button and the other two are beside it. Without it the page starts with the first category.
+        var start = await PageAsync(Step);
+        Assert.Equal(offered, start.Contains("data-menu-start", StringComparison.Ordinal));
         Assert.Equal(offered, start.Contains($"href=\"{Copy}\"", StringComparison.Ordinal));
+        Assert.Equal(offered, !start.Contains("data-setup-form=\"category-new\"", StringComparison.Ordinal));
         Assert.Contains($"href=\"{Excel}\"", start, StringComparison.Ordinal);
-        // The third way leads to the field of the page that exists already.
-        Assert.Contains("href=\"#ownChannelCategoryName\"", start, StringComparison.Ordinal);
-        Assert.Contains("id=\"ownChannelCategoryName\"", start, StringComparison.Ordinal);
+        Assert.Contains("data-setup-form=\"category-new\"", await PageAsync($"{Step}&typing=true"), StringComparison.Ordinal);
         Assert.Equal(0, _provider.Reads);
 
         Assert.Equal(offered ? HttpStatusCode.OK : HttpStatusCode.NotFound, (await _owner.GetAsync(Copy)).StatusCode);
         Assert.Equal(offered ? 1 : 0, _provider.Reads);
 
-        // A menu with products keeps both imports as links above it.
+        // A menu with products keeps both imports as links under it.
         _web.Tenants.Seed(_web.AlphaId, db => db.CatalogCategories.Add(OwnChannelTestKit.Menu()));
-        var filled = await PageAsync(Menu);
+        var filled = await PageAsync(Step);
         Assert.DoesNotContain("data-menu-start", filled, StringComparison.Ordinal);
         Assert.Equal(offered, filled.Contains($"href=\"{Copy}\"", StringComparison.Ordinal));
         Assert.Contains($"href=\"{Excel}\"", filled, StringComparison.Ordinal);
@@ -89,7 +93,7 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         _web.Tenants.Seed(_web.AlphaId, db => db.PlatformConnections.AddRange(
             PlatformCommandTestKit.Connection(isActive: false), PlatformCommandTestKit.Connection(FoodPlatform.Yemeksepeti, storeId: "YS-1")));
 
-        Assert.DoesNotContain(Copy, await PageAsync(Menu), StringComparison.Ordinal);
+        Assert.DoesNotContain(Copy, await PageAsync(Step), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.NotFound, (await _owner.GetAsync(Copy)).StatusCode);
         Assert.Equal(0, _provider.Reads);
     }
@@ -114,15 +118,15 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         Assert.Empty(Questions(page));
         Assert.False(form.Has("g1.1.add"));
         Assert.DoesNotContain("name=\"g0.", page, StringComparison.Ordinal);
-        Assert.DoesNotContain("name=\"c0\"", page, StringComparison.Ordinal);
+        Assert.Equal("Pizzalar", form["c0"]);
         Assert.Contains("Boy: the customer takes one.", PlainText(page), StringComparison.Ordinal);
         Assert.Contains("Add to the menu (3)", page, StringComparison.Ordinal);
 
         form["p0.name"] = "Karışık Pizza (30 cm)";
         form["p0.price"] = "219,90";
         form.Clear("p1.add");
-        Assert.Equal(Menu, await PressAsync(form, "approve"));
-        Assert.Contains("2 products were added to your menu. 2 products were left out of the list and not added.", await PageAsync(Menu), StringComparison.Ordinal);
+        Assert.Equal(Setup, await PressAsync(form, "approve"));
+        Assert.Contains("2 products were added to your menu. 2 products were left out of the list and not added.", await PageAsync(Setup), StringComparison.Ordinal);
 
         Assert.Equal(
             [
@@ -134,10 +138,10 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
 
         // A copied product is the restaurant's own: its form opens with its options, and its buttons work.
         var pizza = $"{Menu}/products/{(await CatalogAsync())[0].Products[0].Id}";
-        var edit = new RenderedForm(await PageAsync(pizza), $"action=\"{pizza}\"");
+        var edit = new RenderedForm(await PageAsync($"{Step}&product={(await CatalogAsync())[0].Products[0].Id}"), $"action=\"{pizza}\"");
         edit["Price"] = "230";
         edit["Groups[0].Options[1].ExtraPrice"] = "60";
-        Assert.StartsWith(Menu, await PostAsync(pizza, edit.Press("save", "1")), StringComparison.Ordinal);
+        Assert.StartsWith(Step, await PostAsync(pizza, edit.Press("save", "1")), StringComparison.Ordinal);
         Assert.Contains("230 [Boy 1-1: Küçük 0, Büyük 60]", Describe((await CatalogAsync())[0]), StringComparison.Ordinal);
         await PostAsync($"{pizza}/remove", [new("__RequestVerificationToken", edit["__RequestVerificationToken"])]);
         Assert.Equal(["Pizzalar: ", "Tatlılar: Künefe 120 (sold out)"], (await CatalogAsync()).Select(Describe));
@@ -147,6 +151,31 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
     }
 
     /// <summary>The list belongs to the restaurant: its own connection is read, and its sealed list opens nowhere else.</summary>
+    /// <summary>
+    /// The list is only in the page until it is added, so nothing else that is sent stands beside it on a page that is published: no
+    /// button that stops the page, and no card. They are back when the list is over.
+    /// </summary>
+    [Fact]
+    public async Task OnAPublishedPage_TheListStandsAlone()
+    {
+        await StartAsync();
+        _web.Tenants.Seed(_web.AlphaId, db =>
+        {
+            db.OwnChannelSettings.Add(OwnChannelTestKit.Settings());
+            db.CatalogCategories.Add(OwnChannelTestKit.Menu());
+        });
+
+        var page = await PageAsync(Step);
+        Assert.Contains("data-stop", page, StringComparison.Ordinal);
+        Assert.Contains("data-share-card", page, StringComparison.Ordinal);
+
+        page = await PageAsync(Copy);
+        Assert.Contains("data-import-review", page, StringComparison.Ordinal);
+        Assert.Contains("data-setup-step=\"Phone\"", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-stop", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-share-card", page, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task AnotherRestaurant_ReadsItsOwnMenu_AndCannotUseTheList()
     {
@@ -165,8 +194,8 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
 
         mine["__RequestVerificationToken"] = theirs["__RequestVerificationToken"];
         var answer = await beta.PostFormAsync(Review, mine.Press("action", "approve"));
-        Assert.Equal(Menu, answer.Headers.Location!.OriginalString);
-        Assert.Contains("The list is no longer open", await BodyAsync(await beta.GetAsync(Menu)), StringComparison.Ordinal);
+        Assert.Equal(Step, answer.Headers.Location!.OriginalString);
+        Assert.Contains("The list is no longer open", await BodyAsync(await beta.GetAsync(Step)), StringComparison.Ordinal);
         Assert.Empty(await CatalogAsync(_web.BetaId));
         Assert.Empty(await CatalogAsync());
     }
@@ -188,8 +217,8 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         };
 
         var answer = await _owner.GetAsync(Copy);
-        Assert.Equal(Menu, answer.Headers.Location!.OriginalString);
-        Assert.Contains(sentence, WebUtility.HtmlDecode(await PageAsync(Menu)), StringComparison.Ordinal);
+        Assert.Equal(Step, answer.Headers.Location!.OriginalString);
+        Assert.Contains(sentence, WebUtility.HtmlDecode(await PageAsync(Step)), StringComparison.Ordinal);
     }
 
     // ---- The review page ---------------------------------------------------------------------------------------------
@@ -236,7 +265,7 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         Assert.Empty(Questions(good));
         Assert.Contains("Nothing is missing.", good, StringComparison.Ordinal);
         Assert.Empty(await CatalogAsync());
-        Assert.Equal(Menu, await PressAsync(new RenderedForm(good, "data-import-review"), "approve"));
+        Assert.Equal(Setup, await PressAsync(new RenderedForm(good, "data-import-review"), "approve"));
         // The two categories of one name are one.
         Assert.Equal(
             ["Pizzalar: Margarita 125", "İçecekler: Ayran 40; Şalgam 30; Kola 50 [Boy 1-1: Küçük 0, Büyük 10]"],
@@ -399,16 +428,79 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         var form = new RenderedForm(await PageAsync(Copy), "data-import-review");
 
         var answers = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => _owner.PostFormAsync(Review, form.Press("action", "approve"))));
-        Assert.All(answers, a => Assert.Equal(Menu, a.Headers.Location!.OriginalString));
+        Assert.All(answers, a => Assert.Equal(Setup, a.Headers.Location!.OriginalString));
         Assert.Equal(3, (await CatalogAsync()).Sum(c => c.Products.Count));
 
         // The other tab changed its copy of the list first. It is still the same list.
         form["p0.name"] = "Başka ad";
-        Assert.Equal(Menu, await PressAsync(form, "approve"));
-        Assert.Contains("already added to your menu. It was not added a second time.", await PageAsync(Menu), StringComparison.Ordinal);
+        Assert.Equal(Setup, await PressAsync(form, "approve"));
+        Assert.Contains("already added to your menu. It was not added a second time.", await PageAsync(Setup), StringComparison.Ordinal);
         Assert.Equal(3, (await CatalogAsync()).Sum(c => c.Products.Count));
         // A new copy is a new list, and every name on it is taken.
         Assert.Equal(3, Problems(await PageAsync(Copy)).Count(p => p == "SameName"));
+    }
+
+    /// <summary>The restaurant writes what the platform's menu does not have into the same list. Its price is its own: a percentage leaves it as it is.</summary>
+    [Fact]
+    public async Task ProductsAndCategories_CanBeWrittenIntoTheList()
+    {
+        await StartAsync();
+        var form = new RenderedForm(await PageAsync(Copy), "data-import-review");
+
+        // A refused product keeps what was typed, and its sentence is at it.
+        (form["n0.name"], form["n0.price"], form["n0.description"]) = ("Lahmacun", "bir", "İnce");
+        var page = await ReviewAsync(form, "product-0");
+        Assert.Contains("id=\"new-0-error\"", page, StringComparison.Ordinal);
+        form = new RenderedForm(page, "data-import-review");
+        Assert.Equal(("Lahmacun", "bir", "İnce"), (form["n0.name"], form["n0.price"], form["n0.description"]));
+
+        form["n0.price"] = "90";
+        form = new RenderedForm(await ReviewAsync(form, "product-0"), "data-import-review");
+        Assert.Equal(("Lahmacun", "90", ""), (form["p4.name"], form["p4.price"], form["n0.name"]));
+
+        // A category's name that is in the list already is refused; a new one asks for its first product.
+        form["n.category"] = "pizzalar";
+        page = await ReviewAsync(form, "category");
+        Assert.Contains("There is already a “Pizzalar” category.", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
+        form = new RenderedForm(page, "data-import-review") { ["n.category"] = "İçecekler" };
+        page = await ReviewAsync(form, "category");
+        var drinks = Assert.Single(Regex.Matches(page, "open=\"open\" data-import-new=\"product-(\\d+)\"")).Groups[1].Value;
+        form = new RenderedForm(page, "data-import-review");
+
+        (form["percent"], form["direction"]) = ("10", "down");
+        form = new RenderedForm(await ReviewAsync(form, "percent"), "data-import-review");
+        Assert.Equal(("180.00", "90"), (form["p0.price"], form["p4.price"]));
+
+        // What is written and not added yet stays over every press, and the approval takes it in.
+        (form[$"n{drinks}.name"], form[$"n{drinks}.price"]) = ("Ayran", "40");
+        form = new RenderedForm(await ReviewAsync(form, "check"), "data-import-review");
+        Assert.Equal("Ayran", form[$"n{drinks}.name"]);
+        Assert.Equal(Setup, await PressAsync(form, "approve"));
+        // The written product stands in its category, and the categories keep the list's order.
+        Assert.Equal(
+            [
+                "Pizzalar: Karışık Pizza 180 [Boy 1-1: Küçük 0, Büyük 45] [Sos 0-1: Acı 0]; Margarita 135 [Boy 1-1: Küçük 0, Büyük 45]; Lahmacun 90",
+                "Tatlılar: Künefe 108 (sold out)",
+                "İçecekler: Ayran 40"
+            ],
+            (await CatalogAsync()).Select(Describe));
+    }
+
+    /// <summary>A product that was written and is not complete stops the approval, so that it is not lost. An empty category is not stored.</summary>
+    [Fact]
+    public async Task AnUnfinishedProduct_StopsTheApproval_AndAnEmptyCategoryIsNotStored()
+    {
+        await StartAsync();
+        var form = new RenderedForm(await PageAsync(Copy), "data-import-review") { ["n.category"] = "İçecekler" };
+        form = new RenderedForm(await ReviewAsync(form, "category"), "data-import-review") { ["n1.name"] = "Sütlaç" };
+
+        var page = await ReviewAsync(form, "approve");
+        Assert.Contains("id=\"new-1-error\"", page, StringComparison.Ordinal);
+        Assert.Empty(await CatalogAsync());
+
+        form = new RenderedForm(page, "data-import-review") { ["n1.name"] = "" };
+        await PressAsync(form, "approve");
+        Assert.Equal(["Pizzalar", "Tatlılar"], (await CatalogAsync()).Select(c => c.Name));
     }
 
     /// <summary>A failure in the middle of storing leaves no half menu, and the same page can approve again.</summary>
@@ -482,8 +574,8 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         foreach (var changed in new[] { "", "x", list[..^2] + (list[^2] == 'A' ? "B" : "A") + list[^1] })
         {
             form["list"] = changed;
-            Assert.Equal(Menu, await PressAsync(form, "approve"));
-            Assert.Contains("The list is no longer open and nothing was added", await PageAsync(Menu), StringComparison.Ordinal);
+            Assert.Equal(Step, await PressAsync(form, "approve"));
+            Assert.Contains("The list is no longer open and nothing was added", await PageAsync(Step), StringComparison.Ordinal);
         }
 
         Assert.Empty(await CatalogAsync());
@@ -536,7 +628,7 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         _web.SeedUser(_web.AlphaId, "manager@example.test", UserRole.Manager);
         using var manager = _web.Client(TenantSessionWebHost.AlphaHost);
         await manager.LoginAsync("manager@example.test");
-        Assert.DoesNotContain("data-import-over", await PageAsync(Menu), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-import-over", await PageAsync(Setup), StringComparison.Ordinal);
 
         await AssertLostAsync(_owner, await _owner.GetAsync($"{Review}?lost=True"));
         var form = new RenderedForm(await PageAsync(Copy), "data-import-review");
@@ -552,12 +644,12 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         static async Task AssertLostAsync(TenantSessionClient client, HttpResponseMessage answer)
         {
             Assert.Equal(HttpStatusCode.Redirect, answer.StatusCode);
-            Assert.Equal(Menu, answer.Headers.Location!.OriginalString);
-            var menu = await BodyAsync(await client.GetAsync(Menu));
+            Assert.Equal(Step, answer.Headers.Location!.OriginalString);
+            var menu = await BodyAsync(await client.GetAsync(Step));
             Assert.Contains("The list is no longer open and nothing was added", menu, StringComparison.Ordinal);
             Assert.Contains("data-import-over", menu, StringComparison.Ordinal);
             // Said once: a later visit does not touch a list that is under review by then.
-            Assert.DoesNotContain("data-import-over", await BodyAsync(await client.GetAsync(Menu)), StringComparison.Ordinal);
+            Assert.DoesNotContain("data-import-over", await BodyAsync(await client.GetAsync(Step)), StringComparison.Ordinal);
         }
     }
 
@@ -568,11 +660,11 @@ public sealed class OwnChannelMenuImportWebTests : IAsyncLifetime
         await StartAsync();
         var form = new RenderedForm(await PageAsync(Copy), "data-import-review");
         await PressAsync(form, "approve");
-        Assert.Contains("data-import-over", await PageAsync(Menu), StringComparison.Ordinal);
+        Assert.Contains("data-import-over", await PageAsync(Setup), StringComparison.Ordinal);
 
         var again = new RenderedForm(await ReviewAsync(form, "restore"), "data-import-review");
         await PressAsync(again, "approve");
-        var menu = await PageAsync(Menu);
+        var menu = await PageAsync(Setup);
         Assert.Contains("already added to your menu. It was not added a second time.", menu, StringComparison.Ordinal);
         Assert.Contains("data-import-over", menu, StringComparison.Ordinal);
         Assert.Equal(3, (await CatalogAsync()).Sum(c => c.Products.Count));

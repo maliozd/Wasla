@@ -120,6 +120,8 @@ public sealed class HelpPageTests
 
         public Task<PlatformManagementTenantAccess> CheckTenantAsync(Guid tenantId, CancellationToken ct) =>
             Task.FromResult(open ? PlatformManagementTenantAccess.Allowed : PlatformManagementTenantAccess.NotOrdersTenant);
+
+        public Task<PlatformManagementTenantAccess> CheckUseAsync(Guid tenantId, CancellationToken ct) => CheckTenantAsync(tenantId, ct);
     }
 
     [Fact]

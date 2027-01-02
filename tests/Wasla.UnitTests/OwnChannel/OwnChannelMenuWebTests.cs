@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Wasla.Application.Abstractions.OwnChannel;
@@ -15,7 +16,11 @@ namespace Wasla.UnitTests.OwnChannel;
 public sealed class OwnChannelMenuWebTests : IAsyncLifetime
 {
     private const string Menu = "/own-channel/menu";
+
+    /// <summary>The setup page with the menu step open.</summary>
+    private const string Step = "/own-channel?step=menu";
     private static readonly string Pizza = $"{Menu}/products/{OwnChannelTestKit.Pizza}";
+    private static readonly string PizzaForm = $"{Step}&product={OwnChannelTestKit.Pizza}";
 
     private TenantSessionWebHost _web = null!;
     private TenantSessionClient _owner = null!;
@@ -30,7 +35,7 @@ public sealed class OwnChannelMenuWebTests : IAsyncLifetime
         _web.SeedUser(_web.AlphaId, "owner@example.test", UserRole.Owner);
         _owner = _web.Client(TenantSessionWebHost.AlphaHost);
         await _owner.LoginAsync("owner@example.test");
-        _token = await _owner.AntiforgeryTokenAsync(Menu);
+        _token = await _owner.AntiforgeryTokenAsync(Step);
     }
 
     public async ValueTask DisposeAsync()
@@ -39,73 +44,115 @@ public sealed class OwnChannelMenuWebTests : IAsyncLifetime
         await _web.DisposeAsync();
     }
 
+    /// <summary>A category first, then its products: the form of the first one is open as soon as the category is there.</summary>
     [Fact]
     public async Task Categories_AreAdded_Renamed_Moved_AndRemovedWhenEmpty()
     {
-        // A product needs a category: without one the menu page says so.
-        Assert.Equal(Menu, await PressAsync(null, $"{Menu}/products/new"));
-        Assert.Contains("Add a category before you add a product.", await PageAsync(Menu), StringComparison.Ordinal);
+        // Nothing to copy from here, so the page starts with the first category.
+        Assert.Contains("data-setup-form=\"category-new\"", await PageAsync(Step), StringComparison.Ordinal);
 
-        foreach (var name in new[] { " Pizzalar ", "İçecekler" })
-            Assert.StartsWith($"{Menu}#category-", await PressAsync([new("name", name)], $"{Menu}/categories"), StringComparison.Ordinal);
-        var (pizzas, drinks) = (await CatalogAsync()) is [var first, var second] ? (first, second) : throw new InvalidOperationException();
-        Assert.Equal(("Pizzalar", "İçecekler"), (pizzas.Name, drinks.Name));
+        var added = await PressAsync([new("name", " Pizzalar ")], $"{Menu}/categories");
+        var pizzas = Assert.Single(await CatalogAsync());
+        Assert.Equal(("Pizzalar", $"{Step}&add={pizzas.Id}"), (pizzas.Name, added));
+        var page = await PageAsync(added);
+        Assert.Contains("data-setup-form=\"product-new\"", page, StringComparison.Ordinal);
+        Assert.Contains($"<option value=\"{pizzas.Id}\" selected=\"selected\">Pizzalar</option>", page, StringComparison.Ordinal);
+        // A category that was left empty says so, can be filled and can go.
+        page = await PageAsync(Step);
+        Assert.Contains("Customers do not see an empty category.", page, StringComparison.Ordinal);
+        Assert.Contains($"formaction=\"{Menu}/categories/{pizzas.Id}/remove\"", page, StringComparison.Ordinal);
+        Assert.Contains($"data-from=\"add-{pizzas.Id}\"", page, StringComparison.Ordinal);
 
-        await PressAsync([new("up", "true")], $"{Menu}/categories/{drinks.Id}/move");
-        await PressAsync([new("name", "Soğuk içecekler")], $"{Menu}/categories/{drinks.Id}/rename");
+        await PressAsync([new("name", "İçecekler")], $"{Menu}/categories");
+        var drinks = (await CatalogAsync())[1];
+        Assert.Equal($"{Step}&category={drinks.Id}", await PressAsync([new("up", "true")], $"{Menu}/categories/{drinks.Id}/move"));
+        Assert.Equal($"{Step}&saved={drinks.Id}", await PressAsync([new("name", "Soğuk içecekler")], $"{Menu}/categories/{drinks.Id}/rename"));
         Assert.Equal(["Soğuk içecekler", "Pizzalar"], (await CatalogAsync()).Select(c => c.Name));
-        // The first cannot go up and the last cannot go down.
-        var page = await PageAsync(Menu);
-        Assert.Equal([$"category-{drinks.Id}-up", $"category-{pizzas.Id}-down"],
-            Regex.Matches(page, "<button[^>]*disabled=\"disabled\"[^>]*>").Select(m => Regex.Match(m.Value, "data-menu-key=\"([^\"]+)\"").Groups[1].Value));
 
-        // A refused name comes back in its own field.
-        var refused = await BodyAsync(await PostAsync([new("name", new string('a', 101))], $"{Menu}/categories/{pizzas.Id}/rename"));
-        Assert.Contains($"id=\"category-{pizzas.Id}-error\"", refused, StringComparison.Ordinal);
-        Assert.Contains($"value=\"{new string('a', 101)}\"", refused, StringComparison.Ordinal);
-        refused = await BodyAsync(await PostAsync([new("name", " ")], $"{Menu}/categories"));
-        Assert.Contains("id=\"ownChannelAddCategoryError\"", refused, StringComparison.Ordinal);
+        // A refused name comes back in its own field. One that is there already, written in any way, is named.
+        foreach (var (address, form) in new[] { ($"{Menu}/categories/{pizzas.Id}/rename", $"category-{pizzas.Id}"), ($"{Menu}/categories", "category-new") })
+        {
+            foreach (var (typed, reason) in new[] { (new string('a', 101), null), (" ", null), ("SOĞUK  İÇECEKLER", "There is already a “Soğuk içecekler” category.") })
+            {
+                var refused = WebUtility.HtmlDecode(await BodyAsync(await PostAsync([new("name", typed)], address)));
+                Assert.Contains($"data-setup-form=\"{form}\"", refused, StringComparison.Ordinal);
+                Assert.Contains("id=\"categoryNameError\"", refused, StringComparison.Ordinal);
+                Assert.Contains($"name=\"name\" value=\"{typed.Trim()}\"", refused, StringComparison.Ordinal);
+                Assert.Contains(reason ?? string.Empty, refused, StringComparison.Ordinal);
+            }
+        }
+
+        // Its own name, written differently, is not taken.
+        await PressAsync([new("name", "PİZZALAR")], $"{Menu}/categories/{pizzas.Id}/rename");
 
         await PressAsync(ProductForm(pizzas.Id, new() { ["Name"] = "Margarita" }), $"{Menu}/products/new");
         await PressAsync([], $"{Menu}/categories/{pizzas.Id}/remove");
-        Assert.Contains("The category has products.", await PageAsync(Menu), StringComparison.Ordinal);
+        Assert.Contains("The category has products.", await PageAsync(Step), StringComparison.Ordinal);
         await PressAsync([], $"{Menu}/categories/{drinks.Id}/remove");
-        Assert.Equal(["Pizzalar"], (await CatalogAsync()).Select(c => c.Name));
+        Assert.Equal(["PİZZALAR"], (await CatalogAsync()).Select(c => c.Name));
     }
 
+    /// <summary>While the page is public a product goes off sale with one press; before that it is taken out of the menu.</summary>
     [Fact]
     public async Task AProduct_IsSoldOutAndBack_Moved_AndRemoved_InOnePressEach()
     {
-        Seed();
-        var page = await PageAsync(Menu);
-        Assert.Matches($"formaction=\"{Pizza}/sold-out\" name=\"soldOut\" value=\"true\"", page);
+        Seed(live: true);
+        Assert.Matches($"formaction=\"{Pizza}/sold-out\" name=\"soldOut\" value=\"true\"", Row(await PageAsync(Step), OwnChannelTestKit.Pizza));
+        Assert.DoesNotContain($"{Pizza}/hidden", await PageAsync(Step), StringComparison.Ordinal);
 
-        Assert.Equal($"{Menu}#product-{OwnChannelTestKit.Pizza}", await PressAsync([new("soldOut", "true")], $"{Pizza}/sold-out"));
+        var answer = await PressAsync([new("soldOut", "true")], $"{Pizza}/sold-out");
+        Assert.Equal($"{Step}&saved={OwnChannelTestKit.Pizza}", answer);
         Assert.True((await PizzaAsync()).IsSoldOut);
-        page = await PageAsync(Menu);
-        Assert.Contains("Sold out now", page, StringComparison.Ordinal);
-        Assert.Matches($"formaction=\"{Pizza}/sold-out\" name=\"soldOut\" value=\"false\"", page);
-        // The pressed button gets the focus again, once.
-        Assert.Contains($"data-menu-focus=\"product-{OwnChannelTestKit.Pizza}-sold-out\"", page, StringComparison.Ordinal);
-        Assert.Contains($"data-menu-key=\"product-{OwnChannelTestKit.Pizza}-sold-out\"", page, StringComparison.Ordinal);
-        Assert.Contains("data-menu-focus=\"\"", await PageAsync(Menu), StringComparison.Ordinal);
+        var row = Row(await PageAsync(answer), OwnChannelTestKit.Pizza);
+        Assert.Matches("class=\"is-out is-saved\" .* data-state=\"sold-out\"", row);
+        Assert.Matches($"formaction=\"{Pizza}/sold-out\" name=\"soldOut\" value=\"false\"", row);
         await PressAsync([new("soldOut", "false")], $"{Pizza}/sold-out");
         Assert.False((await PizzaAsync()).IsSoldOut);
 
-        await PressAsync([new("up", "false")], $"{Pizza}/move");
-        Assert.Contains($"data-menu-focus=\"product-{OwnChannelTestKit.Pizza}-down\"", await PageAsync(Menu), StringComparison.Ordinal);
+        // The product's form stays open, so that it can be moved on.
+        Assert.Equal($"{Step}&product={OwnChannelTestKit.Pizza}", await PressAsync([new("up", "false")], $"{Pizza}/move"));
         Assert.Equal(["Ayran", "Karışık Pizza"], Assert.Single(await CatalogAsync()).Products.Select(p => p.Name));
         // A press that does not say what it wants changes nothing.
-        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync([], $"{Pizza}/move")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync([], $"{Pizza}/sold-out")).StatusCode);
+        foreach (var write in new[] { "move", "sold-out", "hidden" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync([], $"{Pizza}/{write}")).StatusCode);
 
-        await PressAsync([], $"{Pizza}/remove");
+        Assert.Equal(Step, await PressAsync([], $"{Pizza}/remove"));
+        Assert.Contains("Product deleted.", await PageAsync(Step), StringComparison.Ordinal);
         Assert.Equal(["Ayran"], Assert.Single(await CatalogAsync()).Products.Select(p => p.Name));
         // A page that is still open elsewhere presses a button of the product that is gone.
-        Assert.Equal($"{Menu}#product-{OwnChannelTestKit.Pizza}", await PressAsync([new("soldOut", "true")], $"{Pizza}/sold-out"));
-        Assert.Contains("This entry no longer exists.", await PageAsync(Menu), StringComparison.Ordinal);
-        Assert.Equal(Menu, await PressAsync(ProductForm(Guid.NewGuid(), []), Pizza));
-        Assert.Equal(HttpStatusCode.NotFound, (await _owner.GetAsync(Pizza)).StatusCode);
+        await PressAsync([new("soldOut", "true")], $"{Pizza}/sold-out");
+        Assert.Contains("This entry no longer exists.", await PageAsync(Step), StringComparison.Ordinal);
+        Assert.Equal(Step, await PressAsync(ProductForm(Assert.Single(await CatalogAsync()).Id, []), Pizza));
+        Assert.DoesNotContain("data-setup-form=", await PageAsync($"{Step}&product={OwnChannelTestKit.Pizza}"), StringComparison.Ordinal);
+    }
+
+    /// <summary>A product that was taken out keeps its place and everything it has, and its form can still be saved.</summary>
+    [Fact]
+    public async Task AProduct_IsTakenOut_AndAddedAgain()
+    {
+        Seed();
+        Assert.DoesNotContain("/sold-out", await PageAsync(Step), StringComparison.Ordinal);
+        Assert.Contains($"formaction=\"{Pizza}/hidden\" name=\"hidden\" value=\"true\"", Row(await PageAsync(Step), OwnChannelTestKit.Pizza), StringComparison.Ordinal);
+
+        var answer = await PressAsync([new("hidden", "true")], $"{Pizza}/hidden");
+
+        var pizza = await PizzaAsync();
+        Assert.Equal((true, 2), (pizza.IsHidden, pizza.OptionGroups.Count));
+        var row = Row(await PageAsync(answer), OwnChannelTestKit.Pizza);
+        Assert.Contains("data-state=\"hidden\"", row, StringComparison.Ordinal);
+        Assert.Contains("Not on the menu", row, StringComparison.Ordinal);
+        Assert.Contains($"formaction=\"{Pizza}/hidden\" name=\"hidden\" value=\"false\"", row, StringComparison.Ordinal);
+
+        // An edit changes what the product is, not whether it is on the menu. A menu without any product on it is not finished.
+        var category = Assert.Single(await CatalogAsync()).Id;
+        await PressAsync(ProductForm(category, new() { ["Name"] = "Pizza", ["Version"] = $"{pizza.Version}" }), Pizza);
+        Assert.True((await PizzaAsync()).IsHidden);
+        await PressAsync([new("hidden", "true")], $"{Menu}/products/{OwnChannelTestKit.Ayran}/hidden");
+        Assert.Contains("data-step=\"Menu\"", await PageAsync("/own-channel"), StringComparison.Ordinal);
+
+        await PressAsync([new("hidden", "false")], $"{Pizza}/hidden");
+        Assert.False((await PizzaAsync()).IsHidden);
+        Assert.DoesNotContain("data-step=\"Menu\"", await PageAsync("/own-channel"), StringComparison.Ordinal);
     }
 
     /// <summary>A new product with the groups the browser added: their indexes are names, and the posted order is the order.</summary>
@@ -114,20 +161,23 @@ public sealed class OwnChannelMenuWebTests : IAsyncLifetime
     {
         Seed();
         var category = Assert.Single(await CatalogAsync()).Id;
-        Assert.StartsWith($"{Menu}#product-", await PressAsync(
+        Assert.StartsWith($"{Step}&saved=", await PressAsync(
         [
-            .. ProductForm(category, new() { ["Name"] = "Lahmacun", ["Description"] = " İnce ", ["Price"] = "129,90", ["IsHidden"] = "true" }),
+            .. ProductForm(category, new() { ["Name"] = "Lahmacun", ["Description"] = " İnce ", ["Price"] = "129,90" }),
             .. Group("n2", null, "Porsiyon", "1", "1", ("n3", null, "Tek", ""), ("n4", null, "Bir buçuk", "60.5")),
-            .. Group("0", null, "Ek", "0", "1", ("0", null, "Limon", "5"))
+            .. Group("0", null, "Ek", "0", "1", ("0", null, "Limon", "5"), ("n5", null, "", "")),
+            // A group and an option that were opened and never written are no mistake.
+            .. Group("n6", null, "", "0", "1", ("n7", null, "", ""))
         ], $"{Menu}/products/new"), StringComparison.Ordinal);
 
         var stored = await FindAsync("Lahmacun");
-        Assert.Equal((129.90m, "İnce", true), (stored.Price, stored.Description, stored.IsHidden));
+        Assert.Equal((129.90m, "İnce", false), (stored.Price, stored.Description, stored.IsHidden));
         Assert.Equal(["Porsiyon 1-1: Tek 0, Bir buçuk 60.5", "Ek 0-1: Limon 5"], stored.OptionGroups.Select(Describe));
 
         // The form shows what is stored. The edit removes an option, adds one and changes the group's name.
         var address = $"{Menu}/products/{stored.Id}";
-        var page = await PageAsync(address);
+        var page = await PageAsync($"{Step}&product={stored.Id}");
+        Assert.Contains($"action=\"{address}\"", page, StringComparison.Ordinal);
         Assert.Contains("name=\"Price\" value=\"129.90\"", page, StringComparison.Ordinal);
         var portion = stored.OptionGroups[0];
         await PressAsync(
@@ -136,7 +186,7 @@ public sealed class OwnChannelMenuWebTests : IAsyncLifetime
             .. Group("0", portion.Id, "Boy", "1", "1", ("1", portion.Options[1].Id, "Bir buçuk", "60,50"), ("n1", null, "Duble", "90"))
         ], address);
         var edited = await FindAsync("Lahmacun");
-        Assert.Equal((129.90m, false), (edited.Price, edited.IsHidden));
+        Assert.Equal(129.90m, edited.Price);
         var group = Assert.Single(edited.OptionGroups);
         Assert.Equal((portion.Id, portion.Options[1].Id, "Boy 1-1: Bir buçuk 60.5, Duble 90"), (group.Id, group.Options[0].Id, Describe(group)));
     }
@@ -187,7 +237,7 @@ public sealed class OwnChannelMenuWebTests : IAsyncLifetime
     {
         Seed();
         var category = Assert.Single(await CatalogAsync()).Id;
-        var version = Regex.Match(await PageAsync(Pizza), "name=\"Version\" value=\"(\\d+)\"").Groups[1].Value;
+        var version = Regex.Match(await PageAsync(PizzaForm), "name=\"Version\" value=\"(\\d+)\"").Groups[1].Value;
 
         await PressAsync(ProductForm(category, new() { ["Name"] = "İlk kişi", ["Price"] = "210", ["Version"] = version }), Pizza);
         // A sold-out press is no edit: it changes no version.
@@ -199,43 +249,34 @@ public sealed class OwnChannelMenuWebTests : IAsyncLifetime
             var page = await BodyAsync(await PostAsync(late, Pizza));
             Assert.Contains("data-product-changed", page, StringComparison.Ordinal);
             Assert.Contains("value=\"Second person\"", page, StringComparison.Ordinal);
-            Assert.Matches($"<a href=\"{Pizza}\" target=\"_blank\"", page);
+            Assert.Contains($"<a href=\"{PizzaForm.Replace("&", "&amp;", StringComparison.Ordinal)}\" target=\"_blank\"", page, StringComparison.Ordinal);
         }
 
         Assert.Equal(("İlk kişi", 210m), ((await PizzaAsync()).Name, (await PizzaAsync()).Price));
-        Assert.Contains($"name=\"Version\" value=\"{int.Parse(version) + 1}\"", await PageAsync(Pizza), StringComparison.Ordinal);
+        Assert.Contains($"name=\"Version\" value=\"{int.Parse(version) + 1}\"", await PageAsync(PizzaForm), StringComparison.Ordinal);
     }
 
-    /// <summary>A row says what the product has and what it misses, and a hidden product is not marked as a sold-out one.</summary>
+    /// <summary>A row names the product's options and its price, and its form shows the stored photo.</summary>
     [Fact]
-    public async Task TheList_ShowsPhotos_OptionNames_AndEachState()
+    public async Task TheList_ShowsOptionNames_AndTheForm_TheStoredPhoto()
     {
         Seed();
-        Assert.Null(await PhotoAsync(OwnChannelTestKit.Ayran));
-        await PressAsync([new("soldOut", "true")], $"{Pizza}/sold-out");
-        var page = await PageAsync(Menu);
+        await using (var scope = _web.Services.CreateAsyncScope())
+            Assert.Null(await scope.ServiceProvider.GetRequiredService<IProductPhotoService>().SaveAsync(_web.AlphaId, OwnChannelTestKit.Ayran, ProductPhotoTestKit.Photo(), Ct));
+        var page = WebUtility.HtmlDecode(await PageAsync(Step));
 
-        string Row(Guid id) => Regex.Match(page, $"<li id=\"product-{id}\".*?</li>", RegexOptions.Singleline).Value;
-        var (pizza, ayran) = (Row(OwnChannelTestKit.Pizza), Row(OwnChannelTestKit.Ayran));
-        Assert.Matches($"<img src=\"{Menu}/products/{OwnChannelTestKit.Ayran}/photo\\?v=[0-9a-f]+\" alt=\"\"", ayran);
+        var (pizza, ayran) = (Row(page, OwnChannelTestKit.Pizza), Row(page, OwnChannelTestKit.Ayran));
+        Assert.Contains($"Options: {string.Join(", ", (await PizzaAsync()).OptionGroups.Select(g => g.Name))}", pizza, StringComparison.Ordinal);
+        Assert.Contains("₺200.00", pizza, StringComparison.Ordinal);
         Assert.DoesNotContain("Options:", ayran, StringComparison.Ordinal);
-        // Without a photo the place leads to choosing one.
-        Assert.DoesNotContain("<img", pizza, StringComparison.Ordinal);
-        Assert.Contains($"href=\"{Pizza}#photo\"", pizza, StringComparison.Ordinal);
-        var names = (await PizzaAsync()).OptionGroups.Select(g => g.Name).ToList();
-        Assert.Contains($"Options: {string.Join(", ", names)}", WebUtility.HtmlDecode(pizza), StringComparison.Ordinal);
-        Assert.Equal((true, false), (pizza.Contains("Sold out now", StringComparison.Ordinal), pizza.Contains("Hidden from customers", StringComparison.Ordinal)));
-        Assert.Contains("Products: 2", page, StringComparison.Ordinal);
 
-        var photo = await _owner.GetAsync(Regex.Match(ayran, "<img src=\"([^\"]+)\"").Groups[1].Value);
+        // Only the open form has the photo, and it is the only form.
+        var form = await PageAsync($"{Step}&product={OwnChannelTestKit.Ayran}");
+        Assert.Single(Regex.Matches(form, "data-setup-form=\""));
+        using var field = JsonDocument.Parse(WebUtility.HtmlDecode(Regex.Match(form, "data-product-photo=\"([^\"]+)\"").Groups[1].Value));
+        var photo = await _owner.GetAsync(field.RootElement.GetProperty("stored").GetString()!);
         Assert.Equal((HttpStatusCode.OK, "image/jpeg"), (photo.StatusCode, photo.Content.Headers.ContentType!.MediaType));
         Assert.Contains("immutable", photo.Headers.NonValidated["Cache-Control"].ToString(), StringComparison.Ordinal);
-
-        async Task<ProductPhotoProblem?> PhotoAsync(Guid product)
-        {
-            await using var scope = _web.Services.CreateAsyncScope();
-            return await scope.ServiceProvider.GetRequiredService<IProductPhotoService>().SaveAsync(_web.AlphaId, product, ProductPhotoTestKit.Photo(), Ct);
-        }
     }
 
     /// <summary>A product at the allowed size has more form fields than ASP.NET Core takes by itself.</summary>
@@ -272,7 +313,15 @@ public sealed class OwnChannelMenuWebTests : IAsyncLifetime
         Assert.Equal(expected, read);
     }
 
-    private void Seed() => _web.Tenants.Seed(_web.AlphaId, db => db.CatalogCategories.Add(OwnChannelTestKit.Menu()));
+    /// <param name="live">The page is public, so the menu is the one customers order from.</param>
+    private void Seed(bool live = false) => _web.Tenants.Seed(_web.AlphaId, db =>
+    {
+        db.CatalogCategories.Add(OwnChannelTestKit.Menu());
+        if (live)
+            db.OwnChannelSettings.Add(OwnChannelTestKit.Settings());
+    });
+
+    private static string Row(string page, Guid product) => Regex.Match(page, $"<li [^>]*data-product=\"{product}\".*?</li>", RegexOptions.Singleline).Value;
 
     private static List<KeyValuePair<string, string>> ProductForm(Guid category, Dictionary<string, string> changes)
     {

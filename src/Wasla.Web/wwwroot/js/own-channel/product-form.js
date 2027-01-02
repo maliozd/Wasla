@@ -5,7 +5,11 @@
 
   const api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
-  if (root && root.document) api.bind(root.document);
+  if (root && root.document) {
+    root.WaslaProductForm = api;
+    // The setup page binds its own parts (setup.js).
+    if (!root.document.querySelector("[data-setup]")) api.bind(root.document);
+  }
 })(typeof window !== "undefined" ? window : globalThis, function (root) {
   "use strict";
 

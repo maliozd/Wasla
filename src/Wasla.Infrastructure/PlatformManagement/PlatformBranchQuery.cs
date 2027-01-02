@@ -81,7 +81,7 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
 
     private async Task<PlatformBranchReadResult> ReadCoreAsync(Guid tenantId, Guid connectionId, bool readProvider, CancellationToken ct)
     {
-        // The gate and the Orders assignment first, before the tenant database and any provider call (WAS-268).
+        // The gate first, with the Orders assignment (WAS-268) and the package, before the tenant database and any provider call.
         if (!await IsAllowedAsync(tenantId, ct).ConfigureAwait(false))
             return new PlatformBranchReadResult(PlatformBranchReadAnswer.NotAvailable);
 
@@ -112,7 +112,7 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
 
     private async Task<bool> IsAllowedAsync(Guid tenantId, CancellationToken ct)
     {
-        var access = await _gate.CheckTenantAsync(tenantId, ct).ConfigureAwait(false);
+        var access = await _gate.CheckUseAsync(tenantId, ct).ConfigureAwait(false);
         if (access == PlatformManagementTenantAccess.Allowed)
             return true;
 

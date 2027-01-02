@@ -107,7 +107,7 @@ public sealed class SubscriptionStatusTransitionTests
     {
         var registrationId = Guid.NewGuid();
         var planPrice = BillingPlanPrice.Create(
-            "ProPlus",
+            "Starter",
             BillingSubscription.YearlyPeriod,
             new BillingPrice(14990.50m, "TRY"),
             vatIncluded: false,
@@ -126,7 +126,7 @@ public sealed class SubscriptionStatusTransitionTests
         Assert.Null(subscription.TenantId);
         Assert.Equal(BillingEnvironment.Production, subscription.Environment);
         Assert.Equal(planPrice.Id, subscription.PlanPriceId);
-        Assert.Equal("ProPlus", subscription.PlanCode);
+        Assert.Equal("Starter", subscription.PlanCode);
         Assert.Equal(BillingSubscription.YearlyPeriod, subscription.BillingPeriod);
         Assert.Equal(new BillingPrice(14990.50m, "TRY"), subscription.Price);
         Assert.Null(subscription.ExternalSubscriptionReference);

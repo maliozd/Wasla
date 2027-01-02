@@ -28,7 +28,7 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
         var a = _central.AddTenant("alpha-kebap", name: "Alpha Kebap", planCode: "Pro");
-        var b = _central.AddTenant("bravo-sushi", name: "Bravo Sushi", planCode: "Starter");
+        var b = _central.AddTenant("bravo-sushi", name: "Bravo Sushi", planCode: "Pro");
         _tenantA = a.Id;
         _tenantB = b.Id;
         _central.AddRegistration("alpha-kebap", PendingRegistrationStatus.Provisioned, a.Id);
@@ -487,7 +487,7 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
     public async Task TheTwoPages_ShowTurkeyTime_ThePlansPublicName_AndCloseTheTechnicalDetailsOfAHealthyBusiness()
     {
         // 22:30 UTC on 31 December is 01:30 on 1 January in Turkey.
-        var tenant = _central.AddTenant("new-year", name: "Çiğdem Ev Yemekleri", createdAt: new DateTime(2025, 12, 31, 22, 30, 0, DateTimeKind.Utc), planCode: "ProPlus");
+        var tenant = _central.AddTenant("new-year", name: "Çiğdem Ev Yemekleri", createdAt: new DateTime(2025, 12, 31, 22, 30, 0, DateTimeKind.Utc), planCode: "Starter");
         _tenants.CreateTenantDatabase(tenant.Id);
         _tenants.Seed(tenant.Id, db => TenantSeed.HealthyTenant(db, DateTime.UtcNow));
         var behind = _central.AddTenant("behind", name: "Behind Grill");
@@ -497,7 +497,7 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
         var html = Html(await browser.GetAsync($"/admin/restaurants/{tenant.Id}"));
 
         Assert.Contains("<time datetime=\"2025-12-31T22:30:00Z\">1.01.2026</time>", html.Replace("01.01.2026", "1.01.2026", StringComparison.Ordinal), StringComparison.Ordinal);
-        Assert.Contains("Pro+, Aylık", html, StringComparison.Ordinal);
+        Assert.Contains("Starter, Aylık", html, StringComparison.Ordinal);
         Assert.Contains(">ÇE</span>", html, StringComparison.Ordinal);
         Assert.DoesNotContain(" UTC", html, StringComparison.Ordinal);
         Assert.Matches("<details[^>]*data-admin-technical>", html);
@@ -551,6 +551,7 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
                 "admin/restaurants/{id:guid}/courier-package",
                 "admin/restaurants/{id:guid}/deactivate",
                 "admin/restaurants/{id:guid}/own-channel",
+                "admin/restaurants/{id:guid}/package",
                 // Store change requests (WAS-347): the Wasla team's decisions, not a second home for restaurant pages.
                 "admin/store-change-requests",
                 "admin/store-change-requests/{id:guid}",

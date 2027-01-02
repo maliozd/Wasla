@@ -211,7 +211,7 @@ public sealed class ReceiptDeadlockSqlServerTests(SqlServerTenantDatabase databa
             [_provider],
             new PassthroughSecrets(),
             new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
-            new OrderAutoApproveService(worker, OrderChangeFixtures.Actions(worker, _provider, _notifier), receipts, NullLogger<OrderAutoApproveService>.Instance),
+            new OrderAutoApproveService(worker, OrderChangeFixtures.Actions(worker, _provider, _notifier), receipts, new Plans.FixedPackageGate(), NullLogger<OrderAutoApproveService>.Instance),
             receipts,
             _notifier,
             NullLogger<OrderSyncService>.Instance).RecoverPendingAutomationAsync(Tenant, Ct);

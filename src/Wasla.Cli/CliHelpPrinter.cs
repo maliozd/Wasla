@@ -215,10 +215,10 @@ internal static class CliHelpPrinter
                 Console.WriteLine();
                 Console.WriteLine("Usage:");
                 Console.WriteLine("  create-pilot-invitation --slug <slug> --business-name <name> --owner-name <name> --city <city> --district <district>");
-                Console.WriteLine("    [--neighborhood <name>] [--street-address <text>] [--postal-code <code>] [--address-note <text>] --plan Starter|Pro|ProPlus [--valid-days 1-30]");
+                Console.WriteLine("    [--neighborhood <name>] [--street-address <text>] [--postal-code <code>] [--address-note <text>] [--valid-days 1-30]");
                 Console.WriteLine();
                 Console.WriteLine("Example (fake values):");
-                Console.WriteLine("  dotnet run --project src\\Wasla.Cli -- create-pilot-invitation --slug demo-burger --business-name \"Demo Burger\" --owner-name \"Demo Owner\" --city Sakarya --district Akyazı --plan Starter");
+                Console.WriteLine("  dotnet run --project src\\Wasla.Cli -- create-pilot-invitation --slug demo-burger --business-name \"Demo Burger\" --owner-name \"Demo Owner\" --city Sakarya --district Akyazı");
                 return;
 
             case "renew-pilot-invitation":

@@ -114,6 +114,9 @@ public sealed class AdminTenantListViewModel
             : Query.Direction == TenantListSortDirection.Ascending ? "ascending" : "descending";
 }
 
+/// <param name="AutoApproveOn">The business saved automatic approval as on, which the question before Starter names.</param>
+public sealed record AdminTenantPackageViewModel(TenantOperationsDetail Detail, bool AutoApproveOn);
+
 public sealed class AdminTenantDetailViewModel
 {
     public TenantOperationsDetail? Detail { get; init; }

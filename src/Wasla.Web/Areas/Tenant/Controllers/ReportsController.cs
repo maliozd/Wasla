@@ -20,6 +20,7 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 /// </summary>
 [Area(AreaNames.Tenant)]
 [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanViewReports)]
+[ReportsPackageRequired]
 [Route("reports")]
 public sealed class ReportsController : BaseController
 {

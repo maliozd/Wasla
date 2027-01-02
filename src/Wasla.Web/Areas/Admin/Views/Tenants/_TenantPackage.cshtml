@@ -1,0 +1,78 @@
+@model AdminTenantPackageViewModel
+@using Wasla.Domain.Enums
+@using Wasla.Web.Areas.Admin.Models.TenantOperations
+@* The business's package (WAS-430), changed by hand until the business can buy it itself. Going to Starter stops things the
+   business may count on, so it asks first and says what stops. *@
+@{
+    var detail = Model.Detail;
+    var current = detail.Package.Package;
+    var address = Url.Action("Set", "TenantPackages", new { area = "Admin", id = detail.Id });
+    string Name(TenantPackage package) => L[$"Admin.Package.{package}"].Value;
+}
+<section class="wasla-admin-panel" aria-labelledby="tenantPackageHeading" data-tenant-package="@current">
+    <div class="wasla-admin-panel__head"><h2 id="tenantPackageHeading">@L["Admin.Package.Title"]</h2></div>
+    @if (detail.Product != TenantProduct.Orders)
+    {
+        <p class="wasla-admin-panel__note">@L["Admin.Package.NotOrders"]</p>
+    }
+    else
+    {
+        <div class="wasla-admin-package">
+            <p class="mb-2">
+                <span class="wasla-admin-name">@Name(current)</span>
+                <span class="wasla-admin-dim">@L[$"Admin.Package.{current}.Text"]</span>
+            </p>
+            @if (detail.Package.LastChange is { } change)
+            {
+                <p class="mb-2" data-tenant-package-change>@L["Admin.Package.Changed", Name(change.Before), Name(change.After)], @AdminOperationsPresenter.Time(change.ChangedAtUtc)</p>
+            }
+            <p class="wasla-admin-dim mb-0">@L["Admin.Package.Note"]</p>
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var package in Enum.GetValues<TenantPackage>().Where(package => package != current))
+                {
+                    if (package == TenantPackage.Starter)
+                    {
+                        <button type="button" class="btn wasla-admin-action" data-bs-toggle="modal" data-bs-target="#starterPackageModal">@L["Admin.Package.Set", Name(package)]</button>
+                    }
+                    else
+                    {
+                        <form method="post" action="@address">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="package" value="@package" />
+                            <button type="submit" class="btn wasla-admin-action">@L["Admin.Package.Set", Name(package)]</button>
+                        </form>
+                    }
+                }
+            </div>
+        </div>
+    }
+</section>
+@if (detail.Product == TenantProduct.Orders && current != TenantPackage.Starter)
+{
+    <div class="modal fade" id="starterPackageModal" tabindex="-1" aria-labelledby="starterPackageModalLabel" aria-describedby="starterPackageModalEffect" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="starterPackageModalLabel">@L["Admin.Package.StarterConfirm.Title", detail.Name]</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Common.Close"]"></button>
+                </div>
+                <div class="modal-body" id="starterPackageModalEffect">
+                    <p class="mb-3">@L["Admin.Package.StarterConfirm.Effect"]</p>
+                    @if (Model.AutoApproveOn)
+                    {
+                        <p class="fw-semibold mb-1" data-auto-approve-on>@L["Admin.Package.StarterConfirm.AutoApproveOn"]</p>
+                    }
+                    <p class="mb-0">@L["Admin.Package.StarterConfirm.Orders"]</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@L["Common.Cancel"]</button>
+                    <form method="post" action="@address" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="package" value="@TenantPackage.Starter" />
+                        <button type="submit" class="btn btn-danger">@L["Admin.Package.Set", Name(TenantPackage.Starter)]</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}

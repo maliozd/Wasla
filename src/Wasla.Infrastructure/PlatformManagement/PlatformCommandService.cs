@@ -68,9 +68,9 @@ public sealed partial class PlatformCommandService : IPlatformCommandService, IP
 
     private async Task<PlatformCommandResult> ExecuteAsync(CommandInput input, CancellationToken ct)
     {
-        // 1. Checks before anything else: the gate and the Orders assignment first (WAS-268), before the database, the
-        //    idempotency lookup, the lock and any provider call.
-        var access = await _gate.CheckTenantAsync(input.TenantId, ct).ConfigureAwait(false);
+        // 1. Checks before anything else: the gate, with the Orders assignment (WAS-268) and the package, before the
+        //    database, the idempotency lookup, the lock and any provider call.
+        var access = await _gate.CheckUseAsync(input.TenantId, ct).ConfigureAwait(false);
         if (access != PlatformManagementTenantAccess.Allowed)
         {
             _logger.LogInformation(

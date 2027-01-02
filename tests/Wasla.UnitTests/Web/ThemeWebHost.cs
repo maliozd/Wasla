@@ -316,6 +316,8 @@ internal sealed class ThemeWebHost : IAsyncDisposable
 
         public Task<PlatformManagementTenantAccess> CheckTenantAsync(Guid tenantId, CancellationToken ct) =>
             Task.FromResult(PlatformManagementTenantAccess.Allowed);
+
+        public Task<PlatformManagementTenantAccess> CheckUseAsync(Guid tenantId, CancellationToken ct) => CheckTenantAsync(tenantId, ct);
     }
 
     /// <summary>A service the served pages need in DI but never call.</summary>
