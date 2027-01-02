@@ -344,7 +344,7 @@ List<JsonMap> threePackages(String state) => [
     state: state,
     name: 'Burak T.',
     itemCount: 4,
-    payment: {'toCollect': false, 'method': 'card', 'amount': null},
+    payment: {'toCollect': false, 'method': 'online'},
     address: {'text': 'Kurgu Sokağı 7', 'street': 'Kurgu Sokağı', 'houseNumber': '7', 'area': 'Deneme Mahallesi'},
   ),
 ];

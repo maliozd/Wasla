@@ -41,7 +41,7 @@ void _newTrip() {
         'address': {'text': 'Deneme Cad. No:52 K:1 D:2'},
       },
     },
-    _package('152', street: 'Kurgu Sokağı', door: '7', payment: {'toCollect': false, 'method': 'card', 'cash': null}),
+    _package('152', street: 'Kurgu Sokağı', door: '7', payment: {'toCollect': false, 'method': 'online', 'cash': null}),
   ];
 }
 

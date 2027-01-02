@@ -60,8 +60,8 @@ String? _mealCard(Texts texts, Payment payment) {
 
 /// One or two words for a list.
 String paymentShort(Texts texts, Payment payment) => switch (payment) {
-  Payment(toCollect: false, method: 'unknown') => texts.seeReceipt,
-  Payment(toCollect: false) => texts.paidOnline,
+  Payment(isPaid: true) => texts.paidOnline,
+  Payment(toCollect: false) => texts.seeReceipt,
   Payment(method: 'cash') => texts.atDoorCash,
   Payment(method: 'card') => texts.atDoorCard,
   Payment(method: 'meal_card') => texts.atDoorWith(_mealCard(texts, payment)!),

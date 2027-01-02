@@ -97,7 +97,7 @@ class InfoBox extends StatelessWidget {
   /// What the customer has to pay, or that they have paid.
   factory InfoBox.payment(Texts texts, Payment payment, {String? title}) {
     if (!payment.toCollect) {
-      final unknown = payment.method == 'unknown';
+      final unknown = !payment.isPaid;
       return InfoBox(
         icon: unknown ? CourierIcon.warning : CourierIcon.checkCircle,
         tone: unknown ? Tone.careful : Tone.neutral,
@@ -343,9 +343,10 @@ class ProgressLine extends StatelessWidget {
     final texts = Texts.of(context);
     return Semantics(
       button: onTap != null,
-      label: onTap == null
-          ? texts.stopsLeft(trip.ahead.length)
-          : '${texts.stopsLeft(trip.ahead.length)}. ${texts.seeAllStops}',
+      label: [
+        trip.ahead.isEmpty ? texts.tripOver : texts.stopsLeft(trip.ahead.length),
+        if (onTap != null) texts.seeAllStops,
+      ].join('. '),
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

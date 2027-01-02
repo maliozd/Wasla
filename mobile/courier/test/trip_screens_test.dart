@@ -170,12 +170,41 @@ void main() {
       expect(find.text('Deneme Cad. No:52 K:1 D:2'), findsOneWidget);
     });
 
+    testWidgets('only an online payment is called paid', (tester) async {
+      for (final (method, toCollect, short, atDoor) in [
+        ('online', false, 'Online ödendi', 'Online ödendi'),
+        ('cash', false, 'Fişe bak', 'Bilgi gelmedi, fişe bak'),
+        ('card', false, 'Fişe bak', 'Bilgi gelmedi, fişe bak'),
+        ('unknown', false, 'Fişe bak', 'Bilgi gelmedi, fişe bak'),
+      ]) {
+        final payment = {'method': method, 'toCollect': toCollect};
+        final given = packageWith('a', number: '149', state: 'given', payment: payment);
+        await open(tester, StillSession(packages: [given]));
+        expect(find.textContaining(short), findsOneWidget, reason: method);
+
+        await open(
+          tester,
+          StillSession(
+            packages: [
+              {...given, 'state': 'on_the_way'},
+            ],
+          ),
+        );
+        await press(tester, 'Kapı');
+        expect(find.text(atDoor), findsOneWidget, reason: method);
+        await press(tester, 'Teslim ettim');
+        expect(find.text(atDoor), findsNWidgets(method == 'online' ? 1 : 2), reason: method);
+        await press(tester, 'Vazgeç');
+      }
+    });
+
     testWidgets('a report that is taken back leads to the same door', (tester) async {
       final session = onTheWay();
       await open(tester, session);
       await press(tester, 'Kapı');
       await press(tester, 'Teslim ettim');
       await press(tester, 'Müşteriye');
+      expect(find.bySemanticsLabel('Geri al'), findsOneWidget);
       await press(tester, 'Geri al');
       expect(session.calls.last, 'takeBack a');
       expect(find.text('Teslim ettim'), findsOneWidget);

@@ -173,7 +173,7 @@ class _RoadPageState extends State<RoadPage> {
         (sheet) => [
           Lead(texts.toWhom),
           const SizedBox(height: 14),
-          if (payment.toCollect) ...[
+          if (!payment.isPaid) ...[
             InfoBox.payment(texts, payment, title: collectFirst(texts, payment)),
             const SizedBox(height: 14),
           ],
@@ -450,14 +450,16 @@ class FreshReportCard extends StatelessWidget {
     Widget button(String label, VoidCallback onPressed) => Expanded(
       child: CourierButton(label, kind: ButtonKind.second, minHeight: 52, onPressed: onPressed),
     );
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: tone.background(colors), borderRadius: BorderRadius.circular(12)),
-        child: Column(
-          children: [
-            Row(
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: tone.background(colors), borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        children: [
+          // Apart from the buttons, or a screen reader would read and press it as one.
+          Semantics(
+            container: true,
+            liveRegion: true,
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Sign(icon, size: 30, color: tone.text(colors)),
@@ -473,18 +475,18 @@ class FreshReportCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                button(texts.undo, () => unawaited(session.takeBack(report.stop.id, operationId: report.operationId))),
-                if (!report.delivered && restaurant != null) ...[
-                  const SizedBox(width: 8),
-                  button(texts.callRestaurant, () => unawaited(callNumber(restaurant))),
-                ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              button(texts.undo, () => unawaited(session.takeBack(report.stop.id, operationId: report.operationId))),
+              if (!report.delivered && restaurant != null) ...[
+                const SizedBox(width: 8),
+                button(texts.callRestaurant, () => unawaited(callNumber(restaurant))),
               ],
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
