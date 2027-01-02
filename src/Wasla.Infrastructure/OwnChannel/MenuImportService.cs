@@ -74,10 +74,11 @@ internal sealed class MenuImportService(
 
         await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
         var ids = list.Products.Select((_, place) => ProductId(list.Id, place)).ToList();
+        // The menu is read before the ids: a list stored in between is found by its ids, and its names are never taken for a clash.
+        var menu = await MenuState.ReadAsync(db, ct).ConfigureAwait(false);
         if (await db.CatalogProducts.AnyAsync(p => ids.Contains(p.Id), ct).ConfigureAwait(false))
             return new MenuImportResult(MenuImportAnswer.AlreadyAdded);
 
-        var menu = await MenuState.ReadAsync(db, ct).ConfigureAwait(false);
         var check = Check(list, menu);
         if (check.Issues.Any(i => i.Blocks))
             return new MenuImportResult(MenuImportAnswer.Refused, Check: check);
