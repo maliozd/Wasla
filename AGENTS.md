@@ -34,6 +34,7 @@ frontmatter of each file lists the files it governs:
 - `.claude/rules/print-bridge.md`: the Print Bridge projects, the installer and their tests.
 - `.claude/rules/providers-worker.md`: provider clients and mocks, provider
   configuration, Worker, and order synchronization.
+- `.claude/rules/courier-app.md`: the couriers' phone app in `mobile/courier`.
 
 Claude Code loads a path rule when it reads, writes, or edits a matching file.
 Other agents read the matching rule before changing those paths.
@@ -327,6 +328,8 @@ EF tooling packages to `Wasla.Web`. See `docs/operations/migrations.md`.
 - Wasla.Cli: provisioning, migrations, maintenance tools, and the EF startup
   project.
 - Wasla.Api: JSON and integration endpoints.
+- `mobile/courier`: the couriers' phone app (Flutter, Android and iPhone). Not in
+  `Wasla.sln`; it reaches Wasla only through Wasla.Api's courier API.
 
 When Web and API expose the same authorized operation, their security and
 business rules must not contradict each other.
