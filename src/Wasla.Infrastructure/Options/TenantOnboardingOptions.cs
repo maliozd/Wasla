@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Wasla.Application.Onboarding;
+using Wasla.Application.OwnChannel;
 
 namespace Wasla.Infrastructure.Options;
 
@@ -22,6 +23,14 @@ public sealed class TenantOnboardingOptions
     /// </summary>
     public string ApplicationBaseDomain { get; set; } = "app.wasla.local";
 
+    /// <summary>
+    /// The domain restaurants' order pages are under (<c>wasla.tr</c>; Development <c>wasla.local</c>, WAS-410): a page is at
+    /// <c>{slug}.{OrderPageBaseDomain}</c>. Empty (the default) leaves every page on its panel's address, <c>/order</c>. Set
+    /// it only once DNS, the certificate and the proxy answer for those names, and do not take it back once restaurants
+    /// have printed such an address.
+    /// </summary>
+    public string? OrderPageBaseDomain { get; set; }
+
     /// <summary>trusted or sql:username:password</summary>
     public string SqlAuth { get; set; } = "trusted";
 
@@ -42,6 +51,15 @@ public sealed class TenantOnboardingOptions
     /// Deployments set it to false until a payment provider can complete a signup.
     /// </summary>
     public bool PublicSignupEnabled { get; set; } = true;
+
+    /// <summary>The role of a request's host in Wasla.Web, which serves every role, the order pages included.</summary>
+    /// <param name="allowLocalHosts">True only in Development (<see cref="WaslaHostClassifier"/>).</param>
+    public WaslaHost ClassifyHost(string? host, bool allowLocalHosts) =>
+        WaslaHostClassifier.Classify(host, MarketingBaseDomain, ApplicationBaseDomain, allowLocalHosts, OrderPageBaseDomain);
+
+    /// <summary>Where the order page of the restaurant with this panel address is.</summary>
+    public OwnChannelOrderPage OrderPageOf(string primaryDomain) =>
+        OwnChannelOrderPage.Of(primaryDomain, MarketingBaseDomain, ApplicationBaseDomain, OrderPageBaseDomain);
 }
 
 /// <summary>
@@ -63,6 +81,13 @@ public sealed class TenantOnboardingOptionsValidator : IValidateOptions<TenantOn
                 failures.Add($"{TenantOnboardingOptions.SectionName}:ApplicationBaseDomain must differ from the marketing host and its www. host.");
             if (marketing.EndsWith("." + application, StringComparison.Ordinal))
                 failures.Add($"{TenantOnboardingOptions.SectionName}:MarketingBaseDomain must not be a host under ApplicationBaseDomain.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(options.OrderPageBaseDomain))
+        {
+            var orderPages = ValidateDomain(nameof(TenantOnboardingOptions.OrderPageBaseDomain), options.OrderPageBaseDomain, failures);
+            if (orderPages is not null && orderPages == application)
+                failures.Add($"{TenantOnboardingOptions.SectionName}:OrderPageBaseDomain must differ from ApplicationBaseDomain, which the panels are under.");
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);

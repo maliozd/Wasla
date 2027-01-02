@@ -31,7 +31,26 @@ public sealed class TenantOnboardingHostDomainTests
 
         Assert.Equal("wasla.local", options.MarketingBaseDomain);
         Assert.Equal("app.wasla.local", options.ApplicationBaseDomain);
+        // The order pages stay on the panels' addresses until an operator names their domain (WAS-410).
+        Assert.Null(options.OrderPageBaseDomain);
     }
+
+    [Theory]
+    [InlineData("wasla.tr")]
+    [InlineData("yemek.example.net")]
+    [InlineData("")]
+    public void TheOrderPageDomain_MayBeTheMarketingDomain_AnotherOne_OrEmpty(string orderPages) =>
+        Assert.Equal(orderPages, Bind(
+            ("Wasla:TenantOnboarding:MarketingBaseDomain", "wasla.tr"),
+            ("Wasla:TenantOnboarding:ApplicationBaseDomain", "app.wasla.tr"),
+            ("Wasla:TenantOnboarding:OrderPageBaseDomain", orderPages)).OrderPageBaseDomain);
+
+    [Fact]
+    public void TheOrderPageDomain_IsNotThePanels() =>
+        Assert.Throws<OptionsValidationException>(() => Bind(
+            ("Wasla:TenantOnboarding:MarketingBaseDomain", "wasla.tr"),
+            ("Wasla:TenantOnboarding:ApplicationBaseDomain", "app.wasla.tr"),
+            ("Wasla:TenantOnboarding:OrderPageBaseDomain", "APP.wasla.tr")));
 
     [Theory]
     [InlineData("ApplicationBaseDomain", "https://app.wasla.tr")]
@@ -43,6 +62,8 @@ public sealed class TenantOnboardingHostDomainTests
     [InlineData("ApplicationBaseDomain", "127.0.0.1")]
     [InlineData("MarketingBaseDomain", "https://wasla.tr")]
     [InlineData("MarketingBaseDomain", "localhost")]
+    [InlineData("OrderPageBaseDomain", "https://wasla.tr")]
+    [InlineData("OrderPageBaseDomain", "*.wasla.tr")]
     public void AValueThatIsNotAHostName_StopsStartup(string key, string value)
     {
         var error = Assert.Throws<OptionsValidationException>(() => Bind(($"Wasla:TenantOnboarding:{key}", value)));

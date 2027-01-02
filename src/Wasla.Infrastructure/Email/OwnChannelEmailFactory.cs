@@ -16,7 +16,8 @@ namespace Wasla.Infrastructure.Email;
 public sealed class OwnChannelEmailFactory(
     EmailTemplateRenderer renderer,
     StoreChangeRequestEmailFactory team,
-    IOptions<EmailOptions> options)
+    IOptions<EmailOptions> options,
+    IOptions<TenantOnboardingOptions> onboarding)
 {
     public IReadOnlyList<EmailMessage> BuildTeamNotices(OwnChannelRequest request, string tenantName, string tenantSlug)
     {
@@ -57,7 +58,7 @@ public sealed class OwnChannelEmailFactory(
         {
             ["FullName"] = fullName.Trim(),
             ["BusinessName"] = tenantName.Trim(),
-            ["OrderPageUrl"] = $"https://{primaryDomain.Trim()}{OwnChannelOrderPage.Path}",
+            ["OrderPageUrl"] = $"https://{onboarding.Value.OrderPageOf(primaryDomain).Text}",
             ["PageUrl"] = $"https://{primaryDomain.Trim()}/own-channel",
             ["Charge"] = Charge(language, paysYearly),
             ["FromName"] = EmailSenders.Resolve(options.Value, profile).FromName

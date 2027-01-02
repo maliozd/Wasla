@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Onboarding.PendingRegistrations;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Onboarding;
+using Wasla.Application.OwnChannel;
 using Wasla.Infrastructure.Diagnostics;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Tenant;
@@ -56,10 +57,12 @@ public sealed class TenantResolutionMiddleware
         var host = context.Request.Host.Host?.Trim();
         var options = onboardingOptions.Value;
         // localhost and IP addresses are the marketing host only in Development; elsewhere they are invalid hosts.
-        var classified = WaslaHostClassifier.Classify(
-            host, options.MarketingBaseDomain, options.ApplicationBaseDomain, allowLocalHosts: environment.IsDevelopment());
-        // The unknown-tenant page answers on every host, an empty one included; a tenant host is looked up first (below).
-        if (route == RouteGroup.AnyHost || (route == RouteGroup.TenantNotFound && classified.Kind != WaslaHostKind.Tenant))
+        var classified = options.ClassifyHost(host, allowLocalHosts: environment.IsDevelopment());
+        var isOrderPage = classified.Kind == WaslaHostKind.OrderPage;
+        // The unknown-tenant page answers on every host, an empty one included; a tenant host and an order page host are
+        // looked up first (below).
+        if (route == RouteGroup.AnyHost
+            || (route == RouteGroup.TenantNotFound && classified.Kind != WaslaHostKind.Tenant && !isOrderPage))
         {
             await _next(context);
             return;
@@ -124,6 +127,12 @@ public sealed class TenantResolutionMiddleware
                         RedirectToTenantAddressRequired(context);
                         return;
                 }
+
+            // A restaurant's order page host serves that page only. OrderPageHostMiddleware put every path below the page's
+            // own; a path that is not there did not come through it and is not served.
+            case WaslaHostKind.OrderPage when route != RouteGroup.TenantNotFound && !IsUnder(path, OwnChannelOrderPage.PanelPath):
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
         }
 
         // A tenant host. Central Admin and Print Bridge (authenticated by its device token) are served without tenant
@@ -141,12 +150,15 @@ public sealed class TenantResolutionMiddleware
                 return;
         }
 
-        // Lookups and cache keys use the normalized host, so case and a trailing dot resolve the same tenant.
-        var tenantHost = classified.Host;
+        // Lookups and cache keys use the normalized host, so case and a trailing dot resolve the same tenant. An order page's
+        // restaurant is the one of the panel address with the same name, so both hosts share one lookup and one rule.
+        var tenantHost = isOrderPage
+            ? $"{classified.Slug}.{WaslaHostClassifier.NormalizeDomain(options.ApplicationBaseDomain)}"
+            : classified.Host;
         var cacheKey = $"tenant:{tenantHost}";
         if (cache.TryGetValue(cacheKey, out ResolvedTenantDto? cachedTenant) && cachedTenant is not null)
         {
-            await ContinueWithTenantAsync(context, route, logger, cachedTenant);
+            await ContinueWithTenantAsync(context, route, isOrderPage, logger, cachedTenant);
             return;
         }
 
@@ -165,7 +177,8 @@ public sealed class TenantResolutionMiddleware
                 return;
             }
 
-            if (lookup.PendingRegistrationId is Guid pendingId)
+            // The customers of an order page have nothing to do with a registration: to them the address is unknown.
+            if (lookup.PendingRegistrationId is Guid pendingId && !isOrderPage)
             {
                 context.Response.Redirect($"/signup/pending/{pendingId}");
                 return;
@@ -177,7 +190,7 @@ public sealed class TenantResolutionMiddleware
         }
 
         cache.Set(cacheKey, lookup.Tenant, CacheTtl);
-        await ContinueWithTenantAsync(context, route, logger, lookup.Tenant);
+        await ContinueWithTenantAsync(context, route, isOrderPage, logger, lookup.Tenant);
     }
 
     // Runs once per host at a time, for whichever request arrived first; it is not cancelled when that request ends,
@@ -206,8 +219,15 @@ public sealed class TenantResolutionMiddleware
         return new TenantHostLookup(null, pending.Id, pending.Status);
     }
 
-    private async Task ContinueWithTenantAsync(HttpContext context, RouteGroup route, ILogger logger, ResolvedTenantDto tenant)
+    private async Task ContinueWithTenantAsync(
+        HttpContext context, RouteGroup route, bool isOrderPage, ILogger logger, ResolvedTenantDto tenant)
     {
+        if (isOrderPage && route == RouteGroup.TenantNotFound)
+        {
+            context.Response.Redirect("/");
+            return;
+        }
+
         // The address alone, and the pages that guide a visitor to an address (they offer signup and the public
         // homepage), are the tenant's own sign-in, which sends a signed-in user on to the panel's home page.
         if (context.Request.Path == "/"
@@ -227,6 +247,10 @@ public sealed class TenantResolutionMiddleware
             await _next(context);
         }
     }
+
+    /// <summary>A path whose answer does not depend on the host: the any-host paths and the unknown-tenant page.</summary>
+    internal static bool IsServedOnEveryHost(PathString path) =>
+        ClassifyPath(path.Value ?? string.Empty) is RouteGroup.AnyHost or RouteGroup.TenantNotFound;
 
     /// <summary>What a path is, for the host and path policy. Prefixes match whole path segments only.</summary>
     private static RouteGroup ClassifyPath(string path)

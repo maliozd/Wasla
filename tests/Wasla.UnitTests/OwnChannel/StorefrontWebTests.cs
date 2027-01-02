@@ -230,7 +230,7 @@ public sealed class StorefrontWebTests : IAsyncLifetime
             (await (await panel.GetAsync("/orders/live-data")).Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("sync").GetProperty("state").GetString();
     }
 
-    private static object Order(string mode = "pickup", decimal total = 360m, string name = "Deneme Müşteri", object?[]? lines = null) => new
+    internal static object Order(string mode = "pickup", decimal total = 360m, string name = "Deneme Müşteri", object?[]? lines = null) => new
     {
         key = Guid.NewGuid().ToString("N"),
         mode,
@@ -249,11 +249,12 @@ public sealed class StorefrontWebTests : IAsyncLifetime
         ]
     };
 
-    private static async Task<string> TokenAsync(TenantSessionClient client) =>
-        Regex.Match(await (await client.GetAsync("/order")).Content.ReadAsStringAsync(Ct), "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+    /// <param name="at">The page's path: below <c>/order</c> on the panel's address, empty on a short address of its own.</param>
+    internal static async Task<string> TokenAsync(TenantSessionClient client, string at = "/order") =>
+        Regex.Match(await (await client.GetAsync(at.Length == 0 ? "/" : at)).Content.ReadAsStringAsync(Ct), "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
 
-    private static async Task<HttpResponseMessage> SubmitAsync(TenantSessionClient client, object order, string? token = null) =>
-        await client.SendAsync(HttpMethod.Post, "/order/submit", JsonContent.Create(order), [new("RequestVerificationToken", token ?? await TokenAsync(client))]);
+    internal static async Task<HttpResponseMessage> SubmitAsync(TenantSessionClient client, object order, string? token = null, string at = "/order") =>
+        await client.SendAsync(HttpMethod.Post, at + "/submit", JsonContent.Create(order), [new("RequestVerificationToken", token ?? await TokenAsync(client, at))]);
 
     private static async Task<JsonElement> RefusalAsync(HttpResponseMessage response)
     {
@@ -263,8 +264,8 @@ public sealed class StorefrontWebTests : IAsyncLifetime
         return refusal;
     }
 
-    private static Task<HttpResponseMessage> ReadStatusAsync(TenantSessionClient client, string key) =>
-        client.SendAsync(HttpMethod.Get, "/order/status/data", null, [new("X-Order-Key", key)]);
+    internal static Task<HttpResponseMessage> ReadStatusAsync(TenantSessionClient client, string key, string at = "/order") =>
+        client.SendAsync(HttpMethod.Get, at + "/status/data", null, [new("X-Order-Key", key)]);
 
     private static async Task<string> StatusAsync(TenantSessionClient client, string key)
     {

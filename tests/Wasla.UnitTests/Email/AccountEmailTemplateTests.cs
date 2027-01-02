@@ -72,6 +72,14 @@ public sealed partial class AccountEmailTemplateTests
             Assert.Contains("https://deneme.app.wasla.test/own-channel", body, StringComparison.Ordinal);
             Assert.Contains("500 ", body, StringComparison.Ordinal);
         }
+
+        // With a short address the customers' link is that one; the panel stays where it is.
+        foreach (var body in Bodies(OwnChannelPublished(language, orderPages: "wasla.test")))
+        {
+            Assert.Contains("https://deneme.wasla.test", body, StringComparison.Ordinal);
+            Assert.Contains("https://deneme.app.wasla.test/own-channel", body, StringComparison.Ordinal);
+            Assert.DoesNotContain("/order", body, StringComparison.Ordinal);
+        }
     }
 
     [Theory]
@@ -108,8 +116,10 @@ public sealed partial class AccountEmailTemplateTests
     private static EmailMessage PanelReady(EmailLanguage language) =>
         new ProvisioningEmailFactory(Renderer(), Senders()).BuildPanelReadyEmail(Registration(language), LoginUrl);
 
-    private static EmailMessage OwnChannelPublished(EmailLanguage language, bool paysYearly = false) =>
-        new OwnChannelEmailFactory(Renderer(), new StoreChangeRequestEmailFactory(Renderer(), Senders()), Senders())
+    private static EmailMessage OwnChannelPublished(EmailLanguage language, bool paysYearly = false, string? orderPages = null) =>
+        new OwnChannelEmailFactory(
+                Renderer(), new StoreChangeRequestEmailFactory(Renderer(), Senders()), Senders(),
+                Options.Create(new TenantOnboardingOptions { MarketingBaseDomain = "wasla.test", ApplicationBaseDomain = "app.wasla.test", OrderPageBaseDomain = orderPages }))
             .BuildPublished("owner@example.test", "Ayşe Yılmaz", language, "Deneme Burger", "deneme.app.wasla.test", paysYearly);
 
     private static EmailMessage PasswordReset(EmailLanguage language) =>

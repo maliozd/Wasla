@@ -235,9 +235,11 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         // Same middleware order as Web Program.cs.
         app.UseWaslaTrustedProxies();
         app.UseWaslaExceptionHandling(app.Environment);
+        app.UseMiddleware<SearchIndexingMiddleware>();
         app.UseStaticFiles();
         app.UseRequestLocalization();
         app.UseWaslaStatusPages();
+        app.UseMiddleware<OrderPageHostMiddleware>();
         app.UseRouting();
         app.UseWaslaRealtimeOriginCheck();
         app.UseRateLimiter();

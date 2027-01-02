@@ -48,6 +48,9 @@ public sealed partial class TenantHostPublicSiteTests : IClassFixture<TenantHost
     private static bool IsOrderPage(string template) =>
         template.Equals("order", StringComparison.OrdinalIgnoreCase) || template.StartsWith("order/", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Language, the error page and the page of an address without a restaurant.</summary>
+    private static readonly string[] AnsweredOnEveryHost = ["culture/", "error", "tenant-not-found"];
+
     /// <summary>The links of the sign-in page and the account settings to the legal texts, in the page's language.</summary>
     private static readonly string[] LegalTextLinks =
     [
@@ -74,7 +77,8 @@ public sealed partial class TenantHostPublicSiteTests : IClassFixture<TenantHost
         {
             var settings = new Dictionary<string, string?>(SignupWebHost.FullMarketingSite)
             {
-                ["Wasla:PilotApplication:Enabled"] = "true"
+                ["Wasla:PilotApplication:Enabled"] = "true",
+                ["Wasla:TenantOnboarding:OrderPageBaseDomain"] = Marketing
             };
             foreach (var (key, value) in LegalTextTestSettings.UserTexts)
                 settings[key] = value;
@@ -122,6 +126,36 @@ public sealed partial class TenantHostPublicSiteTests : IClassFixture<TenantHost
         Assert.Superset(
             new HashSet<string>(["/Home/Index", "/pos", "/contact", "/privacy-notice", "/pilot", "/signup", "/terms", "/data-processing-terms", "/user-privacy-notice", "/cookie-policy", "/robots.txt", "/sitemap.xml"]),
             publicPages.ToHashSet());
+    }
+
+    /// <summary>
+    /// A restaurant's order page host (WAS-410) serves that page only: not the panel, its sign-in, Central Admin, the device
+    /// API or the public site, also not to somebody who brings the panel's session along.
+    /// </summary>
+    [Fact]
+    public async Task EveryRouteOfTheApplication_IsRefusedOnAnOrderPageHost()
+    {
+        const string orderPage = "alpha." + Marketing;
+        var owner = _host.SeedUser(_host.AlphaId, $"owner.{Guid.NewGuid():N}@alpha.test", UserRole.Owner);
+        using var panel = _host.Client(Known);
+        await panel.LoginAsync(owner.Email);
+        using var signedIn = panel.ReplayTo(_host.BaseAddress, orderPage);
+        using var visitor = _host.Client(orderPage);
+        var routes = Routes().Where(r => !AnsweredOnEveryHost.Any(t => r.Template.StartsWith(t, StringComparison.OrdinalIgnoreCase))).ToList();
+        var reached = new List<string>();
+
+        foreach (var route in routes)
+        {
+            foreach (var client in new[] { visitor, signedIn })
+            {
+                using var response = await client.SendAsync(route.Method, route.Path, null);
+                if (response.StatusCode != HttpStatusCode.NotFound || response.Headers.Location is not null)
+                    reached.Add($"{route.Method} {route.Path} -> {(int)response.StatusCode} {response.Headers.Location}");
+            }
+        }
+
+        Assert.True(reached.Count == 0, "Reached on an order page host:\n" + string.Join('\n', reached));
+        Assert.True(routes.Count > 200, $"Only {routes.Count} routes were tried.");
     }
 
     [Fact]

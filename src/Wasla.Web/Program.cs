@@ -231,6 +231,9 @@ app.UseRequestLocalization(locOptions.Value);
 // Around everything that may answer an empty 404 or refuse a form, tenant resolution included (WAS-118).
 app.UseWaslaStatusPages();
 
+// Before routing: on a restaurant's order page host the page is at the root.
+app.UseMiddleware<OrderPageHostMiddleware>();
+
 app.UseRouting();
 
 // Live hub requests from another origin are refused before any tenant or session work.

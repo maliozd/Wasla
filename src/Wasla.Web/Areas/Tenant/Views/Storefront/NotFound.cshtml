@@ -1,0 +1,12 @@
+@using Wasla.Web.Models.OwnChannel
+@model StorefrontHeaderModel
+@{
+    // An address without a page on the restaurant's own short address (StatusPageMiddleware).
+    Layout = "~/Areas/Tenant/Views/Shared/_StorefrontLayout.cshtml";
+    ViewData["Header"] = Model;
+    ViewData["Title"] = L["OwnChannel.Store.NotFound.Title"].Value;
+}
+<main class="sf-main sf-message">
+    <h1>@L["OwnChannel.Store.NotFound.Title"]</h1>
+    <p><a class="sf-link" href="@Url.Storefront("Index")">@L["OwnChannel.Store.Status.Menu"]</a></p>
+</main>

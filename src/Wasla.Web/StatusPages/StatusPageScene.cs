@@ -7,7 +7,10 @@ public enum StatusPageSite
     Panel,
 
     /// <summary>The public site: the same page between the site's own header and footer, leading to the homepage.</summary>
-    Marketing
+    Marketing,
+
+    /// <summary>A restaurant's order page host: a plain page with the restaurant's name, leading back to the menu.</summary>
+    OrderPage
 }
 
 /// <summary>What a status page tells the person who opened it.</summary>

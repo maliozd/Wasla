@@ -4404,6 +4404,7 @@
   <data name="OwnChannel.Store.Choose.UpTo" xml:space="preserve"><value>En fazla {max} seçim</value></data>
   <data name="OwnChannel.Store.Closed.Text" xml:space="preserve"><value>Sipariş vermek için restoranla doğrudan iletişime geçebilirsiniz.</value></data>
   <data name="OwnChannel.Store.Closed.Title" xml:space="preserve"><value>Bu sayfadan şu anda sipariş alınmıyor</value></data>
+  <data name="OwnChannel.Store.NotFound.Title" xml:space="preserve"><value>Bu adreste bir sayfa yok</value></data>
   <data name="OwnChannel.Store.CustomerName" xml:space="preserve"><value>Adınız ve soyadınız</value></data>
   <data name="OwnChannel.Store.CustomerPhone" xml:space="preserve"><value>Cep telefonunuz</value></data>
   <data name="OwnChannel.Store.CustomerPhone.Hint" xml:space="preserve"><value>Restoran gerekirse sizi bu numaradan arar.</value></data>

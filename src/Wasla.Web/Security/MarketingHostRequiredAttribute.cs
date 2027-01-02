@@ -25,13 +25,7 @@ public sealed class MarketingHostRequiredAttribute : Attribute, IResourceFilter
         var onboarding = services.GetRequiredService<IOptions<TenantOnboardingOptions>>().Value;
         var environment = services.GetRequiredService<IWebHostEnvironment>();
 
-        var host = WaslaHostClassifier.Classify(
-            context.HttpContext.Request.Host.Host,
-            onboarding.MarketingBaseDomain,
-            onboarding.ApplicationBaseDomain,
-            allowLocalHosts: environment.IsDevelopment());
-
-        if (host.Kind != WaslaHostKind.Public)
+        if (onboarding.ClassifyHost(context.HttpContext.Request.Host.Host, allowLocalHosts: environment.IsDevelopment()).Kind != WaslaHostKind.Public)
             context.Result = new NotFoundResult();
     }
 

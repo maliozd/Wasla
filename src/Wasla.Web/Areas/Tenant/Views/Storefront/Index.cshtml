@@ -41,7 +41,7 @@
     }
     else
     {
-        <p class="sf-notice" data-last-order hidden><a class="sf-link" href="@Url.Action("Status")">@T("LastOrder")</a></p>
+        <p class="sf-notice" data-last-order hidden><a class="sf-link" href="@Url.Storefront("Status")">@T("LastOrder")</a></p>
     }
     <p class="sf-notice" role="status" data-page-notice hidden></p>
     @if (!Model.Page.IsOpen)
@@ -127,7 +127,7 @@
             <ul class="sf-card sf-lines" data-cart-lines></ul>
             <p data-cart-empty hidden>@T("Cart.Empty")</p>
 
-            <form id="orderForm" method="post" action="@(Model.IsPreview ? Url.Action("Order", "OwnChannelPreview") : Url.Action("Submit"))" novalidate>
+            <form id="orderForm" method="post" action="@(Model.IsPreview ? Url.Action("Order", "OwnChannelPreview") : Url.Storefront("Submit"))" novalidate>
                 @Html.AntiForgeryToken()
                 <p class="sf-notice" data-cart-locked hidden>@T("Cart.Locked")</p>
                 <fieldset class="sf-group">

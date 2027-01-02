@@ -57,6 +57,7 @@ public sealed partial class WaslaConfigurationKeyTests
         "Wasla:Sms:Mode",
         "Wasla:TenantOnboarding:ApplicationBaseDomain",
         "Wasla:TenantOnboarding:MarketingBaseDomain",
+        "Wasla:TenantOnboarding:OrderPageBaseDomain",
         "Wasla:TenantOnboarding:SqlAuth",
         "Wasla:TenantOnboarding:TrialDays",
         "YemeksepetiDirect:PublicBaseUrl"
@@ -68,7 +69,7 @@ public sealed partial class WaslaConfigurationKeyTests
     /// <summary>The setting names that belong to onboarding, the tenant database, public URLs or the package download.</summary>
     private static readonly HashSet<string> WaslaOwnedSettingNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        "MarketingBaseDomain", "ApplicationBaseDomain", "SqlAuth", "TrialDays", "PendingRegistrationExpiryDays",
+        "MarketingBaseDomain", "ApplicationBaseDomain", "OrderPageBaseDomain", "SqlAuth", "TrialDays", "PendingRegistrationExpiryDays",
         "MaxActivePendingRegistrationsPerOwnerEmail", "PublicSignupEnabled", "ServerInstance", "ApiBaseUrl", "TenantWebBaseUrl",
         "PublicWebBaseUrl", "PackageFileName", "PackagePath"
     };
@@ -117,9 +118,11 @@ public sealed partial class WaslaConfigurationKeyTests
         // The host domains are set only for Development; elsewhere the environment must supply them (WAS-66).
         Assert.Null(web["Wasla:TenantOnboarding:MarketingBaseDomain"]);
         Assert.Null(web["Wasla:TenantOnboarding:ApplicationBaseDomain"]);
+        Assert.Null(web["Wasla:TenantOnboarding:OrderPageBaseDomain"]);
         var development = Load("Wasla.Web", "appsettings.json", "appsettings.Development.json");
         Assert.Equal("wasla.local", development["Wasla:TenantOnboarding:MarketingBaseDomain"]);
         Assert.Equal("app.wasla.local", development["Wasla:TenantOnboarding:ApplicationBaseDomain"]);
+        Assert.Equal("wasla.local", development["Wasla:TenantOnboarding:OrderPageBaseDomain"]);
         // The fake SMS sender is a Development tool (WAS-192); the base file names no sender, so verification fails closed.
         Assert.Null(web["Wasla:Sms:Mode"]);
         Assert.Equal("Fake", development["Wasla:Sms:Mode"]);
