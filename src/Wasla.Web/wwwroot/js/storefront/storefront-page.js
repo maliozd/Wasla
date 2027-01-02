@@ -539,7 +539,8 @@
     drawPayment();
     followCategories();
     preview.start({
-      field: field, fields: typedFields, setFields: fillFields,
+      field: field, fields: typedFields,
+      setFields: function (fields) { fillFields(fields); drawMode(); drawPayment(); },
       isEmpty: function () { return cart.lines.length === 0; },
       /** The product with the first options it needs. */
       addFirst: function (id) {

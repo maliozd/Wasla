@@ -101,6 +101,9 @@ public sealed class OwnChannelSetupBrowserTests
             await True($"document.querySelector('#setupStage').checkVisibility() && {Shown}?.body.textContent.includes('Adana Kebap') === true", "the second tab does not show the page.");
             await AssertFitsAsync(browser, label, ct);
             await ClickAsync(browser, "[data-setup-view='edit']", ct);
+            // The two tabs stay in reach on a long page.
+            await browser.EvaluateAsync<bool>("(scrollTo({ top: 600, behavior: 'instant' }), true)", ct);
+            await True("scrollY > 300 && document.querySelector('.wasla-setup__views').getBoundingClientRect().top === 0", "the tabs left the window.");
         }
 
         await ClickAsync(browser, "[data-publish]", ct);
@@ -169,6 +172,12 @@ public sealed class OwnChannelSetupBrowserTests
         await browser.PressKeyAsync("Escape", shift: false, ct);
         await True("!document.querySelector('[data-setup-form]') && !!document.querySelector('[data-product]')", "Escape does not close the form.");
         Assert.Equal("Ayran", (await CatalogAsync(host, ct))[0].Products.Single(p => p.Id == OwnChannelTestKit.Ayran).Name);
+
+        // The delivery step shows the basket with an example. What it leaves chosen is drawn as well: the address belongs to the delivery.
+        await ClickAsync(browser, "[data-setup-step='Delivery'] > a", ct);
+        await True($"{Shown}?.querySelector('#cartDialog')?.open === true", "The delivery step does not show the basket.");
+        await ClickAsync(browser, "[data-setup-step='Phone'] > a", ct);
+        await True($"{Shown}?.querySelector('#cartDialog')?.open === false && {Shown}.querySelector('[name=\"Mode\"][value=\"delivery\"]').checked && !{Shown}.querySelector('[data-only=\"delivery\"]').hidden", "The chosen delivery has no address.");
 
         // The preview: into the basket, choose, send, and the customer's status page. No order exists.
         await True($"!!{Shown}?.querySelector('[data-product=\"{OwnChannelTestKit.Ayran}\"]:not(:disabled)')", "The preview cannot be ordered from.");
