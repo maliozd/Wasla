@@ -80,7 +80,7 @@ public sealed class PricingPeriodTabsBrowserTests : IAsyncLifetime
         Assert.Equal(Text("Pricing.PeriodShownYearly", culture), yearly.GetProperty("status").GetString());
         // Only the shown period's prices are in the accessibility tree.
         var prices = await browser.AccessibleNodesAsync("#pricing-plans [data-plan-price]", ct);
-        Assert.Equal(4, prices.Count(p => !p.Ignored));
+        Assert.Equal(Expected("Yearly", culture).Count, prices.Count(p => !p.Ignored));
 
         // The keyboard: Home and End, then each arrow key (mirrored right to left), wrapping around.
         foreach (var (key, period) in new[] { ("Home", "Monthly"), ("End", "Yearly"), ("ArrowLeft", "Monthly"), ("ArrowRight", "Yearly"), ("ArrowRight", "Monthly") })

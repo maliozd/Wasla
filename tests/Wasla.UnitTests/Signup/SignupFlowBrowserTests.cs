@@ -269,7 +269,8 @@ public sealed class SignupFlowBrowserTests : IAsyncLifetime
             """, ct);
         Assert.Equal("Pilot Burger Kadıköy", review.GetProperty("businessName").GetString());
         Assert.Equal("pilot-burger." + ApplicationDomain, review.GetProperty("domain").GetString());
-        Assert.Equal("Starter", review.GetProperty("plan").GetString());
+        // A pilot is always Pro (WAS-430).
+        Assert.Equal("Pro", review.GetProperty("plan").GetString());
         Assert.Null(Outbox.LatestCodeTo("+905321234567"));
 
         // The submit shows that the panel opens (Figma I4), with "Go to panel" (the one-time sign-in link) and the
