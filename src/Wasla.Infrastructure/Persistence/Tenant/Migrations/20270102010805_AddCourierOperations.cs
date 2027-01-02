@@ -29,6 +29,7 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     UndeliveredReason = table.Column<int>(type: "int", nullable: true),
                     UndoUntil = table.Column<DateTime>(type: "datetime2", nullable: true),
                     DueAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    FailingSince = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },

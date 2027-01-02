@@ -9,6 +9,7 @@ using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Couriers;
 using Wasla.Infrastructure.Deliveries;
 using Wasla.Infrastructure.Persistence.Central;
+using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Admin;
 using Wasla.UnitTests.Deliveries;
 using Wasla.UnitTests.Setup;
@@ -58,6 +59,35 @@ public sealed class CourierStepServiceTests : IDisposable
         Assert.Equal(reportedAt, Assert.Single(await _kit.TripsAsync(courier)).EndedAt);
         Assert.Equal("Delivered by Courier courier", (await _kit.HistoryAsync(package))[^1]);
         Assert.Equal(0, await _kit.FinishReportsAsync());
+    }
+
+    /// <summary>
+    /// The order keeps the courier's own time, not the Worker's, however late that is. Only a departure the platform reported
+    /// with a later time moves it: an order is never delivered before it left.
+    /// </summary>
+    [Theory]
+    [InlineData(FoodPlatform.TrendyolYemek, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, false)]
+    [InlineData(FoodPlatform.TrendyolYemek, true)]
+    public async Task TheOrder_IsDeliveredWhenTheCourierSaidSo(FoodPlatform platform, bool departureStoredLater)
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier, platform);
+        _kit.Clock.Now = DateTimeOffset.UtcNow;
+        var expected = _kit.Clock.UtcNow;
+        await ReportAsync(_kit.Step(courier), package);
+        if (departureStoredLater)
+        {
+            expected = expected.AddMilliseconds(5);
+            await ChangeOrderAsync(orderId, o => o.OnTheWayAt = expected);
+        }
+
+        _kit.Clock.Advance(TimeSpan.FromMinutes(20));
+        await Task.Delay(20, Ct);
+        await _kit.FinishReportsAsync();
+
+        var order = await _kit.ReadOrderAsync(orderId);
+        Assert.Equal((OrderStatus.Delivered, expected), (order.InternalStatus, order.DeliveredAt));
     }
 
     /// <summary>Yemeksepeti has no delivered report: the order ends in Wasla alone, after the same ten seconds.</summary>
@@ -353,6 +383,76 @@ public sealed class CourierStepServiceTests : IDisposable
         Assert.Equal(CourierOperationState.Finished, (await _kit.OperationsAsync(courier))[^1].State);
     }
 
+    /// <summary>The half hour counts from the first try that failed: after a long stop of the Worker a refusal is still tried again.</summary>
+    [Fact]
+    public async Task AfterALongStopOfTheWorker_ARefusalIsStillTriedAgain()
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        await ReportAsync(_kit.Step(courier), package);
+        _kit.Clock.Advance(TimeSpan.FromHours(2));
+        _kit.TrendyolGo.FailNext(ScriptedPlatform.Refused);
+
+        Assert.Equal(0, await _kit.FinishReportsAsync());
+        _kit.Clock.Advance(CourierReportFinisher.RetryAfter);
+        Assert.Equal(1, await _kit.FinishReportsAsync());
+
+        Assert.Equal(OrderStatus.Delivered, (await _kit.ReadOrderAsync(orderId)).InternalStatus);
+        Assert.Equal(["left", "delivered", "delivered"], _kit.TrendyolGo.CallsFor(orderId));
+    }
+
+    /// <summary>An error inside Wasla before the call, here a connection that cannot be read, has the same end as a refusal.</summary>
+    [Fact]
+    public async Task AnErrorThatStays_EndsAfterHalfAnHourToo()
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        await ReportAsync(_kit.Step(courier), package);
+        var tries = 0;
+        _databases.FailWith = () =>
+        {
+            tries++;
+            _databases.FailNextStatementContaining = "FROM \"PlatformConnections\"";
+            return new InvalidOperationException("simulated");
+        };
+        _databases.FailNextStatementContaining = "FROM \"PlatformConnections\"";
+
+        for (var minute = 0; minute < 90; minute++)
+        {
+            _kit.Clock.Advance(TimeSpan.FromMinutes(1));
+            await _kit.FinishReportsAsync();
+        }
+
+        _databases.FailNextStatementContaining = null;
+        Assert.InRange(tries, 30, 31);
+        Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(orderId));
+        Assert.Equal((DeliveryStatus.Delivered, OrderStatus.OnTheWay), ((await _kit.ReadDeliveryAsync(package)).Status, (await _kit.ReadOrderAsync(orderId)).InternalStatus));
+        Assert.Equal(CourierOperationState.Finished, Assert.Single(await _kit.OperationsAsync(courier)).State);
+    }
+
+    /// <summary>A report that cannot be written into its delivery does not keep the package for ever: the courier can report again.</summary>
+    [Fact]
+    public async Task AReportThatCannotBeRecorded_GivesThePackageBackAfterHalfAnHour()
+    {
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        await ReportAsync(_kit.Step(courier), package);
+        Assert.Equal(CourierStepOutcome.AlreadyReported, (await ReportAsync(_kit.Step(courier), package)).Outcome);
+
+        for (var minute = 0; minute < 32; minute++)
+        {
+            _kit.Clock.Advance(TimeSpan.FromMinutes(1));
+            _databases.FailNextStatementContaining = "\"DeliveryEvents\"";
+            await _kit.FinishReportsAsync();
+        }
+
+        _databases.FailNextStatementContaining = null;
+        Assert.Equal(DeliveryStatus.OnTheWay, (await _kit.ReadDeliveryAsync(package)).Status);
+        Assert.Equal(CourierOperationState.Overtaken, (await _kit.OperationsAsync(courier))[0].State);
+        await ReportAndFinishAsync(courier, package);
+        Assert.Equal(OrderStatus.Delivered, (await _kit.ReadOrderAsync(orderId)).InternalStatus);
+    }
+
     /// <summary>The platform did not answer. It may have taken the report, so nothing is sent again.</summary>
     [Fact]
     public async Task APlatformThatDoesNotAnswer_IsNeverToldTwice()
@@ -567,21 +667,81 @@ public sealed class CourierStepServiceTests : IDisposable
         }
 
         var tenants = new CountingDatabases(_kit.Databases("worker"));
-        var services = new ServiceCollection()
-            .AddScoped(_ => centralDatabase.CreateContext())
-            .AddScoped(_ => new CourierReportFinisher(tenants, _kit.Deliveries("worker"), _kit.Clock, NullLogger<CourierReportFinisher>.Instance));
-        await using var provider = services.BuildServiceProvider();
+        await using var services = WorkerServices(centralDatabase, tenants);
 
-        await new CourierReportWorker(provider.GetRequiredService<IServiceScopeFactory>(), _kit.Clock, NullLogger<CourierReportWorker>.Instance).RunRoundAsync(Ct);
+        await Worker(services).RunRoundAsync(Ct);
 
-        Assert.Equal(opened ? [_kit.TenantId] : [], tenants.Opened);
+        Assert.Equal(opened ? [_kit.TenantId] : [], tenants.Opened.Distinct());
     }
 
-    private sealed class CountingDatabases(Wasla.Infrastructure.Persistence.Tenant.ITenantDbContextFactory inner) : Wasla.Infrastructure.Persistence.Tenant.ITenantDbContextFactory
+    /// <summary>
+    /// Trendyol Go does not answer one restaurant. The round ends all the same, with every due report recorded and the
+    /// other restaurant's order finished, and so does the next one. Only the calls of the first restaurant wait, and each is
+    /// made once.
+    /// </summary>
+    [Fact]
+    public async Task APlatformThatHoldsOneRestaurant_HoldsUpNoOther()
+    {
+        using var centralDatabase = new CentralTestDatabase();
+        var central = new CourierTestKit(_kit, _ => centralDatabase.CreateContext());
+        var neighbour = new DeliveryTestKit(_databases) { Clock = _kit.Clock };
+        await central.OpenPackageAsync();
+        await central.OpenPackageAsync(tenantId: neighbour.TenantId);
+        await using var services = WorkerServices(centralDatabase, _kit.Databases("worker"));
+        var worker = Worker(services);
+        var (courier, neighbours) = (await _kit.CourierAsync(), await neighbour.CourierAsync());
+        var (held, heldPackage) = await _kit.OnTheRoadAsync(courier);
+        var (behind, behindPackage) = await _kit.OnTheRoadAsync(courier);
+        var (first, firstPackage) = await neighbour.OnTheRoadAsync(neighbours, FoodPlatform.Yemeksepeti);
+        var (second, secondPackage) = await neighbour.OnTheRoadAsync(neighbours, FoodPlatform.Yemeksepeti);
+        var asked = _kit.TrendyolGo.Hold();
+
+        await RoundAsync(heldPackage, firstPackage);
+        await asked.WaitAsync(Deadline, Ct);
+        Assert.Equal(OrderStatus.Delivered, (await neighbour.ReadOrderAsync(first)).InternalStatus);
+
+        await RoundAsync(behindPackage, secondPackage);
+        Assert.Equal(OrderStatus.Delivered, (await neighbour.ReadOrderAsync(second)).InternalStatus);
+        Assert.Equal((OrderStatus.OnTheWay, OrderStatus.OnTheWay), ((await _kit.ReadOrderAsync(held)).InternalStatus, (await _kit.ReadOrderAsync(behind)).InternalStatus));
+        Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(behind));
+
+        _kit.TrendyolGo.Release();
+        await worker.Telling(_kit.TenantId).WaitAsync(Deadline, Ct);
+        await worker.RunRoundAsync(Ct).WaitAsync(Deadline, Ct);
+        await worker.Telling(_kit.TenantId).WaitAsync(Deadline, Ct);
+        foreach (var orderId in new[] { held, behind })
+        {
+            Assert.Equal(OrderStatus.Delivered, (await _kit.ReadOrderAsync(orderId)).InternalStatus);
+            Assert.Equal(["left", "delivered"], _kit.TrendyolGo.CallsFor(orderId));
+        }
+
+        async Task RoundAsync(Guid mine, Guid theirs)
+        {
+            await _kit.Steps().DeliverAsync(_kit.Step(courier), mine, DeliveryRecipient.Customer, Ct);
+            await neighbour.Steps().DeliverAsync(neighbour.Step(neighbours), theirs, DeliveryRecipient.Customer, Ct);
+            _kit.Clock.Advance(CourierLimits.UndoTime);
+            await worker.RunRoundAsync(Ct).WaitAsync(Deadline, Ct);
+            await worker.Telling(neighbour.TenantId).WaitAsync(Deadline, Ct);
+            Assert.Equal(DeliveryStatus.Delivered, (await _kit.ReadDeliveryAsync(mine)).Status);
+            Assert.Equal(DeliveryStatus.Delivered, (await neighbour.ReadDeliveryAsync(theirs)).Status);
+        }
+    }
+
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(30);
+
+    private ServiceProvider WorkerServices(CentralTestDatabase central, ITenantDbContextFactory tenants) => new ServiceCollection()
+        .AddScoped(_ => central.CreateContext())
+        .AddScoped(_ => new CourierReportFinisher(tenants, _kit.Deliveries("worker"), _kit.Clock, NullLogger<CourierReportFinisher>.Instance))
+        .BuildServiceProvider();
+
+    private CourierReportWorker Worker(ServiceProvider services) =>
+        new(services.GetRequiredService<IServiceScopeFactory>(), _kit.Clock, NullLogger<CourierReportWorker>.Instance);
+
+    private sealed class CountingDatabases(ITenantDbContextFactory inner) : ITenantDbContextFactory
     {
         public List<Guid> Opened { get; } = [];
 
-        public Task<Wasla.Infrastructure.Persistence.Tenant.TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct)
         {
             Opened.Add(tenantId);
             return inner.CreateAsync(tenantId, ct);

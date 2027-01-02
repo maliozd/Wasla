@@ -12,7 +12,7 @@ using Wasla.Infrastructure.Persistence.Tenant;
 namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 {
     [DbContext(typeof(TenantDbContext))]
-    [Migration("20270101232119_AddCourierOperations")]
+    [Migration("20270102010805_AddCourierOperations")]
     partial class AddCourierOperations
     {
         /// <inheritdoc />
@@ -350,6 +350,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DueAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FailingSince")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("Kind")
@@ -1977,6 +1980,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<DateTime?>("SetupGuidanceCompletedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("TrendyolGoPreparationMinutes")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");

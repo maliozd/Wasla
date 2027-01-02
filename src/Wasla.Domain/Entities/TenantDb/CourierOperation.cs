@@ -48,6 +48,9 @@ public class CourierOperation
     /// <summary>When Wasla acts on the operation next. Set exactly while it is waiting or recorded.</summary>
     public DateTime? DueAt { get; set; }
 
+    /// <summary>When the first try to finish a report failed. The tries end half an hour later. Null while none failed.</summary>
+    public DateTime? FailingSince { get; set; }
+
     /// <summary>When the operation arrived, which is also the time of a handover it reports.</summary>
     public DateTime CreatedAt { get; set; }
 

@@ -386,8 +386,8 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
         // WAS-428: the hash is over ids and fixed choices, and the packages are ids with their results.
         Assert.Equal(
             [
-                "ContentHash", "CourierId", "CreatedAt", "DeliveryId", "DueAt", "Id", "Kind", "OperationId", "Outcome", "Packages", "Recipient",
-                "State", "UndeliveredReason", "UndoUntil", "UpdatedAt"
+                "ContentHash", "CourierId", "CreatedAt", "DeliveryId", "DueAt", "FailingSince", "Id", "Kind", "OperationId", "Outcome", "Packages",
+                "Recipient", "State", "UndeliveredReason", "UndoUntil", "UpdatedAt"
             ],
             Columns(typeof(CourierOperation)));
         Assert.Equal(

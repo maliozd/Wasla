@@ -652,7 +652,7 @@ Orders the restaurant's own couriers carry (Wasla Kurye, a paid module). **It is
 
 **Who may.** The caller checks it: `CanManageOrders` for the restaurant's steps, the courier's own sign-in for a courier's. The service refuses a courier another courier's delivery, and a removed courier every delivery, as `NotFound`.
 
-**From the courier's phone** ([courier-app-api.md](courier-app-api.md), WAS-428) the same operations run, each once per operation number. A report at the door waits ten seconds in `CourierOperations` and can be taken back. Until then the delivery stays `OnTheWay` and no platform is told; then Wasla.Worker records it with the time it arrived and runs the order's own step.
+**From the courier's phone** ([courier-app-api.md](courier-app-api.md), WAS-428) the same operations run, each once per operation number. A report at the door waits ten seconds in `CourierOperations` and can be taken back. Until then the delivery stays `OnTheWay` and no platform is told; then Wasla.Worker records it with the time it arrived and runs the order's own step, and `DeliveredAt` of the order gets the same time, but never one before `OnTheWayAt`.
 
 **Not built yet:** the phone app, giving orders on the Live Screen, notifications, photos, location, the delivery report, and a courier taking a package by its number.
 

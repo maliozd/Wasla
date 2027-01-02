@@ -215,13 +215,13 @@ internal sealed class DeliveryService(
     {
         if (await ReadAsync(tenantId, deliveryId, actor, CancellationToken.None).ConfigureAwait(false) is not { } current)
             return DeliveryOutcome.NotFound;
-        if (current.Delivery is not { Status: DeliveryStatus.Delivered, DeliveredAt: not null })
+        if (current.Delivery is not { Status: DeliveryStatus.Delivered, DeliveredAt: { } deliveredAt })
             return DeliveryOutcome.InvalidStatus;
 
         var busy = false;
         if (current.Order.InternalStatus == OrderStatus.OnTheWay)
         {
-            var step = await orderSteps.CompleteAsync(tenantId, current.Order.Id, CancellationToken.None).ConfigureAwait(false);
+            var step = await orderSteps.CompleteAsync(tenantId, current.Order.Id, deliveredAt, CancellationToken.None).ConfigureAwait(false);
             busy = step is { Succeeded: false, MessageKey: OrderActionResult.AnotherStepRunningKey };
             if (await ReadAsync(tenantId, deliveryId, actor, CancellationToken.None).ConfigureAwait(false) is not { } completed)
                 return DeliveryOutcome.NotFound;

@@ -27,6 +27,9 @@ public enum CourierOperationState
     /// <summary>The courier took the report back in time.</summary>
     Undone = 4,
 
-    /// <summary>The delivery ended in another way while the report waited, for example by a cancellation.</summary>
+    /// <summary>
+    /// It came to nothing: the delivery ended in another way while the report waited, for example by a cancellation, or the
+    /// report could not be recorded for half an hour.
+    /// </summary>
     Overtaken = 5
 }

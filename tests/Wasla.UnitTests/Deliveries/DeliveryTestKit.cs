@@ -38,7 +38,7 @@ internal sealed class DeliveryTestKit(ITenantDbContextFactory databases, Func<st
     public RecordingNotifier Notifier { get; } = new();
 
     /// <summary>Starts at the real time, because the order's own steps use the system clock.</summary>
-    public OperationalModeTestClock Clock { get; } = new() { Now = DateTimeOffset.UtcNow };
+    public OperationalModeTestClock Clock { get; init; } = new() { Now = DateTimeOffset.UtcNow };
     public bool ModuleOpen { get; set; } = true;
 
     /// <summary>The gate the delivery service asks instead of <see cref="ModuleOpen"/>, for tests of the real one (WAS-381).</summary>
@@ -52,24 +52,26 @@ internal sealed class DeliveryTestKit(ITenantDbContextFactory databases, Func<st
     public ITenantDbContextFactory Databases(string instance) => instances?.Invoke(instance) ?? databases;
 
     /// <summary>The order's own steps, as one application instance.</summary>
-    public OrderActionService Orders(string instance = "orders") =>
-        new(Databases(instance), [TrendyolGo, Yemeksepeti], new PassthroughSecrets(), Notifier, NullLogger<OrderActionService>.Instance);
+    /// <param name="over">The instance's databases instead of its own ones, for a process that stops.</param>
+    public OrderActionService Orders(string instance = "orders", ITenantDbContextFactory? over = null) =>
+        new(over ?? Databases(instance), [TrendyolGo, Yemeksepeti], new PassthroughSecrets(), Notifier, NullLogger<OrderActionService>.Instance);
 
-    public DeliveryService Deliveries(string instance = "deliveries") =>
-        new(Module ?? new Gate(this), new Products(this), Databases(instance), Orders(instance), Notifier, Clock, NullLogger<DeliveryService>.Instance);
+    /// <inheritdoc cref="Orders"/>
+    public DeliveryService Deliveries(string instance = "deliveries", ITenantDbContextFactory? over = null, TimeProvider? clock = null) =>
+        new(Module ?? new Gate(this), new Products(this), over ?? Databases(instance), Orders(instance, over), Notifier, clock ?? Clock, NullLogger<DeliveryService>.Instance);
 
     /// <summary>The steps of couriers' phones (WAS-428), as one application instance.</summary>
-    public CourierStepService Steps(string instance = "phone") =>
-        new(Databases(instance), Deliveries(instance), new CourierStepTurns(), Clock, NullLogger<CourierStepService>.Instance);
+    /// <param name="turns">What several calls of one process share. Without it every call is a process of its own.</param>
+    public CourierStepService Steps(string instance = "phone", ITenantDbContextFactory? over = null, CourierStepTurns? turns = null) =>
+        new(over ?? Databases(instance), Deliveries(instance, over), turns ?? new CourierStepTurns(), Clock, NullLogger<CourierStepService>.Instance);
 
-    /// <summary>A Worker's pass over the phones' reports. Returns how many it finished.</summary>
+    /// <summary>A Worker's two passes over the phones' reports. Returns how many it finished.</summary>
     /// <param name="ahead">How far the Worker's clock is ahead of the kit's.</param>
-    public Task<int> FinishReportsAsync(string instance = "worker", TimeSpan ahead = default, ITenantDbContextFactory? over = null)
+    public async Task<int> FinishReportsAsync(string instance = "worker", TimeSpan ahead = default, ITenantDbContextFactory? over = null)
     {
         var clock = new OperationalModeTestClock { Now = Clock.Now + ahead };
-        var service = new DeliveryService(
-            Module ?? new Gate(this), new Products(this), over ?? Databases(instance), Orders(instance), Notifier, clock, NullLogger<DeliveryService>.Instance);
-        return new CourierReportFinisher(over ?? Databases(instance), service, clock, NullLogger<CourierReportFinisher>.Instance).FinishDueAsync(TenantId, Ct);
+        var finisher = new CourierReportFinisher(over ?? Databases(instance), Deliveries(instance, over, clock), clock, NullLogger<CourierReportFinisher>.Instance);
+        return (await finisher.RecordDueAsync(TenantId, Ct)).Finished + await finisher.TellDueAsync(TenantId, Ct);
     }
 
     /// <summary>What a courier's phone reads. It asks CentralDb only for the restaurant's name, which these tests do not.</summary>
@@ -262,6 +264,10 @@ internal sealed class DeliveryTestKit(ITenantDbContextFactory databases, Func<st
 internal sealed class RecordingNotifier : ITenantChangeNotifier
 {
     private readonly ConcurrentQueue<TenantChange> _changes = new();
+    private Action? _next;
+
+    /// <summary>Runs once, when the next change is announced, which is right after it was saved.</summary>
+    public void OnNext(Action action) => _next = action;
 
     public IReadOnlyList<long> VersionsFor(Guid orderId) =>
         _changes.OfType<OrderChanged>().Where(c => c.OrderId == orderId).Select(c => c.Version).ToList();
@@ -269,6 +275,7 @@ internal sealed class RecordingNotifier : ITenantChangeNotifier
     public Task NotifyAsync(Guid tenantId, TenantChange change, CancellationToken ct)
     {
         _changes.Enqueue(change);
+        Interlocked.Exchange(ref _next, null)?.Invoke();
         return Task.CompletedTask;
     }
 }
