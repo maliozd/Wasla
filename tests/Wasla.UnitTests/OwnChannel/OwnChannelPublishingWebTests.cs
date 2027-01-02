@@ -184,15 +184,7 @@ public sealed class OwnChannelPublishingWebTests : IAsyncLifetime
     [Fact]
     public async Task AYearlyPlan_ReadsItsOwnSentence()
     {
-        await using (var central = _web.Central.CreateContext())
-        {
-            if (await central.TenantMemberships.FirstOrDefaultAsync(m => m.TenantId == _web.AlphaId, Ct) is { } membership)
-                membership.BillingPeriod = BillingSubscription.YearlyPeriod;
-            else
-                central.TenantMemberships.Add(new TenantMembership { TenantId = _web.AlphaId, BillingPeriod = BillingSubscription.YearlyPeriod });
-            await central.SaveChangesAsync(Ct);
-        }
-
+        await OwnChannelTestKit.PayYearlyAsync(_web, _web.AlphaId);
         using var owner = await SignInAsync(UserRole.Owner);
         var charge = Charge(await BodyAsync(await owner.GetAsync(Page)));
         Assert.Contains("apart from your yearly plan", charge, StringComparison.Ordinal);

@@ -49,7 +49,7 @@
         <form class="wasla-own-intro__offer" method="post" asp-area="Tenant" asp-controller="OwnChannelIntroduction" asp-action="Open" asp-antiforgery="true">
             <p class="wasla-own-intro__price"><b><bdi>@price</bdi></b> <span>@L["Billing.VatIncluded"]</span></p>
             <button type="submit" class="btn btn-primary wasla-settings-primary wasla-own-intro__send">@L["OwnChannel.Intro.Send"]</button>
-            <p class="wasla-own-intro__small">@L["OwnChannel.Intro.NoPaymentNow"]</p>
+            <p class="wasla-own-intro__small">@L[Model.PaysYearly ? "OwnChannel.Intro.Charge.Yearly" : "OwnChannel.Intro.Charge.Monthly"]</p>
         </form>
         <div class="wasla-own-intro__beside">@note(null)</div>
     </div>

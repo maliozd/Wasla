@@ -4,7 +4,8 @@ using Wasla.Application.Abstractions.OwnChannel;
 namespace Wasla.Web.Models.OwnChannel;
 
 /// <param name="PageAddress">The order page's address as a customer would read it, without the scheme.</param>
-public sealed record OwnChannelIntroductionViewModel(string PageAddress, bool HasLogo);
+/// <param name="PaysYearly"><see cref="OwnChannelPublishing.PaysYearly"/>.</param>
+public sealed record OwnChannelIntroductionViewModel(string PageAddress, bool HasLogo, bool PaysYearly);
 
 public sealed record OwnChannelPreviewPageModel(StorefrontHeaderModel Header, OwnChannelPreview Preview)
 {

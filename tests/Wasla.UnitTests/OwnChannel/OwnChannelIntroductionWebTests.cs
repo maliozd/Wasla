@@ -65,6 +65,19 @@ public sealed class OwnChannelIntroductionWebTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync("/own-channel")).StatusCode);
     }
 
+    /// <summary>Under the button stands from when the page costs money, by the same rule as beside "Yayına al".</summary>
+    [Fact]
+    public async Task TheIntroduction_SaysFromWhenItIsCharged_ForAMonthlyAndAYearlyPlan()
+    {
+        using var owner = await SignInAsync(UserRole.Owner);
+        Assert.Contains("Free until your first monthly payment after publishing.", await BodyAsync(await owner.GetAsync(Page)), StringComparison.Ordinal);
+
+        await OwnChannelTestKit.PayYearlyAsync(_web, _web.AlphaId);
+        var page = await BodyAsync(await owner.GetAsync(Page));
+        Assert.Contains("The first month after publishing is free.", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("monthly payment", page, StringComparison.Ordinal);
+    }
+
     /// <summary>With the right the sidebar and the old address lead to the real pages, and the button changes nothing.</summary>
     [Fact]
     public async Task WithTheRight_TheIntroductionLeadsToTheRealPages()

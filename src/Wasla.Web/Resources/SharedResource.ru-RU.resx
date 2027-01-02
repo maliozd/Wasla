@@ -6459,7 +6459,8 @@
   <data name="OwnChannel.Intro.Payment" xml:space="preserve"><value>Оплату вы получаете сами при передаче заказа.</value></data>
   <data name="OwnChannel.Intro.Price" xml:space="preserve"><value>{0} в месяц</value></data>
   <data name="OwnChannel.Intro.Send" xml:space="preserve"><value>Подключить веб-заказы</value></data>
-  <data name="OwnChannel.Intro.NoPaymentNow" xml:space="preserve"><value>Сейчас платить не нужно. Плата начинается с публикации страницы.</value></data>
+  <data name="OwnChannel.Intro.Charge.Monthly" xml:space="preserve"><value>Сейчас платить не нужно. Бесплатно до первого ежемесячного платежа после публикации.</value></data>
+  <data name="OwnChannel.Intro.Charge.Yearly" xml:space="preserve"><value>Сейчас платить не нужно. Первый месяц после публикации бесплатный.</value></data>
   <data name="OwnChannel.Intro.Opened" xml:space="preserve"><value>Веб-заказы подключены. Подготовьте меню и настройки.</value></data>
   <data name="OwnChannel.Intro.Ended.Title" xml:space="preserve"><value>Веб-заказы закрыты</value></data>
   <data name="OwnChannel.Intro.Ended.Text" xml:space="preserve"><value>Команда Wasla закрыла веб-заказы, открыть их здесь снова нельзя. Меню и настройки сохранены.</value></data>

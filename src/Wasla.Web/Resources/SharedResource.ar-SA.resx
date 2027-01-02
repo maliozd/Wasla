@@ -6083,7 +6083,8 @@
   <data name="OwnChannel.Intro.Payment" xml:space="preserve"><value>تستلم المبلغ بنفسك عند تسليم الطلب.</value></data>
   <data name="OwnChannel.Intro.Price" xml:space="preserve"><value>{0} شهريًا</value></data>
   <data name="OwnChannel.Intro.Send" xml:space="preserve"><value>تفعيل طلبات الويب</value></data>
-  <data name="OwnChannel.Intro.NoPaymentNow" xml:space="preserve"><value>لا دفع الآن. يبدأ الرسم عند نشر صفحتك.</value></data>
+  <data name="OwnChannel.Intro.Charge.Monthly" xml:space="preserve"><value>لا دفع الآن. مجانية حتى أول دفعة شهرية لك بعد النشر.</value></data>
+  <data name="OwnChannel.Intro.Charge.Yearly" xml:space="preserve"><value>لا دفع الآن. الشهر الأول بعد النشر مجاني.</value></data>
   <data name="OwnChannel.Intro.Opened" xml:space="preserve"><value>فُتحت طلبات الويب. جهّز قائمتك وإعداداتك.</value></data>
   <data name="OwnChannel.Intro.Ended.Title" xml:space="preserve"><value>أُغلقت طلبات الويب</value></data>
   <data name="OwnChannel.Intro.Ended.Text" xml:space="preserve"><value>أغلق فريق Wasla طلبات الويب، ولا يمكنك فتحها من هنا مجددًا. قائمتك وإعداداتك محفوظة.</value></data>
