@@ -124,7 +124,7 @@
         if (error.name !== "AbortError") root.WaslaToast.error((root.waslaOwnChannelMessages || {}).cardFailed);
       });
     });
-    figure.hidden = false;
+    figure.classList.remove("is-drawing");
   }
 
   function bind(scope) {
@@ -135,15 +135,17 @@
       show(figure, drawn);
       return;
     }
+    // Without a canvas the address alone is shared.
+    const giveUp = function () { figure.hidden = true; };
     draw(JSON.parse(text)).then(function (blob) {
-      if (!blob) return;
+      if (!blob) { giveUp(); return; }
       if (drawn) root.URL.revokeObjectURL(drawn.address);
       drawn = {
         text: text, address: root.URL.createObjectURL(blob),
         file: new root.File([blob], figure.querySelector("[data-card-download]").getAttribute("download"), { type: blob.type })
       };
       if (figure.isConnected) show(figure, drawn);
-    }, function () { /* without a canvas the address alone is shared */ });
+    }).catch(giveUp);
   }
 
   return { fitted: fitted, bind: bind };

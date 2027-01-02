@@ -39,7 +39,8 @@
             <button type="button" class="wasla-setup__copy" data-copy="@Model.PageUrl"><i class="bi bi-copy" aria-hidden="true"></i><span>@L["OwnChannel.Setup.Copy"]</span></button>
         </div>
     </div>
-    <figure class="wasla-setup__card" data-share-card="@JsonSerializer.Serialize(card)" hidden>
+    @* The card's place is there from the start: it is drawn a moment later, and nothing under it may move then. *@
+    <figure class="wasla-setup__card is-drawing" data-share-card="@JsonSerializer.Serialize(card)">
         <img alt="@L["OwnChannel.Card.Alt"]" width="176" height="313" />
         <figcaption>
             <button type="button" data-card-share hidden><i class="bi bi-share" aria-hidden="true"></i>@L["OwnChannel.Card.Share"]</button>
