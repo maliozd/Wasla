@@ -7358,7 +7358,7 @@
   <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Не даёт прозвучавшему оповещению звучать снова, а закрытому вами уведомлению — открываться снова.</value></data>
   <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Удаляется при закрытии вкладки.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Последнее состояние страницы</value></data>
-  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>При обновлении страницы открывает тот же заказ, а в отчётах — тот же период. При переносе меню хранит ваши исправления, пока вы не подтвердите или не отмените перенос.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>При обновлении страницы открывает тот же заказ, а в отчётах — тот же период. При переносе меню хранит ваши исправления, пока вы не подтвердите или не отмените перенос. При подготовке страницы веб-заказов хранит также то, что вы ещё не сохранили, и пробную корзину в предпросмотре.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Удаляется при закрытии вкладки.</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Настройка принтера</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Позволяет продолжить незаконченную настройку принтера с того же места.</value></data>

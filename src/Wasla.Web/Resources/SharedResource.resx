@@ -5449,7 +5449,7 @@
   <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Çalan bir uyarının yeniden çalmasını, kapattığınız bir bildirimin yeniden açılmasını önler.</value></data>
   <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Sekme kapanınca silinir.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Sayfanın son durumu</value></data>
-  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Sayfa yenilendiğinde aynı siparişi, raporlarda aynı tarih aralığını açar. Menünüzü aktarırken yaptığınız düzeltmeleri, siz onaylayana veya vazgeçene kadar saklar.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Sayfa yenilendiğinde aynı siparişi, raporlarda aynı tarih aralığını açar. Menünüzü aktarırken yaptığınız düzeltmeleri, siz onaylayana veya vazgeçene kadar saklar. Web Sipariş sayfanızı hazırlarken henüz kaydetmediğiniz bilgileri ve önizlemedeki deneme sepetini de saklar.</value></data>
   <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Sekme kapanınca silinir.</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Yazıcı kurulumu</value></data>
   <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Yarım kalan yazıcı kurulumunun kaldığı yerden sürmesini sağlar.</value></data>
