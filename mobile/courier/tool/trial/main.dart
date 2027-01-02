@@ -4,8 +4,9 @@
 //   flutter build apk -t tool/trial/main.dart --dart-define=COURIER_API=http://10.0.2.2:59451
 //
 // Alone, with a server inside the phone that knows invented data and the code 418 207:
-//   flutter build apk -t tool/trial/main.dart
-import 'package:courier/api/courier_api.dart';
+//   flutter build apk -t tool/trial/main.dart --dart-define=COURIER_API=http://127.0.0.1:59459
+//
+// The address is always given: the background work reads it as well, and without one it is the real Wasla.
 import 'package:courier/app.dart';
 import 'package:courier/screens/home_screen.dart';
 import 'package:courier/start.dart';
@@ -13,13 +14,15 @@ import 'package:flutter/material.dart';
 
 import '../../test/support/server.dart';
 
-const _computer = String.fromEnvironment('COURIER_API');
+const _address = String.fromEnvironment('COURIER_API');
+const _insideThePhone = 'http://127.0.0.1:59459';
 
 TestServer? _inside;
 
 Future<void> main() async {
-  if (_computer.isNotEmpty) return startCourier(home: const _Trial());
-  final server = await TestServer.start(port: 59459);
+  if (_address.isEmpty) throw StateError('A trial build needs COURIER_API.');
+  if (_address != _insideThePhone) return startCourier(home: const _Trial());
+  final server = await TestServer.start(port: Uri.parse(_address).port);
   server
     ..token = 'trial'
     ..codes['418207'] = 'trial'
@@ -36,10 +39,7 @@ Future<void> main() async {
       },
     ];
   _inside = server;
-  await startCourier(
-    api: CourierApi(base: server.address),
-    home: const _Trial(),
-  );
+  await startCourier(home: const _Trial());
 }
 
 class _Trial extends StatelessWidget {

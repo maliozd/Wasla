@@ -93,7 +93,7 @@ class _Restaurant extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     constraints: const BoxConstraints(minHeight: 48),
     alignment: AlignmentDirectional.centerStart,
-    child: Text(session.connection?.restaurantName ?? '', style: Type.titleSmall.copyWith(color: context.colors.text)),
+    child: TheirText(session.connection?.restaurantName ?? '', Type.titleSmall.copyWith(color: context.colors.text)),
   );
 }
 
@@ -120,9 +120,7 @@ class _Package extends StatelessWidget {
           ],
           Row(
             children: [
-              Expanded(
-                child: Text(package.customer?.name ?? '', style: Type.textSmallBold.copyWith(color: colors.text)),
-              ),
+              Expanded(child: TheirText(package.customer?.name ?? '', Type.textSmallBold.copyWith(color: colors.text))),
               Semantics(
                 label: Texts.of(context).packageNumber(package.number),
                 excludeSemantics: true,

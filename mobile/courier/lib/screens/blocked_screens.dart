@@ -45,7 +45,10 @@ class NotConnectedScreen extends StatelessWidget {
         children: [
           const SignSquare(CourierIcon.restaurant),
           const SizedBox(height: 20),
-          Lead(texts.notConnectedTitle, text: texts.notConnectedText(session.connection?.restaurantName ?? 'Wasla')),
+          Lead(
+            texts.notConnectedTitle,
+            text: texts.notConnectedText(theirs(session.connection?.restaurantName ?? 'Wasla')),
+          ),
         ],
       );
     }

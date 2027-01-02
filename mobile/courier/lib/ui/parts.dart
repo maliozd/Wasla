@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import 'colors.dart';
 import 'type.dart';
@@ -323,3 +324,26 @@ class CourierRow extends StatelessWidget {
     );
   }
 }
+
+/// A name or an address, written by somebody else. It keeps the direction of its own letters, also on an Arabic screen:
+/// "No:52 K:1" turned around is another address, and "Deniz K." became ".Deniz K".
+class TheirText extends StatelessWidget {
+  const TheirText(this.text, this.style, {super.key, this.lines});
+
+  final String text;
+  final TextStyle style;
+  final int? lines;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: style,
+    maxLines: lines,
+    overflow: lines == null ? null : TextOverflow.ellipsis,
+    textDirection: Bidi.detectRtlDirectionality(text) ? TextDirection.rtl : TextDirection.ltr,
+    textAlign: Directionality.of(context) == TextDirection.rtl ? TextAlign.right : TextAlign.left,
+  );
+}
+
+/// The same inside a sentence of the app.
+String theirs(String text) => '\u2068$text\u2069';

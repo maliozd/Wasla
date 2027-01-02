@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 
 import '../l10n/texts.dart';
 import '../round/courier_package.dart';
@@ -101,7 +100,7 @@ class FloorAndFlatPlate extends StatelessWidget {
                       children: [
                         Text(name, style: Type.streetSmall.copyWith(color: context.colors.plateSubtext)),
                         const SizedBox(width: 8),
-                        _Value(value, Type.doorMedium.copyWith(color: context.colors.plateText)),
+                        TheirText(value, Type.doorMedium.copyWith(color: context.colors.plateText)),
                       ],
                     ),
                   ),
@@ -165,10 +164,10 @@ class _StreetPlate extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (size != PlateSize.small && (area?.isNotEmpty ?? false)) ...[
-                    _Value(area!, areaStyle.copyWith(color: _subtext(colors, state)), lines: 1),
+                    TheirText(area!, areaStyle.copyWith(color: _subtext(colors, state)), lines: 1),
                     if (size == PlateSize.large) const SizedBox(height: 4),
                   ],
-                  _Value(
+                  TheirText(
                     street,
                     (size == PlateSize.large && street.length > _longStreet ? Type.streetMedium : streetStyle).copyWith(
                       color: _text(colors, state),
@@ -245,7 +244,7 @@ class _DoorPlate extends StatelessWidget {
           minHeight: 48,
           keyline: false,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-          child: _Value(street, Type.streetMedium.copyWith(color: colors.plateText), lines: 3),
+          child: TheirText(street, Type.streetMedium.copyWith(color: colors.plateText), lines: 3),
         ),
         const SizedBox(height: 6),
         IntrinsicHeight(
@@ -312,14 +311,14 @@ class _TextPlate extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (above.isNotEmpty && size != PlateSize.small) ...[
-                    _Value(
+                    TheirText(
                       above,
                       (small ? Type.caption : Type.area).copyWith(color: _subtext(colors, state)),
                       lines: 1,
                     ),
                     const SizedBox(height: 2),
                   ],
-                  _Value(
+                  TheirText(
                     address.text,
                     style.copyWith(color: _text(colors, state)),
                     // Shortened only where the whole text stands on the next screen.
@@ -503,26 +502,6 @@ class _Fitted extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!,
-    child: FittedBox(fit: BoxFit.scaleDown, child: _Value(text, style)),
-  );
-}
-
-/// A text of somebody else's. It keeps the direction of its own letters, also on an Arabic screen: "No:52 K:1" turned
-/// around is another address.
-class _Value extends StatelessWidget {
-  const _Value(this.text, this.style, {this.lines});
-
-  final String text;
-  final TextStyle style;
-  final int? lines;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: style,
-    maxLines: lines,
-    overflow: lines == null ? null : TextOverflow.ellipsis,
-    textDirection: Bidi.detectRtlDirectionality(text) ? TextDirection.rtl : TextDirection.ltr,
-    textAlign: Directionality.of(context) == TextDirection.rtl ? TextAlign.right : TextAlign.left,
+    child: FittedBox(fit: BoxFit.scaleDown, child: TheirText(text, style)),
   );
 }

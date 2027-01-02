@@ -44,8 +44,8 @@ class AccountScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(connection?.courierName ?? '', style: Type.titleSmall.copyWith(color: colors.text)),
-                  Text(connection?.restaurantName ?? '', style: Type.textSmall.copyWith(color: colors.textSecondary)),
+                  TheirText(connection?.courierName ?? '', Type.titleSmall.copyWith(color: colors.text)),
+                  TheirText(connection?.restaurantName ?? '', Type.textSmall.copyWith(color: colors.textSecondary)),
                 ],
               ),
             ),

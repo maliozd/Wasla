@@ -262,7 +262,7 @@ class _CodeOwnerScreenState extends State<CodeOwnerScreen> {
       children: [
         const WaslaLogo(),
         const SizedBox(height: 24),
-        Lead(texts.hello(widget.owner.courierName), text: texts.helloText),
+        Lead(texts.hello(theirs(widget.owner.courierName)), text: texts.helloText),
         const SizedBox(height: 24),
         Container(
           padding: const EdgeInsets.all(20),
@@ -272,7 +272,7 @@ class _CodeOwnerScreenState extends State<CodeOwnerScreen> {
             children: [
               const Sign(CourierIcon.restaurant, size: 32),
               const SizedBox(height: 6),
-              Text(widget.owner.restaurantName, style: Type.titleSmall.copyWith(color: colors.text)),
+              TheirText(widget.owner.restaurantName, Type.titleSmall.copyWith(color: colors.text)),
             ],
           ),
         ),

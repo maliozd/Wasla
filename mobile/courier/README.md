@@ -38,7 +38,7 @@ flutter test tool/pictures/screens.dart --dart-define=PICTURES=<folder>
 # The app's icons, after a change of design/app_icon.svg
 flutter test tool/pictures/app_icon.dart
 # The app with a bar that presses the steps, and a server inside the phone with invented data. The code is 418 207.
-flutter build apk -t tool/trial/main.dart
+flutter build apk -t tool/trial/main.dart --dart-define=COURIER_API=http://127.0.0.1:59459
 # The same against a Wasla.Api on this computer, for an emulator
 flutter build apk -t tool/trial/main.dart --dart-define=COURIER_API=http://10.0.2.2:59451
 ```

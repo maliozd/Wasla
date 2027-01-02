@@ -46,7 +46,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '418 207');
     await tester.pumpAndSettle();
 
-    expect(find.text('Merhaba Okan Örnek'), findsOneWidget);
+    expect(find.textContaining('Okan Örnek'), findsOneWidget);
     expect(find.text('Kurgu Ocakbaşı'), findsOneWidget);
     expect(session.calls, ['lookAt 418207']);
 
@@ -145,6 +145,17 @@ void main() {
     await tester.pumpWidget(appWith(const Center(child: AddressPlate(streetAddress)), StillSession()));
     expect(find.bySemanticsLabel('Örnek Mahallesi, Çınar Sokağı 14, Kat 3, Daire 8'), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('a name keeps its own direction on an Arabic screen', (tester) async {
+    phone(tester);
+    final (screen, session) = everyScreen['packages']!;
+    await tester.pumpWidget(appWith(screen, session, language: 'ar'));
+    await tester.pumpAndSettle();
+
+    final name = tester.widget<Text>(find.text('Selin K.').first);
+    expect(name.textDirection, TextDirection.ltr);
+    expect(name.textAlign, TextAlign.right);
   });
 
   testWidgets('a long house number gets a wider door, and a short one the drawn width', (tester) async {

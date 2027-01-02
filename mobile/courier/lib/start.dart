@@ -12,8 +12,8 @@ import 'sync/session.dart';
 import 'sync/sync.dart';
 import 'ui/settings.dart';
 
-/// Opens the phone's own storage and shows the app. [api] and [home] are for the trial builds in tool/trial.
-Future<void> startCourier({CourierApi? api, Widget home = const HomeScreen()}) async {
+/// Opens the phone's own storage and shows the app. [home] is for the trial builds in tool/trial.
+Future<void> startCourier({Widget home = const HomeScreen()}) async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   LicenseRegistry.addLicense(_fontLicences);
@@ -22,10 +22,7 @@ Future<void> startCourier({CourierApi? api, Widget home = const HomeScreen()}) a
   final db = await CourierDatabase.open();
   final settings = Settings(db);
   await settings.read();
-  final session = Session(
-    Sync(db: db, api: api ?? CourierApi(), tokens: const PhoneTokenSafe()),
-    const PhoneBackgroundWork(),
-  );
+  final session = Session(Sync(db: db, api: CourierApi(), tokens: const PhoneTokenSafe()), const PhoneBackgroundWork());
   await session.start();
   runApp(CourierApp(session: session, settings: settings, home: home));
 }
