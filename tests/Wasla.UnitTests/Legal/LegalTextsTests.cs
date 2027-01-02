@@ -23,6 +23,10 @@ public sealed partial class LegalTextsTests
 
     public static TheoryData<string> ContactNoticeKeys => [.. LegalTextTestSettings.ContactNotice.Keys];
 
+    public static TheoryData<string> AboutKeys => [.. LegalTextTestSettings.About.Keys];
+
+    public static TheoryData<string> SalesTextKeys => [.. LegalTextTestSettings.SalesTexts.Keys];
+
     [Fact]
     public void WithEveryFact_TheTextsAreOpen_AndOptionalFactsAreNotAskedFor()
     {
@@ -65,6 +69,34 @@ public sealed partial class LegalTextsTests
         Assert.Equal([key], texts.MissingForContactNotice);
     }
 
+    /// <summary>The about page sends its reader to the contact page, so it waits for what opens that, and for its own confirmation.</summary>
+    [Theory]
+    [MemberData(nameof(AboutKeys))]
+    public void WithoutOneOfThem_TheAboutPageStaysClosed_AndTheKeyIsNamed(string key)
+    {
+        Assert.True(Texts(LegalTextTestSettings.About).IsOpen(LegalPage.About));
+        Assert.False(Texts(LegalTextTestSettings.About).IsOpen(LegalPage.SalesContract));
+
+        var texts = Texts(new Dictionary<string, string?>(LegalTextTestSettings.About) { [key] = null });
+        Assert.False(texts.IsOpen(LegalPage.About));
+        Assert.Equal([key], texts.MissingFor(LegalPage.About));
+    }
+
+    [Theory]
+    [MemberData(nameof(SalesTextKeys))]
+    public void WithoutOneOfThem_TheTextsOfAPaidSubscriptionStayClosed_AndTheKeyIsNamed(string key)
+    {
+        foreach (var page in new[] { LegalPage.DeliveryTerms, LegalPage.SalesContract })
+        {
+            Assert.True(Texts(LegalTextTestSettings.SalesTexts).IsOpen(page));
+            var texts = Texts(new Dictionary<string, string?>(LegalTextTestSettings.SalesTexts) { [key] = " " });
+            Assert.False(texts.IsOpen(page));
+            Assert.Equal([key], texts.MissingFor(page));
+        }
+
+        Assert.False(Texts(LegalTextTestSettings.SalesTexts).IsOpen(LegalPage.About));
+    }
+
     [Theory]
     [InlineData("Development", true)]
     [InlineData("Production", false)]
@@ -75,6 +107,8 @@ public sealed partial class LegalTextsTests
         var texts = Texts(new Dictionary<string, string?>(), environment);
         Assert.Equal(open, texts.UserTextsAreOpen);
         Assert.Equal(open, texts.ContactNoticeIsOpen);
+        foreach (var page in new[] { LegalPage.Terms, LegalPage.About, LegalPage.DeliveryTerms, LegalPage.SalesContract })
+            Assert.Equal(open, texts.IsOpen(page));
         Assert.Equal(LegalTextTestSettings.UserTexts.Keys.Order(), texts.MissingForUserTexts.Order());
     }
 
@@ -87,7 +121,10 @@ public sealed partial class LegalTextsTests
     [InlineData("terms", "1", "1D2006098D4294E0")]
     [InlineData("notice", "1", "C21061DA40B65DF9")]
     [InlineData("cookies", "1", "871A0EAA73BF7592")]
-    public void TheTurkishText_BelongsToItsVersion(string document, string version, string hash)
+    [InlineData("delivery", "1", "EA9366A99770CA9C")]
+    [InlineData("sales", "1", "F62978F8AC2FF2F0")]
+    [InlineData("about", null, "DDB1A83BF54332C9")]
+    public void TheTurkishText_BelongsToItsVersion(string document, string? version, string hash)
     {
         var text = Document(document);
         var turkish = Resources("tr-TR");
@@ -101,6 +138,9 @@ public sealed partial class LegalTextsTests
     [InlineData("terms")]
     [InlineData("notice")]
     [InlineData("cookies")]
+    [InlineData("delivery")]
+    [InlineData("sales")]
+    [InlineData("about")]
     public void EveryParagraph_ExistsInFourLanguages_WithItsArguments(string document)
     {
         var text = Document(document);
@@ -144,6 +184,36 @@ public sealed partial class LegalTextsTests
         Assert.Equal(kept, named.Order(StringComparer.Ordinal));
     }
 
+    /// <summary>
+    /// A text names a section of another by its number. The sentence and the link's anchor have to name the same section,
+    /// and that section has to be about what the sentence says.
+    /// </summary>
+    [Fact]
+    public void AReferenceToASection_NamesTheSectionItLinksTo()
+    {
+        var expected = new (string LinkKey, string Path, int Number, string Heading)[]
+        {
+            ("Legal.Delivery.S5.Item3.Link", "/terms", 9, "Mücbir Sebep"),
+            ("Legal.Delivery.S5.Item4.Link", "/terms", 13, "Değişiklik ve Devir"),
+            ("Legal.Sales.S7.Text.Link", "/delivery-and-refund-terms", 2, "Hizmetin sunulması"),
+            ("Legal.Sales.S8.Item2.Link", "/delivery-and-refund-terms", 5, "İade yapılan durumlar")
+        };
+        var links = new[] { "delivery", "sales" }.SelectMany(name => Document(name).Texts())
+            .SelectMany(text => text.Arguments).OfType<LegalArgument.Link>().Where(link => link.Href.Contains('#')).ToList();
+        Assert.Equal(expected.Select(e => (e.LinkKey, $"{e.Path}#legal-{e.Number}")), links.Select(l => (l.TextKey, l.Href)));
+
+        var turkish = Resources("tr-TR");
+        foreach (var (linkKey, path, number, heading) in expected)
+        {
+            var target = Document(path == "/terms" ? "terms" : "delivery");
+            Assert.Equal(path, target.Path);
+            Assert.Equal(heading, turkish[target.Sections[number - 1].HeadingKey]);
+            Assert.Contains($"{number}. maddesi", turkish[linkKey], StringComparison.Ordinal);
+            foreach (var culture in Cultures.Skip(1))
+                Assert.Matches($@"(?<!\d){number}(?!\d)", Resources(culture)[linkKey]);
+        }
+    }
+
     private static LegalDocument Document(string name)
     {
         var facts = Texts(LegalTextTestSettings.UserTexts).Facts;
@@ -151,6 +221,9 @@ public sealed partial class LegalTextsTests
         {
             "terms" => LegalDocument.Terms(facts),
             "notice" => LegalDocument.UserNotice(facts),
+            "delivery" => LegalDocument.DeliveryTerms(facts),
+            "sales" => LegalDocument.SalesContract(facts),
+            "about" => LegalDocument.About(facts),
             _ => LegalDocument.CookiePolicy(facts)
         };
     }

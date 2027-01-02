@@ -6,6 +6,9 @@ public sealed record LegalPageViewModel(LegalDocument Document, LegalTexts Texts
     /// <summary>The value of the query parameter <c>text</c> that asks for the Turkish text.</summary>
     public const string TurkishTextValue = "tr";
 
+    /// <summary>The configuration keys the text waits for; only a Development draft has any.</summary>
+    public IReadOnlyList<string> Missing => Texts.MissingFor(Document.Page);
+
     public string TurkishTextUrl => $"{Document.Path}?text={TurkishTextValue}";
 }
 
