@@ -9,9 +9,9 @@ using Wasla.Infrastructure.Options;
 namespace Wasla.Infrastructure.Email;
 
 /// <summary>
-/// The two emails of the own order channel (WAS-410): the notice to the Wasla team that a business wants to publish its order
-/// page, in Turkish and to the same recipients as a store change request, and the message to the restaurant once the page is
-/// public, in the recipient's email language.
+/// The two emails of the own order channel: the notice to the Wasla team that a business wants to publish its order page
+/// (WAS-410) or wants a domain of its own for it (WAS-424), in Turkish and to the same recipients as a store change request, and
+/// the message to the restaurant once the page is public, in the recipient's email language.
 /// </summary>
 public sealed class OwnChannelEmailFactory(
     EmailTemplateRenderer renderer,
@@ -24,8 +24,24 @@ public sealed class OwnChannelEmailFactory(
         ArgumentNullException.ThrowIfNull(request);
 
         var profile = EmailSenderSelection.ProfileFor(EmailPurpose.Support, EmailLanguage.Turkish);
+        var (title, text, label, value, advice) = request.Kind == OwnChannelRequestKind.Domain
+            ? ("Alan adı talebi",
+                "Bir işletme sipariş sayfası için kendi alan adını istiyor. İşletmeye siz ulaşın; alan adı satın alınmadı ve bağlanmadı.",
+                "Alan adı",
+                Domain(request),
+                "İşletmeyle görüşünce talebi Central Admin’de kapatın ya da gerekçesiyle geri çevirin")
+            : ("Yayın talebi",
+                "Bir işletme sipariş sayfasını yayına almak istiyor. Siz onaylayana kadar sayfa kapalı kalır.",
+                "Ödeme",
+                "Henüz Wasla üzerinden alınmıyor",
+                "Onaylayınca sayfa yayına girer ve işletmeye e-posta gider. Talebi Central Admin’de onaylayın ya da gerekçesiyle geri çevirin");
         var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["Title"] = title,
+            ["Text"] = text,
+            ["Label"] = label,
+            ["Value"] = value,
+            ["Advice"] = advice,
             ["RequestId"] = request.Id.ToString(),
             ["TenantName"] = tenantName,
             ["TenantSlug"] = tenantSlug,
@@ -33,19 +49,27 @@ public sealed class OwnChannelEmailFactory(
             ["FromName"] = EmailSenders.Resolve(options.Value, profile).FromName
         };
         var html = renderer.Render("OwnChannelRequestReceived.tr.html", tokens, htmlEncodeValues: true);
-        var text = renderer.Render("OwnChannelRequestReceived.tr.txt", tokens, htmlEncodeValues: false);
+        var plain = renderer.Render("OwnChannelRequestReceived.tr.txt", tokens, htmlEncodeValues: false);
 
         return team.Recipients()
             .Select(recipient => new EmailMessage
             {
                 ToEmail = recipient,
-                Subject = $"Wasla: Web Sipariş yayın talebi ({tenantName})",
+                Subject = $"Wasla: Web Sipariş {title.ToLower(CultureInfo.GetCultureInfo("tr-TR"))} ({tenantName})",
                 HtmlBody = html,
-                TextBody = text,
+                TextBody = plain,
                 SenderProfile = profile,
                 IsSensitive = true
             })
             .ToList();
+    }
+
+    /// <summary>The name as people read it, and where that differs also as it is registered.</summary>
+    private static string Domain(OwnChannelRequest request)
+    {
+        var (ascii, name) = (request.DomainName ?? "", OwnDomainName.TextOf(request.DomainName ?? ""));
+        var registered = name == ascii ? "" : $", kayıtta {ascii}";
+        return $"{name}{registered} ({(request.OwnsDomain ? "işletme bu adın kendisinde olduğunu yazdı" : "işletme bu adı seçti")})";
     }
 
     public EmailMessage BuildPublished(

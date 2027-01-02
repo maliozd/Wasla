@@ -47,6 +47,9 @@ public sealed record OwnChannelSetupViewModel(
     public MenuImportReviewViewModel? Review { get; init; }
     public OwnChannelSettingsForm? Form { get; init; }
 
+    /// <summary>The row for the restaurant's own domain; null while there is nothing to show in it.</summary>
+    public OwnChannelDomainViewModel? Domain { get; init; }
+
     /// <summary>Customers were served by the page before, so a saved change reaches them without an approval.</summary>
     public bool IsLive => State is OwnChannelSetupState.Published or OwnChannelSetupState.PublishedIncomplete or OwnChannelSetupState.Stopped;
 

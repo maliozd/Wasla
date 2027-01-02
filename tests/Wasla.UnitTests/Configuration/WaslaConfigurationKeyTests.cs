@@ -180,7 +180,7 @@ public sealed partial class WaslaConfigurationKeyTests
         new ServiceCollection().AddWaslaInfrastructure(configuration);
 
         Assert.Equal(
-            new[] { "Email", "OrderRefunds", "Platform:TrendyolGo", "Platform:Yemeksepeti", "Platforms:ProviderMode", "TrendyolGoMealWebhookPilot", "Wasla:OwnChannel", "Wasla:OwnChannel:MenuImport", "Wasla:PlatformManagement", "Wasla:TenantOnboarding" },
+            new[] { "Email", "OrderRefunds", "Platform:TrendyolGo", "Platform:Yemeksepeti", "Platforms:ProviderMode", "TrendyolGoMealWebhookPilot", "Wasla:OwnChannel", "Wasla:OwnChannel:DomainLookup", "Wasla:OwnChannel:MenuImport", "Wasla:PlatformManagement", "Wasla:TenantOnboarding" },
             configuration.Paths);
     }
 
@@ -339,6 +339,8 @@ public sealed partial class WaslaConfigurationKeyTests
             "Platform:Yemeksepeti:CallbackBaseUrl",
             // WAS-416: the release of the restaurants' own order channel; no secret.
             "Wasla:OwnChannel:Enabled", "Wasla:OwnChannel:CustomerPrivacyNoticeUrl",
+            // WAS-424: asking the .tr registry whether a domain is taken, off by default.
+            "Wasla:OwnChannel:DomainLookup:TrEnabled",
             // WAS-425: the copy of a restaurant's menu from Trendyol Go, off by default.
             "Wasla:OwnChannel:MenuImport:TrendyolGoCopyEnabled",
             // WAS-328: Wasla's Yemeksepeti plugin credentials, in the secrets file.

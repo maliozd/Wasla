@@ -22,6 +22,7 @@
                 <thead>
                 <tr>
                     <th scope="col">@L["Admin.Ops.Section.Identity"]</th>
+                    <th scope="col">@L["Admin.OwnChannelRequests.Kind"]</th>
                     <th scope="col">@L["Admin.OwnChannelRequests.SentAt"]</th>
                     <th scope="col">@L["Admin.Ops.Waiting.Column"]</th>
                     <th scope="col"><span class="visually-hidden">@L["Admin.Actions"]</span></th>
@@ -35,6 +36,8 @@
                             <a class="wasla-admin-name" asp-area="Admin" asp-controller="OwnChannelRequests" asp-action="Details" asp-route-id="@r.Id">@r.TenantName</a>
                             <span class="wasla-admin-dim"><span dir="ltr">@r.TenantSlug</span></span>
                         </th>
+                        <td>@L[$"Admin.OwnChannelRequests.Kind.{r.Kind}"]@if (r.Domain is not null)
+                            {<span class="wasla-admin-dim text-break"><span dir="ltr">@r.Domain.Name</span></span>}</td>
                         <td class="wasla-admin-wide-only">@AdminOperationsPresenter.Time(r.RequestedAtUtc)</td>
                         <td><span class="wasla-admin-wait @(AdminOperationsPresenter.IsLate(r.RequestedAtUtc, Model.NowUtc) ? "wasla-admin-wait--late" : "")">@AdminOperationsPresenter.Waiting(r.RequestedAtUtc, Model.NowUtc, L)</span></td>
                         <td class="wasla-table__num wasla-admin-wide-only"><a class="btn wasla-admin-action" asp-area="Admin" asp-controller="OwnChannelRequests" asp-action="Details" asp-route-id="@r.Id">@L["Admin.OwnChannelRequests.Open"]<span class="visually-hidden">: @r.TenantName</span></a></td>

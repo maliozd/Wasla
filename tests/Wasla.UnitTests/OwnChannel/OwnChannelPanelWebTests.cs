@@ -32,6 +32,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
     private static readonly string[] Addresses =
     [
         $"GET {Page}", $"POST {Page}/steps/phone", $"POST {Page}/publish", $"POST {Page}/reopen", $"POST {Page}/publish-request", $"POST {Page}/stop", $"GET {Page}/qr",
+        $"POST {Page}/domain/look", $"POST {Page}/domain/request",
         $"GET {Page}/preview", $"POST {Page}/preview", $"POST {Page}/preview/order",
         $"POST {Page}/menu/categories", $"POST {Page}/menu/categories/{Id}/rename", $"POST {Page}/menu/categories/{Id}/remove",
         $"POST {Page}/menu/categories/{Id}/move", $"POST {Page}/menu/products/{Id}/move", $"POST {Page}/menu/products/{Id}/sold-out",
@@ -73,14 +74,16 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
                         || (typeof(Controller).IsAssignableFrom(t) && t.GetConstructors().SelectMany(c => c.GetParameters()).Any(p =>
                             p.ParameterType == typeof(ICatalogService) || p.ParameterType == typeof(IMenuImportService) || p.ParameterType == typeof(IOwnChannelSettingsService) || p.ParameterType == typeof(IProductPhotoService))))
             .OrderBy(t => t.Name).ToList();
-        Assert.Equal([typeof(OwnChannelController), typeof(OwnChannelMenuController), typeof(OwnChannelMenuImportController), typeof(OwnChannelPreviewController)], controllers);
+        Assert.Equal([typeof(OwnChannelController), typeof(OwnChannelDomainController), typeof(OwnChannelMenuController), typeof(OwnChannelMenuImportController), typeof(OwnChannelPreviewController)], controllers);
 
         Assert.All(controllers, controller =>
         {
             Assert.NotNull(controller.GetCustomAttribute<OwnChannelRequiredAttribute>());
             Assert.True(controller.GetCustomAttribute<ResponseCacheAttribute>()!.NoStore);
             var policy = Assert.Single(controller.GetCustomAttributes<AuthorizeAttribute>());
-            Assert.Equal((AuthSchemes.Tenant, TenantPolicies.TenantManagerOrOwner), (policy.AuthenticationSchemes, policy.Policy));
+            // The domain costs more every month, so its whole controller is the Owner's.
+            var expected = controller == typeof(OwnChannelDomainController) ? TenantPolicies.CanManageTenantSettings : TenantPolicies.TenantManagerOrOwner;
+            Assert.Equal((AuthSchemes.Tenant, expected), (policy.AuthenticationSchemes, policy.Policy));
         });
 
         var actions = controllers.SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))

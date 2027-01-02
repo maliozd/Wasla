@@ -9,11 +9,14 @@
 @{
     var r = Model.Request;
     string T(string key) => L["Admin.OwnChannelRequests." + key].Value;
-    var title = L["Admin.OwnChannelRequests.Detail", r.TenantName].Value;
+    var title = L[r.Domain is null ? "Admin.OwnChannelRequests.Detail" : "Admin.OwnChannelRequests.Detail.Domain", r.TenantName].Value;
+    var status = r.Domain is not null && r.Status == OwnChannelRequestStatus.Approved ? "Status.Spoken" : $"Status.{r.Status}";
+    var price = PlanPriceText.Amount(r.Domain is null ? OwnChannelPrice.Monthly : OwnChannelPrice.DomainMonthly, L);
     ViewData["Title"] = title;
+    var approve = r.Domain is null ? "Approve" : "Spoken";
     var noteError = ViewData.ModelState.TryGetValue("note", out var state) && state.Errors.Count > 0 ? state.Errors[0].ErrorMessage : null;
 }
-@* One request to publish an order page for the first time (WAS-410). The server checks the page and the request again at every press. *@
+@* One request: to publish an order page for the first time (WAS-410), or for a domain of its own (WAS-424). The server checks the request, and the page to publish, again at every press. *@
 <div class="wasla-admin-ops">
     <a class="wasla-admin-crumb" asp-area="Admin" asp-controller="OwnChannelRequests" asp-action="Index"><i class="bi bi-chevron-left wasla-admin-flip" aria-hidden="true"></i>@T("Title")</a>
     <header class="wasla-admin-page-head"><h1>@title</h1></header>
@@ -43,10 +46,18 @@
         <section class="wasla-admin-panel" aria-label="@title" data-own-channel-request="@r.Status">
             <dl class="wasla-admin-facts">
                 <div><dt>@L["Admin.Ops.Section.Identity"]</dt><dd><a class="wasla-admin-name d-inline" href="/admin/restaurants/@r.TenantId">@r.TenantName</a> <span class="wasla-admin-dim" dir="ltr">@r.TenantSlug</span></dd></div>
+                @if (r.Domain is not null)
+                {
+                    <div>
+                        <dt>@L["OwnChannel.Domain.Name"]</dt>
+                        <dd class="text-break" data-own-domain-name><span dir="ltr">@r.Domain.Name</span> @if (r.Domain.Name != r.Domain.Ascii)
+                            {<span class="wasla-admin-dim">@L["Admin.OwnChannelRequests.Domain.Registered", r.Domain.Ascii]</span>}<span class="wasla-admin-dim">@T(r.Domain.IsOwned ? "Domain.Owned" : "Domain.Chosen")</span></dd>
+                    </div>
+                }
                 <div><dt>@T("SentAt")</dt><dd>@AdminOperationsPresenter.Time(r.RequestedAtUtc)</dd></div>
                 <div><dt>@T("Payment")</dt><dd>@T($"Payment.{r.Payment}")</dd></div>
-                <div><dt>@T("Price")</dt><dd>@L[r.PaysYearly ? "Admin.OwnChannelRequests.Price.Yearly" : "Admin.OwnChannelRequests.Price.Monthly", PlanPriceText.Amount(OwnChannelPrice.Monthly, L)]</dd></div>
-                <div><dt>@T("DecidedAt")</dt><dd>@T($"Status.{r.Status}") @if (r.DecidedAtUtc is not null) {@AdminOperationsPresenter.Time(r.DecidedAtUtc)}</dd></div>
+                <div><dt>@T("Price")</dt><dd>@L[r.Domain is not null ? "Admin.OwnChannelRequests.Price.Domain" : r.PaysYearly ? "Admin.OwnChannelRequests.Price.Yearly" : "Admin.OwnChannelRequests.Price.Monthly", price]</dd></div>
+                <div><dt>@T("DecidedAt")</dt><dd>@T(status) @if (r.DecidedAtUtc is not null) {@AdminOperationsPresenter.Time(r.DecidedAtUtc)}</dd></div>
                 @if (r.DecisionNote is not null)
                 {
                     <div><dt>@T("Note")</dt><dd dir="auto" class="text-break">@r.DecisionNote</dd></div>
@@ -57,10 +68,10 @@
         @if (r.Status == OwnChannelRequestStatus.Open)
         {
             <section class="wasla-admin-panel" aria-labelledby="ownChannelApprove">
-                <div class="wasla-admin-panel__head"><h2 id="ownChannelApprove">@T("Approve")</h2></div>
+                <div class="wasla-admin-panel__head"><h2 id="ownChannelApprove">@T(approve)</h2></div>
                 <form class="wasla-admin-package" method="post" asp-area="Admin" asp-controller="OwnChannelRequests" asp-action="Approve" asp-route-id="@r.Id" asp-antiforgery="true">
-                    <p class="wasla-admin-dim mb-0">@T("Approve.Text")</p>
-                    <button type="submit" class="btn wasla-admin-action wasla-admin-action--main">@T("Approve")</button>
+                    <p class="wasla-admin-dim mb-0">@T($"{approve}.Text")</p>
+                    <button type="submit" class="btn wasla-admin-action wasla-admin-action--main">@T(approve)</button>
                 </form>
             </section>
             <section class="wasla-admin-panel" aria-labelledby="ownChannelDecline">

@@ -119,6 +119,13 @@ internal static class OwnChannelTestKit
         };
     }
 
+    public static OwnChannelRequest DomainRequest(Guid tenantId, string name, bool owns = false)
+    {
+        var request = Request(tenantId);
+        (request.Kind, request.DomainName, request.OwnsDomain) = (OwnChannelRequestKind.Domain, name, owns);
+        return request;
+    }
+
     public static async Task PayYearlyAsync(TenantSessionWebHost host, Guid tenantId)
     {
         await using var central = host.Central.CreateContext();
@@ -183,6 +190,19 @@ internal sealed class RecordedMail : IEmailSender
         });
         return new OwnChannelMail(
             new OwnChannelEmailFactory(renderer, new StoreChangeRequestEmailFactory(renderer, options), options, onboarding), this, NullLogger<OwnChannelMail>.Instance);
+    }
+}
+
+/// <summary>The registries of domain names, without a network (WAS-424). A name without an answer could not be looked up.</summary>
+internal sealed class FakeDomainNameLookup : IDomainNameLookup
+{
+    public Dictionary<string, DomainNameAvailability> Answers { get; } = [];
+    public System.Collections.Concurrent.ConcurrentQueue<(Guid TenantId, string Name)> Asked { get; } = new();
+
+    public Task<DomainNameAvailability> LookUpAsync(Guid tenantId, OwnDomainName name, CancellationToken ct)
+    {
+        Asked.Enqueue((tenantId, name.Ascii));
+        return Task.FromResult(Answers.GetValueOrDefault(name.Ascii));
     }
 }
 

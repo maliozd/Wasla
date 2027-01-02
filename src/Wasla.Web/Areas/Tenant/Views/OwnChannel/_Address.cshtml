@@ -3,7 +3,7 @@
 @using Wasla.Application.OwnChannel
 @using Wasla.Web.Models.OwnChannel
 @using Wasla.Web.OwnChannel
-@* The page's address with its sharing card, and once the page was public also whether it takes orders. *@
+@* The page's address with its sharing card and the row for a domain of its own, and once the page was public also whether it takes orders. *@
 @{
     var stopped = Model.State == OwnChannelSetupState.Stopped;
     var incomplete = Model.State == OwnChannelSetupState.PublishedIncomplete;
@@ -47,4 +47,8 @@
             <a download="@L["OwnChannel.Card.File"]" data-card-download><i class="bi bi-download" aria-hidden="true"></i>@L["OwnChannel.Card.Download"]</a>
         </figcaption>
     </figure>
+    @if (Model.Domain is not null)
+    {
+        <partial name="_Domain.cshtml" model="Model.Domain" />
+    }
 </section>

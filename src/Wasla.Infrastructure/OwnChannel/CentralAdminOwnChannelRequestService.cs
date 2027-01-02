@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Admin;
 using Wasla.Application.Abstractions.OwnChannel;
+using Wasla.Application.OwnChannel;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
@@ -12,7 +13,7 @@ using Wasla.Infrastructure.Persistence.Tenant;
 
 namespace Wasla.Infrastructure.OwnChannel;
 
-/// <summary><see cref="ICentralAdminOwnChannelRequestService"/> (WAS-410).</summary>
+/// <summary><see cref="ICentralAdminOwnChannelRequestService"/> (WAS-410, WAS-424).</summary>
 internal sealed class CentralAdminOwnChannelRequestService(
     CentralDbContext central,
     ITenantDbContextFactory tenants,
@@ -23,13 +24,13 @@ internal sealed class CentralAdminOwnChannelRequestService(
 {
     public async Task<IReadOnlyList<AdminOwnChannelRequest>> ListWaitingAsync(int max, CancellationToken ct) =>
         (await Rows(Waiting(central).OrderBy(r => r.RequestedAtUtc).ThenBy(r => r.Id).Take(max)).ToListAsync(ct).ConfigureAwait(false))
-            .Select(AsUtc)
+            .Select(ToRequest)
             .OrderBy(r => r.RequestedAtUtc)
             .ToList();
 
     public async Task<AdminOwnChannelRequest?> GetAsync(Guid id, CancellationToken ct) =>
         await Rows(central.OwnChannelRequests.AsNoTracking().Where(r => r.Id == id)).FirstOrDefaultAsync(ct).ConfigureAwait(false) is { } row
-            ? AsUtc(row)
+            ? ToRequest(row)
             : null;
 
     public async Task<AdminOwnChannelDecision> ApproveAsync(Guid id, Guid adminUserId, CancellationToken ct)
@@ -39,6 +40,15 @@ internal sealed class CentralAdminOwnChannelRequestService(
             return new AdminOwnChannelDecision(AdminOwnChannelOutcome.NotFound);
         if (!await Waiting(central).AnyAsync(r => r.Id == id, ct).ConfigureAwait(false))
             return new AdminOwnChannelDecision(AdminOwnChannelOutcome.NotOpen);
+
+        if (request.Kind == OwnChannelRequestKind.Domain)
+        {
+            if (!await DecideAsync(id, OwnChannelRequestStatus.Approved, adminUserId, note: null, ct).ConfigureAwait(false))
+                return new AdminOwnChannelDecision(AdminOwnChannelOutcome.NotOpen);
+
+            logger.LogInformation("Own channel domain request spoken about. TenantId={TenantId} RequestId={RequestId} AdminUserId={AdminUserId}", request.TenantId, id, adminUserId);
+            return new AdminOwnChannelDecision(AdminOwnChannelOutcome.Done);
+        }
 
         await using var db = await tenants.CreateAsync(request.TenantId, ct).ConfigureAwait(false);
         var settings = await OwnChannelSettingsService.ReadAsync(db, ct).ConfigureAwait(false) ?? new OwnChannelSettings();
@@ -72,7 +82,7 @@ internal sealed class CentralAdminOwnChannelRequestService(
 
         if (await DecideAsync(id, OwnChannelRequestStatus.Declined, adminUserId, text, ct).ConfigureAwait(false))
         {
-            logger.LogInformation("Own channel page turned down. RequestId={RequestId} AdminUserId={AdminUserId}", id, adminUserId);
+            logger.LogInformation("Own channel request turned down. RequestId={RequestId} AdminUserId={AdminUserId}", id, adminUserId);
             return new AdminOwnChannelDecision(AdminOwnChannelOutcome.Done);
         }
 
@@ -105,18 +115,24 @@ internal sealed class CentralAdminOwnChannelRequestService(
             .ConfigureAwait(false) == 1;
     }
 
-    private IQueryable<AdminOwnChannelRequest> Rows(IQueryable<OwnChannelRequest> requests) =>
+    private sealed record Row(OwnChannelRequest Request, string TenantName, string TenantSlug, bool PaysYearly);
+
+    private IQueryable<Row> Rows(IQueryable<OwnChannelRequest> requests) =>
         from r in requests
         join t in central.Tenants on r.TenantId equals t.Id
-        select new AdminOwnChannelRequest(
-            r.Id, t.Id, t.Name, t.Slug, r.Status, r.Payment, r.RequestedAtUtc, r.DecidedAtUtc, r.DecisionNote,
-            central.TenantMemberships.Any(m => m.TenantId == t.Id && m.BillingPeriod == BillingSubscription.YearlyPeriod));
+        select new Row(r, t.Name, t.Slug, central.TenantMemberships.Any(m => m.TenantId == t.Id && m.BillingPeriod == BillingSubscription.YearlyPeriod));
 
-    private static AdminOwnChannelRequest AsUtc(AdminOwnChannelRequest r) => r with
+    private static AdminOwnChannelRequest ToRequest(Row row)
     {
-        RequestedAtUtc = DateTime.SpecifyKind(r.RequestedAtUtc, DateTimeKind.Utc),
-        DecidedAtUtc = r.DecidedAtUtc is { } decided ? DateTime.SpecifyKind(decided, DateTimeKind.Utc) : null
-    };
+        var r = row.Request;
+        return new AdminOwnChannelRequest(
+            r.Id, r.TenantId, row.TenantName, row.TenantSlug, r.Kind, r.Status, r.Payment,
+            DateTime.SpecifyKind(r.RequestedAtUtc, DateTimeKind.Utc),
+            r.DecidedAtUtc is { } decided ? DateTime.SpecifyKind(decided, DateTimeKind.Utc) : null,
+            r.DecisionNote,
+            row.PaysYearly,
+            r.DomainName is { } name ? new AdminOwnChannelDomain(OwnDomainName.TextOf(name), name, r.OwnsDomain) : null);
+    }
 
     /// <summary>The Owner who asked, while they still are one; otherwise every active Owner.</summary>
     private async Task TellRestaurantAsync(TenantDbContext db, OwnChannelRequest request)

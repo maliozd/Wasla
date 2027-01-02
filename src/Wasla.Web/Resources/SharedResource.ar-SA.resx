@@ -6068,28 +6068,40 @@
   <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>هل تريد إغلاق طلبات الويب لـ {0}؟</value></data>
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>تُغلق صفحة الطلبات فورًا ولا تصل طلبات جديدة. يمكن إكمال الطلبات المفتوحة. لا يستطيع النشاط التجاري فتحها بنفسه مجددًا. لا تُحذف القائمة والإعدادات، وعندما تفتحها من جديد تعود الصفحة كما كانت.</value></data>
   <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>لا تُفتح طلبات الويب إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
-  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>طلبات النشر</value></data>
-  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>أنشطة تجارية تريد نشر صفحة طلباتها للمرة الأولى. عند الموافقة تُنشر الصفحة ويصل بريد إلكتروني إلى النشاط التجاري. بعدها يغلقها ويفتحها بنفسه.</value></data>
+  <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>طلبات الويب: الطلبات الواردة</value></data>
+  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>أنشطة تجارية تريد نشر صفحة طلباتها للمرة الأولى أو استخدام نطاق خاص بها. تُنشر الصفحة بعد الموافقة، ثم يغلقها النشاط التجاري ويفتحها بنفسه.</value></data>
   <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>لا توجد طلبات في الانتظار.</value></data>
   <data name="Admin.OwnChannelRequests.SentAt" xml:space="preserve"><value>أُرسل</value></data>
   <data name="Admin.OwnChannelRequests.Open" xml:space="preserve"><value>فتح الطلب</value></data>
   <data name="Admin.OwnChannelRequests.Detail" xml:space="preserve"><value>{0}: طلب نشر</value></data>
+  <data name="Admin.OwnChannelRequests.Detail.Domain" xml:space="preserve"><value>{0}: طلب نطاق</value></data>
+  <data name="Admin.OwnChannelRequests.Kind" xml:space="preserve"><value>الطلب</value></data>
+  <data name="Admin.OwnChannelRequests.Kind.Publish" xml:space="preserve"><value>نشر الصفحة</value></data>
+  <data name="Admin.OwnChannelRequests.Kind.Domain" xml:space="preserve"><value>نطاق خاص</value></data>
+  <data name="Admin.OwnChannelRequests.Domain.Owned" xml:space="preserve"><value>يقول النشاط التجاري إن هذا النطاق له بالفعل. تحقّقوا من مالكه.</value></data>
+  <data name="Admin.OwnChannelRequests.Domain.Chosen" xml:space="preserve"><value>اختار النشاط التجاري هذا الاسم. لم يُسجَّل بعد؛ تحقّقوا من أنه ما زال متاحًا.</value></data>
+  <data name="Admin.OwnChannelRequests.Domain.Registered" xml:space="preserve"><value>كما يُسجَّل: {0}</value></data>
   <data name="Admin.OwnChannelRequests.Payment" xml:space="preserve"><value>الدفع</value></data>
   <data name="Admin.OwnChannelRequests.Payment.NotCollected" xml:space="preserve"><value>لا يُحصَّل عبر Wasla بعد</value></data>
   <data name="Admin.OwnChannelRequests.Price" xml:space="preserve"><value>السعر</value></data>
   <data name="Admin.OwnChannelRequests.Price.Monthly" xml:space="preserve"><value>{0} شهريًا، شاملة ضريبة القيمة المضافة. يبدأ مع أول دفعة شهرية بعد النشر.</value></data>
   <data name="Admin.OwnChannelRequests.Price.Yearly" xml:space="preserve"><value>{0} شهريًا، شاملة ضريبة القيمة المضافة. باقته سنوية: يبدأ بعد شهر من النشر ويُحصَّل كل شهر على حدة.</value></data>
+  <data name="Admin.OwnChannelRequests.Price.Domain" xml:space="preserve"><value>{0} شهريًا إضافةً إلى سعر طلبات الويب، شاملة ضريبة القيمة المضافة.</value></data>
   <data name="Admin.OwnChannelRequests.Status.Open" xml:space="preserve"><value>بانتظار القرار</value></data>
   <data name="Admin.OwnChannelRequests.Status.Approved" xml:space="preserve"><value>تمت الموافقة</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Spoken" xml:space="preserve"><value>تم التحدث مع النشاط التجاري</value></data>
   <data name="Admin.OwnChannelRequests.Status.Declined" xml:space="preserve"><value>مرفوض</value></data>
   <data name="Admin.OwnChannelRequests.Status.Closed" xml:space="preserve"><value>أُغلق لأن طلبات الويب أُغلقت</value></data>
   <data name="Admin.OwnChannelRequests.DecidedAt" xml:space="preserve"><value>القرار</value></data>
   <data name="Admin.OwnChannelRequests.Approve" xml:space="preserve"><value>الموافقة والنشر</value></data>
   <data name="Admin.OwnChannelRequests.Approve.Text" xml:space="preserve"><value>تُفحص الشروط من جديد. إذا لم ينقص شيء تُنشر الصفحة فورًا ويصل بريد إلكتروني إلى النشاط التجاري.</value></data>
+  <data name="Admin.OwnChannelRequests.Spoken" xml:space="preserve"><value>إغلاق بعد التحدث</value></data>
+  <data name="Admin.OwnChannelRequests.Spoken.Text" xml:space="preserve"><value>اضغط هنا بعد التحدث مع النشاط التجاري، فيخرج الطلب من القائمة. لا يسجّل هذا النطاق ولا يربطه ولا يبدأ أي رسوم ولا يرسل بريدًا. إذا تراجع النشاط التجاري فارفض الطلب ليتمكّن من الطلب مجددًا.</value></data>
   <data name="Admin.OwnChannelRequests.Decline" xml:space="preserve"><value>رفض</value></data>
   <data name="Admin.OwnChannelRequests.Note" xml:space="preserve"><value>السبب للنشاط التجاري</value></data>
   <data name="Admin.OwnChannelRequests.Note.Help" xml:space="preserve"><value>يقرأ النشاط التجاري هذا في صفحة طلبات الويب ويمكنه إرسال طلب جديد. {0} حرفًا كحد أقصى.</value></data>
   <data name="Admin.OwnChannelRequests.Done.Approved" xml:space="preserve"><value>نُشرت صفحة الطلبات.</value></data>
+  <data name="Admin.OwnChannelRequests.Done.Spoken" xml:space="preserve"><value>أُغلق الطلب. يقرأ النشاط التجاري في صفحته أنكم تحدثتم معه.</value></data>
   <data name="Admin.OwnChannelRequests.Done.Declined" xml:space="preserve"><value>رُفض الطلب. يرى النشاط التجاري السبب في صفحته.</value></data>
   <data name="Admin.OwnChannelRequests.Error.NotOpen" xml:space="preserve"><value>لم يعد هذا الطلب مفتوحًا.</value></data>
   <data name="Admin.OwnChannelRequests.Error.Incomplete" xml:space="preserve"><value>لم تُنشر. ينقص الصفحة الآن ما يلي:</value></data>
@@ -6200,6 +6212,25 @@
   <data name="OwnChannel.Card.Share" xml:space="preserve"><value>مشاركة</value></data>
   <data name="OwnChannel.Card.Download" xml:space="preserve"><value>تنزيل</value></data>
   <data name="OwnChannel.Card.File" xml:space="preserve"><value>sharing-card.jpg</value></data>
+  <data name="OwnChannel.Domain.Title" xml:space="preserve"><value>ليكن لك نطاقك الخاص</value></data>
+  <data name="OwnChannel.Domain.More" xml:space="preserve"><value>{0} إضافية شهريًا</value></data>
+  <data name="OwnChannel.Domain.Choose" xml:space="preserve"><value>اختر الاسم ونُعدّه معًا. {0} شهريًا، شاملة ضريبة القيمة المضافة.</value></data>
+  <data name="OwnChannel.Domain.Own" xml:space="preserve"><value>اكتب نطاقك ونربطه معًا. {0} شهريًا، شاملة ضريبة القيمة المضافة.</value></data>
+  <data name="OwnChannel.Domain.Name" xml:space="preserve"><value>اسم النطاق</value></data>
+  <data name="OwnChannel.Domain.Example" xml:space="preserve"><value>yourrestaurant.com</value></data>
+  <data name="OwnChannel.Domain.Look" xml:space="preserve"><value>تحقّق</value></data>
+  <data name="OwnChannel.Domain.Ask" xml:space="preserve"><value>أرسل الطلب</value></data>
+  <data name="OwnChannel.Domain.HaveOne" xml:space="preserve"><value>لديّ نطاق بالفعل</value></data>
+  <data name="OwnChannel.Domain.WantNew" xml:space="preserve"><value>أريد اختيار اسم جديد</value></data>
+  <data name="OwnChannel.Domain.Free" xml:space="preserve"><value>{0} يبدو متاحًا.</value></data>
+  <data name="OwnChannel.Domain.Free.Ask" xml:space="preserve"><value>لا دفع الآن، نتواصل معك بعد طلبك.</value></data>
+  <data name="OwnChannel.Domain.Taken" xml:space="preserve"><value>{0} محجوز. جرّب اسمًا آخر.</value></data>
+  <data name="OwnChannel.Domain.Unknown" xml:space="preserve"><value>لم نتمكّن من التحقّق من {0}.</value></data>
+  <data name="OwnChannel.Domain.Unknown.Ask" xml:space="preserve"><value>يمكنك إرسال الطلب على أي حال، ونتحقّق نحن من الاسم. لا دفع الآن.</value></data>
+  <data name="OwnChannel.Domain.Invalid" xml:space="preserve"><value>اكتب اسم النطاق مع نهايته، مثل yourrestaurant.com.</value></data>
+  <data name="OwnChannel.Domain.Sent" xml:space="preserve"><value>استلمنا طلبك بخصوص {0} وسنتواصل معك.</value></data>
+  <data name="OwnChannel.Domain.Spoken" xml:space="preserve"><value>تحدّثنا معك بشأن {0}.</value></data>
+  <data name="OwnChannel.Domain.Declined" xml:space="preserve"><value>رُفض طلبك</value></data>
   <data name="OwnChannel.Card.Failed" xml:space="preserve"><value>تعذّرت المشاركة. يمكنك تنزيل البطاقة ومشاركتها.</value></data>
   <data name="OwnChannel.State.PublishedIncomplete" xml:space="preserve"><value>منشورة، لكنها لا تستقبل الطلبات</value></data>
   <data name="OwnChannel.Publish" xml:space="preserve"><value>نشر</value></data>
@@ -6643,8 +6674,8 @@
   <data name="Admin.Ops.Todo.Yemeksepeti.Hint" xml:space="preserve"><value>قدّم النشاط التجاري بياناته والخطوة التالية عليك</value></data>
   <data name="Admin.Ops.Todo.StoreChanges" xml:space="preserve"><value>طلبات تغيير المتجر</value></data>
   <data name="Admin.Ops.Todo.StoreChanges.Hint" xml:space="preserve"><value>يريد النشاط التجاري الانتقال إلى متجر آخر</value></data>
-  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>طلب نشر طلبات الويب</value></data>
-  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>يريد النشاط التجاري نشر صفحة طلباته</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>طلب يخص طلبات الويب</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>يريد النشاط التجاري نشر صفحة طلباته أو نطاقًا خاصًا به</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications" xml:space="preserve"><value>رسائل التواصل</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications.Hint" xml:space="preserve"><value>لم يصلك إشعار البريد الإلكتروني</value></data>
   <data name="Admin.Ops.Unit.Businesses" xml:space="preserve"><value>إجمالًا</value></data>

@@ -6069,27 +6069,39 @@
   <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>The order page closes at once and no new orders arrive. Open orders can be finished. The business cannot open it again itself. The menu and settings are kept; when you open it again, the page continues where it stopped.</value></data>
   <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Web orders can only be opened for a business that uses Wasla Orders.</value></data>
   <data name="Admin.OwnChannelRequests.Title" xml:space="preserve"><value>Web orders: requests</value></data>
-  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Businesses that want to publish their order page for the first time. Approving publishes the page and emails the business. From then on the business closes and opens it itself.</value></data>
+  <data name="Admin.OwnChannelRequests.Intro" xml:space="preserve"><value>Businesses that want to publish their order page for the first time, or to use a domain of their own. An approved page is published, and from then on the business closes and opens it itself.</value></data>
   <data name="Admin.OwnChannelRequests.Empty" xml:space="preserve"><value>No request is waiting.</value></data>
   <data name="Admin.OwnChannelRequests.SentAt" xml:space="preserve"><value>Sent</value></data>
   <data name="Admin.OwnChannelRequests.Open" xml:space="preserve"><value>Open request</value></data>
   <data name="Admin.OwnChannelRequests.Detail" xml:space="preserve"><value>{0}: request to publish</value></data>
+  <data name="Admin.OwnChannelRequests.Detail.Domain" xml:space="preserve"><value>{0}: request for a domain</value></data>
+  <data name="Admin.OwnChannelRequests.Kind" xml:space="preserve"><value>Request</value></data>
+  <data name="Admin.OwnChannelRequests.Kind.Publish" xml:space="preserve"><value>Publish the page</value></data>
+  <data name="Admin.OwnChannelRequests.Kind.Domain" xml:space="preserve"><value>Own domain</value></data>
+  <data name="Admin.OwnChannelRequests.Domain.Owned" xml:space="preserve"><value>The business says it has this domain already. Check who holds it.</value></data>
+  <data name="Admin.OwnChannelRequests.Domain.Chosen" xml:space="preserve"><value>The business chose this name. It was not registered; check that it is still free.</value></data>
+  <data name="Admin.OwnChannelRequests.Domain.Registered" xml:space="preserve"><value>As registered: {0}</value></data>
   <data name="Admin.OwnChannelRequests.Payment" xml:space="preserve"><value>Payment</value></data>
   <data name="Admin.OwnChannelRequests.Payment.NotCollected" xml:space="preserve"><value>Not collected through Wasla yet</value></data>
   <data name="Admin.OwnChannelRequests.Price" xml:space="preserve"><value>Price</value></data>
   <data name="Admin.OwnChannelRequests.Price.Monthly" xml:space="preserve"><value>{0} a month, VAT included. Starts with the first monthly payment after publishing.</value></data>
   <data name="Admin.OwnChannelRequests.Price.Yearly" xml:space="preserve"><value>{0} a month, VAT included. Its plan is yearly: starts one month after publishing and is charged every month on its own.</value></data>
+  <data name="Admin.OwnChannelRequests.Price.Domain" xml:space="preserve"><value>{0} a month on top of the price of web orders, VAT included.</value></data>
   <data name="Admin.OwnChannelRequests.Status.Open" xml:space="preserve"><value>Waiting for a decision</value></data>
   <data name="Admin.OwnChannelRequests.Status.Approved" xml:space="preserve"><value>Approved</value></data>
+  <data name="Admin.OwnChannelRequests.Status.Spoken" xml:space="preserve"><value>The business was spoken with</value></data>
   <data name="Admin.OwnChannelRequests.Status.Declined" xml:space="preserve"><value>Turned down</value></data>
   <data name="Admin.OwnChannelRequests.Status.Closed" xml:space="preserve"><value>Closed because web orders was closed</value></data>
   <data name="Admin.OwnChannelRequests.DecidedAt" xml:space="preserve"><value>Decision</value></data>
   <data name="Admin.OwnChannelRequests.Approve" xml:space="preserve"><value>Approve and publish</value></data>
   <data name="Admin.OwnChannelRequests.Approve.Text" xml:space="preserve"><value>The conditions are checked again. If nothing is missing, the page is published at once and the business gets an email.</value></data>
+  <data name="Admin.OwnChannelRequests.Spoken" xml:space="preserve"><value>Close as spoken about</value></data>
+  <data name="Admin.OwnChannelRequests.Spoken.Text" xml:space="preserve"><value>Press this after speaking with the business; the request leaves the list. It does not register or connect the domain, start a charge or send an email. If the business changed its mind, turn the request down; it can then ask again.</value></data>
   <data name="Admin.OwnChannelRequests.Decline" xml:space="preserve"><value>Turn down</value></data>
   <data name="Admin.OwnChannelRequests.Note" xml:space="preserve"><value>Reason for the business</value></data>
   <data name="Admin.OwnChannelRequests.Note.Help" xml:space="preserve"><value>The business reads this on its Web orders page and can ask again. At most {0} characters.</value></data>
   <data name="Admin.OwnChannelRequests.Done.Approved" xml:space="preserve"><value>The order page is published.</value></data>
+  <data name="Admin.OwnChannelRequests.Done.Spoken" xml:space="preserve"><value>The request is closed. The business reads on its page that you spoke.</value></data>
   <data name="Admin.OwnChannelRequests.Done.Declined" xml:space="preserve"><value>The request was turned down. The business sees the reason on its page.</value></data>
   <data name="Admin.OwnChannelRequests.Error.NotOpen" xml:space="preserve"><value>This request is no longer open.</value></data>
   <data name="Admin.OwnChannelRequests.Error.Incomplete" xml:space="preserve"><value>Not published. This is missing on the page now:</value></data>
@@ -6200,6 +6212,25 @@
   <data name="OwnChannel.Card.Share" xml:space="preserve"><value>Share</value></data>
   <data name="OwnChannel.Card.Download" xml:space="preserve"><value>Download</value></data>
   <data name="OwnChannel.Card.File" xml:space="preserve"><value>sharing-card.jpg</value></data>
+  <data name="OwnChannel.Domain.Title" xml:space="preserve"><value>Have your own domain</value></data>
+  <data name="OwnChannel.Domain.More" xml:space="preserve"><value>{0} more a month</value></data>
+  <data name="OwnChannel.Domain.Choose" xml:space="preserve"><value>You choose the name, and we set it up together. {0} a month, VAT included.</value></data>
+  <data name="OwnChannel.Domain.Own" xml:space="preserve"><value>Type your domain, and we connect it together. {0} a month, VAT included.</value></data>
+  <data name="OwnChannel.Domain.Name" xml:space="preserve"><value>Domain name</value></data>
+  <data name="OwnChannel.Domain.Example" xml:space="preserve"><value>yourrestaurant.com</value></data>
+  <data name="OwnChannel.Domain.Look" xml:space="preserve"><value>Check</value></data>
+  <data name="OwnChannel.Domain.Ask" xml:space="preserve"><value>Send request</value></data>
+  <data name="OwnChannel.Domain.HaveOne" xml:space="preserve"><value>I already have a domain</value></data>
+  <data name="OwnChannel.Domain.WantNew" xml:space="preserve"><value>I want to choose a new name</value></data>
+  <data name="OwnChannel.Domain.Free" xml:space="preserve"><value>{0} looks free.</value></data>
+  <data name="OwnChannel.Domain.Free.Ask" xml:space="preserve"><value>No payment now, we contact you after your request.</value></data>
+  <data name="OwnChannel.Domain.Taken" xml:space="preserve"><value>{0} is taken. Try another name.</value></data>
+  <data name="OwnChannel.Domain.Unknown" xml:space="preserve"><value>We could not check {0}.</value></data>
+  <data name="OwnChannel.Domain.Unknown.Ask" xml:space="preserve"><value>You can still send the request, and we check the name. No payment now.</value></data>
+  <data name="OwnChannel.Domain.Invalid" xml:space="preserve"><value>Type the domain name with its ending, for example yourrestaurant.com.</value></data>
+  <data name="OwnChannel.Domain.Sent" xml:space="preserve"><value>We have your request for {0} and will contact you.</value></data>
+  <data name="OwnChannel.Domain.Spoken" xml:space="preserve"><value>We spoke with you about {0}.</value></data>
+  <data name="OwnChannel.Domain.Declined" xml:space="preserve"><value>Your request was turned down</value></data>
   <data name="OwnChannel.Card.Failed" xml:space="preserve"><value>Could not share. You can download the card and share it.</value></data>
   <data name="OwnChannel.State.PublishedIncomplete" xml:space="preserve"><value>Published, but taking no orders</value></data>
   <data name="OwnChannel.Publish" xml:space="preserve"><value>Publish</value></data>
@@ -6643,8 +6674,8 @@
   <data name="Admin.Ops.Todo.Yemeksepeti.Hint" xml:space="preserve"><value>The business gave its details; the next step is yours</value></data>
   <data name="Admin.Ops.Todo.StoreChanges" xml:space="preserve"><value>Store change requests</value></data>
   <data name="Admin.Ops.Todo.StoreChanges.Hint" xml:space="preserve"><value>The business wants to move to another store</value></data>
-  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>Request to publish web orders</value></data>
-  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>The business wants to publish its order page</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests" xml:space="preserve"><value>Web orders request</value></data>
+  <data name="Admin.Ops.Todo.OwnChannelRequests.Hint" xml:space="preserve"><value>The business wants to publish its order page, or a domain of its own</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications" xml:space="preserve"><value>Contact messages</value></data>
   <data name="Admin.Ops.Todo.ContactNotifications.Hint" xml:space="preserve"><value>The e-mail notification did not reach you</value></data>
   <data name="Admin.Ops.Unit.Businesses" xml:space="preserve"><value>in total</value></data>
