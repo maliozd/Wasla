@@ -12,7 +12,7 @@ using Wasla.Infrastructure.Persistence.Tenant;
 namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 {
     [DbContext(typeof(TenantDbContext))]
-    [Migration("20270102011330_AddOwnChannelMealCardsAndCash")]
+    [Migration("20270102045144_AddOwnChannelMealCardsAndCash")]
     partial class AddOwnChannelMealCardsAndCash
     {
         /// <inheritdoc />
@@ -1914,6 +1914,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<DateTime?>("SetupGuidanceCompletedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("TrendyolGoPreparationMinutes")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
