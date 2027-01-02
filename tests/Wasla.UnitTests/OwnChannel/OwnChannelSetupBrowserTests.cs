@@ -54,9 +54,13 @@ public sealed class OwnChannelSetupBrowserTests
         await True($"!!{Shown}?.querySelector('.sf-product--pale [data-product]') && {Shown}.body.textContent.includes('Adana Kebap')", "the typed product is not on the page.");
         Assert.Empty(Assert.Single(await CatalogAsync(host, ct)).Products);
 
-        // A reload keeps it, and pressing beside it saves it.
+        // A reload keeps it, and pressing beside it saves it. The browser brings the old place back until everything has loaded: the page
+        // leaves that to it, and a place to which a script had scrolled before (as ClickAsync does, a wheel does not) would be lost.
+        await browser.AddScriptBeforePageScriptsAsync("(() => { const real = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function (...how) { window.moved = true; return real.apply(this, how); }; })()", ct);
         await browser.EvaluateAsync<bool>("(() => { window.before = true; location.reload(); return true; })()", ct);
-        await True("!window.before && document.querySelector('#productName')?.value === 'Adana Kebap' && document.querySelector('#productPrice').value === '320'", "a reload lost the product.");
+        await browser.WaitForNavigationAsync("before", ct);
+        await True("document.querySelector('#productName')?.value === 'Adana Kebap' && document.querySelector('#productPrice').value === '320'", "a reload lost the product.");
+        Assert.False(await browser.EvaluateAsync<bool>("window.moved === true", ct), $"{label}: the page moved by itself after a reload.");
         await ClickAsync(browser, "[data-from='add-category']", ct);
         await True("!!document.querySelector('[data-setup-form=\"category-new\"]') && document.querySelectorAll('[data-setup-body] li[data-product]').length === 1", "the product was not saved.");
         Assert.Equal(320m, Assert.Single(Assert.Single(await CatalogAsync(host, ct)).Products).Price);
