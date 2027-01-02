@@ -34,7 +34,7 @@ public sealed class OwnChannelSetupBrowserTests
         var phone = width < 768;
         await using var host = await TenantVisualWebHost.StartAsync(configuration: OwnChannelTestKit.Released);
         await using var browser = await OpenAsync(host, $"{Setup}/introduction", culture, width, theme, ct);
-        async Task True(string expression, string what) => Assert.True(await browser.WaitForAsync(expression, Wait, ct), $"{label}: {what} {host.ServerErrors}");
+        async Task True(string expression, string what) => Assert.True(await HoldsAsync(browser, expression, ct), $"{label}: {what} {host.ServerErrors}");
         Task Step(string state, string step) => True($"document.querySelector('[data-setup-pane]')?.dataset.state === '{state}' && document.querySelector('[data-setup-pane]').dataset.step === '{step}' && !document.querySelector('[data-setup-body]').hasAttribute('aria-busy')", $"{state} {step} is not open.");
 
         // Nothing to copy from here, so the setup starts with the first category. A phone shows the page on its second tab.
@@ -120,7 +120,7 @@ public sealed class OwnChannelSetupBrowserTests
         var label = $"{culture} {theme} {width}px";
         await using var host = await PublishedAsync(ct);
         await using var browser = await OpenAsync(host, Setup, culture, width, theme, ct);
-        async Task True(string expression, string what) => Assert.True(await browser.WaitForAsync(expression, Wait, ct), $"{label}: {what} {host.ServerErrors}");
+        async Task True(string expression, string what) => Assert.True(await HoldsAsync(browser, expression, ct), $"{label}: {what} {host.ServerErrors}");
 
         await ClickAsync(browser, "[data-stop]", ct);
         await True("document.querySelector('#waslaConfirmDialog').classList.contains('show')", "nothing was asked.");
@@ -154,7 +154,7 @@ public sealed class OwnChannelSetupBrowserTests
         var ct = TestContext.Current.CancellationToken;
         await using var host = await PublishedAsync(ct);
         await using var browser = await OpenAsync(host, $"{Setup}?step=menu&product={OwnChannelTestKit.Ayran}", "tr-TR", 1440, "light", ct);
-        async Task True(string expression, string what) => Assert.True(await browser.WaitForAsync(expression, Wait, ct), $"{what} {host.ServerErrors}");
+        async Task True(string expression, string what) => Assert.True(await HoldsAsync(browser, expression, ct), $"{what} {host.ServerErrors}");
 
         await TypeAsync(browser, "#productName", "Yayık Ayranı", ct);
         await True($"{Shown}?.body.textContent.includes('Yayık Ayranı') === true", "The typed name is not on the page.");
@@ -253,6 +253,10 @@ public sealed class OwnChannelSetupBrowserTests
               return problems.join('; ');
             })()
             """, ct));
+
+    /// <summary>Waits until it is true. A page that is just being replaced has not all its parts, which is no answer yet.</summary>
+    private static Task<bool> HoldsAsync(HeadlessChromium browser, string expression, CancellationToken ct) =>
+        browser.WaitForAsync($"(() => {{ try {{ return !!({expression}); }} catch (_) {{ return false; }} }})()", Wait, ct);
 
     private static async Task TypeAsync(HeadlessChromium browser, string selector, string text, CancellationToken ct)
     {

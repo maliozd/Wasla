@@ -78,7 +78,9 @@ Other pages may use other option bags; Orders/Live Screen are the densest exampl
 | `orders-delivery.js` | The courier steps in an order's details, on the order page and in the side window: take back, leave again, not delivered, close ([../orders/couriers.md](../orders/couriers.md#without-a-courier-app)) |
 | `wasla-press-hold.js` | Waits for the end of a press before a script replaces the part of the page under it: the Orders list (WAS-383), Deliveries → Assignment (WAS-384), an order that waited for an answer (WAS-399) and the Live Screen's Board and List |
 | `deliveries/deliveries-page.js` | Deliveries → Assignment: the choice, giving and taking back, reading the board again, the courier sheet on a phone. It sets `O.table.refreshOrdersTable`, so the order's window and its actions read the board again |
-| `own-channel/own-channel-page.js`, `own-channel/product-form.js` | The own order channel's panel pages ([../orders/own-channel.md](../orders/own-channel.md)). They work without the first, which keeps the focus after a press in the menu, sends a form once and asks before stopping or removing; the second adds and removes option groups and options |
+| `own-channel/setup.js`, `own-channel/setup-preview.js`, `storefront/storefront-preview.js` | The setup page of the own order channel ([../orders/own-channel.md](../orders/own-channel.md#the-setup-page-was-410)): loads each state of the left side by its own address, keeps what is typed, saves an open product when something else is pressed, and keeps the order page in the frame beside it up to date. The page works without them, apart from the preview |
+| `own-channel/own-channel-page.js`, `own-channel/product-form.js`, `own-channel/share-card.js` | Its parts: sends a form once and asks before stopping or removing; adds and removes option groups and options; draws the sharing card |
+| `orders/orders-live-own-page.js` | The Live Screen's mark for an order page that is closed, and opening it again without leaving the screen |
 | `own-channel/own-channel-intro.js` | The introduction of web orders ([../orders/own-channel.md](../orders/own-channel.md#the-introduction-was-410)): fetches the preview once, puts it into both frames and shows where its products come from. The page is complete without it |
 | `orders-item-answer.js` | Lets the side window and the order-path page learn the platform's late answer to a removal, or that none came (WAS-399): it looks only while the order waits, shows nothing itself, and has the screen read its order again |
 | `orders-window.js` | The side window of the Orders list and of Deliveries (`_OrderWindow`): opening and closing, the address and Back, focus, and its re-read after an action (`O.orderWindow`) |
@@ -151,6 +153,8 @@ The Live Screen has rules of its own: [../orders/live-screen.md](../orders/live-
 | Tenant app light/dark choice | `localStorage` (`Wasla.tenant.theme`); see [Theme](#theme) |
 | Central Admin light/dark choice | `localStorage` (`Wasla.theme`); see [Theme](#theme) |
 | Orders debug badge | `localStorage` (`Wasla.ordersDebug`) |
+| What is typed on the setup page of the own order channel and not saved yet | `sessionStorage` (`Wasla.setup.typed`); see [Own channel](../orders/own-channel.md#the-setup-page-was-410) |
+| The basket in the setup page's preview | `sessionStorage` (`Wasla.preview.cart`, `Wasla.preview.example`) |
 | The menu import's list under review, until it is added or cancelled | `sessionStorage` (`Wasla.menuImport`); see [Own channel](../orders/own-channel.md#filling-the-menu-was-425-was-426) |
 | Report page filter, to restore it when the page is reopened without a query string | `sessionStorage` (`Wasla.reports.query`); the URL holds the filter itself |
 

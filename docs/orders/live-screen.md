@@ -397,6 +397,14 @@ Added in WAS-340. A kitchen that works from paper does not see an order whose re
 - **Failures.** If the receipt jobs cannot be read, the snapshot has `printing: null`, no order has a marker, and the chip keeps what it showed; the orders are unaffected. If only the devices cannot be read, `printBridge` is `Unknown`, which is not a warning, and the receipt counts still stand. A failed poll changes nothing here (the connection badge already shows it).
 - **Not covered.** The server cannot tell "printer offline" from "computer off": both leave receipts Pending, so both are "waiting" (option C of WAS-340, printer status reported by Print Bridge, is not built). A failed automatic receipt is not queued again (option D, not built): someone with `CanManualPrint` prints it from the order. A tenant with no active Print Bridge device gets no device warning, only the waiting receipts (WAS-51 covers the setup reminder).
 
+### The restaurant's own order page is closed (WAS-410)
+
+A restaurant can stop its own order page ([own-channel.md](own-channel.md#the-setup-page-was-410)). So that this is not forgotten, the header then has a mark, "Web Sipariş kapalı", and the Owner and the Manager have "Yeniden aç" in it; every other role reads only the words. Opening is sent from the screen itself, which keeps its full screen and its permission to play the bell.
+
+- **What travels:** `ownPageStopped` in the snapshot: true, false, or null when it could not be read, and then the mark stays as it was. An answer from before the page was opened again does not bring the mark back.
+- **Reads.** None more per poll for a business whose page is open: the state comes with the automation settings. Only while the page is off two reads follow, whether it was public once and whether the business has the right.
+- Code: `_LiveOwnPageStatus.cshtml`, `wwwroot/js/orders/orders-live-own-page.js`, `TenantOperationalModeService`. Tests: `Orders/LiveScreenAutomationStatusTests`, `OwnChannel/setup.test.js`, `OwnChannel/OwnChannelSetupBrowserTests`.
+
 ### Live invalidation (WAS-24)
 
 `orders-live-realtime.js` connects the page's single live connection (`wasla-realtime.js`, loaded for every Live Screen user through `_LiveConnectionScripts`) to the snapshot coordinator. Details: [../architecture/realtime.md](../architecture/realtime.md#live-screen-invalidation-was-24).

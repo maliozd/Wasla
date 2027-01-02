@@ -233,6 +233,7 @@ Errors (`OrderReportFilterError`): `UnknownPreset`, `StartDateInvalid`, `EndDate
 - **A part that fails** is logged with the kind of failure and says so in its place; the others stand. The page never turns "not read" into "none": "No waiting work" is said only when the orders, the receipts and the refund requests were all read and none waits.
 - **Receipts.** "Not printed" counts receipts that wait or failed, as the Live Screen does: not one that waited when its order ended, because it will not be printed any more ([WAS-341](../integrations/print-bridge.md#job-flow)). One that was taken and never reported may have printed, so it is named apart.
 - **Who sees what.** The button leads everyone to the Live Screen; it says "approve" with `CanManageOrders` and "see" without. Links to devices and platform connections only for who may open them.
+- **A closed order page** of the restaurant itself is a line of the strip ("Web Sipariş kapalı"), with "Yeniden aç" for the Owner and the Manager ([own-channel.md](own-channel.md#the-setup-page-was-410)). One read when the page opens; a failed one says nothing.
 
 ## Report page
 

@@ -29,7 +29,7 @@ Two more are decided but not built, and come after the pilot: a custom design, 2
 
 The restaurant asks, the Wasla team approves. `IOwnChannelPublishingService` is the restaurant's side, `ICentralAdminOwnChannelRequestService` the team's.
 
-1. **"Yayına al" on the order page's settings.** It is refused while [something is missing](#the-order-pages-settings). Otherwise it stores an open `OwnChannelRequests` row and tells the team by email. The first time only the Owner can ask, because a charge follows; a Manager reads that sentence in the button's place. In the button's place then stands that the request has arrived, for every Owner and after a reload. The menu and the settings stay editable.
+1. **"Yayına al" on [the setup page](#the-setup-page-was-410).** It is refused while [something is missing](#the-order-pages-settings). Otherwise it stores an open `OwnChannelRequests` row and tells the team by email. The first time only the Owner can ask, because a charge follows; a Manager reads that sentence in the button's place. In the button's place then stands that the request has arrived, for every Owner and after a reload. The menu and the settings stay editable; when something is taken away again meanwhile, the page says what is missing now.
 2. **The payment step** (`IOwnChannelPaymentStep`) stands between the press and the row. Until a payment provider is connected it lets every request pass and stores `NotCollected`. No form asks for a card, and no sentence or record says that money was received. With a provider, this step takes the payment and replaces the team's approval.
 3. **The team** sees the count "Web orders" in the Admin menu, the list `/admin/own-channel-requests` and the request's own page. **Approving** checks the same conditions again. If something is missing now, the page says what, and nothing is published. Otherwise the page is published and the Owner who asked gets an email, or every active Owner when that person is no Owner any more. **Declining** needs a reason of at most 500 characters. The restaurant reads it in its panel and can ask again. As for store change requests, a decline sends no email.
 4. **Afterwards** the Owner and the Manager close and open the page themselves, without a request.
@@ -58,16 +58,37 @@ Free from the first publishing until the business's next monthly payment; that p
 
 A source that fails is passed over without a message. The page says under the button where the products come from. Nothing of it is stored, nobody but the Owner sees it, and no photo of a platform is used. The example has no photos: the origin and licence of the drawing's photos could not be established, and this repository is public.
 
+## The setup page (WAS-410)
+
+Web orders (`/own-channel`) is one page for the Owner and the Manager: the setup on one side, the restaurant's own order page on the other (owner's drawing, 2027-01-02). The order is menu, delivery and payment, phone, hours, and then "Yayına al". A finished step is one line with what was set and "Değiştir".
+
+- **Every state has an address.** `?step=menu|delivery|phone|hours` opens a step, `&product={id}` a product, `&add={category}` a new one, `&category={id}` a category and `&add=category` a new category. Without a step the page opens the first one that is not finished. `OwnChannelSetupPage` decides what is shown and `OwnChannelSetupUrls` writes the addresses, so every press is a link or a form, and the page works without a script.
+- **The script** (`own-channel/setup.js`) asks for the same addresses and puts only the left side in its place, so the preview stays where it is.
+- **What is typed is not lost.** What is not saved yet stays in this tab (`sessionStorage`, `Wasla.setup.typed`) over a reload, a change of language and a look at another step. A refused form comes back with everything that was typed. An open product or category with changes is saved when something else of the page is pressed; a refusal keeps the page where it is, with the focus on the field.
+- **On a phone** the order page is the second tab, "Sayfanız".
+
+| State (`OwnChannelSetupState`) | When | What stands under the steps |
+| --- | --- | --- |
+| Setup, Ready | It was never published and no request waits | The button, or what is still missing |
+| Waiting | The request waits for the team | That it arrived |
+| Published, PublishedIncomplete | Published; the second when something was taken away later and customers cannot order | The address with "Kopyala", the sharing card, "Sipariş almayı durdur" |
+| Stopped | It was published before | "Yeniden aç" |
+
+**The sharing card** (`own-channel/share-card.js`) is one plate with the restaurant's name and the address, in the size of an Instagram story. The browser draws it from the pictures the panel shows anyway: nothing is stored and nothing is sent. "Paylaş" opens the device's own sharing where it takes a picture; "İndir" saves it. The QR code has no place on the page any more; its PNG stays at `/own-channel/qr`.
+
+**A stopped page is not forgotten.** The Panel has a line in its waiting work and the Live Screen a mark in its header. Who may open the page again has the button there; everybody else reads only that it is closed. The Panel asks once when it opens (`OwnChannelStoppedReader`). The Live Screen's state comes with the read of the automation settings that every snapshot makes anyway; only for a business whose page is off it asks further, whether it was public once and the business has the right. A state that cannot be read is logged and nothing is said.
+
 ## The order page's settings
 
-Web orders → Order page (`/own-channel`, `OwnChannelController`), for the Owner and the Manager. `IOwnChannelSettingsService` reads, checks and stores; the page only shows its answer.
+Delivery and payment, phone and hours on [the setup page](#the-setup-page-was-410), each saved on its own (`POST /own-channel/steps/{step}`, `OwnChannelController`). `IOwnChannelSettingsService` reads, checks and stores; the page only shows its answer.
 
-- **What is set:** pickup, delivery by the restaurant's own courier or both; the [ways to pay on receipt](#payment-on-receipt-was-410); the phone number customers can call; the pickup address; the delivery fee, the minimum amount for delivery and the neighbourhoods, one per line; the opening hours per weekday. A closing time earlier than the opening time is on the next day, and the same time means open all day.
-- **Publishing** is refused while something is missing, and [the first time](#publishing-for-the-first-time-was-410) the Wasla team approves it. Each missing thing has its own sentence (`OwnChannel.Problem.{OwnChannelProblem}`), in the list at the top and at its field. `NotReleased` is one of them, so a restaurant can prepare everything before the release.
-- **A published page stays complete.** A change that would leave one of the settings missing is refused as a whole. The release and the menu do not refuse it. Stopping always works, at once, and asks first.
+- **What is set:** pickup, delivery by the restaurant's own courier or both; the [ways to pay on receipt](#payment-on-receipt-was-410); the phone number customers can call; the pickup address; the delivery fee, the minimum amount for delivery and the neighbourhoods, one per line; the opening hours, one pair for every day or per weekday. A closing time earlier than the opening time is on the next day, and the same time means open all day.
+- **A step stores its own fields only** and is refused only for its own, so the page can be filled in any order.
+- **"Every day the same"** and the single days are two sets of fields. What was typed for the days stays while the box is ticked and comes back when the tick is removed.
+- **Publishing** is refused while something is missing, and [the first time](#publishing-for-the-first-time-was-410) the Wasla team approves it. Each missing thing has its own sentence (`OwnChannel.Problem.{OwnChannelProblem}`), under the steps and at its field. `NotReleased` is one of them, so a restaurant can prepare everything before the release.
+- **A published page stays complete.** A change that would leave one of the settings missing is refused as a whole. The release and the menu do not refuse it: when one of them goes, the page says that it is published and cannot take orders, and why. Stopping always works, at once, and asks first.
 - **Delivery's fields** are shown and read only while delivery is offered. Without it they keep their stored values.
-- **A refused form** comes back with everything that was typed.
-- **The address** ([below](#the-address)) is never taken from the request's `Host` header. The QR code on the page and its PNG (`/own-channel/qr`) hold the same address.
+- **The address** ([below](#the-address)) is never taken from the request's `Host` header. The sharing card and the QR code's PNG hold the same address.
 
 ### The address
 
@@ -76,7 +97,7 @@ Web orders → Order page (`/own-channel`, `OwnChannelController`), for the Owne
 | `OrderPageBaseDomain` is set (WAS-429) | `{slug}.wasla.tr`, at the root; an order's status at `/status` | leads there, and `/order/status` too; the key after `#` goes along |
 | It is not set (the default) | `{slug}.app.wasla.tr/order` | is the page |
 
-- **One place builds it:** `OwnChannelOrderPage` (`TenantOnboardingOptions.OrderPageOf`). The setup page, its QR code, the introduction, the email after the first publishing and the redirect take it from there, and `StorefrontUrls` makes the links on the page itself. The restaurant's own domain (WAS-424) would be one more host of the same role and belongs in the same place.
+- **One place builds it:** `OwnChannelOrderPage` (`TenantOnboardingOptions.OrderPageOf`). The setup page, the QR code, the introduction, the email after the first publishing and the redirect take it from there, and `StorefrontUrls` makes the links on the page itself. The restaurant's own domain (WAS-424) would be one more host of the same role and belongs in the same place.
 - **Only the order page is on the short address,** with its status pages, photos and logo. The panel stays at `{slug}.app.wasla.tr`. The host rule, and what an unknown name gets, are in [tenancy.md](../architecture/tenancy.md#host-and-path-policy).
 - **Nothing is shared between the two hosts in the browser.** Every cookie is for its own host, so no session of the panel reaches the order page. The basket and the last order a customer's browser kept at the old address stay there when the address moves.
 - **A page that was open while the address moved** still sends its order and follows it at the old address; only opening the two pages leads away. The limits count both addresses as one restaurant.
@@ -95,37 +116,39 @@ Customers never pay on the page. The restaurant chooses the ways it takes when t
 
 Migration: `AddOwnChannelMealCardsAndCash` (TenantDb), two new columns. Existing settings take no meal card.
 
-### The private preview (WAS-410)
+### The preview beside the setup (WAS-410)
 
-"Sayfanızı görün" opens `/own-channel/preview` (`OwnChannelPreviewController`): the customers' own view with the restaurant's logo, name, menu, photos and hours, before it is published and half filled as well.
+`/own-channel/preview` (`OwnChannelPreviewController`) is the customers' own view with the restaurant's logo, name, menu, photos and hours, before it is published and half filled as well. It stands in a frame beside the setup (`own-channel/setup-preview.js`, `storefront/storefront-preview.js`); "Büyük aç" shows it large.
 
 - **Who sees it.** The Owner and the Manager of that restaurant, with the right. For everybody else the page stays what `/order` answers. The photos come through the panel's own address (`/own-channel/menu/products/{id}/photo`), so the public one stays closed.
-- **What works.** Everything up to the basket, also outside the opening hours. The server refuses the order whatever is sent (`POST /own-channel/preview/order` answers 409 and reads nothing), and a quiet line on the page says that this is a preview.
+- **It follows the typing.** The open form is posted to the same address and comes back as the page with what is typed (`OwnChannelPreviewPage`). Nothing of it is stored. A new photo is not sent: the browser puts it into the answer. The next page is loaded behind the shown one and takes its place when it is ready, with the basket and the place on the page.
+- **It goes to the end.** Basket, delivery, payment and "Siparişi gönder" work as for a customer, also outside the opening hours. Then comes the status page a customer would see (`POST /own-channel/preview/order`), written from what the page itself sent. No order is stored, no number is used, and the basket is one of this tab only.
+- **A stopped page** is shown closed, as its customers see it.
 
 ## The catalog
 
-Web orders → Menu (`/own-channel/menu`, `OwnChannelMenuController`), for the Owner and the Manager. It is the menu of the own order page only. Nothing done here changes a menu on a platform, and no change goes from one menu to the other by itself. A restaurant can [copy its Trendyol Go menu](#filling-the-menu-was-425-was-426) here once, as a start.
+The first step of [the setup page](#the-setup-page-was-410); what it stores goes through `OwnChannelMenuController` (`/own-channel/menu/…`), for the Owner and the Manager. It is the menu of the own order page only. Nothing done here changes a menu on a platform, and no change goes from one menu to the other by itself. A restaurant can [copy its Trendyol Go menu](#filling-the-menu-was-425-was-426) here once, as a start.
 
-- **Categories** hold the products. Both have an order that the customer sees and that the up and down buttons change. Only an empty category can be removed. A removed product is gone for good; orders that were placed keep their own copy.
-- **Sold out** is one press in the list, for a short time; the customer still sees the product. **Hidden** is a field of the product; the customer does not see it.
+- **Categories** hold the products. A new one asks for its name and then opens its first product. A name that exists already is refused, whatever its case, spacing or Turkish i (`CatalogProblem.NameTaken`); the name is read before the insert, so two people adding the same one at the same moment can both pass. Only an empty category can be removed. Categories and products have an order that the customer sees and that the up and down buttons in their forms change. A deleted product is gone for good; orders that were placed keep their own copy.
+- **Sold out** is one press in the list, for a short time; the customer still sees the product. **Out of the menu** (`IsHidden`, "Çıkar" and "Ekle") is one press as well: the customer does not see it, and it stays in the list as "Menüde yok". Deleting a product for good stands in its form.
 - **A product** has a name, a description, a category, a price and up to 20 option groups with up to 50 options each (`OwnChannelLimits`). A group says how many options the customer chooses at least and at most.
 - **Amounts** are typed with a comma or a point, whatever the panel's language is, with at most two decimals (`OwnChannelAmount`). `1.250` is refused, because it can mean two amounts.
 - **Two people editing one product** never overwrite each other. The form carries the product's version; a save on an older one is refused (`ChangedMeanwhile`). What was typed stays on the screen with a link that opens the current version in a new tab. Sold out and the order are no edits and change no version.
 - **Options keep their ids** through an edit, so an open cart that holds them stays valid.
-- **The list** shows each product with its photo, price, description and the names of its option groups. A product without a photo has a place that leads to choosing one in its form (`#photo`). A sold-out and a hidden product each have their own badge and look.
+- **The list** shows each product with its photo, price, description and the names of its option groups. Pressing its name or "Düzenle" opens it in its place. While the page is published each row has "Tükendi yap" or "Satışa aç" instead of "Çıkar". A product without a photo has a quiet place.
 - **"Must the customer choose?"** (`Shared/_ChoiceRule.cshtml`, `own-channel/choice-rule.js`) is the question over a group's two numbers. "Yes, exactly one" writes 1 and 1, "optional" writes a minimum of 0; the exact numbers open under it. Only the numbers are posted, so the answers are no second rule.
-- **The preview in the product form** (`own-channel/product-preview.js`) is the order page's own row (`Shared/_StorefrontProduct.cshtml`) with that page's stylesheet in a frame, filled with what is typed. It stores nothing. The photo stands first in the form (owner, 2027-01-01): on a computer with this preview beside it, on a phone above the fields.
+- **The form** has the photo, the name, the price, the description and the category; the options are a closed part of it. An option group in which nothing was typed is left out and not refused.
 - **The product form** posts its groups and options under keys of their own (`Groups.Index`), so nothing is numbered again when one is removed. At the limits that is more than 4,000 fields, above ASP.NET Core's default, so the two save actions have a limit of their own.
 
 ### Filling the menu (WAS-425, WAS-426)
 
-A restaurant fills its menu in one of three ways and chooses itself: copy it from Trendyol Go, upload an Excel file, or type it in. The Wasla team enters no menus. An empty menu starts with the three ways (`_MenuWays.cshtml`); a menu with products keeps the two imports as links.
+A restaurant fills its menu in one of three ways and chooses itself: copy it from Trendyol Go, upload an Excel file, or type it in. The Wasla team enters no menus. An empty menu starts with the three ways (`_MenuStep.cshtml`); under a menu with products the two imports are quiet links. Where copying is not possible, the page says so and the two other ways stay.
 
-Both imports make the same list (`MenuImportList`) and show it on the same review page (`OwnChannelMenuImportController`, `/own-channel/menu/import`), for the Owner and the Manager. `IMenuImportService` reads, checks and stores.
+Both imports make the same list (`MenuImportList`), and the setup page shows it in the menu step (`OwnChannelMenuImportController`, `/own-channel/menu/import`, `_Review.cshtml`) with the preview beside it, for the Owner and the Manager. `IMenuImportService` reads, checks and stores.
 
 - **Nothing is stored before the restaurant approves.** The list travels with the page as it was read, sealed for its tenant and the person who read it (`MenuImportToken`, ASP.NET Core Data Protection), so there is no table and nothing to clean up.
 - **A reload, a tab the phone threw away, a change of language, Back and Forward keep the work** (`own-channel/menu-import-kept.js`). When the review page is hidden or left, its fields (the sealed list, names, prices, what is left out, the answers, the percentage) are written to this tab's `sessionStorage` (`Wasla.menuImport`). The page's address becomes `GET /own-channel/menu/import/review`, which opens a small page that posts them back; the review takes that page's place, in the panel's current language.
-  - Forgotten when the list was added or can no longer be opened (`data-import-over` on the menu page), when the restaurant leaves with "Cancel" or "Menu", when a new list is read, and when the tab closes. Another link of the panel keeps it, so Back brings it back.
+  - Forgotten when the list was added or can no longer be opened (`data-import-over` on the setup page), when the restaurant leaves with "Cancel", when a new list is read, and when the tab closes. Another link of the panel keeps it, so Back brings it back.
   - What is missing, was changed, or belongs to somebody else who used the browser leads to the menu with one sentence. After three attempts that did not bring the page, the list is given up.
   - If the browser stores nothing or the list does not fit, the page works without it: a reload then starts again. Measured on 2027-01-01: 500 products from Trendyol Go take about 39,000 characters; 1,000 products and 5,000 options from a file, every option with an open question, about 280,000. That was invented, repetitive text; real text packs less well. Safari has room for about 2,500,000.
 - **An approval stores everything or nothing:** one transaction. One problem in a selected product keeps the whole list out.
@@ -133,6 +156,7 @@ Both imports make the same list (`MenuImportList`) and show it on the same revie
 - **An existing product never changes.** A product whose name is already in the menu, or earlier in the list, starts left out with a note; taking it in adds a second product of that name. Case, spacing and the Turkish i letters make no difference (`MenuImportNames`). A category whose name exists takes the products in.
 - **What is missing is a question, and the rest reads like a menu.** The page asks above the list only for what an approval needs (`MenuImportQuestion`): a missing price, a category, how a customer chooses from a group. Each question holds the field of its answer, for a file with its row; an answered one is ticked, and after the last one the block is a single line. The list has no fields until a product is pressed, and a product that is left out stays in it, greyed.
 - **Nothing is invented and nothing is left out silently** (`MenuImportRules`, by `OwnChannelLimits`). How a customer chooses is asked in words: "one" is at least 1 and at most 1, "optional" is at least 0 and at most every option; other numbers can be typed. A maximum above the number of options is lowered to that number, and the opened product says so.
+- **A category or a product can be added to the list** before the approval (`MenuImportAdditions`). A product added there has a name and a price; its category, options and photo follow in the menu. An empty one is a question like any other, and a category without a product is not stored.
 - **All prices by a percentage,** extra prices included. Every change starts from the price that was read, so the same change twice is one change and 0 brings the first prices back.
 - **Limits** (`MenuImportLimits`): 1,000 products and 5,000 options in a list, 30,000 options stored by one approval. What the menu itself holds stays at `OwnChannelLimits`.
 

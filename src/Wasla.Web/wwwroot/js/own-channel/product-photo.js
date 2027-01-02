@@ -347,8 +347,6 @@
     // The empty place is the button's as well, for a mouse or a finger.
     part("place").addEventListener("click", function () { if (part("shown").hidden) choose.click(); });
     drawField();
-    // "Add a photo" in the menu leads here. No element has this id: the browser would move the focus to it afterwards.
-    if (root.location.hash === "#photo") choose.focus();
   }
 
   return { fit: fit, square: square, cover: cover, move: move, zoomTo: zoomTo, bind: bind };
