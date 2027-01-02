@@ -14,7 +14,7 @@ Customers order on the restaurant's own page, at [an address of its own](#the-ad
 
 ## The right
 
-An add-on of 500 TL a month, VAT included, separate from the plans. The amount is in one place, `OwnChannelPrice.Monthly`; every page and email formats it from there, and no translated text holds it. Having the right costs nothing: [the charge](#the-charge) starts after the page is published, and Wasla charges nothing automatically.
+An add-on of 599 TL a month, VAT included, separate from the plans. The amount is in one place, `OwnChannelPrice.Monthly`; every page and email formats it from there, and no translated text holds it. Having the right costs nothing: [the charge](#the-charge) starts after the page is published, and Wasla charges nothing automatically.
 
 [A domain of the restaurant's own](#a-domain-of-the-restaurants-own-was-424) costs 399 TL a month more, VAT included, in `OwnChannelPrice.DomainMonthly`; today it can be requested, and the team sets it up by hand. When the domain ends, the standard address keeps working while the channel's own add-on is active. A custom design, 2,000 TL once with VAT (WAS-423), is decided but not built, and comes after the pilot.
 

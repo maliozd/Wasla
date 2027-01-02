@@ -96,6 +96,73 @@ public sealed class CourierServiceTests : IAsyncLifetime
         Assert.True(await _kit.WorksAsync(connection.Token!));
     }
 
+    /// <summary>
+    /// The courier sees whose the code is before they connect. Looking, also on two phones, uses nothing up: the phone that
+    /// was connected goes on until one of them connects, and then the code is used for both.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LookingAtACode_ShowsTheTwoNames_AndChangesNothing(bool scanned)
+    {
+        var (courier, oldToken) = await _kit.AddConnectedAsync();
+        var code = (await _kit.Couriers().CreateCodeAsync(_kit.TenantId, courier, Ct)).Code!;
+        var text = scanned ? code.QrText : code.Digits;
+        var before = await _kit.ReadPhoneAsync(courier);
+
+        foreach (var phone in new[] { "phone", "another phone", "phone" })
+            Assert.Equal(new CourierCodeLook(CourierConnectOutcome.Connected, "Okan Örnek", "Kurgu Ocakbaşı"), await _kit.LookAsync(text, instance: phone));
+
+        Assert.Equivalent(before, await _kit.ReadPhoneAsync(courier), strict: true);
+        Assert.Equal(CourierCodeState.Waiting, await StateAsync(code));
+        Assert.True(await _kit.WorksAsync(oldToken));
+
+        var connection = await _kit.ConnectAsync(text, instance: "another phone");
+        Assert.Equal(CourierConnectOutcome.Connected, connection.Outcome);
+        Assert.Equal((false, true), (await _kit.WorksAsync(oldToken), await _kit.WorksAsync(connection.Token!)));
+        Assert.Equal(new CourierCodeLook(CourierConnectOutcome.InvalidCode), await _kit.LookAsync(text));
+        Assert.Equal(CourierConnectOutcome.InvalidCode, (await _kit.ConnectAsync(text)).Outcome);
+        Assert.True(await _kit.WorksAsync(connection.Token!));
+    }
+
+    /// <summary>A code that would not connect shows nothing, and the answer does not say why.</summary>
+    [Theory]
+    [InlineData("wrong")]
+    [InlineData("used")]
+    [InlineData("replaced")]
+    [InlineData("expired")]
+    [InlineData("courier removed")]
+    [InlineData("package closed")]
+    public async Task ACodeThatDoesNotWork_ShowsNothing(string why)
+    {
+        var code = await _kit.AddAsync();
+        switch (why)
+        {
+            case "wrong":
+                code = code with { QrText = code.QrText + "x", Digits = CourierTestKit.WrongDigits(code) };
+                break;
+            case "used":
+                await _kit.ConnectAsync(code.QrText);
+                break;
+            case "replaced":
+                await _kit.Couriers().CreateCodeAsync(_kit.TenantId, code.CourierId, Ct);
+                break;
+            case "expired":
+                _restaurant.Clock.Now += CourierLimits.CodeLifetime;
+                break;
+            case "courier removed":
+                await using (var db = await _restaurant.OpenAsync())
+                    await db.Couriers.ExecuteUpdateAsync(s => s.SetProperty(c => c.RemovedAt, DateTime.UtcNow), Ct);
+                break;
+            default:
+                await _kit.ChangeTenantAsync(t => t.CourierPackage = CourierPackage.Closed);
+                break;
+        }
+
+        foreach (var text in new[] { code.QrText, code.Digits })
+            Assert.Equal(new CourierCodeLook(CourierConnectOutcome.InvalidCode), await _kit.LookAsync(text));
+    }
+
     [Fact]
     public async Task ACode_WorksForThirtyMinutes()
     {
@@ -177,12 +244,21 @@ public sealed class CourierServiceTests : IAsyncLifetime
 
     // ---- Wrong tries --------------------------------------------------------------------------------------------------
 
+    /// <summary>Looking and connecting are one count: nobody finds a right code with more tries because they only look.</summary>
     [Fact]
     public async Task ANetworkWithTooManyWrongCodes_CanOnlyScan_UntilTheWindowEnds()
     {
         var code = await _kit.AddAsync();
         for (var i = 0; i < CourierLimits.TriesPerNetwork; i++)
-            Assert.Equal(CourierConnectOutcome.InvalidCode, (await _kit.ConnectAsync(CourierTestKit.WrongDigits(code, i))).Outcome);
+        {
+            var wrong = CourierTestKit.WrongDigits(code, i);
+            Assert.Equal(CourierConnectOutcome.InvalidCode, i % 2 == 0 ? (await _kit.LookAsync(wrong)).Outcome : (await _kit.ConnectAsync(wrong)).Outcome);
+        }
+
+        var look = await _kit.LookAsync(code.Digits);
+        Assert.Equal((CourierConnectOutcome.TooManyTries, null, null), (look.Outcome, look.CourierName, look.RestaurantName));
+        Assert.InRange(look.RetryAfter!.Value, TimeSpan.FromMinutes(29), CourierLimits.TriesWindow);
+        Assert.Equal(CourierConnectOutcome.Connected, (await _kit.LookAsync(code.QrText)).Outcome);
 
         var refused = await _kit.ConnectAsync(code.Digits);
         Assert.Equal(CourierConnectOutcome.TooManyTries, refused.Outcome);
@@ -203,7 +279,11 @@ public sealed class CourierServiceTests : IAsyncLifetime
     public async Task RightCodes_DoNotUseUpTheTries()
     {
         for (var i = 0; i < CourierLimits.TriesPerNetwork * 2; i++)
-            Assert.Equal(CourierConnectOutcome.Connected, (await _kit.ConnectAsync((await _kit.AddAsync($"Kurye {i}")).Digits)).Outcome);
+        {
+            var code = await _kit.AddAsync($"Kurye {i}");
+            Assert.Equal(CourierConnectOutcome.Connected, (await _kit.LookAsync(code.Digits)).Outcome);
+            Assert.Equal(CourierConnectOutcome.Connected, (await _kit.ConnectAsync(code.Digits)).Outcome);
+        }
     }
 
     /// <summary>Guessing from many networks ends at the common limit; a network refused by its own limit does not use it up.</summary>
@@ -214,7 +294,7 @@ public sealed class CourierServiceTests : IAsyncLifetime
         for (var i = 0; i < CourierLimits.TriesPerNetwork + 20; i++)
             await _kit.ConnectAsync(CourierTestKit.WrongDigits(code, i), "198.51.100.1");
         for (var i = 0; i < CourierLimits.TriesOfAllNetworks - CourierLimits.TriesPerNetwork; i++)
-            Assert.Equal(CourierConnectOutcome.InvalidCode, (await _kit.ConnectAsync(CourierTestKit.WrongDigits(code, i), $"198.51.101.{i}")).Outcome);
+            Assert.Equal(CourierConnectOutcome.InvalidCode, (await _kit.LookAsync(CourierTestKit.WrongDigits(code, i), $"198.51.101.{i}")).Outcome);
 
         Assert.Equal(CourierConnectOutcome.TooManyTries, (await _kit.ConnectAsync(code.Digits, "198.51.102.1")).Outcome);
         Assert.Equal(CourierConnectOutcome.Connected, (await _kit.ConnectAsync(code.QrText, "198.51.102.1")).Outcome);

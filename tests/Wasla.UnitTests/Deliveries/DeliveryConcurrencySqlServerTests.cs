@@ -261,6 +261,56 @@ public abstract class DeliveryConcurrencyTests(SqlServerTenantDatabase database)
     }
 
     /// <summary>
+    /// WAS-428: two couriers finish their last package at the same moment. The first one's transaction is held open after all its
+    /// writes, and the second one's still ends: it never waits for another courier's packages, so the two can never wait for
+    /// each other.
+    /// </summary>
+    [Fact]
+    public async Task TheEndOfOneCouriersTrip_NeverWaitsForAnotherCouriers()
+    {
+        var (first, second) = (await _kit.CourierAsync("Emre Örnek"), await _kit.CourierAsync("Ayşe Örnek"));
+        var (firstOrder, firstDelivery) = await _kit.OnTheRoadAsync(first);
+        var (_, secondDelivery) = await _kit.OnTheRoadAsync(second);
+
+        await using var holder = Database.Open("Holder");
+        await using var tx = await holder.Database.BeginTransactionAsync(Ct);
+        await DeliveryRecords.LockOrderAsync(holder, firstOrder, Ct);
+        await DeliveryRecords.BringBackAsync(
+            holder, await _kit.ReadDeliveryAsync(firstDelivery), UndeliveredReason.CustomerUnreachable, DeliveryActor.Courier(first), DateTime.UtcNow, DateTime.UtcNow, Ct);
+
+        var outcome = await _kit.Deliveries("phone")
+            .ReportUndeliveredAsync(_kit.TenantId, secondDelivery, UndeliveredReason.CustomerUnreachable, DeliveryActor.Courier(second), Ct)
+            .WaitAsync(TimeSpan.FromSeconds(15), Ct);
+        Assert.Equal(DeliveryOutcome.Done, outcome);
+        Assert.NotNull(Assert.Single(await _kit.TripsAsync(second)).EndedAt);
+
+        await tx.CommitAsync(Ct);
+        Assert.NotNull(Assert.Single(await _kit.TripsAsync(first)).EndedAt);
+    }
+
+    /// <summary>Free races of eight couriers who hand over their last package together: every trip ends and nobody deadlocks.</summary>
+    [Fact]
+    public async Task EightCouriersFinishingTogether_AllEndTheirTrips()
+    {
+        var couriers = await CouriersAsync(8);
+        for (var round = 0; round < Rounds; round++)
+        {
+            var deliveries = new Guid[couriers.Length];
+            for (var i = 0; i < couriers.Length; i++)
+                (_, deliveries[i]) = await _kit.OnTheRoadAsync(couriers[i]);
+
+            var outcomes = await RaceAsync(couriers.Length, i => i % 2 == 0
+                ? _kit.Deliveries($"phone-{i}").CompleteAsync(_kit.TenantId, deliveries[i], null, DeliveryActor.Courier(couriers[i]), Ct)
+                : _kit.Deliveries($"phone-{i}").ReportUndeliveredAsync(
+                    _kit.TenantId, deliveries[i], UndeliveredReason.CustomerDeclined, DeliveryActor.Courier(couriers[i]), Ct));
+
+            Assert.All(outcomes, outcome => Assert.Equal(DeliveryOutcome.Done, outcome));
+            foreach (var courier in couriers)
+                Assert.All(await _kit.TripsAsync(courier), trip => Assert.NotNull(trip.EndedAt));
+        }
+    }
+
+    /// <summary>
     /// The courier reports the package undelivered while the Worker closes the overdue order: the Worker waits for the
     /// order, sees the report, and leaves the order open.
     /// </summary>
@@ -273,7 +323,7 @@ public abstract class DeliveryConcurrencyTests(SqlServerTenantDatabase database)
         await using var tx = await phone.Database.BeginTransactionAsync(Ct);
         await phone.Orders.Where(o => o.Id == orderId).ExecuteUpdateAsync(s => s.SetProperty(o => o.ChangeVersion, o => o.ChangeVersion + 1), Ct);
         await DeliveryRecords.BringBackAsync(
-            phone, await _kit.ReadDeliveryAsync(deliveryId), UndeliveredReason.CustomerUnreachable, DeliveryActor.Courier(courier), DateTime.UtcNow, Ct);
+            phone, await _kit.ReadDeliveryAsync(deliveryId), UndeliveredReason.CustomerUnreachable, DeliveryActor.Courier(courier), DateTime.UtcNow, DateTime.UtcNow, Ct);
 
         var closing = _kit.CloseDueAsync("Waiter");
         await WaitUntilBlockedAsync(closing);

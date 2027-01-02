@@ -49,7 +49,7 @@ public sealed class OwnChannelPublishingWebTests : IAsyncLifetime
         using var other = await SignInAsync(UserRole.Owner, "other@example.test");
         var page = await BodyAsync(await owner.GetAsync(Page));
         Assert.Equal("Ready", State(page));
-        Assert.Contains("500 TL", Charge(page), StringComparison.Ordinal);
+        Assert.Contains(OwnChannelTestKit.Price, Charge(page), StringComparison.Ordinal);
         Assert.Contains("until your first monthly payment", Charge(page), StringComparison.Ordinal);
 
         // Two Owners ask one after the other, and it stays one request with one notice to the team.

@@ -2319,6 +2319,9 @@
   <data name="Pricing.Cta.StartProPlus" xml:space="preserve"><value>Start with Pro+</value></data>
   <data name="Pricing.Cta.RequestOffer" xml:space="preserve"><value>Request offer</value></data>
   <data name="Pricing.BillingNote" xml:space="preserve"><value>Prices are indicative. Real billing is not active yet.</value></data>
+  <data name="Pricing.CancelNoteYearly" xml:space="preserve"><value>The yearly fee is taken in advance. If you cancel, your access continues until the end of the 12 months you paid for. No refund is made for the remaining months.</value></data>
+  <data name="Pricing.CancelNoteMonthly" xml:space="preserve"><value>If you cancel, your access continues until the end of the month you paid for. No refund is made for the remaining days.</value></data>
+  <data name="Pricing.CancelNoteRefundCases" xml:space="preserve"><value>Cases in which a refund is made</value></data>
   <data name="Pricing.Plan.Starter.Name" xml:space="preserve"><value>Starter</value></data>
   <data name="Pricing.Plan.Starter.Description" xml:space="preserve"><value>For small restaurants and first-time setup</value></data>
   <data name="Pricing.Plan.Starter.Feature1" xml:space="preserve"><value>Basic order dashboard</value></data>
@@ -6860,6 +6863,9 @@
   <data name="Legal.Fact.Email" xml:space="preserve"><value>E-mail</value></data>
   <data name="Legal.Fact.Phone" xml:space="preserve"><value>Phone</value></data>
   <data name="Legal.Fact.PublishedOn" xml:space="preserve"><value>Publication date</value></data>
+  <data name="Legal.Fact.CancellationEmail" xml:space="preserve"><value>how to cancel: an e-mail address or a page in the panel</value></data>
+  <data name="Legal.Unverified.PlatformOrders" xml:space="preserve"><value>to be verified with a real order</value></data>
+  <data name="Legal.Unverified.PaymentFlow" xml:space="preserve"><value>to be verified once the payment flow is built</value></data>
   <data name="Legal.Links.Label" xml:space="preserve"><value>Legal texts</value></data>
   <data name="Legal.Print" xml:space="preserve"><value>Print or save as PDF</value></data>
   <data name="Legal.Frame.Menu" xml:space="preserve"><value>Contact and legal texts</value></data>
@@ -7102,6 +7108,144 @@
   <data name="Legal.Annex.S9.Item1" xml:space="preserve"><value>The Business informs its customers and couriers about the processing of their personal data.</value></data>
   <data name="Legal.Annex.S9.Item2" xml:space="preserve"><value>The Business uses Customer data only for the order. It does not send Customers advertising without permission.</value></data>
   <data name="Legal.Annex.S9.Item3" xml:space="preserve"><value>The Business protects printed receipts and destroys those it no longer needs.</value></data>
+  <data name="Legal.About.Title" xml:space="preserve"><value>About Us</value></data>
+  <data name="Legal.About.MetaDescription" xml:space="preserve"><value>Wasla is a brand that develops software for the ordering and sales operations of restaurants.</value></data>
+  <data name="Legal.About.Subtitle" xml:space="preserve"><value>Software for the ordering and sales work of restaurants</value></data>
+  <data name="Legal.About.Intro" xml:space="preserve"><value>Wasla is a brand that develops software for the ordering and sales operations of restaurants. Online orders and sales inside the restaurant are different kinds of work, so each is managed with its own main product: Wasla Orders and Wasla POS.</value></data>
+  <data name="Legal.About.S1.Heading" xml:space="preserve"><value>Wasla Orders</value></data>
+  <data name="Legal.About.S1.Tagline" xml:space="preserve"><value>Online order management</value></data>
+  <data name="Legal.About.S1.Text" xml:space="preserve"><value>Wasla Orders is developed so that a restaurant can follow and manage its online orders from one panel.</value></data>
+  <data name="Legal.About.S1.Item1.Lead" xml:space="preserve"><value>Platform connections:</value></data>
+  <data name="Legal.About.S1.Item1" xml:space="preserve"><value>Orders from Yemeksepeti and Trendyol Go by Uber Eats{0} are collected in the same panel.</value></data>
+  <data name="Legal.About.S1.Item2.Lead" xml:space="preserve"><value>Live Screen:</value></data>
+  <data name="Legal.About.S1.Item2" xml:space="preserve"><value>Orders are followed on one screen from preparation to delivery.</value></data>
+  <data name="Legal.About.S1.Item3.Lead" xml:space="preserve"><value>Order notifications:</value></data>
+  <data name="Legal.About.S1.Item3" xml:space="preserve"><value>A new order stands out on the screen and is announced with a sound.</value></data>
+  <data name="Legal.About.S1.Item4.Lead" xml:space="preserve"><value>Reports:</value></data>
+  <data name="Legal.About.S1.Item4" xml:space="preserve"><value>The number and the amount of online orders are shown by period and by platform. Reports are offered in the Pro plan.</value></data>
+  <data name="Legal.About.S2.Heading" xml:space="preserve"><value>Wasla POS</value></data>
+  <data name="Legal.About.S2.Tagline" xml:space="preserve"><value>Sales and checkout inside the restaurant</value></data>
+  <data name="Legal.About.S2.Text" xml:space="preserve"><value>Wasla POS is an independent product developed to manage tables, open bills, counter sales and the checkout inside the restaurant.</value></data>
+  <data name="Legal.About.S2.Item1.Lead" xml:space="preserve"><value>Table and bill:</value></data>
+  <data name="Legal.About.S2.Item1" xml:space="preserve"><value>Orders are added to a table and the open bill is followed.</value></data>
+  <data name="Legal.About.S2.Item2.Lead" xml:space="preserve"><value>Counter sales:</value></data>
+  <data name="Legal.About.S2.Item2" xml:space="preserve"><value>Products are chosen on the touch screen and the sale is completed without opening a table.</value></data>
+  <data name="Legal.About.S2.Item3.Lead" xml:space="preserve"><value>Checkout:</value></data>
+  <data name="Legal.About.S2.Item3" xml:space="preserve"><value>The payment is taken and the sale is closed.</value></data>
+  <data name="Legal.About.S2.Status" xml:space="preserve"><value>Wasla POS is in development and is not on sale yet.</value></data>
+  <data name="Legal.About.S3.Heading" xml:space="preserve"><value>Other solutions we are developing</value></data>
+  <data name="Legal.About.S3.Item1.Lead" xml:space="preserve"><value>Web orders:</value></data>
+  <data name="Legal.About.S3.Item1" xml:space="preserve"><value>Lets a restaurant take orders directly from its customers through its own order page. The orders are managed in Wasla Orders.</value></data>
+  <data name="Legal.About.S3.Item2.Lead" xml:space="preserve"><value>Wasla Kurye:</value></data>
+  <data name="Legal.About.S3.Item2" xml:space="preserve"><value>Developed so that a restaurant can manage the deliveries its own couriers make.</value></data>
+  <data name="Legal.About.S3.Status" xml:space="preserve"><value>These solutions are not open to customers yet.</value></data>
+  <data name="Legal.About.S4.Heading" xml:space="preserve"><value>Who runs Wasla?</value></data>
+  <data name="Legal.About.S4.Text" xml:space="preserve"><value>Wasla is run in Türkiye by {0}. Our address and phone number are on the {1} page.</value></data>
+  <data name="Legal.Delivery.Title" xml:space="preserve"><value>Delivery and Refund Terms</value></data>
+  <data name="Legal.Delivery.MetaDescription" xml:space="preserve"><value>Provision of the service, cancellation and refunds for the paid subscriptions of businesses that buy Wasla for commercial or professional purposes.</value></data>
+  <data name="Legal.Delivery.S1.Heading" xml:space="preserve"><value>Scope</value></data>
+  <data name="Legal.Delivery.S1.Item1" xml:space="preserve"><value>These terms apply to the paid subscriptions of businesses that buy Wasla for commercial or professional purposes (“the Business”).</value></data>
+  <data name="Legal.Delivery.S1.Item2.Lead" xml:space="preserve"><value>Main product:</value></data>
+  <data name="Legal.Delivery.S1.Item2" xml:space="preserve"><value>the Wasla product on sale that the Business chooses during the purchase.</value></data>
+  <data name="Legal.Delivery.S1.Item3.Lead" xml:space="preserve"><value>Add-on service:</value></data>
+  <data name="Legal.Delivery.S1.Item3" xml:space="preserve"><value>a Wasla service on sale that is used together with the main product and charged separately.</value></data>
+  <data name="Legal.Delivery.S1.Item4" xml:space="preserve"><value>The products and services that can be bought are those shown on the purchase screen. Free pilot use is outside these terms.</value></data>
+  <data name="Legal.Delivery.S2.Heading" xml:space="preserve"><value>Provision of the service</value></data>
+  <data name="Legal.Delivery.S2.Item1" xml:space="preserve"><value>Wasla is a software service. No physical product is sent and no shipping fee is charged.</value></data>
+  <data name="Legal.Delivery.S2.Item2" xml:space="preserve"><value>After the payment is confirmed, the purchased service is prepared, and the Business is told when it is open for use.</value></data>
+  <data name="Legal.Delivery.S2.Item3" xml:space="preserve"><value>Products used over the internet are reached through the panel. Products installed on a device are used after installation and activation.</value></data>
+  <data name="Legal.Delivery.S2.Item4" xml:space="preserve"><value>Connecting an ordering platform depends on that platform’s approval and on the information the Business provides.</value></data>
+  <data name="Legal.Delivery.S2.Item5" xml:space="preserve"><value>The Business provides the necessary equipment and services, such as a computer, a printer and an internet connection.</value></data>
+  <data name="Legal.Delivery.S3.Heading" xml:space="preserve"><value>Cancellation</value></data>
+  <data name="Legal.Delivery.S3.Item1" xml:space="preserve"><value>The Business can cancel the renewal of each service it bought separately and at any time. {0} is used for this.</value></data>
+  <data name="Legal.Delivery.S3.Item2" xml:space="preserve"><value>A cancelled service continues until the end of the paid period. No fee is charged for the next period.</value></data>
+  <data name="Legal.Delivery.S4.Heading" xml:space="preserve"><value>Refunds on an ordinary cancellation</value></data>
+  <data name="Legal.Delivery.S4.Text" xml:space="preserve"><value>When the Business cancels at its own wish, no refund is made for the remaining time of a period that has started. This rule applies to monthly and yearly subscriptions. In a yearly subscription it includes the remaining months.</value></data>
+  <data name="Legal.Delivery.S5.Heading" xml:space="preserve"><value>Cases in which a refund is made</value></data>
+  <data name="Legal.Delivery.S5.Item1.Lead" xml:space="preserve"><value>Wrong or double charge:</value></data>
+  <data name="Legal.Delivery.S5.Item1" xml:space="preserve"><value>The amount charged in excess is refunded.</value></data>
+  <data name="Legal.Delivery.S5.Item2.Lead" xml:space="preserve"><value>A charge for the next period despite a cancellation:</value></data>
+  <data name="Legal.Delivery.S5.Item2" xml:space="preserve"><value>The whole amount charged is refunded.</value></data>
+  <data name="Legal.Delivery.S5.Item3.Lead" xml:space="preserve"><value>Force majeure:</value></data>
+  <data name="Legal.Delivery.S5.Item3" xml:space="preserve"><value>If the contract is terminated under {0} because of an event that lasts longer than 30 days, the fee for the remaining time is refunded.</value></data>
+  <data name="Legal.Delivery.S5.Item3.Link" xml:space="preserve"><value>section 9 of the Terms of Use</value></data>
+  <data name="Legal.Delivery.S5.Item4.Lead" xml:space="preserve"><value>Change or assignment of the contract:</value></data>
+  <data name="Legal.Delivery.S5.Item4" xml:space="preserve"><value>If the Business does not accept the change or the assignment described in {0} and terminates the contract, the fee for the remaining time is refunded.</value></data>
+  <data name="Legal.Delivery.S5.Item4.Link" xml:space="preserve"><value>section 13 of the Terms of Use</value></data>
+  <data name="Legal.Delivery.S5.Text" xml:space="preserve"><value>Rights arising from the law are reserved.</value></data>
+  <data name="Legal.Delivery.S6.Heading" xml:space="preserve"><value>Asking for a refund</value></data>
+  <data name="Legal.Delivery.S6.Text" xml:space="preserve"><value>A refund request is sent to {0} and names the service concerned. The refund goes to the credit card the payment was made with. How long it takes to appear on the card can differ by bank.</value></data>
+  <data name="Legal.Sales.Title" xml:space="preserve"><value>Distance Sales Contract</value></data>
+  <data name="Legal.Sales.MetaDescription" xml:space="preserve"><value>The terms of sale of the Wasla products, plans and services a business buys over the internet.</value></data>
+  <data name="Legal.Sales.S1.Heading" xml:space="preserve"><value>Parties</value></data>
+  <data name="Legal.Sales.S1.Item1.Lead" xml:space="preserve"><value>Service provider:</value></data>
+  <data name="Legal.Sales.S1.Item1" xml:space="preserve"><value>{0} (“Wasla”). Its address and phone number are on the {1} page. E-mail: {2}</value></data>
+  <data name="Legal.Sales.S1.Item2.Lead" xml:space="preserve"><value>Buyer:</value></data>
+  <data name="Legal.Sales.S1.Item2" xml:space="preserve"><value>The official invoice title entered during the purchase (“the Business”). It buys Wasla for commercial or professional purposes.</value></data>
+  <data name="Legal.Sales.S2.Heading" xml:space="preserve"><value>Subject and scope</value></data>
+  <data name="Legal.Sales.S2.Item1" xml:space="preserve"><value>This contract sets the terms of sale of the products, plans and services that the Business buys over the internet and that are listed in the payment summary.</value></data>
+  <data name="Legal.Sales.S2.Item2" xml:space="preserve"><value>Products and services that are not in the payment summary are not the subject of this contract.</value></data>
+  <data name="Legal.Sales.S2.Item3" xml:space="preserve"><value>One business account uses only one main product at a time.</value></data>
+  <data name="Legal.Sales.S2.Item4" xml:space="preserve"><value>The contract is only for purchases made for commercial or professional purposes. There are no sales to consumers.</value></data>
+  <data name="Legal.Sales.S2.Item5" xml:space="preserve"><value>The {0} and the {1} are part of this contract.</value></data>
+  <data name="Legal.Sales.S3.Heading" xml:space="preserve"><value>Payment summary and price</value></data>
+  <data name="Legal.Sales.S3.Text" xml:space="preserve"><value>Before the payment, each item the Business has chosen is shown on its own line:</value></data>
+  <data name="Legal.Sales.S3.Column1" xml:space="preserve"><value>Item</value></data>
+  <data name="Legal.Sales.S3.Column2" xml:space="preserve"><value>Period</value></data>
+  <data name="Legal.Sales.S3.Column3" xml:space="preserve"><value>Fee</value></data>
+  <data name="Legal.Sales.S3.Column4" xml:space="preserve"><value>VAT</value></data>
+  <data name="Legal.Sales.S3.Column5" xml:space="preserve"><value>To pay today</value></data>
+  <data name="Legal.Sales.S3.Column6" xml:space="preserve"><value>Next payment</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell1" xml:space="preserve"><value>Main product – plan</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell2" xml:space="preserve"><value>Monthly / yearly</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell3" xml:space="preserve"><value>Amount (TL)</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell4" xml:space="preserve"><value>VAT status</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell5" xml:space="preserve"><value>Amount (TL)</value></data>
+  <data name="Legal.Sales.S3.Row1.Cell6" xml:space="preserve"><value>Date / does not renew</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell1" xml:space="preserve"><value>Chosen add-on service, if any</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell2" xml:space="preserve"><value>Period</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell3" xml:space="preserve"><value>Amount (TL)</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell4" xml:space="preserve"><value>VAT status</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell5" xml:space="preserve"><value>Amount (TL)</value></data>
+  <data name="Legal.Sales.S3.Row2.Cell6" xml:space="preserve"><value>Date / does not renew</value></data>
+  <data name="Legal.Sales.S3.Row3.Cell1" xml:space="preserve"><value>Total</value></data>
+  <data name="Legal.Sales.S3.Row3.Cell5" xml:space="preserve"><value>Amount (TL)</value></data>
+  <data name="Legal.Sales.S3.Item1" xml:space="preserve"><value>What the plan covers is written in the payment summary. The add-on service line appears only if an add-on service that is on sale was chosen.</value></data>
+  <data name="Legal.Sales.S3.Item2" xml:space="preserve"><value>The price that applies in the contract is the price in the payment summary the Business approved. The approved summary is part of the contract.</value></data>
+  <data name="Legal.Sales.S4.Heading" xml:space="preserve"><value>Payment</value></data>
+  <data name="Legal.Sales.S4.Item1" xml:space="preserve"><value>The payment is taken {0} through the iyzico subscription service.</value></data>
+  <data name="Legal.Sales.S4.Item1.Strong" xml:space="preserve"><value>from a credit card</value></data>
+  <data name="Legal.Sales.S4.Item2" xml:space="preserve"><value>The fee is taken in advance at the start of the period written in the payment summary.</value></data>
+  <data name="Legal.Sales.S4.Item3" xml:space="preserve"><value>The card details are entered in iyzico’s payment form. Wasla does not see or store the card number.{0}</value></data>
+  <data name="Legal.Sales.S4.Item4" xml:space="preserve"><value>If the fee of the main product cannot be taken, Wasla says so and allows 7 days. If it is not paid in this time, the account can be suspended.</value></data>
+  <data name="Legal.Sales.S5.Heading" xml:space="preserve"><value>Automatic renewal</value></data>
+  <data name="Legal.Sales.S5.Item1" xml:space="preserve"><value>The subscription renews automatically only if the Business gives separate and explicit consent to it during the payment. The consent box is not ticked beforehand.</value></data>
+  <data name="Legal.Sales.S5.Item2" xml:space="preserve"><value>The items, amounts and periods the consent covers are written beside the box.</value></data>
+  <data name="Legal.Sales.S5.Item3" xml:space="preserve"><value>Each item with consent renews at the end of its own period for the same length of time, and its fee is taken from the registered credit card.</value></data>
+  <data name="Legal.Sales.S5.Item4" xml:space="preserve"><value>An item without consent ends at the end of the paid period.</value></data>
+  <data name="Legal.Sales.S5.Item5" xml:space="preserve"><value>The Business can cancel the renewal of each item at any time.</value></data>
+  <data name="Legal.Sales.S6.Heading" xml:space="preserve"><value>Change of the fee</value></data>
+  <data name="Legal.Sales.S6.Text" xml:space="preserve"><value>A change of the fee is announced at least 30 days beforehand and names the item concerned. The new amount applies in the next period only if the Business approves. If it does not approve, that service ends at the end of the paid period and the new amount is not charged to the card.</value></data>
+  <data name="Legal.Sales.S7.Heading" xml:space="preserve"><value>Provision of the service</value></data>
+  <data name="Legal.Sales.S7.Text" xml:space="preserve"><value>The purchased services are provided under {0}.</value></data>
+  <data name="Legal.Sales.S7.Text.Link" xml:space="preserve"><value>section 2 of the Delivery and Refund Terms</value></data>
+  <data name="Legal.Sales.S8.Heading" xml:space="preserve"><value>Cancellation and refunds</value></data>
+  <data name="Legal.Sales.S8.Item1" xml:space="preserve"><value>A cancelled service continues until the end of the paid period. On an ordinary cancellation no refund is made for the remaining time. In a yearly subscription this includes the remaining months.</value></data>
+  <data name="Legal.Sales.S8.Item2" xml:space="preserve"><value>The cases in which a refund is made are in {0}.</value></data>
+  <data name="Legal.Sales.S8.Item2.Link" xml:space="preserve"><value>section 5 of the Delivery and Refund Terms</value></data>
+  <data name="Legal.Sales.S8.Item3" xml:space="preserve"><value>Rights arising from the law are reserved.</value></data>
+  <data name="Legal.Sales.S9.Heading" xml:space="preserve"><value>Right of withdrawal</value></data>
+  <data name="Legal.Sales.S9.Text" xml:space="preserve"><value>The 14-day right of withdrawal in Law No. 6502 is given to consumers. This contract covers only purchases made for commercial or professional purposes, so this right does not apply.</value></data>
+  <data name="Legal.Sales.S10.Heading" xml:space="preserve"><value>Personal data</value></data>
+  <data name="Legal.Sales.S10.Text" xml:space="preserve"><value>The information needed for the payment and the subscription is transferred to iyzico. Which data is transferred and for which purpose is explained separately in {0}.</value></data>
+  <data name="Legal.Sales.S10.Text.Link" xml:space="preserve"><value>the Privacy Notice</value></data>
+  <data name="Legal.Sales.S11.Heading" xml:space="preserve"><value>Disputes</value></data>
+  <data name="Legal.Sales.S11.Text" xml:space="preserve"><value>Turkish law applies. The competent court is determined by law.</value></data>
+  <data name="Legal.Sales.S12.Heading" xml:space="preserve"><value>Acceptance and record</value></data>
+  <data name="Legal.Sales.S12.Item1" xml:space="preserve"><value>The person who approves for the Business declares that they are authorised to act for the Business and that the purchase is made for commercial or professional purposes.</value></data>
+  <data name="Legal.Sales.S12.Item2" xml:space="preserve"><value>The contract is concluded when approval is given on the payment page.</value></data>
+  <data name="Legal.Sales.S12.Item3" xml:space="preserve"><value>Wasla stores the approved payment summary together with the version of the contract in force at the time of approval and the time of approval.</value></data>
+  <data name="Legal.Sales.S12.Item4" xml:space="preserve"><value>The Business can save and print the contract and the payment summary.</value></data>
   <data name="Signup.Terms.Accept" xml:space="preserve"><value>I have read the {0} and the {1} annexed to them, and accept them for my business.</value></data>
   <data name="Signup.Terms.NoticeLine" xml:space="preserve"><value>How we use your data: {0}</value></data>
   <data name="Signup.Terms.Required" xml:space="preserve"><value>Accept the Terms of Use to continue.</value></data>

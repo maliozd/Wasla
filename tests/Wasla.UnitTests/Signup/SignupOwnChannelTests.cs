@@ -48,7 +48,7 @@ public sealed class SignupOwnChannelTests : IAsyncLifetime
         await client.SaveSectionsAsync();
         var page = (await client.Browser.GetAsync("/signup")).Body;
         Assert.Contains(Question, page, StringComparison.Ordinal);
-        Assert.Contains("500 TL", page, StringComparison.Ordinal);
+        Assert.Contains(OwnChannelTestKit.Price, page, StringComparison.Ordinal);
         Assert.Equal("signupOwnChannel-no", Checked(page));
 
         var saved = await SignupDraftClient.AssertOkAsync(client.SavePlanAsync(wantsOwnChannel: wants));

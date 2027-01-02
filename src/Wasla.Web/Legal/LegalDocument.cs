@@ -15,6 +15,12 @@ public abstract record LegalArgument
 
     /// <summary>A link whose text is a resource.</summary>
     public sealed record Link(string Href, string TextKey) : LegalArgument;
+
+    /// <summary>Words of the sentence that stand out.</summary>
+    public sealed record Strong(string TextKey) : LegalArgument;
+
+    /// <summary>A mark behind a statement that is not confirmed yet; nothing once it is.</summary>
+    public sealed record Unverified(bool Done, string LabelKey) : LegalArgument;
 }
 
 /// <summary>One sentence or paragraph: its resource key, an optional bold lead-in and its arguments.</summary>
@@ -24,6 +30,9 @@ public sealed record LegalText(string Key, params LegalArgument[] Arguments)
 
     /// <summary>Technical names shown under the text, such as a cookie's.</summary>
     public IReadOnlyList<string> Names { get; init; } = [];
+
+    /// <summary>A cell of a table without a text.</summary>
+    public static LegalText Empty { get; } = new(string.Empty);
 }
 
 public abstract record LegalBlock
@@ -34,21 +43,27 @@ public abstract record LegalBlock
 
     /// <summary>Rows of cells, in the order of the headings.</summary>
     /// <param name="Compact">On a phone a row is one short card: the first two cells stand without their heading.</param>
-    public sealed record Table(string[] HeadingKeys, LegalText[][] Rows, bool Compact = false) : LegalBlock;
+    /// <param name="HasTotal">The last row adds the others up.</param>
+    public sealed record Table(string[] HeadingKeys, LegalText[][] Rows, bool Compact = false, bool HasTotal = false) : LegalBlock;
 }
 
-/// <summary>A numbered section; the number comes from its place in the text.</summary>
-public sealed record LegalSection(string HeadingKey, params LegalBlock[] Blocks);
+/// <summary>A section of a text; in a legal text it is numbered by its place.</summary>
+public sealed record LegalSection(string HeadingKey, params LegalBlock[] Blocks)
+{
+    /// <summary>A line under the heading that says what the section is about.</summary>
+    public string? TaglineKey { get; init; }
+}
 
 /// <summary>A published text as a list of resource keys; <c>Views/Legal/Document.cshtml</c> renders it.</summary>
+/// <param name="Version">Null for a page that is no legal text: it has no version, no section numbers and no print button.</param>
 /// <param name="Annex">The text that belongs to this one: a page of its own, printed together with it.</param>
 public sealed record LegalDocument(
     LegalPage Page,
     string Path,
     string TitleKey,
-    string SubtitleKey,
+    string? SubtitleKey,
     string DescriptionKey,
-    string Version,
+    string? Version,
     IReadOnlyList<LegalSection> Sections,
     string? IntroKey = null,
     LegalDocument? Annex = null)
@@ -57,12 +72,17 @@ public sealed record LegalDocument(
     private const string T = "Legal.Terms.";
     private const string A = "Legal.Annex.";
     private const string C = "Legal.Cookies.";
+    private const string U = "Legal.About.";
+    private const string D = "Legal.Delivery.";
+    private const string S = "Legal.Sales.";
 
     private static readonly LegalArgument.Link ContactLink = new(PublicSiteUrls.ContactPath, LegalFramePages.ContactTitleKey);
     private static readonly LegalArgument.Link NoticeLink = new(PublicSiteUrls.UserPrivacyNoticePath, N + "Title");
     private static readonly LegalArgument.Link CookiesLink = new(PublicSiteUrls.CookiePolicyPath, C + "Title");
     private static readonly LegalArgument.Link AnnexLink = new(PublicSiteUrls.DataProcessingPath, A + "Title");
     private static readonly LegalArgument.Link AnnexReference = new(PublicSiteUrls.DataProcessingPath, A + "Reference");
+    private static readonly LegalArgument.Link TermsLink = new(PublicSiteUrls.TermsPath, T + "Title");
+    private static readonly LegalArgument.Link DeliveryLink = new(PublicSiteUrls.DeliveryTermsPath, D + "Title");
 
     /// <summary>The privacy notice (Aydınlatma Metni) for business owners and staff.</summary>
     public static LegalDocument UserNotice(LegalTextOptions facts)
@@ -97,7 +117,7 @@ public sealed record LegalDocument(
                 new(T + "S2.Heading",
                     Paragraph(T + "S2.Text"),
                     new LegalBlock.Bullets(
-                        [.. Enumerable.Range(1, 3).Select(i => new LegalText($"{T}S2.Item{i}") { LeadKey = $"{T}S2.Item{i}.Lead" })])),
+                        [.. Enumerable.Range(1, 3).Select(i => Led($"{T}S2.Item{i}"))])),
                 new(T + "S3.Heading", Paragraph(T + "S3.Text")),
                 new(T + "S4.Heading", Bullets(T + "S4.Item", 3)),
                 new(T + "S5.Heading", Bullets(T + "S5.Item", 2)),
@@ -170,11 +190,107 @@ public sealed record LegalDocument(
             ]);
     }
 
+    /// <summary>The about page (Hakkımızda): what Wasla makes, what is not on sale yet, and who runs it.</summary>
+    public static LegalDocument About(LegalTextOptions facts)
+    {
+        var (name, _, _) = FactsOf(facts);
+        var realOrders = new LegalArgument.Unverified(LegalTexts.IsDone(facts.Confirmed.RealPlatformOrders), "Legal.Unverified.PlatformOrders");
+        return new LegalDocument(
+            LegalPage.About, PublicSiteUrls.AboutPath,
+            U + "Title", U + "Subtitle", U + "MetaDescription", Version: null,
+            [
+                new(U + "S1.Heading",
+                    Paragraph(U + "S1.Text"),
+                    new LegalBlock.Bullets(Led(U + "S1.Item1", realOrders), Led(U + "S1.Item2"), Led(U + "S1.Item3"), Led(U + "S1.Item4")))
+                    { TaglineKey = U + "S1.Tagline" },
+                new(U + "S2.Heading",
+                    Paragraph(U + "S2.Text"),
+                    new LegalBlock.Bullets(Led(U + "S2.Item1"), Led(U + "S2.Item2"), Led(U + "S2.Item3")),
+                    Paragraph(U + "S2.Status"))
+                    { TaglineKey = U + "S2.Tagline" },
+                new(U + "S3.Heading", new LegalBlock.Bullets(Led(U + "S3.Item1"), Led(U + "S3.Item2")), Paragraph(U + "S3.Status")),
+                new(U + "S4.Heading", Paragraph(U + "S4.Text", name, ContactLink))
+            ],
+            IntroKey: U + "Intro");
+    }
+
+    /// <summary>
+    /// The delivery and refund terms (Teslimat ve İade Şartları) of paid subscriptions; part of the distance sales contract,
+    /// with its version.
+    /// </summary>
+    public static LegalDocument DeliveryTerms(LegalTextOptions facts)
+    {
+        var (_, email, _) = FactsOf(facts);
+        var cancellation = new LegalArgument.Fact(facts.CancellationEmail, "Legal.Fact.CancellationEmail", IsEmail: true);
+        return new LegalDocument(
+            LegalPage.DeliveryTerms, PublicSiteUrls.DeliveryTermsPath,
+            D + "Title", SubtitleKey: null, D + "MetaDescription", LegalTexts.SalesContractVersion,
+            [
+                new(D + "S1.Heading", new LegalBlock.Bullets(new(D + "S1.Item1"), Led(D + "S1.Item2"), Led(D + "S1.Item3"), new(D + "S1.Item4"))),
+                new(D + "S2.Heading", Bullets(D + "S2.Item", 5)),
+                new(D + "S3.Heading", new LegalBlock.Bullets(new(D + "S3.Item1", cancellation), new(D + "S3.Item2"))),
+                new(D + "S4.Heading", Paragraph(D + "S4.Text")),
+                new(D + "S5.Heading",
+                    new LegalBlock.Bullets(
+                        Led(D + "S5.Item1"),
+                        Led(D + "S5.Item2"),
+                        Led(D + "S5.Item3", SectionLink(PublicSiteUrls.TermsPath, 9, D + "S5.Item3.Link")),
+                        Led(D + "S5.Item4", SectionLink(PublicSiteUrls.TermsPath, 13, D + "S5.Item4.Link"))),
+                    Paragraph(D + "S5.Text")),
+                new(D + "S6.Heading", Paragraph(D + "S6.Text", email))
+            ]);
+    }
+
+    /// <summary>
+    /// The distance sales contract (Mesafeli Satış Sözleşmesi). There is no purchase yet, so neutral words stand where a
+    /// contract names the buyer and the chosen items.
+    /// </summary>
+    public static LegalDocument SalesContract(LegalTextOptions facts)
+    {
+        var (name, email, _) = FactsOf(facts);
+        var paymentFlow = new LegalArgument.Unverified(LegalTexts.IsDone(facts.Confirmed.PaymentFlow), "Legal.Unverified.PaymentFlow");
+        LegalText[] Row(int row) => [.. Enumerable.Range(1, 6).Select(cell => Cell(S + "S3.", row, cell))];
+        return new LegalDocument(
+            LegalPage.SalesContract, PublicSiteUrls.SalesContractPath,
+            S + "Title", SubtitleKey: null, S + "MetaDescription", LegalTexts.SalesContractVersion,
+            [
+                new(S + "S1.Heading", new LegalBlock.Bullets(Led(S + "S1.Item1", name, ContactLink, email), Led(S + "S1.Item2"))),
+                new(S + "S2.Heading", new LegalBlock.Bullets(
+                    new(S + "S2.Item1"), new(S + "S2.Item2"), new(S + "S2.Item3"), new(S + "S2.Item4"), new(S + "S2.Item5", TermsLink, DeliveryLink))),
+                new(S + "S3.Heading",
+                    Paragraph(S + "S3.Text"),
+                    new LegalBlock.Table(
+                        Headings(S + "S3.", 6),
+                        [
+                            Row(1),
+                            Row(2),
+                            [Cell(S + "S3.", 3, 1), LegalText.Empty, LegalText.Empty, LegalText.Empty, Cell(S + "S3.", 3, 5), LegalText.Empty]
+                        ],
+                        HasTotal: true),
+                    Bullets(S + "S3.Item", 2)),
+                new(S + "S4.Heading", new LegalBlock.Bullets(
+                    new(S + "S4.Item1", new LegalArgument.Strong(S + "S4.Item1.Strong")), new(S + "S4.Item2"), new(S + "S4.Item3", paymentFlow), new(S + "S4.Item4"))),
+                new(S + "S5.Heading", Bullets(S + "S5.Item", 5)),
+                new(S + "S6.Heading", Paragraph(S + "S6.Text")),
+                new(S + "S7.Heading", Paragraph(S + "S7.Text", SectionLink(PublicSiteUrls.DeliveryTermsPath, 2, S + "S7.Text.Link"))),
+                new(S + "S8.Heading", new LegalBlock.Bullets(
+                    new(S + "S8.Item1"), new(S + "S8.Item2", SectionLink(PublicSiteUrls.DeliveryTermsPath, 5, S + "S8.Item2.Link")), new(S + "S8.Item3"))),
+                new(S + "S9.Heading", Paragraph(S + "S9.Text")),
+                new(S + "S10.Heading", Paragraph(S + "S10.Text", new LegalArgument.Link(PublicSiteUrls.UserPrivacyNoticePath, S + "S10.Text.Link"))),
+                new(S + "S11.Heading", Paragraph(S + "S11.Text")),
+                new(S + "S12.Heading", Bullets(S + "S12.Item", 4))
+            ]);
+    }
+
+    /// <summary>The anchor of a numbered section on its text's page.</summary>
+    public static string SectionId(int number) => $"legal-{number}";
+
     /// <summary>Every resource key of the text and its annex, in reading order.</summary>
     public IEnumerable<string> Keys()
     {
         yield return TitleKey;
-        yield return SubtitleKey;
+        if (SubtitleKey is not null)
+            yield return SubtitleKey;
         if (IntroKey is not null)
             yield return IntroKey;
         foreach (var key in Sections.SelectMany(KeysOf))
@@ -189,14 +305,32 @@ public sealed record LegalDocument(
     private static IEnumerable<string> KeysOf(LegalSection section) =>
         section.Blocks
             .SelectMany(block => (block is LegalBlock.Table table ? table.HeadingKeys : [])
-                .Concat(TextsOf(block).SelectMany(text => text.LeadKey is { } lead ? new[] { lead, text.Key } : [text.Key])))
-            .Prepend(section.HeadingKey);
+                .Concat(TextsOf(block).SelectMany(KeysOf)))
+            .Prepend(section.TaglineKey)
+            .Prepend(section.HeadingKey)
+            .OfType<string>();
+
+    /// <summary>The sentence with its lead-in and the words written for it alone, such as a link's.</summary>
+    private static IEnumerable<string> KeysOf(LegalText text) =>
+    [
+        .. text.LeadKey is { } lead ? new[] { lead } : [],
+        text.Key,
+        .. text.Arguments
+            .Select(argument => argument switch
+            {
+                LegalArgument.Link link => link.TextKey,
+                LegalArgument.Strong strong => strong.TextKey,
+                _ => null
+            })
+            .OfType<string>()
+            .Where(key => key.StartsWith(text.Key + ".", StringComparison.Ordinal))
+    ];
 
     private static IEnumerable<LegalText> TextsOf(LegalBlock block) => block switch
     {
         LegalBlock.Paragraph paragraph => [paragraph.Text],
         LegalBlock.Bullets bullets => bullets.Items,
-        LegalBlock.Table table => table.Rows.SelectMany(row => row),
+        LegalBlock.Table table => table.Rows.SelectMany(row => row).Where(cell => cell.Key.Length > 0),
         _ => throw new ArgumentOutOfRangeException(nameof(block))
     };
 
@@ -204,6 +338,11 @@ public sealed record LegalDocument(
 
     private static LegalBlock.Bullets Bullets(string prefix, int count) =>
         new([.. Enumerable.Range(1, count).Select(i => new LegalText(prefix + i))]);
+
+    /// <summary>A text with a bold lead-in of its own.</summary>
+    private static LegalText Led(string key, params LegalArgument[] arguments) => new(key, arguments) { LeadKey = key + ".Lead" };
+
+    private static LegalArgument.Link SectionLink(string path, int number, string textKey) => new($"{path}#{SectionId(number)}", textKey);
 
     private static LegalBlock.Table Table(string prefix, int columns, int rows) =>
         new(Headings(prefix, columns),

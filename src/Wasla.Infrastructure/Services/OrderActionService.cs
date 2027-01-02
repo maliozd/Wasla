@@ -472,8 +472,8 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
     Task<OrderActionResult> IDeliveryOrderSteps.DepartAsync(Guid tenantId, Guid orderId, Guid deliveryId, DeliveryActor actor, CancellationToken ct) =>
         LeaveAsync(tenantId, orderId, new CourierDeparture(deliveryId, actor), ct);
 
-    Task<OrderActionResult> IDeliveryOrderSteps.CompleteAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
-        MarkDeliveredAsync(tenantId, orderId, ct);
+    Task<OrderActionResult> IDeliveryOrderSteps.CompleteAsync(Guid tenantId, Guid orderId, DateTime deliveredAtUtc, CancellationToken ct) =>
+        CompleteAsync(tenantId, orderId, deliveredAtUtc, ct);
 
     /// <summary>The courier's delivery an "on the way" step is taken for (WAS-373), and who takes it.</summary>
     private sealed record CourierDeparture(Guid DeliveryId, DeliveryActor Actor);
@@ -499,6 +499,9 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
     // and order type), and the call is recorded before it is made (WAS-320). A Yemeksepeti delivery has no delivered
     // report, so it is completed in Wasla alone.
     public Task<OrderActionResult> MarkDeliveredAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
+        CompleteAsync(tenantId, orderId, deliveredAtUtc: null, ct);
+
+    private Task<OrderActionResult> CompleteAsync(Guid tenantId, Guid orderId, DateTime? deliveredAtUtc, CancellationToken ct) =>
         TransitionLifecycleAsync(
             tenantId,
             orderId,
@@ -513,7 +516,8 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
                 : null,
             requiredCurrentFor: static order => OrderDeliveryPolicy.RestaurantCompletesFrom(order.Platform, order.FulfillmentMode),
             recordsCall: static _ => true,
-            endsInWaslaAlone: static order => OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla(order.Platform, order.FulfillmentMode));
+            endsInWaslaAlone: static order => OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla(order.Platform, order.FulfillmentMode),
+            deliveredAtUtc: deliveredAtUtc);
 
     private delegate Task LifecyclePlatformCall(
         IFoodPlatformClient client,
@@ -533,7 +537,8 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         Func<Order, OrderStatus?>? requiredCurrentFor = null,
         Func<Order, bool>? recordsCall = null,
         Func<Order, bool>? endsInWaslaAlone = null,
-        CourierDeparture? departure = null)
+        CourierDeparture? departure = null,
+        DateTime? deliveredAtUtc = null)
     {
         if (await RefusesTenantAsync(tenantId, orderId, ct))
             return new OrderActionResult(false, "Orders.ActionFailed");
@@ -581,7 +586,7 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         // was removed or changed its store can still be completed. An order without a provider (WAS-411) has only such steps.
         if (toldLater || !FoodPlatforms.HasProvider(order.Platform) || endsInWaslaAlone?.Invoke(order) == true)
         {
-            if (await CommitTransitionAsync(db, orderId, requiredCurrent, nextStatus, CancellationToken.None, actor: actor) is not { } localVersion)
+            if (await CommitTransitionAsync(db, orderId, requiredCurrent, nextStatus, CancellationToken.None, actor: actor, deliveredAtUtc: deliveredAtUtc) is not { } localVersion)
                 return new OrderActionResult(false, "Orders.InvalidStatusForAction");
 
             await PublishChangedAsync(tenantId, orderId, localVersion);
@@ -666,7 +671,7 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
             return new OrderActionResult(false, "Orders.OrderActionFailed");
         }
 
-        if (await CommitTransitionAsync(db, orderId, requiredCurrent, nextStatus, CancellationToken.None, actor: actor) is not { } version)
+        if (await CommitTransitionAsync(db, orderId, requiredCurrent, nextStatus, CancellationToken.None, actor: actor, deliveredAtUtc: deliveredAtUtc) is not { } version)
             return StatusChangedAfterProviderCall(orderId, order.Platform, requiredCurrent, nextStatus);
 
         await PublishChangedAsync(tenantId, orderId, version);
@@ -776,6 +781,7 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
     /// same statement as a Cancelled status, so the two cannot differ; without it the origin stays unknown. Every
     /// transition clears a recorded provider call (WAS-320): the step it recorded is now settled. The order's courier
     /// delivery, when it has one, follows in the same transaction (WAS-373); <paramref name="actor"/> took the step.
+    /// <paramref name="deliveredAtUtc"/> is when a courier handed the order over, if that is known and earlier than now (WAS-428).
     /// </summary>
     private static Task<long?> CommitTransitionAsync(
         TenantDbContext db,
@@ -786,12 +792,14 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         RecordedCancellation? cancellation = null,
         OrderMilestoneSource milestoneSource = OrderMilestoneSource.OperatorAction,
         string? calledPackage = null,
-        DeliveryActor? actor = null) =>
+        DeliveryActor? actor = null,
+        DateTime? deliveredAtUtc = null) =>
         CommitTransitionAsync(
-            db, orderId, db.Orders.Where(o => o.Id == orderId && o.InternalStatus == requiredCurrent), nextStatus, ct, cancellation, milestoneSource, calledPackage, actor);
+            db, orderId, db.Orders.Where(o => o.Id == orderId && o.InternalStatus == requiredCurrent), nextStatus, ct, cancellation, milestoneSource, calledPackage, actor,
+            deliveredAtUtc);
 
     /// <param name="claimed">The order while it may still take the step.</param>
-    /// <inheritdoc cref="CommitTransitionAsync(TenantDbContext, Guid, OrderStatus, OrderStatus, CancellationToken, RecordedCancellation?, OrderMilestoneSource, string?, DeliveryActor?)"/>
+    /// <inheritdoc cref="CommitTransitionAsync(TenantDbContext, Guid, OrderStatus, OrderStatus, CancellationToken, RecordedCancellation?, OrderMilestoneSource, string?, DeliveryActor?, DateTime?)"/>
     private static async Task<long?> CommitTransitionAsync(
         TenantDbContext db,
         Guid orderId,
@@ -801,9 +809,11 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         RecordedCancellation? cancellation = null,
         OrderMilestoneSource milestoneSource = OrderMilestoneSource.OperatorAction,
         string? calledPackage = null,
-        DeliveryActor? actor = null)
+        DeliveryActor? actor = null,
+        DateTime? deliveredAtUtc = null)
     {
         var nowUtc = DateTime.UtcNow;
+        var deliveredAt = deliveredAtUtc < nowUtc ? deliveredAtUtc : nowUtc;
         OrderCancellationOrigin? origin = cancellation?.Origin;
         FoodPlatform? reasonPlatform = cancellation?.ReasonPlatform;
         int? reasonCode = cancellation?.ReasonCode;
@@ -861,7 +871,8 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
                 .SetProperty(o => o.UpdatedAt, nowUtc), ct),
             OrderStatus.Delivered => await claimed.ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.InternalStatus, nextStatus)
-                .SetProperty(o => o.DeliveredAt, o => o.DeliveredAt ?? nowUtc)
+                // A departure the platform reported late may be stored with a later time than the handover.
+                .SetProperty(o => o.DeliveredAt, o => o.DeliveredAt ?? (o.OnTheWayAt > deliveredAt ? o.OnTheWayAt : deliveredAt))
                 .SetProperty(o => o.DeliveredAtSource, o => o.DeliveredAt == null ? source : o.DeliveredAtSource)
                 .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
                 .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)

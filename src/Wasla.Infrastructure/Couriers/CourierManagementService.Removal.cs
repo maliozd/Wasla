@@ -152,7 +152,7 @@ internal sealed partial class CourierManagementService
             delivery = await db.Deliveries.AsNoTracking().SingleAsync(d => d.Id == delivery.Id, ct).ConfigureAwait(false);
         }
 
-        await DeliveryRecords.BringBackAsync(db, delivery, UndeliveredReason.CourierRemoved, actor, nowUtc, ct).ConfigureAwait(false);
+        await DeliveryRecords.BringBackAsync(db, delivery, UndeliveredReason.CourierRemoved, actor, nowUtc, nowUtc, ct).ConfigureAwait(false);
         return true;
     }
 

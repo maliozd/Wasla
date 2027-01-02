@@ -19,5 +19,9 @@ internal interface IDeliveryOrderSteps
     Task<OrderActionResult> DepartAsync(Guid tenantId, Guid orderId, Guid deliveryId, DeliveryActor actor, CancellationToken ct);
 
     /// <summary>"Delivered" for an order whose delivery is already recorded as delivered.</summary>
-    Task<OrderActionResult> CompleteAsync(Guid tenantId, Guid orderId, CancellationToken ct);
+    /// <param name="deliveredAtUtc">
+    /// When it was handed over, which the order keeps, but never earlier than its departure. The platform is told the time
+    /// of the call.
+    /// </param>
+    Task<OrderActionResult> CompleteAsync(Guid tenantId, Guid orderId, DateTime deliveredAtUtc, CancellationToken ct);
 }
