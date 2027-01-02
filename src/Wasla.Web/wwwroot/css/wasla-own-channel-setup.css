@@ -317,7 +317,7 @@ body.wasla-tenant.wasla-app .wasla-setup [data-domain-answer="LooksFree"] ~ .was
   :root[dir="rtl"] .wasla-setup__frame-page > iframe { transform-origin: 100% 0; }
 
   .wasla-setup__address { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 11rem; column-gap: 2.75rem; }
-  .wasla-setup__domain { align-self: end; margin-bottom: 2.8125rem; }
+  .wasla-setup__domain { grid-column: 1; align-self: end; margin-bottom: 2.8125rem; }
   .wasla-setup__address-text { min-width: 0; container-type: inline-size; }
   .wasla-setup .wasla-setup__card { display: block; grid-area: 1 / 2 / span 2; margin-top: 0; }
   .wasla-setup__card[hidden] { display: none; }

@@ -422,6 +422,7 @@
     if (preview) preview.bind();
     if (review()) {
       root.WaslaShareCard.bind(pane());
+      bindDomain(pane());
       showPreview({ moved: true });
       return;
     }
