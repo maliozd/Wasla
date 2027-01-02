@@ -16,14 +16,14 @@ Customers order on the restaurant's own page, at [an address of its own](#the-ad
 
 An add-on of 500 TL a month, VAT included, separate from the plans. The amount is in one place, `OwnChannelPrice.Monthly`; every page and email formats it from there, and no translated text holds it. Having the right costs nothing: [the charge](#the-charge) starts after the page is published, and Wasla charges nothing automatically.
 
-Two more are decided but not built, and come after the pilot: a custom design, 2,000 TL once (WAS-423), and the restaurant's own domain, 350 TL a month more (WAS-424), VAT included as well. When the domain ends, the standard address keeps working while the channel's own add-on is active.
+[A domain of the restaurant's own](#a-domain-of-the-restaurants-own-was-424) costs 399 TL a month more, VAT included, in `OwnChannelPrice.DomainMonthly`; today it can be requested, and the team sets it up by hand. When the domain ends, the standard address keeps working while the channel's own add-on is active. A custom design, 2,000 TL once with VAT (WAS-423), is decided but not built, and comes after the pilot.
 
 - **The Owner opens it at once** (`IOwnChannelRightService.OpenAsync`), with one press on [the introduction](#the-introduction-was-410) or with "yes" at signup ([signup-registration.md](../architecture/signup-registration.md#web-orders-question)), where the tenant gets it in the transaction that creates it. No request, no waiting and no email. What opens is the setup: the menu, the settings and the private preview. Customers still reach nothing.
 - **The team can end it and give it again** on the business's page (`SetAsync`, `_OwnChannelRight.cshtml`, `POST /admin/restaurants/{id}/own-channel`, `OwnChannelRightsController`). Ending it asks first. After that the restaurant cannot open it again by itself: the introduction's address says so in plain words, with Wasla's support address. Only a business on Wasla Orders can have the right; ending it always works.
 - **Every change is recorded** in `OwnChannelRightChanges`, in the same transaction: given or ended, when, and by whom (`AdminUserId` for the team, `UserId` for the Owner, neither for signup). Setting what is already set writes nothing, so a repeated provisioning or two presses at once are one record.
 - **When it counts.** `IOwnChannelGate` reads CentralDb on every call and caches nothing, so a change counts from the next request. It is open only for an active tenant assigned to Wasla Orders that has the right.
 - **Without it** every panel address of the order page answers 404 (`[OwnChannelRequired]`). The Owner then has the introduction while the channel is released; for everyone else no panel page names the channel. The sidebar asks the gate for an Owner or a Manager, one CentralDb read per page (`IOwnChannelGate.GetAccessAsync`: none, offered, open or ended); when that read fails, the link is hidden and the page still opens.
-- **Ending it stops new orders only,** and closes a request to publish that waits. Open orders are finished as usual. The settings, the catalog and `IsPublished` stay, so a page that was published when the right ended is **published again at once** when the right is given again.
+- **Ending it stops new orders only,** and closes the requests that wait. Open orders are finished as usual. The settings, the catalog and `IsPublished` stay, so a page that was published when the right ended is **published again at once** when the right is given again.
 
 ### Publishing for the first time (WAS-410)
 
@@ -31,10 +31,10 @@ The restaurant asks, the Wasla team approves. `IOwnChannelPublishingService` is 
 
 1. **"Yayına al" on [the setup page](#the-setup-page-was-410).** It is refused while [something is missing](#the-order-pages-settings). Otherwise it stores an open `OwnChannelRequests` row and tells the team by email. The first time only the Owner can ask, because a charge follows; a Manager reads that sentence in the button's place. In the button's place then stands that the request has arrived, for every Owner and after a reload. The menu and the settings stay editable; when something is taken away again meanwhile, the page says what is missing now.
 2. **The payment step** (`IOwnChannelPaymentStep`) stands between the press and the row. Until a payment provider is connected it lets every request pass and stores `NotCollected`. No form asks for a card, and no sentence or record says that money was received. With a provider, this step takes the payment and replaces the team's approval.
-3. **The team** sees the count "Web orders" in the Admin menu, the list `/admin/own-channel-requests` and the request's own page. **Approving** checks the same conditions again. If something is missing now, the page says what, and nothing is published. Otherwise the page is published and the Owner who asked gets an email, or every active Owner when that person is no Owner any more. **Declining** needs a reason of at most 500 characters. The restaurant reads it in its panel and can ask again. As for store change requests, a decline sends no email.
+3. **The team** sees the count "Web orders" in the Admin menu, the list `/admin/own-channel-requests`, which says what each business asks for, and the request's own page. **Approving** checks the same conditions again. If something is missing now, the page says what, and nothing is published. Otherwise the page is published and the Owner who asked gets an email, or every active Owner when that person is no Owner any more. **Declining** needs a reason of at most 500 characters. The restaurant reads it in its panel and can ask again. As for store change requests, a decline sends no email.
 4. **Afterwards** the Owner and the Manager close and open the page themselves, without a request.
 
-A filtered unique index allows one open request per tenant and kind, so two presses at once are one request with one email. An approval and a decline at the same moment are one answer: each updates the row only while it is open. Requests of an inactive business, of one on Wasla POS or of one without the right do not wait for the team and are not counted. `OwnChannelRequestKind` has room for another kind of request; publishing is the only one.
+A filtered unique index allows one open request per tenant and kind, so two presses at once are one request with one email. An approval and a decline at the same moment are one answer: each updates the row only while it is open. Requests of an inactive business, of one on Wasla POS or of one without the right do not wait for the team and are not counted. `OwnChannelRequestKind` says what is asked for: publishing, or [a domain](#a-domain-of-the-restaurants-own-was-424). Both are stored and told to the team in one place, `OwnChannelRequests`.
 
 **Emails are best effort,** sent after the commit ([../operations/email.md](../operations/email.md)). A failed one changes nothing; Central Admin and the panel show the stored state.
 
@@ -43,6 +43,29 @@ A filtered unique index allows one open request per tenant and kind, so two pres
 Free from the first publishing until the business's next monthly payment; that payment is the first one that holds the price. There are no part-month amounts (owner, 2027-01-02). The day of the first publishing is the approval's `DecidedAtUtc`, and stopping the page or publishing it again does not move it. A business that pays its plan once a year has no monthly payment to add the price to: its page is free for the first month and then charged monthly, apart from the plan.
 
 `OwnChannelCharge.StartsAt` calculates the day. Central Admin shows it on the business's page, or that the payment day is not known. The restaurant reads the rule without a date, in the words for its plan (monthly or yearly): under the introduction's button, beside "Yayına al" and in the email once the page is public. Nothing collects the amount.
+
+### A domain of the restaurant's own (WAS-424)
+
+One row under the page's address on [the setup page](#the-setup-page-was-410), from the moment the page is ready: "Kendi alan adınız olsun". It is a request and nothing more. Wasla buys no domain, connects none and takes no payment here; the team speaks with the restaurant and does the rest by hand.
+
+- **Choosing a name.** The Owner types a name and presses "Bak". The answer is "müsait görünüyor", "alınmış" or that Wasla could not look, and never a promise: a name can be reserved, or taken a moment later. "Talep aç" stands under every answer but "alınmış". With "Alan adım zaten var" the Owner writes a domain the restaurant has, and nothing is looked up.
+- **Only a domain name is accepted** (`OwnDomainName`): letters, digits and hyphens with an ending. A copied address loses its scheme, `www.` and path. Turkish letters are stored as the registries write them (`xn--…`) and shown as they are read. The address is never opened.
+- **The request** is an `OwnChannelRequests` row of the kind `Domain` with the name and whether the restaurant says it owns it (`IOwnChannelDomainService`). It goes the way of [the first publishing](#publishing-for-the-first-time-was-410): one open request, the same list, the same email to the team. It waits apart from a request to publish.
+- **The team** presses "Görüşüldü olarak kapat" once it spoke with the restaurant, which only takes the request off the list: no charge starts and no email is sent. The row then says that the two spoke. Declining needs a reason; the row shows it, and the Owner can ask again.
+- **Who sees it:** the Owner, because the domain costs more every month. A Manager sees the row once there is a request.
+
+**Looking a name up** (`IDomainNameLookup`, `DomainNameLookup`) asks the public registry of the ending, from the server:
+
+| Ending | How | Address |
+| --- | --- | --- |
+| `.com`, `.net` | RDAP | `rdap.verisign.com` |
+| `.org` | RDAP | `rdap.publicinterestregistry.org` |
+| `.tr` and the open second levels such as `.com.tr` | WHOIS, port 43, only with [its switch](#settings-of-the-deployment) | `whois.trabis.gov.tr` |
+| Any other, and a name below a domain | not asked | – |
+
+The RDAP addresses are those of IANA's list (`data.iana.org/rdap/dns.json`, read on 2027-01-02), which has no service for `.tr`. They are fixed in the code, redirects are not followed, and nothing but the name goes along. An answer counts only in RDAP's own format, so a service that moved does not make every name look free. The Owner waits at most 4 seconds. An answer is kept for 10 minutes, and a restaurant has 20 questions in 10 minutes, counted per process; past that, and without an answer, Wasla says that it could not look.
+
+The registries' terms (Verisign, Public Interest Registry) allow questions for information and forbid automated mass questions. The published rules of the `.tr` registry say nothing for or against questions sent by a program, so it is not asked until the owner decides.
 
 ### The introduction (WAS-410)
 
@@ -62,7 +85,7 @@ A source that fails is passed over without a message. The page says under the bu
 
 Web orders (`/own-channel`) is one page for the Owner and the Manager: the setup on one side, the restaurant's own order page on the other (owner's drawing, 2027-01-02). The order is menu, delivery and payment, phone, hours, and then "Yayına al". A finished step is one line with what was set and "Değiştir".
 
-- **Every state has an address.** `?step=menu|delivery|phone|hours` opens a step, `&product={id}` a product, `&add={category}` a new one, `&category={id}` a category and `&category=new` a new one. Without a step the page opens the first one that is not finished. `OwnChannelSetupPage` decides what is shown and `OwnChannelSetupUrls` writes the addresses, so every press is a link or a form, and the page works without a script.
+- **Every state has an address.** `?step=menu|delivery|phone|hours` opens a step, `&product={id}` a product, `&add={category}` a new one, `&category={id}` a category and `&category=new` a new one. `?domain=new|own` opens the row for [a domain](#a-domain-of-the-restaurants-own-was-424). Without a step the page opens the first one that is not finished. `OwnChannelSetupPage` decides what is shown and `OwnChannelSetupUrls` writes the addresses, so every press is a link or a form, and the page works without a script.
 - **The script** (`own-channel/setup.js`) asks for the same addresses and puts only the left side in its place, so the preview stays where it is.
 - **What is typed is not lost.** What is not saved yet stays in this tab (`sessionStorage`, `Wasla.setup.typed`) over a reload, a change of language and a look at another step. A refused form comes back with everything that was typed. An open product or category with changes is saved when something else of the page is pressed; a refusal keeps the page where it is, with the focus on the field.
 - **On a phone** the order page is the second tab, "Sayfanız".
@@ -256,6 +279,7 @@ copy.
 | --- | --- |
 | `Wasla:OwnChannel:Enabled` | `true` releases the channel. Missing or `false`: no page can be published or approved and none takes an order, also one that was published before; the introduction answers 404, and signup neither asks nor takes a "yes" |
 | `Wasla:OwnChannel:CustomerPrivacyNoticeUrl` | The approved privacy notice customers see before they order, an absolute `http` or `https` address. Without it the channel counts as not released |
+| `Wasla:OwnChannel:DomainLookup:TrEnabled` | `true` asks the `.tr` registry whether [a domain name](#a-domain-of-the-restaurants-own-was-424) is taken. Missing or `false`: a `.tr` name can be requested, unchecked. Keep it off until the owner decides; the registry's rules neither allow nor forbid it. The server needs a way out to `whois.trabis.gov.tr`, port 43 |
 | `Wasla:OwnChannel:MenuImport:TrendyolGoCopyEnabled` | `true` lets every restaurant with an active Trendyol Go connection copy its menu from there. Missing or `false`: the way is not offered. Keep it off until the owner says that Trendyol Go allows its menu data on another sales page |
 
 None of them holds a secret. The right, the settings and the catalog can be prepared while the channel is not released.
