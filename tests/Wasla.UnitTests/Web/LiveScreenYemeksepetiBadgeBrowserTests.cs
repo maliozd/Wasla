@@ -327,13 +327,16 @@ public sealed class LiveScreenYemeksepetiBadgeBrowserTests
             .ExecuteUpdateAsync(s => s.SetProperty(l => l.LastOrderFailureAtUtc, at), ct);
     }
 
-    /// <summary>The restaurant's local time as Turkish shows it: the time of day today, with the date before that.</summary>
+    /// <summary>
+    /// The restaurant's local time as the Turkish screen shows it: the time of day today, with the short date before that,
+    /// whose day has no leading zero ("1.01.2027 23:10"). A run soon after Türkiye midnight sees yesterday's date.
+    /// </summary>
     private static string TurkishTime(DateTime utc)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
         var local = TimeZoneInfo.ConvertTimeFromUtc(utc, zone);
         var today = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone).Date;
-        return local.ToString(local.Date == today ? "HH:mm" : "dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
+        return local.ToString(local.Date == today ? "HH:mm" : "d.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
     }
 
     private static async Task SaveScreenshotAsync(HeadlessChromium browser, string name, CancellationToken ct)

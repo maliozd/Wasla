@@ -266,6 +266,12 @@ test("the script only displays the server's answer: no request, no realtime tran
     assert.equal(source.includes(copy), false, copy);
 });
 
+test("just after midnight in Türkiye, Turkish shows an order of the evening before with its short date, the day without a leading zero", () => {
+  // 02:10 on 2 January; the order came at 23:10 on 1 January.
+  assert.equal(status.formatSyncTime("2027-01-01T20:10:00Z", "2027-01-01T23:10:00Z", "tr-TR", "Europe/Istanbul"), "1.01.2027 23:10");
+  assert.equal(status.formatSyncTime("2027-01-01T22:10:00Z", "2027-01-01T23:10:00Z", "tr-TR", "Europe/Istanbul"), "01:10");
+});
+
 test("sync times use the Gregorian calendar in every culture, chosen explicitly for Arabic (WAS-130)", () => {
   const original = Intl.DateTimeFormat;
   const requested = [];
