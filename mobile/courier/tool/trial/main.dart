@@ -1,45 +1,69 @@
-// The app with a small bar on top that presses the courier's steps, before their screens exist. Never given to a courier.
+// The app alone on a phone, with a server inside it that knows an invented trip and the code 418 207. Never given to a
+// courier. The blue bar makes the server do what a restaurant, a platform or a missing connection would do.
 //
-// Against a server on the developer's computer (the emulator reaches it as 10.0.2.2, and flight mode cuts it off):
-//   flutter build apk -t tool/trial/main.dart --dart-define=COURIER_API=http://10.0.2.2:59451
-//
-// Alone, with a server inside the phone that knows invented data and the code 418 207:
 //   flutter build apk -t tool/trial/main.dart --dart-define=COURIER_API=http://127.0.0.1:59459
 //
 // The address is always given: the background work reads it as well, and without one it is the real Wasla.
 import 'package:courier/app.dart';
+import 'package:courier/round/courier_package.dart';
 import 'package:courier/screens/home_screen.dart';
 import 'package:courier/start.dart';
 import 'package:flutter/material.dart';
 
 import '../../test/support/server.dart';
 
-const _address = String.fromEnvironment('COURIER_API');
 const _insideThePhone = 'http://127.0.0.1:59459';
 
-TestServer? _inside;
+late final TestServer _server;
 
 Future<void> main() async {
-  if (_address.isEmpty) throw StateError('A trial build needs COURIER_API.');
-  if (_address != _insideThePhone) return startCourier(home: const _Trial());
-  final server = await TestServer.start(port: Uri.parse(_address).port);
-  server
+  if (const String.fromEnvironment('COURIER_API') != _insideThePhone) {
+    throw StateError('The trial app needs COURIER_API=$_insideThePhone.');
+  }
+  _server = await TestServer.start(port: Uri.parse(_insideThePhone).port);
+  _server
     ..token = 'trial'
     ..codes['418207'] = 'trial'
-    ..packages = [
-      testPackage('a')..['number'] = '149',
-      {
-        ...testPackage('b'),
-        'number': '151',
-        'platform': 'trendyol_go',
-        'customer': {
-          'name': 'Selin K.',
-          'address': {'text': 'Deneme Cad. No:52 K:1 D:2'},
-        },
-      },
-    ];
-  _inside = server;
+    ..plays = true;
+  _newTrip();
   await startCourier(home: const _Trial());
+}
+
+void _newTrip() {
+  _server.packages = [
+    _package('149', street: 'Çınar Sokağı', door: '14', payment: {'method': 'cash', 'amount': 340.0}),
+    {
+      ..._package('151', payment: {'method': 'card', 'amount': 285.5, 'cash': null}),
+      'platform': 'trendyol_go',
+      'customer': {
+        'name': 'Selin K.',
+        'phone': '0850 000 00 00',
+        'address': {'text': 'Deneme Cad. No:52 K:1 D:2'},
+      },
+    },
+    _package('152', street: 'Kurgu Sokağı', door: '7', payment: {'toCollect': false, 'method': 'card', 'cash': null}),
+  ];
+}
+
+JsonMap _package(String number, {required JsonMap payment, String street = '', String door = ''}) {
+  final package = testPackage('$number-${DateTime.now().millisecondsSinceEpoch}');
+  final customer = package['customer']! as JsonMap;
+  return {
+    ...package,
+    'number': number,
+    'orderedAt': DateTime.now().toUtc().subtract(const Duration(minutes: 14)).toIso8601String(),
+    'assignedAt': DateTime.now().toUtc().toIso8601String(),
+    'payment': {...package['payment']! as JsonMap, ...payment},
+    'customer': {
+      ...customer,
+      'address': {
+        ...customer['address']! as JsonMap,
+        'text': '$street $door, Kurgu Mahallesi',
+        'street': street,
+        'houseNumber': door,
+      },
+    },
+  };
 }
 
 class _Trial extends StatelessWidget {
@@ -53,19 +77,19 @@ class _Trial extends StatelessWidget {
         child: SafeArea(
           bottom: false,
           child: SizedBox(
-            height: 44,
+            height: 40,
             width: double.infinity,
             child: InkWell(
               onTap: () => showModalBottomSheet<void>(
                 context: context,
                 isScrollControlled: true,
                 useSafeArea: true,
-                builder: (_) => const _Steps(),
+                builder: (_) => const _Happens(),
               ),
-              child: Center(
+              child: const Center(
                 child: Text(
-                  'DENEME ${AppScope.of(context).session.waiting}',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                  'DENEME',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -79,68 +103,55 @@ class _Trial extends StatelessWidget {
   );
 }
 
-class _Steps extends StatefulWidget {
-  const _Steps();
+class _Happens extends StatelessWidget {
+  const _Happens();
 
-  @override
-  State<_Steps> createState() => _StepsState();
-}
-
-class _StepsState extends State<_Steps> {
   @override
   Widget build(BuildContext context) {
     final session = AppScope.of(context).session;
-    final server = _inside;
-    Widget press(String label, Future<void> Function() action) => TextButton(
-      onPressed: () async {
-        await action();
-        if (mounted) setState(() {});
+    Widget press(String label, void Function() action) => ListTile(
+      title: Text(label),
+      onTap: () {
+        action();
+        Navigator.of(context).pop();
+        session.refresh().ignore();
       },
-      child: Text(label),
     );
+    void end(String state, String by) {
+      final held = _server.packages.where((package) => package['state'] == 'on_the_way').firstOrNull;
+      if (held != null) _server.end(held['id']! as String, state, by: by);
+    }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final package in session.round.packages) ...[
-            Text('${package.number}: ${package.state}${package.report == null ? '' : ', ${package.report!.kind}'}'),
-            Wrap(
-              children: [
-                press('Yola çık ${package.number}', () => session.leave([package.id])),
-                press('Teslim ${package.number}', () => session.delivered(package.id, recipient: 'customer')),
-                press(
-                  'Edilemedi ${package.number}',
-                  () => session.undelivered(package.id, reason: 'customer_unreachable'),
-                ),
-                press('Almıyorum ${package.number}', () => session.refuse(package.id, reason: 'vehicle_problem')),
-                press('Geri al ${package.number}', () async {
-                  final report = await session.lastReport(package.id);
-                  if (report != null) await session.takeBack(package.id, operationId: report);
-                }),
-              ],
-            ),
-          ],
-          Text('Telefonda bekleyen: ${session.waiting}'),
-          if (server != null) ...[
-            const Divider(),
-            const Text('Telefonun içindeki deneme sunucusu'),
-            Wrap(
-              children: [
-                press('İnternet yok', () async => server.forced[''] = (502, '')),
-                press('Bağlantı kesildi', () async => server.forced[''] = (401, '{"error":"not_connected"}')),
-                press('Sürüm eski', () async => server.forced[''] = (403, '{"error":"app_too_old"}')),
-                press('Paket yok', () async => server.packages = []),
-                press('Hepsi düzeldi', () async => server.forced.clear()),
-                press('Şimdi dene', session.refresh),
-              ],
-            ),
-            Text('Sunucunun saydığı basışlar: ${server.counted.length}'),
-            for (final step in server.counted.values) Text('${step['path']}'),
-          ],
+          press('İnternet gitsin', () => _server.forced[''] = (502, '')),
+          press('İnternet gelsin', () => _server.forced.clear()),
+          press('Yeni paket gelsin', () {
+            _server.packages = [
+              ..._server.packages,
+              _package('153', street: 'Örnek Sokağı', door: '21', payment: {'method': 'cash', 'amount': 190.0}),
+            ];
+          }),
+          press('Gidilen paket iptal olsun', () => end('cancelled', 'platform')),
+          press('Gidilen paketi restoran kapatsın', () => end('delivered', 'restaurant')),
+          press('Restorandaki ilk paketi restoran geri alsın', () {
+            final given = _server.packages.where((package) => package['state'] == 'given').firstOrNull;
+            _server.packages = [..._server.packages.where((package) => package != given)];
+          }),
+          press('Platform 151 için hayır desin', () => _answer('platform_refused')),
+          press('Platform 151 için susup cevap vermesin', () => _answer('left_platform_silent')),
+          press('Platform kabul etsin', _server.departures.clear),
+          press('Restoran bağlantıyı kaldırsın', () => _server.forced[''] = (401, '{"error":"not_connected"}')),
+          press('Yeni sefer', _newTrip),
         ],
       ),
     );
+  }
+
+  void _answer(String result) {
+    for (final package in _server.packages) {
+      if (package['number'] == '151') _server.departures[package['id']! as String] = result;
+    }
   }
 }

@@ -23,7 +23,7 @@ Older files in this folder (`wasla-design-language-v1.md`, `orders-printjob-stat
 | [orders/couriers.md](orders/couriers.md) | The courier package of a business (closed, courier, courier and location), the restaurant's own couriers, one-time connection codes, the courier's phone access, removing a courier (WAS-381), giving orders to couriers and running a delivery without the courier app (WAS-384) |
 | [../mobile/courier/README.md](../mobile/courier/README.md) | The couriers' phone app: how it is built and checked (WAS-431) |
 | [orders/courier-app-api.md](orders/courier-app-api.md) | The contract of the couriers' phone app: every call, its fields, codes, repeats, limits and the ten seconds to take a report back (WAS-428) |
-| [orders/courier-app.md](orders/courier-app.md) | What the couriers' phone app keeps, when it sends a waiting step and when it deletes a customer (WAS-432) |
+| [orders/courier-app.md](orders/courier-app.md) | What the couriers' phone app keeps, when it sends a waiting step and when it deletes a customer (WAS-432), and the trip on the phone: phases, messages, what only the phone knows (WAS-433) |
 | [orders/own-channel.md](orders/own-channel.md) | The restaurant's own order channel: how a restaurant opens it, the setup page with the order page beside it and the team's approval of the first publishing (WAS-410), the order page's settings (WAS-412), its sales catalog (WAS-415) and product photos (WAS-427), the two release settings |
 | [orders/synchronization.md](orders/synchronization.md) | Worker, pagination, upsert |
 | [orders/live-screen.md](orders/live-screen.md) | Operational UI versus Orders |

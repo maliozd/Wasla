@@ -1,10 +1,10 @@
 # The courier app on the phone
 
-**Owns:** what the phone app in `mobile/courier` keeps, when it sends, and when it deletes (WAS-432).
+**Owns:** what the phone app in `mobile/courier` keeps, when it sends and when it deletes (WAS-432), and what the courier sees from a new package to the end of the trip (WAS-433).
 
 **Does not own:** the calls and the meaning of their answers ([courier-app-api.md](courier-app-api.md)), the delivery rules ([lifecycle.md](lifecycle.md#courier-deliveries-was-373)), the build, the checks and the folder's working rules ([../../mobile/courier/README.md](../../mobile/courier/README.md), `.claude/rules/courier-app.md`).
 
-**Status:** the base. A phone connects with a code, keeps and sends steps, and shows that it waits. The screens that press the steps, notifications, location and photos are later parts (WAS-433 and after). No courier has it, and no store.
+**Status:** a phone connects with a code and a trip can be run from start to end. Notifications, photos, the map and the location, earlier deliveries and taking a package by its number are later parts (WAS-435 and after). No courier has it, and no store.
 
 ## What is on the phone
 
@@ -15,6 +15,8 @@
 | `step_result` | What a step came to, when the list of packages does not say it | The courier has seen it |
 | `package` | The last list of packages, with the customers of those the courier holds | See [below](#customers) |
 | `fact` | The courier's and the restaurant's name, phone and address, the last server time, how the app is set | Signing out. How the app is set stays |
+| `fact`, `trip_notes` | What only the phone knows of a trip, see [below](#what-only-the-phone-knows): ids, order numbers and times | The package leaves the list |
+| `fact`, `answered` | Steps that were answered after the packages were last read | The next list |
 
 - The file is in a folder that no backup contains (`noBackupFilesDir`; on iOS marked as excluded), and the app allows neither a backup nor a transfer to another phone. An iPhone keeps the Keychain when an app is deleted, so the first start with a new file throws an older token away.
 - What is deleted is overwritten (`secure_delete`), and no log of old pages stays beside the file (`journal_mode = TRUNCATE`). Flash storage may still hold old blocks below the file system, encrypted like everything else on the phone.
@@ -48,6 +50,49 @@ The page and the background task open `courier.db` each for itself, on Android i
 
 A file that cannot be read any more is begun anew. The courier then needs a new code, and steps that waited in it are lost.
 
+## The trip
+
+`TripView` (`lib/trip/trip.dart`) works out what the courier sees, and the screens are drawn from it alone. It lays the steps that wait, and the ones answered since the last list, over the server's packages. So a press shows at once, the screen is the same after a restart, and it does not fall back when a step arrived but the list after it did not.
+
+| Phase | When | Screen |
+| --- | --- | --- |
+| Waiting | Nothing to do | Where the next address will be |
+| Offered | A package the courier has not answered | One at a time: take it, or say why not |
+| Given | Every package at the restaurant is taken | The stops, then comparing the numbers with the receipts |
+| Departing | "I'm leaving" has no answer yet | The same screen, "Sending" |
+| Road | On the way | The stop, with the road and the door as its two faces |
+| Over | Every stop has ended | What goes back to the restaurant: packages and cash |
+
+- **Without internet** a departure that waits holds nobody up: the courier goes on as on the way.
+- **An address that came as one text** is the ordinary case. It is shown whole, never split, and its stop is called by its place ("2.").
+- **Leaving is asked,** because the platform hears it and nobody can take it back. Delivering is not asked twice: it can be taken back.
+- **Taking back** is offered for nine seconds from the press, counted on the phone. The server counts ten from the arrival, so it never closes earlier. After that the card is gone; an undo that was still too late is said.
+- **The end of the trip** adds up the cash and the card payments of every delivered package of the trip, whoever closed the order, and names the orders. A package without an amount is named apart. Its button takes no press for three seconds, because it stands where "Delivered" was.
+- **New packages** during a trip are one line at the top. They are asked about afterwards.
+
+### What only the phone knows
+
+"I take it", the order of the stops, which messages were read, when a customer was called, that the trip was finished at the restaurant, and the number of a package that was given and then left the list. The server has no call for any of them (see [courier-app-api.md](courier-app-api.md)). A phone that connects in the middle of a trip takes what has already ended as read.
+
+### Messages
+
+One at a time, each once. A message closes what was open above it and takes no press in its first second.
+
+| What happened | What the courier reads |
+| --- | --- |
+| Cancelled, or taken back by the restaurant, on the way | The whole screen: do not go there, the package comes back. After a report of their own: call the restaurant if it was handed over |
+| Closed as delivered by somebody else | When it was closed, and that there is nothing to do |
+| The platform refused the departure | Each package's own result. Try again, or leave it; then the restaurant gets `platform_refused` |
+| The platform did not answer | Take the package. Wasla does not send it twice |
+| `busy`, `not_possible` | Not now: try again or leave it. Nothing is reported |
+| `state_changed`, `not_found` at the departure | No longer theirs; give the package back if they have it |
+| An undo that came too late, a report that was not accepted | That it did not count |
+| A given package left the list | One line for 30 seconds. The server does not say whether it was cancelled or taken back, so neither does the app |
+
+### Directions and calls
+
+Directions open in Google Maps, in Yandex Navigator when it is installed, or in Apple Maps on an iPhone, by the point when the platform sent one and otherwise by the text. The courier can keep one app for always. A call shows the platform's code first and is handed to the phone's own dialler. Without the customer's number the button calls the restaurant.
+
 ## Customers
 
 The name, phone, address, note and cash are deleted
@@ -76,4 +121,4 @@ Turkish, English, Arabic and Russian in `lib/l10n/*.arb`; any other phone gets T
 
 ## Tests
 
-`test/journal_test.dart`, `sync_test.dart`, `session_test.dart` and `package_store_test.dart` run on a real SQLite file and against an HTTP server on the same computer that behaves like the contract; the last one searches the bytes of the file for the customer. `screens_test.dart` opens every screen in four languages, on a small phone and in double text size. They replace no phone, no Android or iOS storage and no Wasla.Api. What was tried with those stands in the pull request.
+`test/journal_test.dart`, `sync_test.dart`, `session_test.dart` and `package_store_test.dart` run on a real SQLite file and against an HTTP server on the same computer that behaves like the contract; the last one searches the bytes of the file for the customer. `trip_test.dart` checks what the courier sees for each mixture of list, steps and answers, and `trip_screens_test.dart` presses through the trip. `screens_test.dart` opens every screen in four languages, on a small phone and in double text size. They replace no phone, no Android or iOS storage and no Wasla.Api. What was tried with those stands in the pull request.

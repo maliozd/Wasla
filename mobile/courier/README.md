@@ -24,6 +24,7 @@ CI runs the same commands: `courier-android` on Linux and `courier-ios` on macOS
 | --- | --- |
 | `lib/store`, `lib/journal`, `lib/round`, `lib/connection` | The file on the phone: waiting steps, packages, who the phone belongs to; the token's protected place |
 | `lib/api`, `lib/sync` | The calls, and what is sent when |
+| `lib/trip` | What the courier sees, worked out from the list and the presses |
 | `lib/ui`, `lib/screens`, `lib/l10n` | Colours, letters, plates; the screens; the four languages |
 | `courier_phone` | A small plugin: the running clock, the number of the phone's start, the folder that no backup contains |
 | `tool` | Helpers, never part of the app |
@@ -37,10 +38,11 @@ CI runs the same commands: `courier-android` on Linux and `courier-ios` on macOS
 flutter test tool/pictures/screens.dart --dart-define=PICTURES=<folder>
 # The app's icons, after a change of design/app_icon.svg
 flutter test tool/pictures/app_icon.dart
-# The app with a bar that presses the steps, and a server inside the phone with invented data. The code is 418 207.
+# The app alone, with a server inside the phone that knows an invented trip. The code is 418 207, and the bar on top
+# makes things go wrong.
 flutter build apk -t tool/trial/main.dart --dart-define=COURIER_API=http://127.0.0.1:59459
-# The same against a Wasla.Api on this computer, for an emulator
-flutter build apk -t tool/trial/main.dart --dart-define=COURIER_API=http://10.0.2.2:59451
+# The ordinary app against a Wasla.Api on this computer, for an emulator. Flight mode cuts it off.
+flutter build apk --dart-define=COURIER_API=http://10.0.2.2:59451
 ```
 
 The ordinary app talks to `https://api.wasla.tr`, or to the address in `COURIER_API`.
