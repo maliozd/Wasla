@@ -86,8 +86,9 @@ These are the primary Web surfaces that apply the policies (not an exhaustive ac
 | Couriers: the list, adding, connection codes, disconnecting a phone, removing (WAS-381) | `TenantOwner`, plus an open courier package (`[CourierModuleRequired]`, 404 otherwise) | `CouriersController`, a tab of Deliveries. A Central Admin sets the package itself |
 | Assignment (WAS-384): giving orders to couriers, taking them back, a courier who leaves again, not delivered | `CanManageOrders`, plus an open courier package (`[CourierModuleRequired]`, 404 otherwise) | `DeliveriesController`; nav `CanOpenDeliveries` |
 | Closing an order whose package came back (WAS-384) | `CanManageOrders`, also without a courier package | `OrdersController.CloseUndelivered` |
-| Asking for the own order channel, with a preview of its page (WAS-410) | `CanManageTenantSettings` (the Owner), only while the channel is released and the business does not have the right (404 otherwise) | `OwnChannelIntroductionController`; nav `CanRequestOwnChannel` |
-| The own order channel: its settings, publishing and stopping (WAS-412), and its menu (WAS-415) with the two imports (WAS-425, WAS-426) | `TenantManagerOrOwner`, plus the right to the channel (`[OwnChannelRequired]`, 404 otherwise) | `OwnChannelController`, `OwnChannelMenuController` and `OwnChannelMenuImportController`; nav `CanManageOwnChannel`. A Central Admin gives the right itself ([../orders/own-channel.md](../orders/own-channel.md#the-right)) |
+| Opening the own order channel, with a preview of its page (WAS-410) | `CanManageTenantSettings` (the Owner), only while the channel is released and the business does not have the right | `OwnChannelIntroductionController`; nav `CanOpenOwnChannel` |
+| Asking for the order page's first publishing (WAS-410) | `CanManageTenantSettings` (the Owner), with the [right](../orders/own-channel.md#the-right); closing and opening it afterwards is the Manager's too | `OwnChannelController.RequestPublishing` |
+| The own order channel: its settings, publishing and stopping (WAS-412), the private preview (WAS-410), and its menu (WAS-415) with the two imports (WAS-425, WAS-426) | `TenantManagerOrOwner`, plus the right to the channel (`[OwnChannelRequired]`, 404 otherwise) | `OwnChannelController`, `OwnChannelPreviewController`, `OwnChannelMenuController` and `OwnChannelMenuImportController`; nav `CanManageOwnChannel`. Who opens and ends the right: ([../orders/own-channel.md](../orders/own-channel.md#the-right)) |
 
 `PrintBridgeController` is authenticated under the tenant scheme; individual actions apply device vs security vs manual-print policies as above.
 
@@ -157,7 +158,7 @@ The tenant sidebar groups its links. Store status, Menu and products and Web ord
 - What each role sees today:
   - Owner: every group.
   - Deliveries stands in Operations for the Owner, the Manager, the Kitchen and the Cashier only with a courier package, which no business has yet.
-  - Web orders stands below Menu and products for the Owner and the Manager with the right to the channel. Without it the Owner sees the link once the channel is released, and it leads to the [introduction](../orders/own-channel.md#asking-for-it-was-410).
+  - Web orders stands below Menu and products for the Owner and the Manager with the right to the channel. Without it the Owner sees the link once the channel is released, and it leads to the [introduction](../orders/own-channel.md#the-introduction-was-410).
   - Manager: Operations, Store status and Menu and products, and Setup and settings with Order settings, Account settings and Logout.
   - Kitchen and Cashier: Orders and Live Screen, and Setup and settings with Account settings and Logout.
   - Viewer: the four Operations links, and Setup and settings with Account settings and Logout.

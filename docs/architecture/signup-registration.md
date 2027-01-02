@@ -220,9 +220,10 @@ The address lookups `/signup/districts`, `/neighborhoods` and `/streets` stay as
 
 ### Web orders question
 
-Under the plans the page asks whether the restaurant also wants web orders, its [own order page](../orders/own-channel.md#asking-for-it-was-410) (WAS-410). "No" is chosen. "Yes" adds a line to the summary and the review with the monthly price, and changes nothing about today's payment.
+Under the plans the page asks whether the restaurant also wants web orders, its [own order page](../orders/own-channel.md#the-right) (WAS-410). "No" is chosen when the page opens, and the summary then has no line for it. "Yes" adds one, with the monthly price, to the summary and the review, and changes nothing about today's payment.
 
-- The answer is saved with the plan step (`wantsOwnChannel`, `RegistrationDrafts.WantsOwnChannel`) and copied to `PendingRegistrations.WantsOwnChannel` at submit. Provisioning turns a "yes" into the request.
+- The answer is saved with the plan step (`wantsOwnChannel`, `RegistrationDrafts.WantsOwnChannel`) and copied to `PendingRegistrations.WantsOwnChannel` at submit. Provisioning gives the new tenant the right in the transaction that creates it, so the setup is open on the first day; a retry changes nothing. A registration without an answer counts as no.
+- Until the plan step is saved, a pressed answer stands in the page's address (`ownPage`), so a reload or a change of language keeps it. Nothing is stored in the browser.
 - The question is there only while the channel is released, and never for a pilot invitation, which has no plan step. The server follows the same rule: without the release a "yes" is refused (`Signup.Draft.InvalidRequest`), and one that was saved before is not carried to the registration.
 
 ### Address fields

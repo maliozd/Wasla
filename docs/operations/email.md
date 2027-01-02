@@ -25,8 +25,8 @@ field can name a sender or a From address.
 | Contact form notification | `ContactMessageEmailFactory` | `ContactMessageService` (form submit and the Central Admin resend) | Turkish | Support | `Wasla:Contact:RecipientEmail` |
 | Pilot application notification | `ContactMessageEmailFactory` | `ContactMessageService` | Turkish | Support | `Wasla:Contact:PilotRecipientEmail`, else `Wasla:Contact:RecipientEmail` |
 | Store change request notification (WAS-347) | `StoreChangeRequestEmailFactory` | `StoreChangeRequestService` | Turkish | Support | the Support sender's own address and `mehmetaliozdemir@wasla.tr` (owner decision, 2026-12-24; no setting), one message each; see [../integrations/store-change-requests.md](../integrations/store-change-requests.md#e-mail-to-the-team) |
-| Web orders request (WAS-410) | `OwnChannelEmailFactory` | `OwnChannelRequestService`, and `PendingRegistrationProvisioningService` for a "yes" at signup; best effort | Turkish | Support | the recipients of the store change request notification, one message each |
-| Web orders opened (WAS-410) | `OwnChannelEmailFactory` | `OwnChannelRightService`, when the right answers a request; best effort | each recipient's email language | Information | the Owner who asked, else every active Owner; see [../orders/own-channel.md](../orders/own-channel.md#asking-for-it-was-410) |
+| Web orders request to publish (WAS-410) | `OwnChannelEmailFactory` | `OwnChannelPublishingService`; best effort | Turkish | Support | the recipients of the store change request notification, one message each |
+| Order page published (WAS-410) | `OwnChannelEmailFactory` | `CentralAdminOwnChannelRequestService`, when the team approves; best effort | each recipient's email language | Information | the Owner who asked, else every active Owner; see [../orders/own-channel.md](../orders/own-channel.md#publishing-for-the-first-time-was-410) |
 | Order report (WAS-215) | `ReportMailEmailFactory` | `ReportMailRun`, from Wasla.Web's background sender | the user's email language | Information | the user who switched it on, never another address; with a PDF or Excel file. See [../orders/reporting.md](../orders/reporting.md#report-by-email) |
 
 `EmailSenderSelection` is the one place that turns an email's language and purpose into its profile (WAS-300):
@@ -83,7 +83,7 @@ gets Turkish emails without any action.
 
 ## Pictures
 
-The panel ready, web orders opened, password reset and report emails show pictures: the logo, the torn edges of the slip, the ticket rail
+The panel ready, order page published, password reset and report emails show pictures: the logo, the torn edges of the slip, the ticket rail
 and the squares of the board. An email holds only their addresses, so they are loaded when somebody opens it.
 
 | | |
@@ -274,7 +274,7 @@ step found.
 `EmailPictureTests` are unit tests. The SMTP tests send
 through `SmtpEmailSender` to a loopback SMTP server in the test process, without TLS.
 
-`AccountEmailTemplateTests` and `EmailPictureTests` prove, for the panel ready, web orders opened, password reset and
+`AccountEmailTemplateTests` and `EmailPictureTests` prove, for the panel ready, order page published, password reset and
 report emails in each language:
 
 - both bodies carry the same facts, every token is filled, and values are encoded in the HTML;
