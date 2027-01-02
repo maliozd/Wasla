@@ -32,6 +32,9 @@ internal static class OwnChannelTestKit
     public const string Area = "Kurgu Mahallesi";
     public const string NoticeUrl = "https://notice.wasla.test/customers";
 
+    /// <summary>The monthly price as the English and Turkish pages write it.</summary>
+    public static readonly string Price = $"{OwnChannelPrice.Monthly.Amount:0} TL";
+
     internal static OwnChannelOrderKeys Keys { get; } = new("own-channel-test-key-0123456789ab"u8.ToArray());
 
     /// <summary>The key that Web derives from ENCRYPTION_MASTER_KEY, which CI does not have.</summary>
