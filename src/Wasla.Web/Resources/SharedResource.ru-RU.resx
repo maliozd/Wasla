@@ -1751,7 +1751,7 @@
     <value>Предварительный просмотр</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleOrder" xml:space="preserve">
-    <value>TY-45821</value>
+    <value>11900000001</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleCustomer" xml:space="preserve">
     <value>Джейн Доу</value>
