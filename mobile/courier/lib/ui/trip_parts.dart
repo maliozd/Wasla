@@ -343,8 +343,9 @@ class ProgressLine extends StatelessWidget {
     final texts = Texts.of(context);
     return Semantics(
       button: onTap != null,
+      // At the end the title below says it.
       label: [
-        trip.ahead.isEmpty ? texts.tripOver : texts.stopsLeft(trip.ahead.length),
+        if (trip.ahead.isNotEmpty) texts.stopsLeft(trip.ahead.length),
         if (onTap != null) texts.seeAllStops,
       ].join('. '),
       excludeSemantics: true,
