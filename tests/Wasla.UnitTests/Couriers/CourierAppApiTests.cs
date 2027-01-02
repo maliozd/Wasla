@@ -121,7 +121,10 @@ public sealed class CourierAppApiTests : IAsyncLifetime
         var waiting = await JsonAsync(await SendAsync(HttpMethod.Get, $"/packages/{package}", token));
         Assert.Equal(("on_the_way", "delivered"), (waiting.GetProperty("state").GetString(), waiting.GetProperty("report").GetProperty("kind").GetString()));
 
-        await _restaurant.FinishReportsAsync(ahead: CourierLimits.UndoTime + TimeSpan.FromSeconds(5));
+        // The Api counted the ten seconds on the real clock. The Worker looks after the end it stored, however long this
+        // machine took until here.
+        _restaurant.Clock.Now = waiting.GetProperty("report").GetProperty("undoUntil").GetDateTime().AddSeconds(1);
+        Assert.Equal(1, await _restaurant.FinishReportsAsync());
         foreach (var path in new[] { "/packages", $"/packages/{package}", $"/packages/{refused}" })
         {
             var ended = await (await SendAsync(HttpMethod.Get, path, token)).Content.ReadAsStringAsync(Ct);
