@@ -35,6 +35,12 @@
     if (modes.length && !document.querySelector("[name='Mode']:checked")) modes[modes.length - 1].checked = true;
   }
 
+  /** The setup page opens the basket, not a person in it, so nothing in it has the focus. */
+  function openCart() {
+    shop.openCart();
+    document.activeElement.blur();
+  }
+
   /** The basket with the first product, as soon as there is one a customer can order. */
   function openBasket() {
     if (shop.isEmpty()) {
@@ -43,7 +49,7 @@
       setExample(true);
     }
     fillExample();
-    shop.openCart();
+    openCart();
     return true;
   }
 
@@ -101,7 +107,7 @@
     if (!before) return;
     window.scrollTo(0, before.top);
     if (before.status !== null) showStatus(before.status);
-    else if (before.cart !== null) { shop.openCart(); document.querySelector("#cartDialog .sf-dialog__body").scrollTop = before.cart; }
+    else if (before.cart !== null) { openCart(); document.querySelector("#cartDialog .sf-dialog__body").scrollTop = before.cart; }
     else if (before.product) shop.openProduct(before.product);
   }
 
