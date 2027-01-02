@@ -73,8 +73,8 @@ public sealed class OrderSettingsBrowserTests
         Assert.All(groups, g => Assert.True(g.GetProperty("headerBottom").GetDouble() < g.GetProperty("panelTop").GetDouble()));
         Assert.Equal(Resource("tr-TR", "Settings.Scope.Restaurant"), groups[0].GetProperty("scope").GetString());
         Assert.Equal(Resource("tr-TR", "Settings.Scope.OnlyYou"), groups[1].GetProperty("scope").GetString());
-        // Order intake, Auto Approve, order numbers (WAS-358) and the automatic receipt.
-        Assert.Equal(4, groups[0].GetProperty("rows").GetInt32());
+        // Order intake, Auto Approve, the preparation time (WAS-356), order numbers (WAS-358) and the automatic receipt.
+        Assert.Equal(5, groups[0].GetProperty("rows").GetInt32());
         Assert.Equal(2, groups[1].GetProperty("rows").GetInt32());
         Assert.Equal("[40,24]", layout.GetProperty("switchSize").GetRawText());
         // Order intake is the first row of the order flow, with no switch; its one control is the link to Store status,

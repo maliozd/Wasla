@@ -40,6 +40,18 @@ Accepting an order means starting to prepare it. The restaurant's workflow is Ne
 - **Acceptance stays a business event.** Removing the status does not remove acceptance: the provider accept call (`IFoodPlatformClient.AcceptOrderAsync`), `Order.AcceptedAt`, the receipt setting (`AutoPrintReceiptOnAutoApprove`) and the receipt-on-acceptance pipeline (`IOrderReceiptCreationService.TryCreateOnOrderAcceptedAsync`) are unchanged. Since WAS-178 that pipeline creates the order's first receipt only ([synchronization.md](synchronization.md#new-order-automation-after-a-stop-was-178)).
 - **Milestone and receipt:** `AcceptedAt` is set when a New (or newly inserted) order reaches preparation, and never moved afterwards: Mark ready and the later steps keep it. The automatic kitchen receipt is created once per acceptance: after a successful manual approval (`OrdersController.Approve`), after a successful auto-approval (`OrderAutoApproveService`), or by synchronization when a New or inserted order's merged status reaches preparation. An operator approval and a sync observing the same acceptance never both win, because the conditional write lets only one move the order out of `New`. The automatic receipt is the order's first receipt: it is created only while the order has no receipt job in any status, and a receipt the acceptance owed but that was not created, because the process stopped or the database refused it, is created by the Worker's recovery (WAS-178, WAS-401). An operator's approval creates its receipt even when the page that sent it is closed or reloaded meanwhile. When automatic receipts are on, the statement that moves the order also stores that the receipt is owed. An order over one hour old gets no automatic approval, and an old acceptance found only after a gap gets no automatic receipt (WAS-345, [synchronization.md](synchronization.md#age-limit-for-automation-was-345)).
 
+### Preparation time sent with an accept (WAS-356)
+
+Trendyol GO is told how long the kitchen needs when an order is accepted. Until 1 January 2027 Wasla always sent 0. Since the owner's decision of that day it sends the restaurant's own average. Accepting stays one tap: nobody is asked per order.
+
+- **The setting.** Order settings, "Average preparation time", for the Owner and the Manager (`TenantManagerOrOwner`), one per business, in whole minutes: `TenantOperationalSettings.TrendyolGoPreparationMinutes`. The row is shown only when the business has a Trendyol GO connection. The list offers steps of five minutes, and the value in use when it is another one.
+- **None chosen.** The column is null, and 20 is sent (`TrendyolGoPreparationTime.DefaultMinutes`). The page shows the value that is sent, this one included. The branch's own average, which Trendyol GO's store answer carries (`averageOrderPreparationTimeInMin`), is not used: Wasla does not keep it, and an accept makes no extra provider call.
+- **Range.** 5 to 120 minutes, kept by the server (`UpdateTenantOrderSettingsCommandValidator`). It is Wasla's own choice, because Trendyol GO documents no limit. It keeps 0 out.
+- **Who sends it.** Every Trendyol GO accept reads the setting right before its call (`OrderActionService.PreparationMinutesAsync`): the operator's Approve, Auto Approve, and the accept that is repeated [after a partial cancellation](#the-order-goes-on-in-a-new-package) when the old package stated no time. A change applies from the next accept on.
+- **Other platforms get 0**, "none stated", as before. Yemeksepeti's client works out its own [acceptance time](../integrations/yemeksepeti-direct.md).
+
+What Trendyol GO does with the value is in [food-platforms.md](../integrations/food-platforms.md#trendyol-go-preparation-time-was-356). Tests: `AcceptPreparationTimeTests`, `OrderItemRemovalTests`, `PreparationTimeSettingWebTests`, `preparation-time-settings.test.js`, `TrendyolGoPreparationMinutesMigrationSqlServerTests`.
+
 ### Order entity notes
 
 `src/Wasla.Domain/Entities/TenantDb/Order.cs`:
@@ -526,7 +538,7 @@ Trendyol GO [closes the package and opens a new one](../integrations/food-platfo
 
 **Telling the platform again.** The new package is a new order there, and one that nobody accepts is cancelled. So an order that was already accepted owes the accept (`PackageStepDue`), and "ready" after it when the kitchen had finished. It is sent right after the press, or by the Worker after the poll that found the package:
 
-- With the preparation time the old package stated, otherwise the one of every accept (`OrderActionService.PreparationMinutes`).
+- With the preparation time the old package stated, otherwise [the restaurant's setting](#preparation-time-sent-with-an-accept-was-356), as with every accept.
 - At most three times by itself, at least 20 seconds apart, counted on the order before each call (`PackageStepTries`), so a restart does not begin again. Before each repetition the package is read, and it is sent only while the platform still shows it as not accepted; when it cannot be read, nothing is sent and no try is used up.
 - After the third failure the order says "Trendyol Go'ya ulaşılamadı, sipariş iptal olabilir" with "Şimdi bildir" (`POST /orders/{id}/tell-platform`), above every other notice about its products.
 - "Hazır" pressed while the accept is owed is kept in Wasla, and both are sent in their order. "Yola çıktı" and later steps are refused until the platform knows of the package, because it would refuse them.

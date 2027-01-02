@@ -116,7 +116,7 @@ goes to the hub in process.
 
 | Other writer of the settings row | Announced | Why |
 |----------------------------------|-----------|-----|
-| Copy count (same method), order numbering (`UpdateOrderNumberingAsync`), receipt settings (`ReceiptTemplateSettingsService`), hiding the setup guide (`TenantSetupStatusService`) | No | They change neither of the two; a row they create has both off, as a missing row does |
+| Copy count and preparation time (same method), order numbering (`UpdateOrderNumberingAsync`), receipt settings (`ReceiptTemplateSettingsService`), hiding the setup guide (`TenantSetupStatusService`) | No | They change neither of the two; a row they create has both off, as a missing row does |
 | Provisioning (`EnsureNewTenantSettingsAsync`) | No | A new restaurant has no open screen; a stored row is kept |
 | Development-only tenant reset | No | As for orders, it announces nothing |
 | Central Admin, Worker, Wasla.Api, Print Bridge | — | They do not write the settings. The internal channel therefore does not carry this change |

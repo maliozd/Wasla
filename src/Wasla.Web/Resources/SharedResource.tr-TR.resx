@@ -5953,6 +5953,10 @@
   <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Reddetmek için işletmeye bir not yazın.</value></data>
   <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>Not en fazla 500 karakter olabilir.</value></data>
   <data name="Orders.PlatformCodes" xml:space="preserve"><value>Platform kodu</value></data>
+  <data name="Orders.PreparationMinutesOutOfRange" xml:space="preserve"><value>Hazırlama süresi 5 ile 120 dakika arasında olmalıdır.</value></data>
+  <data name="Settings.PreparationTime.Title" xml:space="preserve"><value>Ortalama hazırlama süresi</value></data>
+  <data name="Settings.PreparationTime.Description" xml:space="preserve"><value>Mutfağınızın bir siparişi ortalama kaç dakikada hazırladığı. Sipariş onaylanınca bu süre yalnızca {0} platformuna bildirilir.</value></data>
+  <data name="Settings.PreparationTime.Minutes" xml:space="preserve"><value>{0} dakika</value></data>
   <data name="Orders.OrderNumberingInvalid" xml:space="preserve"><value>Sipariş numarası seçeneği geçersiz.</value></data>
   <data name="Settings.OrderNumbering.Title" xml:space="preserve"><value>Sipariş numarası</value></data>
   <data name="Settings.OrderNumbering.Description" xml:space="preserve"><value>Wasla gelen her siparişe sizin numaranızı verir. Platformun sipariş numarası ve kısa kodu bu numaranın altında görünür.</value></data>
