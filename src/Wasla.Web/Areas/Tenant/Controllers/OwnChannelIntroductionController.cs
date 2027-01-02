@@ -27,6 +27,7 @@ public sealed class OwnChannelIntroductionController(
     ICurrentTenantService currentTenant,
     IOwnChannelGate gate,
     IOwnChannelRightService rights,
+    IOwnChannelPublishingService publishing,
     IOwnChannelPreviewReader previews,
     IRestaurantLogoService logos,
     IOptions<SignupOptions> support,
@@ -42,7 +43,9 @@ public sealed class OwnChannelIntroductionController(
         {
             case OwnChannelAccess.Offered:
                 return View(new OwnChannelIntroductionViewModel(
-                    Tenant.PrimaryDomain + OwnChannelOrderPage.Path, HasLogo: await logos.GetCurrentAsync(Tenant.Id, ct) is not null));
+                    Tenant.PrimaryDomain + OwnChannelOrderPage.Path,
+                    HasLogo: await logos.GetCurrentAsync(Tenant.Id, ct) is not null,
+                    PaysYearly: (await publishing.GetAsync(Tenant.Id, ct)).PaysYearly));
             case OwnChannelAccess.Ended:
                 return View("Ended", support.Value.SupportEmail);
             case OwnChannelAccess.Open:

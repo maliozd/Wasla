@@ -6093,7 +6093,8 @@
   <data name="OwnChannel.Intro.Payment" xml:space="preserve"><value>You take the payment yourself when you hand over the order.</value></data>
   <data name="OwnChannel.Intro.Price" xml:space="preserve"><value>{0} a month</value></data>
   <data name="OwnChannel.Intro.Send" xml:space="preserve"><value>Get web orders</value></data>
-  <data name="OwnChannel.Intro.NoPaymentNow" xml:space="preserve"><value>No payment now. The charge starts when your page is published.</value></data>
+  <data name="OwnChannel.Intro.Charge.Monthly" xml:space="preserve"><value>No payment now. Free until your first monthly payment after publishing.</value></data>
+  <data name="OwnChannel.Intro.Charge.Yearly" xml:space="preserve"><value>No payment now. The first month after publishing is free.</value></data>
   <data name="OwnChannel.Intro.Opened" xml:space="preserve"><value>Web orders is open. Prepare your menu and settings.</value></data>
   <data name="OwnChannel.Intro.Ended.Title" xml:space="preserve"><value>Web orders was closed</value></data>
   <data name="OwnChannel.Intro.Ended.Text" xml:space="preserve"><value>The Wasla team closed web orders, so you cannot open it again from here. Your menu and settings are kept.</value></data>

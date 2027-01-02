@@ -4555,7 +4555,8 @@
   <data name="OwnChannel.Intro.Payment" xml:space="preserve"><value>Ödemeyi teslim ederken siz alırsınız.</value></data>
   <data name="OwnChannel.Intro.Price" xml:space="preserve"><value>Ayda {0}</value></data>
   <data name="OwnChannel.Intro.Send" xml:space="preserve"><value>Web siparişi aç</value></data>
-  <data name="OwnChannel.Intro.NoPaymentNow" xml:space="preserve"><value>Şimdi ödeme yok. Ücret, sayfanız yayına girince başlar.</value></data>
+  <data name="OwnChannel.Intro.Charge.Monthly" xml:space="preserve"><value>Şimdi ödeme yok. Yayından sonraki ilk aylık ödemenize kadar ücretsiz.</value></data>
+  <data name="OwnChannel.Intro.Charge.Yearly" xml:space="preserve"><value>Şimdi ödeme yok. Yayından sonraki ilk ay ücretsiz.</value></data>
   <data name="OwnChannel.Intro.Opened" xml:space="preserve"><value>Web Sipariş açıldı. Menünüzü ve ayarlarınızı hazırlayın.</value></data>
   <data name="OwnChannel.Intro.Ended.Title" xml:space="preserve"><value>Web Sipariş kapatıldı</value></data>
   <data name="OwnChannel.Intro.Ended.Text" xml:space="preserve"><value>Wasla ekibi Web Sipariş’i kapattı, buradan yeniden açamazsınız. Menünüz ve ayarlarınız duruyor.</value></data>
