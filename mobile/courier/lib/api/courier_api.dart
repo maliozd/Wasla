@@ -47,7 +47,8 @@ class CourierApi {
 
   final Uri _base;
   final Patience _patience;
-  HttpClientRequest? _stoppable;
+  HttpClientRequest? _report;
+  final _clients = <HttpClient>{};
 
   /// [beforeFirstByte] runs when there is a connection and nothing has been written to it yet. When it answers false, the
   /// request is not sent and the result is null.
@@ -57,19 +58,20 @@ class CourierApi {
     String? token,
     JsonMap? body,
     bool slow = false,
-    bool stoppable = false,
+    bool report = false,
     Future<bool> Function()? beforeFirstByte,
   }) async {
     final client = HttpClient()
       ..connectionTimeout = _patience.connecting
       ..userAgent = 'WaslaCourier/$appVersion';
+    _clients.add(client);
     try {
       final request = await client.openUrl(method, _base.resolve('/courier/v1$path'));
       if (beforeFirstByte != null && !await beforeFirstByte()) {
         request.abort();
         return null;
       }
-      if (stoppable) _stoppable = request;
+      if (report) _report = request;
       request
         ..followRedirects = false
         ..headers.set('X-Courier-App-Version', appVersion);
@@ -91,14 +93,22 @@ class CourierApi {
       // The bytes of the body are no text.
       throw const NoAnswer('FormatException');
     } finally {
-      _stoppable = null;
+      if (report) _report = null;
+      _clients.remove(client);
       client.close(force: true);
     }
   }
 
   /// Gives up waiting for the report that is on its way, so that its undo does not wait behind it. Whether the report
   /// arrived stays unknown, as with any lost answer.
-  void stopWaitingForReport() => _stoppable?.abort();
+  void stopWaitingForReport() => _report?.abort();
+
+  /// Gives up every call. The phone gets another owner.
+  void stop() {
+    for (final client in _clients.toList()) {
+      client.close(force: true);
+    }
+  }
 
   static JsonMap? _object(String text) {
     try {

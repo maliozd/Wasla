@@ -1,0 +1,112 @@
+{
+  "@@locale": "tr",
+  "connectTitle": "Restoranına bağlan",
+  "connectText": "Restoranın panelinde açılan karekodu okut. Bunu yalnızca bir kez yaparsın.",
+  "scanCode": "Karekodu okut",
+  "typeCode": "Kodu elle yaz",
+  "scanHint": "Karekodu çerçevenin içine getir. Kendiliğinden okunur.",
+  "cameraOffTitle": "Kamera açılamadı",
+  "cameraOffText": "Telefonun ayarlarından kamera iznini açabilir ya da kodu elle yazabilirsin.",
+  "typeTitle": "Davet kodunu yaz",
+  "typeText": "Kodu restoranın verir, panelde karekodun altında yazar.",
+  "codeField": "Davet kodu, altı rakam",
+  "scanInstead": "Karekod okut",
+  "codeInvalid": "Bu kod geçersiz ya da süresi dolmuş. Restorandan yeni kod iste.",
+  "codeTooManyTyped": "Çok fazla yanlış kod yazıldı. Karekodu okut ya da yarım saat sonra yeniden dene.",
+  "codeTooMany": "Çok fazla deneme yapıldı. Birkaç dakika sonra yeniden dene.",
+  "codeNoAnswer": "Cevap gelmedi. İnternetini kontrol et ve yeniden dene.",
+  "hello": "Merhaba {name}",
+  "@hello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "helloText": "Bu restoran seni kurye olarak ekledi.",
+  "connect": "Bağlan",
+  "notMine": "Bu restoran benim değil",
+  "tabTrip": "Sefer",
+  "tabAccount": "Hesap",
+  "emptyPlate": "Sıradaki adres buraya gelecek",
+  "waitingTitle": "Teslimat bekleniyor",
+  "waitingText": "Restoran sana paket verince burada görünür.",
+  "packagesTitle": "Sendeki paketler",
+  "packageNumber": "Paket {number}",
+  "@packageNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "loading": "Teslimatlar yükleniyor",
+  "loadFailedTitle": "Teslimatlar yüklenemedi",
+  "loadFailedText": "İnternetini kontrol et.",
+  "loadFailedTextWithList": "İnternetini kontrol et. Son listenin saati {time}, istersen onu açabilirsin.",
+  "@loadFailedTextWithList": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "retry": "Tekrar dene",
+  "openLastList": "Son listeyi aç",
+  "offlineTitle": "Bağlantı yok",
+  "offlineText": "Devam et. İşlemlerin telefonda saklanıyor.",
+  "offlineWaiting": "{count, plural, other{{count} işlem gönderilmeyi bekliyor.}}",
+  "@offlineWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notConnectedTitle": "Bağlantın kesildi",
+  "notConnectedText": "{restaurant} ile bağlantı şu an yok. Müşteri bilgileri bu telefondan silindi. Uygulama kendiliğinden yeniden dener; düzelmezse restorandan yeni kod iste.",
+  "@notConnectedText": {
+    "placeholders": {
+      "restaurant": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNewCode": "Yeni karekod okut",
+  "callRestaurant": "Restoranı ara",
+  "bringBackTitle": "Paketleri restorana götür",
+  "bringBackText": "Restoranla bağlantın şu an yok. Adresler ve müşteri bilgileri bu telefondan silindi.",
+  "packagesWithYou": "{count, plural, other{Sende {count} paket var}}",
+  "@packagesWithYou": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "directionsToRestaurant": "Restorana yol tarifi",
+  "packagesLeft": "Paketleri bıraktım",
+  "updateTitle": "Uygulamayı güncelle",
+  "updateText": "Yeni teslimat alabilmek için yeni sürüm gerekiyor. Girişin ve bekleyen işlemlerin olduğu gibi kalır.",
+  "update": "Güncelle",
+  "appearance": "Görünüm",
+  "day": "Gündüz",
+  "night": "Gece",
+  "sameAsPhone": "Telefonla aynı",
+  "language": "Dil",
+  "signOut": "Çıkış yap",
+  "signOutTitle": "Çıkış yapılsın mı?",
+  "signOutText": "Teslimatlar ve müşteri bilgileri bu telefondan silinir. Yeniden bağlanmak için restorandan yeni kod gerekir.",
+  "signOutWaiting": "{count, plural, other{{count} işlem daha gönderilmedi. Çıkarsan silinir ve restoran bunları öğrenemez.}}",
+  "@signOutWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cancel": "Vazgeç",
+  "houseNumber": "No",
+  "floor": "Kat",
+  "flat": "Daire"
+}

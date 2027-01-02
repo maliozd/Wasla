@@ -1,11 +1,32 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
-void main() => runApp(const CourierApp());
+import 'api/courier_api.dart';
+import 'app.dart';
+import 'connection/token_safe.dart';
+import 'store/courier_database.dart';
+import 'sync/background.dart';
+import 'sync/session.dart';
+import 'sync/sync.dart';
+import 'ui/settings.dart';
 
-/// An empty start: the folder builds and is checked before anything is in it.
-class CourierApp extends StatelessWidget {
-  const CourierApp({super.key});
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  LicenseRegistry.addLicense(_fontLicences);
+  await PhoneBackgroundWork.initialize();
 
-  @override
-  Widget build(BuildContext context) => const MaterialApp(title: 'Wasla Kurye', home: Scaffold());
+  final db = await CourierDatabase.open();
+  final settings = Settings(db);
+  await settings.read();
+  final session = Session(Sync(db: db, api: CourierApi(), tokens: const PhoneTokenSafe()), const PhoneBackgroundWork());
+  await session.start();
+  runApp(CourierApp(session: session, settings: settings));
+}
+
+Stream<LicenseEntry> _fontLicences() async* {
+  for (final (font, file) in [('Figtree', 'Figtree-OFL'), ('Barlow Semi Condensed', 'BarlowSemiCondensed-OFL')]) {
+    yield LicenseEntryWithLineBreaks([font], await rootBundle.loadString('assets/fonts/$file.txt'));
+  }
 }

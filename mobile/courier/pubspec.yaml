@@ -33,3 +33,24 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    - assets/logo.svg
+    - assets/icons/
+    - assets/fonts/BarlowSemiCondensed-OFL.txt
+    - assets/fonts/Figtree-OFL.txt
+  # Both under the SIL Open Font License; the licence texts are beside the files and in the app's licence page.
+  # Neither has Arabic or Cyrillic letters: there the phone's own font takes over.
+  fonts:
+    - family: Figtree
+      fonts:
+        # One variable file. Naming both weights keeps Flutter from thickening it a second time.
+        - asset: assets/fonts/Figtree.ttf
+          weight: 500
+        - asset: assets/fonts/Figtree.ttf
+          weight: 700
+    - family: Plate
+      fonts:
+        - asset: assets/fonts/BarlowSemiCondensed-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BarlowSemiCondensed-Bold.ttf
+          weight: 700

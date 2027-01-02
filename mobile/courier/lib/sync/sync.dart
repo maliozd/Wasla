@@ -149,7 +149,7 @@ class Sync {
       token,
       body: step.body(pressedSecondsAgo: step.secondsAgo(now, await journal.anchor())),
       slow: step.kind == StepKind.leave,
-      stoppable: step.isReport,
+      report: step.isReport,
       beforeFirstByte: () => journal.sending(step),
     );
   }
@@ -170,7 +170,7 @@ class Sync {
     String token, {
     JsonMap? body,
     bool slow = false,
-    bool stoppable = false,
+    bool report = false,
     Future<bool> Function()? beforeFirstByte,
   }) async {
     final before = await clock();
@@ -181,9 +181,11 @@ class Sync {
       token: token,
       body: body,
       slow: slow,
-      stoppable: stoppable,
+      report: report,
       beforeFirstByte: beforeFirstByte,
     );
+    // Somebody signed out or used a new code meanwhile: this answer is about a phone that is no longer this one.
+    if (await tokens.read() != token) throw const NoAnswer('another token');
     if (answer?.serverTime case final time?) await _rememberServerTime(time, before, await clock());
     return answer;
   }

@@ -80,8 +80,28 @@ class ConnectionStore {
 
   /// "Sign out": everything of this phone at once, the steps that still wait included.
   Future<void> forgetEverything() => _db.write((txn) async {
-    for (final table in const ['step', 'step_result', 'package', 'fact']) {
+    for (final table in const ['step', 'step_result', 'package']) {
       await txn.delete(table);
     }
+    // How the phone is set belongs to whoever holds it, not to the restaurant.
+    await txn.delete('fact', where: "name NOT IN ('appearance', 'language')");
+    await txn.setFact(_installed, 'yes');
   });
+
+  static const _installed = 'installed';
+  static const _signingOut = 'signing_out';
+
+  /// True once in the life of this file. An iPhone keeps the Keychain when the app is deleted, so a token that is older
+  /// than the file is of an app that was removed.
+  Future<bool> firstStart() => _db.write((txn) async {
+    if (await txn.fact(_installed) != null) return false;
+    await txn.setFact(_installed, 'yes');
+    return true;
+  });
+
+  /// Signing out is two places to empty, the file and the protected storage. Said first, so that an app that is stopped
+  /// in between finishes it at its next start.
+  Future<void> startSigningOut() => _db.write((txn) => txn.setFact(_signingOut, 'yes'));
+
+  Future<bool> isSigningOut() async => await _db.read((db) => db.fact(_signingOut)) != null;
 }

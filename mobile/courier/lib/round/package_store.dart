@@ -34,6 +34,13 @@ class PackageStore {
     );
   });
 
+  /// The phone has another restaurant or another courier now.
+  Future<void> clear() => _db.write((txn) async {
+    await txn.delete('package');
+    await txn.setFact('trip', null);
+    await txn.setFact('packages_read', null);
+  });
+
   /// In one transaction, so that the trip and the packages are of the same answer.
   Future<CourierRound> read() => _db.write((txn) async {
     final trip = await txn.fact('trip');
