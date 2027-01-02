@@ -97,6 +97,30 @@ internal sealed class CourierPhoneAccess(
         return found is null ? null : await ReadCourierAsync(found.TenantId, found.CourierId, ct).ConfigureAwait(false);
     }
 
+    public async Task SignOutAsync(string? token, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            return;
+
+        // Both statements ask for this phone's token, so neither touches a phone that connected with the next code meanwhile.
+        var tokenHash = CourierCodes.HashSecret(token);
+        var nowUtc = time.GetUtcNow().UtcDateTime;
+        var mine = central.CourierPhones.Where(p => p.TokenHash == tokenHash);
+        var ended = await mine.Where(p => p.QrSecretHash == null && p.DigitsHash == null).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        if (ended == 0)
+        {
+            ended = await mine
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(p => p.TokenHash, (string?)null)
+                    .SetProperty(p => p.ConnectedAtUtc, (DateTime?)null)
+                    .SetProperty(p => p.UpdatedAt, nowUtc), ct)
+                .ConfigureAwait(false);
+        }
+
+        if (ended > 0)
+            logger.LogInformation("A courier's phone signed out.");
+    }
+
     /// <summary>The courier while they work for a tenant whose module is open. The tenant's database is not opened otherwise.</summary>
     private async Task<ConnectedCourier?> ReadCourierAsync(Guid tenantId, Guid courierId, CancellationToken ct)
     {

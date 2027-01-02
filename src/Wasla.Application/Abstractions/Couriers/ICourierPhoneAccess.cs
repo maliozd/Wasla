@@ -23,6 +23,12 @@ public interface ICourierPhoneAccess
     /// another phone took over, the courier was removed, or the tenant's courier module closed.
     /// </summary>
     Task<ConnectedCourier?> FindCourierAsync(string? token, CancellationToken ct);
+
+    /// <summary>
+    /// The phone that holds <paramref name="token"/> signs out. Only that: a code that waits for another phone, and a phone
+    /// that connected meanwhile, stay. The restaurant's own cut is <see cref="ICourierManagementService.DisconnectPhoneAsync"/>.
+    /// </summary>
+    Task SignOutAsync(string? token, CancellationToken ct);
 }
 
 /// <param name="Name">The courier's name, to greet them.</param>

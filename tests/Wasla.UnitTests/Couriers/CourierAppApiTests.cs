@@ -146,6 +146,28 @@ public sealed class CourierAppApiTests : IAsyncLifetime
         await AssertErrorAsync(HttpStatusCode.Conflict, "invalid_code", await SendAsync(HttpMethod.Post, "/connection", null, new { code = code.QrText }));
     }
 
+    /// <summary>
+    /// The courier has a new phone and signs out on the old one first. The code for the new one still works, and a sign-out
+    /// that arrives only after it connected does not cut it.
+    /// </summary>
+    [Fact]
+    public async Task SigningOutOnTheOldPhone_KeepsTheCodeForTheNewOne()
+    {
+        await StartAsync();
+        var (old, oldToken) = await ConnectedAsync(_web.AlphaId);
+        var code = (await CouriersAsync(c => c.CreateCodeAsync(_web.AlphaId, old.CourierId, Ct))).Code!;
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, "/connection", oldToken)).StatusCode);
+        await AssertErrorAsync(HttpStatusCode.Unauthorized, "not_connected", await SendAsync(HttpMethod.Get, "/packages", oldToken));
+        Assert.False(Assert.Single((await CouriersAsync(c => c.ListAsync(_web.AlphaId, Ct)))!).Connected);
+
+        var connected = await JsonAsync(await SendAsync(HttpMethod.Post, "/connection", null, new { code = code.Digits }));
+        var newToken = connected.GetProperty("token").GetString()!;
+        await using (var scope = _api.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<ICourierPhoneAccess>().SignOutAsync(oldToken, Ct);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, "/packages", newToken)).StatusCode);
+    }
+
     // ---- Who is let in ---------------------------------------------------------------------------------------------------
 
     /// <summary>Every address of the API, as the controller declares them. All but connecting need a phone.</summary>

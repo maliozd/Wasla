@@ -20,7 +20,6 @@ namespace Wasla.Api.Controllers;
 [RequestSizeLimit(CourierAppMiddleware.MaxBodyBytes)]
 public sealed class CourierAppController(
     ICourierPhoneAccess access,
-    ICourierManagementService couriers,
     ICourierPhoneReader reader,
     ICourierStepService steps,
     TimeProvider time) : ControllerBase
@@ -59,11 +58,11 @@ public sealed class CourierAppController(
     public async Task<IActionResult> Connection(CancellationToken ct) =>
         Ok(new CourierConnectionResponse(new CourierDto(Courier.Name), ToDto(await reader.GetRestaurantAsync(Courier, ct))));
 
-    /// <summary>"Not my restaurant" and "sign out": the same cut the restaurant can make. The courier stays.</summary>
+    /// <summary>"Not my restaurant" and "sign out". The courier stays, and so does a code that waits for their next phone.</summary>
     [HttpDelete("connection")]
     public async Task<IActionResult> Disconnect()
     {
-        await couriers.DisconnectPhoneAsync(Courier.TenantId, Courier.CourierId, CancellationToken.None);
+        await access.SignOutAsync(CourierAppMiddleware.Token(HttpContext), CancellationToken.None);
         return NoContent();
     }
 

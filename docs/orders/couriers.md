@@ -88,6 +88,7 @@ One row per courier in CentralDb's `CourierPhones` holds the code that waits and
 ## Cutting a phone and removing a courier
 
 - **Disconnect** deletes the courier's row in `CourierPhones`: the phone's token and a waiting code stop at once. The courier and their packages stay.
+- **Signing out on the phone** (`ICourierPhoneAccess.SignOutAsync`) ends only that phone's own token. A code that waits for the courier's next phone stays, and so does a phone that connected with it meanwhile.
 - **Remove** does that first, on its own. Then one tenant transaction gives every package back and sets `RemovedAt`:
 
 | The package | Its delivery | The order |
