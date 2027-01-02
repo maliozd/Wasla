@@ -5103,7 +5103,7 @@
   <data name="Admin.Package.Starter.Text" xml:space="preserve"><value>Siparişler, Canlı Ekran, fiş yazdırma ve sipariş geçmişi.</value></data>
   <data name="Admin.Package.Starter" xml:space="preserve"><value>Starter</value></data>
   <data name="Admin.Package.Title" xml:space="preserve"><value>Paket</value></data>
-  <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>Değişiklik hemen geçerli olur. Kapatınca kuryelerin uygulaması çalışmaz; kuryeler ve kayıtlar silinmez, yeniden açınca geri gelir. Yoldaki siparişleri işletme sipariş ekranından bitirir.</value></data>
+  <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>Starter, Pro ve Enterprise’dan ayrı bir ek hizmettir. Değişiklik hemen geçerli olur. Kapatınca kuryelerin uygulaması çalışmaz; kuryeler ve kayıtlar silinmez, yeniden açınca geri gelir. Yoldaki siparişleri işletme sipariş ekranından bitirir.</value></data>
   <data name="Admin.CourierPackage.NotOrders" xml:space="preserve"><value>Kurye paketi yalnızca Wasla Orders kullanan işletmeye açılır.</value></data>
   <data name="Orders.Refund.Title" xml:space="preserve"><value>İade talebi</value></data>
   <data name="Orders.Refund.LeftHours" xml:space="preserve"><value>{0} sa {1} dk kaldı</value></data>

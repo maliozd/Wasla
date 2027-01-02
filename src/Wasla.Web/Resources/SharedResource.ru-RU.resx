@@ -7017,7 +7017,7 @@
   <data name="Admin.Package.Starter.Text" xml:space="preserve"><value>Заказы, живой экран, печать чеков и история заказов.</value></data>
   <data name="Admin.Package.Starter" xml:space="preserve"><value>Starter</value></data>
   <data name="Admin.Package.Title" xml:space="preserve"><value>Пакет</value></data>
-  <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>Изменение действует сразу. После закрытия приложение курьеров перестаёт работать; курьеры и записи сохраняются и вернутся при повторном открытии. Заказы в пути бизнес завершает на своих экранах заказов.</value></data>
+  <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>Это дополнительная услуга, отдельная от Starter, Pro и Enterprise. Изменение действует сразу. После закрытия приложение курьеров перестаёт работать; курьеры и записи сохраняются и вернутся при повторном открытии. Заказы в пути бизнес завершает на своих экранах заказов.</value></data>
   <data name="Admin.CourierPackage.NotOrders" xml:space="preserve"><value>Пакет для курьеров открывается только бизнесу, который использует Wasla Orders.</value></data>
   <data name="Orders.Refund.Title" xml:space="preserve"><value>Запрос на возврат</value></data>
   <data name="Orders.Refund.LeftHours" xml:space="preserve"><value>Осталось {0} ч {1} мин</value></data>

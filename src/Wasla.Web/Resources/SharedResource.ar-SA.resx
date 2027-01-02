@@ -6701,7 +6701,7 @@
   <data name="Admin.Package.Starter.Text" xml:space="preserve"><value>الطلبات والشاشة المباشرة وطباعة الإيصالات وسجل الطلبات.</value></data>
   <data name="Admin.Package.Starter" xml:space="preserve"><value>Starter</value></data>
   <data name="Admin.Package.Title" xml:space="preserve"><value>الباقة</value></data>
-  <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>يسري التغيير فورًا. عند الإغلاق يتوقف تطبيق المندوبين عن العمل، وتبقى بياناتهم وسجلاتهم محفوظة وتعود عند إعادة الفتح. يُنهي النشاط التجاري الطلبات التي في الطريق من شاشات الطلبات.</value></data>
+  <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>خدمة إضافية منفصلة عن Starter وPro وEnterprise. يسري التغيير فورًا. عند الإغلاق يتوقف تطبيق المندوبين عن العمل، وتبقى بياناتهم وسجلاتهم محفوظة وتعود عند إعادة الفتح. يُنهي النشاط التجاري الطلبات التي في الطريق من شاشات الطلبات.</value></data>
   <data name="Admin.CourierPackage.NotOrders" xml:space="preserve"><value>لا تُفتح باقة المندوبين إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
   <data name="Orders.Refund.Title" xml:space="preserve"><value>طلب استرداد</value></data>
   <data name="Orders.Refund.LeftHours" xml:space="preserve"><value>متبقٍ {0} س {1} د</value></data>
