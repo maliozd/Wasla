@@ -30,7 +30,7 @@
       "id": "docs-read-by-unit-tests",
       "jobs": ["unit-tests"],
       "scope": "fast",
-      "why": "Wasla.UnitTests reads these documents (WaslaConfigurationKeyTests) or checks their working-tree state (WaslaVisualFoundationTests).",
+      "why": "Wasla.UnitTests reads these documents (WaslaConfigurationKeyTests, CourierAppApiTests) or checks their working-tree state (WaslaVisualFoundationTests).",
       "paths": [
         "docs/operations/deployment.md",
         "docs/operations/cli.md",
@@ -38,6 +38,7 @@
         "docs/operations/migrations.md",
         "docs/operations/email.md",
         "docs/architecture/tenancy.md",
+        "docs/orders/courier-app-api.md",
         "docs/orders-printjob-status-signalr.md",
         "docs/temporary-receipt-test-output.md"
       ]

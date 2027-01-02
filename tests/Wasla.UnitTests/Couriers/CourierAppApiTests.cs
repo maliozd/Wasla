@@ -6,11 +6,13 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wasla.Api.Controllers;
 using Wasla.Api.Couriers;
 using Wasla.Application.Abstractions.Couriers;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Couriers;
 using Wasla.UnitTests.Auth;
 using Wasla.UnitTests.Deliveries;
 
@@ -253,6 +255,18 @@ public sealed class CourierAppApiTests : IAsyncLifetime
         Assert.Equal(DeliveryStatus.OnTheWay, (await neighbour.ReadDeliveryAsync(neighbours)).Status);
 
         Task<HttpResponseMessage> PostAsync(Guid package, string step, object body) => SendAsync(HttpMethod.Post, $"/packages/{package}/{step}", token, body);
+    }
+
+    /// <summary>The couriers' codes need the master key. The health checks, and every other address, answer without it.</summary>
+    [Fact]
+    public async Task TheRestOfTheApi_DoesNotNeedTheCouriersKey()
+    {
+        _web = await TenantSessionWebHost.StartAsync(_keys);
+        _api = await TenantSessionApiHost.StartAsync(
+            _web, _keys, configureServices: services => services.Replace(ServiceDescriptor.Singleton<CourierCodes>(_ => throw new InvalidOperationException("no key"))));
+        using var client = _api.Client(AppHost);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(HttpMethod.Get, "/health/live", null, [])).StatusCode);
     }
 
     // ---- The address and the version ---------------------------------------------------------------------------------------

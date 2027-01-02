@@ -30,6 +30,10 @@ public sealed partial class WaslaConfigurationKeyTests
     {
         "AllowedHosts",
         "ConnectionStrings:CentralDb",
+        "CourierApp:Hosts:0",
+        "CourierApp:Hosts:1",
+        "CourierApp:Hosts:2",
+        "CourierApp:MinimumVersion",
         "DetailedErrors",
         "DevelopmentTools:EnableTenantReset",
         "Email:EnableSsl",

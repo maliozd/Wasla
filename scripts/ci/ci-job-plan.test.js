@@ -622,7 +622,7 @@ test('guard: every source, test, installer and script folder the tests read is i
 const docsReaders = {
   'Wasla.UnitTests': {
     // "docs" is a host label in the routing tests, not a folder.
-    docsLiteral: ['Configuration/WaslaConfigurationKeyTests.cs', 'Onboarding/WaslaHostClassifierTests.cs', 'Routing/WaslaHostRoutingTests.cs'],
+    docsLiteral: ['Configuration/WaslaConfigurationKeyTests.cs', 'Couriers/CourierAppApiTests.cs', 'Onboarding/WaslaHostClassifierTests.cs', 'Routing/WaslaHostRoutingTests.cs'],
     // Files the test writes into its own temporary repository.
     temporary: { 'Web/GitWorkingTreeTests.cs': ['notes.md', 'tracked.md', 'missing.md'] },
   },

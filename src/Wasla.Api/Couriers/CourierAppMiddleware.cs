@@ -34,8 +34,14 @@ public sealed class CourierAppMiddleware(RequestDelegate next)
     public static ConnectedCourier Courier(HttpContext context) =>
         context.Items[CourierItemKey] as ConnectedCourier ?? throw new InvalidOperationException("The endpoint did not require a courier's phone.");
 
-    public async Task InvokeAsync(
-        HttpContext context, IOptionsMonitor<CourierAppOptions> options, CourierPhoneAttempts attempts, ICourierPhoneAccess access)
+    /// <summary>The token the request carries, if it has one. Never log it.</summary>
+    public static string? Token(HttpContext context)
+    {
+        var header = context.Request.Headers.Authorization.ToString();
+        return header.StartsWith(Bearer, StringComparison.OrdinalIgnoreCase) ? header[Bearer.Length..].Trim() : null;
+    }
+
+    public async Task InvokeAsync(HttpContext context, IOptionsMonitor<CourierAppOptions> options, CourierPhoneAttempts attempts)
     {
         if (!context.Request.Path.StartsWithSegments(Prefix, StringComparison.OrdinalIgnoreCase))
         {
@@ -66,9 +72,10 @@ public sealed class CourierAppMiddleware(RequestDelegate next)
 
         if (!endpoint.WithoutPhone)
         {
-            var header = context.Request.Headers.Authorization.ToString();
-            var found = await attempts.FindAsync(
-                context, header.StartsWith(Bearer, StringComparison.OrdinalIgnoreCase) ? header[Bearer.Length..].Trim() : null, access);
+            // Asked for here and not as a parameter of this method: it needs the master key, and every other address of
+            // Wasla.Api answers without one.
+            var access = context.RequestServices.GetRequiredService<ICourierPhoneAccess>();
+            var found = await attempts.FindAsync(context, Token(context), access);
             if (found.Answered)
                 return;
             if (found.Courier is not { } courier)
