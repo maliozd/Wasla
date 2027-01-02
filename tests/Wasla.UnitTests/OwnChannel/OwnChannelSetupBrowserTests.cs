@@ -100,8 +100,20 @@ public sealed class OwnChannelSetupBrowserTests
         await ClickAsync(browser, "[data-setup-form] .wasla-setup__go", ct);
 
         await Step("Ready", "");
-        await True("document.querySelectorAll('.wasla-setup__step.is-done').length === 4 && !document.querySelector('[data-share-card]').hidden", "a step is not finished, or the card was not drawn.");
+        await True("document.querySelectorAll('.wasla-setup__step.is-done').length === 4 && !document.querySelector('[data-share-card]').matches('[hidden], .is-drawing')", "a step is not finished, or the card was not drawn.");
         await AssertFitsAsync(browser, label, ct);
+        // The card is drawn a moment after the page is there. It had its place before that, or a press meant for a step under it would miss.
+        Assert.True(await browser.EvaluateAsync<bool>("""
+            (() => {
+              const card = document.querySelector('[data-share-card]'), image = card.querySelector('img'), share = card.querySelector('[data-card-share]');
+              const top = () => document.querySelector('.wasla-setup__step').getBoundingClientRect().top;
+              const before = [top(), image.src, share.hidden];
+              card.classList.add('is-drawing'); image.removeAttribute('src'); share.hidden = true;
+              const stays = top() === before[0] && getComputedStyle(card).visibility === 'hidden';
+              card.classList.remove('is-drawing'); image.src = before[1]; share.hidden = before[2];
+              return stays;
+            })()
+            """, ct), $"{label}: the steps move when the card is drawn.");
         if (phone)
         {
             await ClickAsync(browser, "[data-setup-view='page']", ct);

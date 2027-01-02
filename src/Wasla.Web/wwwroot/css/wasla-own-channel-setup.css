@@ -248,7 +248,8 @@ body.wasla-tenant.wasla-app .wasla-setup .wasla-setup__every .form-control { min
 .wasla-setup__copy:hover { border-color: var(--wasla-text-secondary); }
 .wasla-setup .wasla-setup__card { display: flex; align-items: end; gap: 1.5rem; margin-top: 1.25rem; }
 .wasla-setup__card[hidden] { display: none; }
-.wasla-setup__card img { display: block; width: 11rem; height: auto; border: 1px solid var(--wasla-border); border-radius: 0.625rem; box-shadow: 0 12px 30px -14px rgba(41, 31, 23, 0.4); }
+.wasla-setup__card.is-drawing { visibility: hidden; }
+.wasla-setup__card img { display: block; width: 11rem; height: auto; aspect-ratio: 9 / 16; border: 1px solid var(--wasla-border); border-radius: 0.625rem; box-shadow: 0 12px 30px -14px rgba(41, 31, 23, 0.4); }
 .wasla-setup__card figcaption { display: flex; flex-direction: column; font-size: 0.875rem; }
 body.wasla-tenant.wasla-app .wasla-setup__card figcaption > :is(a, button):not([hidden]) { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding: 0; border: 0; background: none; color: var(--wasla-text); text-decoration: none; }
 .wasla-setup__card figcaption > :hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -364,4 +365,9 @@ body.wasla-tenant.wasla-app .wasla-setup__card figcaption > :is(a, button):not([
 @media (prefers-reduced-motion: reduce) {
   .wasla-setup__content, .is-saved { animation: none; }
   .wasla-setup__options > summary .bi { transition: none; }
+}
+
+/* Without a script no card is drawn, so it takes no place. */
+@media (scripting: none) {
+  .wasla-setup .wasla-setup__card { display: none; }
 }
