@@ -6,7 +6,6 @@ using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.OwnChannel;
 using Wasla.Infrastructure.Options;
-using Wasla.Web.Controllers;
 using Wasla.Web.Couriers;
 using Wasla.Web.Models.OwnChannel;
 using Wasla.Web.OwnChannel;
@@ -16,9 +15,10 @@ using Wasla.Web.Security;
 namespace Wasla.Web.Areas.Tenant.Controllers;
 
 /// <summary>
-/// The restaurant's own order page (WAS-412): whether it is published, its address with a QR code, and what it offers.
-/// Owner and Manager, and only while the business has the right. The first publishing is the Owner's request to the Wasla team
-/// (WAS-410), because the page is charged from then on; afterwards both open and close the page.
+/// The setup page of the restaurant's own order page (WAS-410): four steps, publishing, and the address to share. Owner and
+/// Manager, and only while the business has the right. The first publishing is the Owner's request to the Wasla team, because
+/// the page is charged from then on; afterwards both open and close the page. The menu step's changes are
+/// <see cref="OwnChannelMenuController"/>'s.
 /// </summary>
 [Area(AreaNames.Tenant)]
 [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.TenantManagerOrOwner)]
@@ -26,51 +26,91 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("own-channel")]
 public sealed class OwnChannelController(
+    OwnChannelSetupPage page,
     ICurrentTenantService currentTenant,
     IOwnChannelSettingsService settings,
     IOwnChannelPublishingService publishing,
-    IAuthorizationService authorization,
     IWebHostEnvironment environment,
     IOptions<TenantOnboardingOptions> onboarding,
-    IStringLocalizer<SharedResource> localizer) : BaseController
+    IStringLocalizer<SharedResource> localizer) : OwnChannelSetupController(page)
 {
+    /// <param name="product">The menu's product whose form is open.</param>
+    /// <param name="add">The category a new product is written for.</param>
+    /// <param name="category">The category whose name is open, or <see cref="OwnChannelSetupPage.NewCategory"/>.</param>
+    /// <param name="typing">The restaurant writes its first products itself.</param>
+    /// <param name="saved">What was just saved, to be shown.</param>
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index(
+        [FromQuery] OwnChannelSetupStep? step, [FromQuery] Guid? product, [FromQuery] Guid? add, [FromQuery] string? category, [FromQuery] bool typing, [FromQuery] Guid? saved,
+        CancellationToken ct)
     {
-        var current = await settings.GetAsync(Tenant.Id, ct);
-        return View(await PageAsync(current, OwnChannelSettingsForm.From(current.Settings), ct));
+        if (!ModelState.IsValid)
+            return NotFound();
+
+        var categoryId = Guid.TryParse(category, out var id) ? id : (Guid?)null;
+        return await SetupAsync(new OwnChannelSetupRequest(step)
+        {
+            ProductId = product,
+            NewProductIn = add,
+            Category = categoryId is not null || category == OwnChannelSetupPage.NewCategory ? new CategoryFormModel(categoryId, null) : null,
+            IsTyping = typing,
+            Saved = saved
+        }, ct);
     }
 
+    /// <summary>Saves one step of the settings and goes on to the next one that misses something.</summary>
+    /// <param name="look">The page brings back what the tab kept over a reload or a change of language: shown, not saved.</param>
     [ValidateAntiForgeryToken]
-    [HttpPost("")]
-    public async Task<IActionResult> Save([FromForm] OwnChannelSettingsForm form, CancellationToken ct)
+    [HttpPost("steps/{step}")]
+    public async Task<IActionResult> Save(OwnChannelSetupStep step, [FromForm] OwnChannelSettingsForm form, [FromForm] bool look, CancellationToken ct)
     {
-        // The page always sends the whole week; anything else is not its form, and a missing day must not become a closed one.
-        if (!ModelState.IsValid || form.Days.Count != OwnChannelOpeningHours.Week.Count)
+        // The hours always come as a whole week; anything else is not the page's form, and a missing day must not become a closed one.
+        if (!ModelState.IsValid || step == OwnChannelSetupStep.Menu || (step == OwnChannelSetupStep.Hours && form.Days.Count != OwnChannelOpeningHours.Week.Count))
             return BadRequest();
+        if (look)
+            return await SetupAsync(new OwnChannelSetupRequest(step) { Form = form }, ct);
 
         var current = await settings.GetAsync(Tenant.Id, ct);
-        var input = Read(form, current.Settings);
-        if (ModelState.IsValid)
+        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+        var input = OwnChannelSettingsReader.Read(step, form, current.Settings, errors, localizer);
+        if (errors.Count == 0)
         {
-            var result = await settings.SaveAsync(Tenant.Id, input, ct);
+            var result = await settings.SaveAsync(Tenant.Id, step, input, ct);
             if (result.Succeeded)
             {
-                TempData["Success"] = localizer["OwnChannel.Settings.Saved"].Value;
-                return RedirectToAction(nameof(Index));
+                // A page that is public already changed for its customers, so that is said; during the setup the next step says it.
+                if (current.IsPublished)
+                    TempData["Success"] = localizer["OwnChannel.Settings.Saved"].Value;
+                return ToStep(null);
             }
 
-            ViewData["MustStayComplete"] = result.Problems.Any(OwnChannelPageViewModel.IsMissing);
             foreach (var problem in result.Problems)
-                ModelState.AddModelError(OwnChannelPageViewModel.FieldOf(problem) ?? string.Empty, localizer.Text(problem));
+                errors[OwnChannelSettingsForm.FieldOf(problem) ?? string.Empty] = localizer.Text(problem);
         }
 
-        return View(nameof(Index), await PageAsync(current, form, ct));
+        form.Errors = errors;
+        return await SetupAsync(new OwnChannelSetupRequest(step) { Form = form }, ct);
     }
 
     [ValidateAntiForgeryToken]
     [HttpPost("publish")]
     public async Task<IActionResult> Publish(CancellationToken ct) => Answer(await publishing.PublishAsync(Tenant.Id, ct));
+
+    /// <summary>
+    /// Opens a stopped page again from the Panel, which is shown again, or from the Live Screen, which stays and learns only
+    /// whether it was done. When something is missing meanwhile, the Panel's user is taken to this page, which names it.
+    /// </summary>
+    [ValidateAntiForgeryToken]
+    [HttpPost("reopen")]
+    public async Task<IActionResult> Reopen(CancellationToken ct)
+    {
+        var result = await publishing.PublishAsync(Tenant.Id, ct);
+        if (Request.Headers.XRequestedWith == "XMLHttpRequest")
+            return result.Outcome == OwnChannelPublishOutcome.Published ? NoContent() : Conflict();
+
+        var answer = Answer(result);
+        return result.Outcome == OwnChannelPublishOutcome.Published ? RedirectToAction("Index", "Dashboard") : answer;
+    }
 
     /// <summary>The first time the page is not published at once: the Wasla team approves it.</summary>
     [ValidateAntiForgeryToken]
@@ -84,82 +124,24 @@ public sealed class OwnChannelController(
     {
         await publishing.StopAsync(Tenant.Id, ct);
         TempData["Success"] = localizer["OwnChannel.Stop.Done"].Value;
-        return RedirectToAction(nameof(Index));
+        return ToStep(null);
     }
 
     [HttpGet("qr")]
-    public IActionResult QrCode() => File(CourierQrCode.ToPng(OrderPageUrl()), "image/png", $"{Tenant.Slug}-qr.png");
+    public IActionResult QrCode() => File(
+        CourierQrCode.ToPng(TenantWelcomeUrlBuilder.BuildOrderPageUrl(Request, environment, onboarding.Value.OrderPageOf(Tenant.PrimaryDomain))),
+        "image/png",
+        $"{Tenant.Slug}-qr.png");
 
     private ResolvedTenantDto Tenant => currentTenant.CurrentTenant!;
-
-    private string OrderPageUrl() => TenantWelcomeUrlBuilder.BuildOrderPageUrl(Request, environment, onboarding.Value.OrderPageOf(Tenant.PrimaryDomain));
-
-    private async Task<OwnChannelPageViewModel> PageAsync(OwnChannelSettingsView current, OwnChannelSettingsForm form, CancellationToken ct)
-    {
-        var url = OrderPageUrl();
-        var mayRequest = (await authorization.AuthorizeAsync(User, TenantPolicies.CanManageTenantSettings)).Succeeded;
-        return new OwnChannelPageViewModel(
-            current.IsPublished, current.Missing, await publishing.GetAsync(Tenant.Id, ct), mayRequest, url, CourierQrCode.ToDataUri(url), form);
-    }
 
     /// <summary>What is missing is on the page itself, and so is the request that waits.</summary>
     private RedirectToActionResult Answer(OwnChannelPublishResult result)
     {
-        var (kind, key) = result.Outcome switch
-        {
-            OwnChannelPublishOutcome.Published => ("Success", "OwnChannel.Publish.Done"),
-            OwnChannelPublishOutcome.Requested => ("Success", "OwnChannel.Publish.Requested"),
-            _ => ("Error", "OwnChannel.Publish.Refused")
-        };
-        TempData[kind] = localizer[key].Value;
-        return RedirectToAction(nameof(Index));
-    }
-
-    /// <summary>The typed settings. What cannot be read becomes an error at its field.</summary>
-    private OwnChannelSettingsInput Read(OwnChannelSettingsForm form, OwnChannelSettingsInput stored)
-    {
-        var fee = stored.DeliveryFee;
-        var minimum = stored.MinimumDeliveryAmount;
-        var areas = stored.DeliveryAreas;
-
-        // Without delivery its fields are not on the screen, so they keep their stored values and cannot refuse the form.
-        if (form.OffersDelivery)
-        {
-            areas = OwnChannelDeliveryAreas.Parse(form.DeliveryAreas);
-            if (!OwnChannelAmount.TryParseOrZero(form.DeliveryFee, out fee))
-                ModelState.AddModelError(nameof(form.DeliveryFee), localizer.Text(OwnChannelProblem.DeliveryAmountInvalid));
-            if (!OwnChannelAmount.TryParseOrZero(form.MinimumDeliveryAmount, out minimum))
-                ModelState.AddModelError(nameof(form.MinimumDeliveryAmount), localizer.Text(OwnChannelProblem.DeliveryAmountInvalid));
-        }
-
-        return new OwnChannelSettingsInput(
-            form.OffersPickup,
-            form.OffersDelivery,
-            form.AcceptsCash,
-            form.AcceptsCard,
-            form.MealCards,
-            form.ContactPhone,
-            form.PickupAddress,
-            fee,
-            minimum,
-            areas,
-            new OwnChannelOpeningHours(ReadWeek(form)));
-    }
-
-    private List<KeyValuePair<DayOfWeek, OwnChannelDayHours>> ReadWeek(OwnChannelSettingsForm form)
-    {
-        var week = new List<KeyValuePair<DayOfWeek, OwnChannelDayHours>>();
-        for (var i = 0; i < form.Days.Count; i++)
-        {
-            var day = form.Days[i];
-            if (day.IsClosed)
-                continue;
-            if (OwnChannelOpeningHours.TryTime(day.Opens, out var opens) && OwnChannelOpeningHours.TryTime(day.Closes, out var closes))
-                week.Add(new(OwnChannelOpeningHours.Week[i], new OwnChannelDayHours(opens, closes)));
-            else
-                ModelState.AddModelError($"{nameof(form.Days)}[{i}].{nameof(day.Opens)}", localizer["OwnChannel.Hours.Invalid"].Value);
-        }
-
-        return week;
+        if (result.Outcome == OwnChannelPublishOutcome.Published)
+            TempData["Success"] = localizer["OwnChannel.Publish.Done"].Value;
+        else if (result.Outcome != OwnChannelPublishOutcome.Requested)
+            TempData["Error"] = localizer["OwnChannel.Publish.Refused"].Value;
+        return ToStep(null);
     }
 }

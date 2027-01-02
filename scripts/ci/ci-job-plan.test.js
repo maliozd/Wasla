@@ -18,6 +18,8 @@ const rules = JSON.parse(fs.readFileSync(path.join(__dirname, 'ci-job-rules.json
 const projectJob = { 'Wasla.UnitTests': 'unit-tests', 'Wasla.PrintBridge.Tests': 'print-bridge' };
 const UT = 'unit-tests';
 const PB = 'print-bridge';
+const CA = 'courier-android';
+const CI = 'courier-ios';
 
 function tempDir(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -54,6 +56,11 @@ function windowsJobs(selection) {
   return Object.entries(selection.jobs).filter(([job, entry]) => [UT, PB].includes(job) && entry.run).map(([job]) => job);
 }
 
+// The jobs of the couriers' phone app a selection runs.
+function courierJobs(selection) {
+  return Object.entries(selection.jobs).filter(([job, entry]) => [CA, CI].includes(job) && entry.run).map(([job]) => job);
+}
+
 const browserShards = ['browser-1', 'browser-2', 'browser-3'];
 
 // The scope, checked on its own: the plan's scope and the selection's agree, and every planned project runs exactly
@@ -75,10 +82,12 @@ function assertScope(testPlan, scope, fullScopeBy) {
   if (fullScopeBy) assert.match(testPlan.selection.fullScopeBy.join('\n'), fullScopeBy);
 }
 
-function assertSelection(testPlan, { mode, jobs, projects, rule, forced, scope, fullScopeBy }) {
+// courier: whether the phone app's two jobs run; by default they run exactly when every job does.
+function assertSelection(testPlan, { mode, jobs, courier = mode === 'all', projects, rule, forced, scope, fullScopeBy }) {
   const selection = testPlan.selection;
   assert.equal(selection.mode, mode, JSON.stringify(selection));
   assert.deepEqual(windowsJobs(selection), jobs, JSON.stringify(selection));
+  assert.deepEqual(courierJobs(selection), courier ? [CA, CI] : [], JSON.stringify(selection));
   assert.equal(selection.jobs['terminology-guard'].run, true);
   assert.equal(selection.jobs['javascript-tests'].run, true);
   assert.equal(selection.jobs['integrations-consumer'].run, true);
@@ -121,17 +130,60 @@ for (const [name, changes, jobs, rule, scope] of focused) {
   });
 }
 
+// Both Windows jobs, and not the phone app's: nothing in mobile/courier is built from these files.
+const bothWindowsJobs = [
+  ['Wasla.Web Razor views (tenant UI)', ['M\tsrc/Wasla.Web/Areas/Tenant/Views/Orders/_OrdersTable.cshtml'], ['web'], 'full', /rule web needs the full scope/],
+  ['Wasla.Web JavaScript and static files', ['M\tsrc/Wasla.Web/wwwroot/js/live-screen.js', 'M\tsrc/Wasla.Web/wwwroot/css/site.css'], ['web'], 'full'],
+  ['Wasla.Web authentication and authorization', ['M\tsrc/Wasla.Web/Program.cs'], ['web'], 'full'],
+  ['Domain, Application and Infrastructure', ['M\tsrc/Wasla.Domain/Orders/Order.cs'], ['shared-libraries'], 'full', /rule shared-libraries needs the full scope/],
+  ['an EF migration', ['A\tsrc/Wasla.Infrastructure/Persistence/Migrations/Tenant/20261124_Add.cs'], ['shared-libraries'], 'full'],
+  ['tenant isolation in Infrastructure', ['M\tsrc/Wasla.Infrastructure/Tenancy/TenantDbContextFactory.cs'], ['shared-libraries'], 'full'],
+  ['the Print Bridge engine', ['M\tsrc/Wasla.PrintBridge.Core/Services/WaslaPrintBridgeClient.cs'], ['print-bridge-app'], 'full', /rule print-bridge-app needs the full scope/],
+  ['the Print Bridge tray app and its resources', ['M\tsrc/Wasla.PrintBridge/Resources/PrintBridgeResources.ru-RU.resx'], ['print-bridge-app'], 'full'],
+  ['the Print Bridge Windows Service, which the WebView2 runtime tests do not start', ['M\tsrc/Wasla.PrintBridge.Service/Program.cs'], ['print-bridge-service'], 'fast'],
+  ['the Print Bridge Windows Service and documentation', ['M\tsrc/Wasla.PrintBridge.Service/Program.cs', 'M\tdocs/README.md'], ['print-bridge-service', 'documentation'], 'fast'],
+  ['the deployment scripts', ['M\tdeploy/linux/publish-release.ps1'], ['deployment'], 'full', /rule deployment needs the full scope/],
+  ['the report export smoke test', ['M\ttests/Wasla.ReportExport.LinuxSmoke/Program.cs'], ['report-export-smoke'], 'full'],
+  ['documentation together with Wasla.Web', ['M\tdocs/README.md', 'M\tsrc/Wasla.Web/wwwroot/js/a.js'], ['documentation', 'web'], 'full'],
+  ['the Print Bridge Windows Service together with Wasla.Web', ['M\tsrc/Wasla.PrintBridge.Service/Program.cs', 'M\tsrc/Wasla.Web/Program.cs'], ['print-bridge-service', 'web'], 'full', /rule web needs the full scope/],
+  ['Wasla.Web together with a headless-browser test', ['M\tsrc/Wasla.Web/wwwroot/js/live-screen.js', 'M\ttests/Wasla.UnitTests/Web/LiveScreenFirstLoadBrowserTests.cs'], ['web', 'browser-tests'], 'full', /rule browser-tests needs the full scope/],
+];
+
+for (const [name, changes, rule, scope, fullScopeBy] of bothWindowsJobs) {
+  test(`a pull request into dev that changes ${name} runs both Windows jobs and not the phone app's, in the ${scope} scope`, () => {
+    assertSelection(planFor({ changes }), { mode: 'focused', jobs: [UT, PB], rule, scope, fullScopeBy });
+  });
+}
+
+// The couriers' phone app: its own two jobs and no .NET job, whatever happens to a file inside its folder.
+const courierApp = [
+  ['its Dart sources and tests', ['M\tmobile/courier/lib/main.dart', 'A\tmobile/courier/test/app_test.dart']],
+  ['its Android and iPhone projects', ['M\tmobile/courier/android/app/build.gradle.kts', 'M\tmobile/courier/ios/Runner/Info.plist']],
+  ['its own Git files and its text, which every other rule would match otherwise', ['M\tmobile/courier/.gitignore', 'M\tmobile/courier/.gitattributes', 'M\tmobile/courier/README.md']],
+  ['a deleted file', ['D\tmobile/courier/lib/old.dart']],
+  ['a renamed and a copied file, inside the folder', ['R100\tmobile/courier/lib/a.dart\tmobile/courier/lib/b.dart', 'C090\tmobile/courier/lib/b.dart\tmobile/courier/lib/c.dart']],
+];
+
+for (const [name, changes] of courierApp) {
+  test(`a pull request into dev that changes only the phone app, ${name}, runs the app's own jobs and no .NET job`, () => {
+    const testPlan = planFor({ changes });
+    assertSelection(testPlan, { mode: 'focused', jobs: [], courier: true, rule: ['courier-app'], scope: 'fast' });
+    assert.equal(testPlan.selection.jobs[CA].why, 'needed by rule courier-app');
+  });
+}
+
+test('the phone app and another area: the union', () => {
+  assertSelection(planFor({ changes: ['M\tmobile/courier/lib/main.dart', 'M\tdocs/README.md'] }), { mode: 'focused', jobs: [], courier: true, rule: ['courier-app', 'documentation'], scope: 'fast' });
+  assertSelection(planFor({ changes: ['M\tmobile/courier/lib/main.dart', 'M\tsrc/Wasla.Api/Program.cs'] }), { mode: 'focused', jobs: [UT], courier: true, scope: 'fast' });
+  assertSelection(planFor({ changes: ['M\tmobile/courier/lib/main.dart', 'M\tsrc/Wasla.Web/Program.cs'] }), { mode: 'focused', jobs: [UT, PB], courier: true, scope: 'full' });
+});
+
+test('the phone app\'s contract and the API behind it run what they ran before the app, and not the app\'s jobs', () => {
+  assertSelection(planFor({ changes: ['M\tdocs/orders/courier-app-api.md'] }), { mode: 'focused', jobs: [UT], rule: ['docs-read-by-unit-tests'], scope: 'fast' });
+  assertSelection(planFor({ changes: ['M\tsrc/Wasla.Api/Controllers/CourierAppController.cs', 'M\tsrc/Wasla.Contracts/Couriers/CourierPackageDto.cs'] }), { mode: 'focused', jobs: [UT], rule: ['server-hosts', 'contracts'], scope: 'full' });
+});
+
 const everything = [
-  ['Wasla.Web Razor views (tenant UI)', ['M\tsrc/Wasla.Web/Areas/Tenant/Views/Orders/_OrdersTable.cshtml'], /rule web needs every job/, 'full', /rule web needs the full scope/],
-  ['Wasla.Web JavaScript and static files', ['M\tsrc/Wasla.Web/wwwroot/js/live-screen.js', 'M\tsrc/Wasla.Web/wwwroot/css/site.css'], /rule web needs every job/, 'full'],
-  ['Wasla.Web authentication and authorization', ['M\tsrc/Wasla.Web/Program.cs'], /rule web needs every job/, 'full'],
-  ['Domain, Application and Infrastructure', ['M\tsrc/Wasla.Domain/Orders/Order.cs'], /rule shared-libraries needs every job/, 'full', /rule shared-libraries needs the full scope/],
-  ['an EF migration', ['A\tsrc/Wasla.Infrastructure/Persistence/Migrations/Tenant/20261124_Add.cs'], /rule shared-libraries needs every job/, 'full'],
-  ['tenant isolation in Infrastructure', ['M\tsrc/Wasla.Infrastructure/Tenancy/TenantDbContextFactory.cs'], /rule shared-libraries needs every job/, 'full'],
-  ['the Print Bridge engine', ['M\tsrc/Wasla.PrintBridge.Core/Services/WaslaPrintBridgeClient.cs'], /rule print-bridge-app needs every job/, 'full', /rule print-bridge-app needs the full scope/],
-  ['the Print Bridge tray app and its resources', ['M\tsrc/Wasla.PrintBridge/Resources/PrintBridgeResources.ru-RU.resx'], /rule print-bridge-app needs every job/, 'full'],
-  ['the Print Bridge Windows Service, which the WebView2 runtime tests do not start', ['M\tsrc/Wasla.PrintBridge.Service/Program.cs'], /rule print-bridge-service needs every job/, 'fast'],
-  ['the Print Bridge Windows Service and documentation', ['M\tsrc/Wasla.PrintBridge.Service/Program.cs', 'M\tdocs/README.md'], /rule print-bridge-service needs every job/, 'fast'],
   ['the Print Bridge version', ['M\tsrc/Wasla.PrintBridge.Version.props'], /rule ci-and-build needs every job/, 'full', /rule ci-and-build needs the full scope \(src\/Wasla\.PrintBridge\.Version\.props\)/],
   ['a project file inside a focused folder', ['M\ttests/Wasla.UnitTests/Wasla.UnitTests.csproj'], /rule ci-and-build needs every job/, 'full'],
   ['an MSBuild file inside the installer folder', ['M\tinstaller/print-bridge/Directory.Build.props'], /rule ci-and-build needs every job/, 'full'],
@@ -140,21 +192,19 @@ const everything = [
   ['the planner and its rules', ['M\tscripts/ci/select-test-scope.ps1', 'M\tscripts/ci/ci-job-rules.json'], /rule ci-and-build needs every job/, 'full', /rule ci-and-build needs the full scope \(scripts\/ci\/select-test-scope\.ps1\)/],
   ['the release scripts', ['M\tscripts/release/package-print-bridge.ps1'], /rule ci-and-build needs every job/, 'full'],
   ['Git attributes', ['M\t.gitattributes'], /rule ci-and-build needs every job/, 'full'],
-  ['the deployment scripts', ['M\tdeploy/linux/publish-release.ps1'], /rule deployment needs every job/, 'full', /rule deployment needs the full scope/],
-  ['the report export smoke test', ['M\ttests/Wasla.ReportExport.LinuxSmoke/Program.cs'], /rule report-export-smoke needs every job/, 'full'],
   ['a path no rule knows', ['A\ttools/new-tool.ps1'], /no rule matches tools\/new-tool\.ps1/, 'full', /no rule matches tools\/new-tool\.ps1/],
   ['a new top-level file', ['A\tLICENSE'], /no rule matches LICENSE/, 'full'],
   ['a path that differs only in case from a focused folder', ['M\tDocs/README.md'], /no rule matches Docs\/README\.md/, 'full'],
-  ['documentation together with Wasla.Web', ['M\tdocs/README.md', 'M\tsrc/Wasla.Web/wwwroot/js/a.js'], /rule web needs every job/, 'full'],
-  ['the Print Bridge Windows Service together with Wasla.Web', ['M\tsrc/Wasla.PrintBridge.Service/Program.cs', 'M\tsrc/Wasla.Web/Program.cs'], /rule print-bridge-service needs every job/, 'full', /rule web needs the full scope/],
-  ['Wasla.Web together with a headless-browser test', ['M\tsrc/Wasla.Web/wwwroot/js/live-screen.js', 'M\ttests/Wasla.UnitTests/Web/LiveScreenFirstLoadBrowserTests.cs'], /rule web needs every job/, 'full', /rule browser-tests needs the full scope/],
-  ['Wasla.Web together with the CI workflow', ['M\tsrc/Wasla.Web/Program.cs', 'M\t.github/workflows/ci.yml'], /rule web needs every job/, 'full', /rule ci-and-build needs the full scope/],
+  ['Wasla.Web together with the CI workflow', ['M\tsrc/Wasla.Web/Program.cs', 'M\t.github/workflows/ci.yml'], /rule ci-and-build needs every job/, 'full', /rule ci-and-build needs the full scope/],
   ['documentation together with a path no rule knows', ['M\tdocs/README.md', 'A\tnotes/todo.txt'], /no rule matches notes\/todo\.txt/, 'full'],
   ['a deleted document', ['D\tdocs/README.md'], /other than an addition or modification: deleted docs\/README\.md/, 'full', /deleted docs\/README\.md/],
   ['a renamed document', ['R100\tdocs/a.md\tdocs/b.md'], /renamed docs\/a\.md to docs\/b\.md/, 'full', /renamed docs\/a\.md to docs\/b\.md/],
   ['a copied test file', ['C090\ttests/Wasla.UnitTests/A.cs\ttests/Wasla.UnitTests/B.cs'], /copied tests\/Wasla\.UnitTests\/A\.cs to tests\/Wasla\.UnitTests\/B\.cs/, 'full'],
   ['a file whose type changed', ['T\tdocs/README.md'], /changed the type of docs\/README\.md/, 'full'],
   ['nothing (an empty diff)', [], /the diff is empty/, 'full', /the diff is empty/],
+  ['a file moved out of the phone app', ['R100\tmobile/courier/README.md\tdocs/courier.md'], /renamed mobile\/courier\/README\.md to docs\/courier\.md/, 'full'],
+  ['a file moved into the phone app', ['R100\tdocs/courier.md\tmobile/courier/README.md'], /renamed docs\/courier\.md to mobile\/courier\/README\.md/, 'full'],
+  ['another folder beside the phone app', ['A\tmobile/other/main.dart'], /no rule matches mobile\/other\/main\.dart/, 'full'],
 ];
 
 for (const [name, changes, forced, scope, fullScopeBy] of everything) {
@@ -163,11 +213,11 @@ for (const [name, changes, forced, scope, fullScopeBy] of everything) {
   });
 }
 
-// The two decisions are independent: each combination of focused or every job with the fast or full scope occurs.
+// The two decisions are separate: focused jobs come with either scope, every job with the full one.
 for (const [changes, mode, scope] of [
   [['M\tdocs/README.md'], 'focused', 'fast'],
   [['M\ttests/Wasla.UnitTests/Web/OrderDetailModalBrowserTests.cs'], 'focused', 'full'],
-  [['M\tsrc/Wasla.PrintBridge.Service/Program.cs'], 'all', 'fast'],
+  [['M\tsrc/Wasla.PrintBridge.Service/Program.cs'], 'focused', 'fast'],
   [['M\t.github/workflows/ci.yml'], 'all', 'full'],
 ]) {
   test(`the scope is chosen after the jobs: ${changes[0].split('\t')[1]} gets ${mode === 'all' ? 'every job' : 'focused jobs'} and the ${scope} scope`, () => {
@@ -226,9 +276,9 @@ test('a push to dev runs every job and the full scope, and records what the rule
   ]);
 
   testPlan = planFor({ event: 'push', base: '', ref: 'dev', changes: ['M\tsrc/Wasla.PrintBridge.Service/Program.cs'] });
-  assert.deepEqual([testPlan.scope, testPlan.observation.mode, testPlan.observation.scope], ['full', 'all', 'fast']);
+  assert.deepEqual([testPlan.scope, testPlan.observation.mode, testPlan.observation.scope], ['full', 'focused', 'fast']);
   testPlan = planFor({ event: 'push', base: '', ref: 'dev', changes: ['M\tsrc/Wasla.Web/Program.cs'] });
-  assert.deepEqual([testPlan.scope, testPlan.observation.mode, testPlan.observation.scope], ['full', 'all', 'full']);
+  assert.deepEqual([testPlan.scope, testPlan.observation.mode, testPlan.observation.scope], ['full', 'focused', 'full']);
   testPlan = planFor({ event: 'push', base: '', ref: 'dev', changes: ['M\tscripts/ci/ci-job-rules.json'] });
   assert.deepEqual([testPlan.scope, testPlan.observation.mode, testPlan.observation.scope], ['full', 'all', 'full']);
   testPlan = planFor({ event: 'push', base: '', ref: 'dev', changes: ['M\ttests/Wasla.UnitTests/Web/ReportsPageBrowserTests.cs'] });
@@ -370,17 +420,20 @@ function needsFor(results) {
   return Object.fromEntries(Object.entries(results).map(([job, result]) => [job, { result, outputs: {} }]));
 }
 
+// The phone app's jobs have the result the plan expects unless a test gives another one.
 function checkJobs(testPlan, results) {
+  const courier = Object.fromEntries([CA, CI].map(job => [job, testPlan.selection.jobs[job].run ? 'success' : 'skipped']));
   const result = runPowerShell(`& '${jobsScript}' -Plan $env:TEST_PLAN -Needs $env:JOB_RESULTS; exit $LASTEXITCODE`, {
     TEST_PLAN: JSON.stringify(testPlan),
-    JOB_RESULTS: JSON.stringify(needsFor({ plan: 'success', ...results })),
+    JOB_RESULTS: JSON.stringify(needsFor({ plan: 'success', ...courier, ...results })),
   });
   return { status: result.status, output: result.stdout + result.stderr };
 }
 
 const docsOnly = planFor({ changes: ['M\tdocs/README.md'] });
 const unitOnly = planFor({ changes: ['M\ttests/Wasla.UnitTests/A.cs'] });
-const allJobs = planFor({ changes: ['M\tsrc/Wasla.Web/Program.cs'] });
+const courierOnly = planFor({ changes: ['M\tmobile/courier/lib/main.dart'] });
+const allJobs = planFor({ changes: ['M\t.github/workflows/ci.yml'] });
 const passing = { 'terminology-guard': 'success', 'javascript-tests': 'success', 'integrations-consumer': 'success' };
 
 test('the final job passes when the planned jobs passed and the others were skipped on purpose', () => {
@@ -398,6 +451,25 @@ for (const outcome of ['failure', 'cancelled', 'skipped']) {
     assert.match(result.output, new RegExp(`unit-tests was planned to run and pass, but its result is ${outcome}`));
   });
 }
+
+test('the final job of a phone app change passes only when both of the app\'s jobs passed and no .NET job ran', () => {
+  const skipped = { ...passing, [UT]: 'skipped', [PB]: 'skipped' };
+  let result = checkJobs(courierOnly, { ...skipped, [CA]: 'success', [CI]: 'success' });
+  assert.equal(result.status, 0, result.output);
+  for (const job of [CA, CI]) {
+    for (const outcome of ['failure', 'cancelled', 'skipped']) {
+      result = checkJobs(courierOnly, { ...skipped, [job]: outcome });
+      assert.equal(result.status, 1, result.output);
+      assert.match(result.output, new RegExp(`${job} was planned to run and pass, but its result is ${outcome}`));
+    }
+  }
+  result = checkJobs(courierOnly, { ...skipped, [UT]: 'success' });
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /unit-tests was not planned, but its result is success/);
+  result = checkJobs(docsOnly, { ...skipped, [CI]: 'success' });
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /courier-ios was not planned, but its result is success/);
+});
 
 test('the final job fails when the terminology guard or the Node tests did not pass', () => {
   const result = checkJobs(docsOnly, { ...passing, 'terminology-guard': 'failure', 'javascript-tests': 'skipped', [UT]: 'skipped', [PB]: 'skipped' });
@@ -476,8 +548,12 @@ test('the final job shows the planned scope apart from the planned jobs, and on 
   result = checkJobs(pushPlan, { ...passing, [UT]: 'success', [PB]: 'success' });
   assert.equal(result.status, 0, result.output);
   assert.match(result.output, /\*\*Planned scope: full\*\* \(push; every test runs\)/);
-  assert.match(result.output, /the rules would select every job and the fast scope\*\*/);
+  assert.match(result.output, /the rules would select a focused set and the fast scope\*\*/);
   assert.match(result.output, /The fast scope would have left out the headless-browser and WebView2 runtime tests; the test accounting reports a failure among them\./);
+  assert.match(result.output, /\| `courier-android` \| success \| no \|/);
+
+  const everyJob = planFor({ event: 'push', base: '', ref: 'dev', changes: ['M\tscripts/ci/ci-job-rules.json'] });
+  result = checkJobs(everyJob, { ...passing, [UT]: 'success', [PB]: 'success' });
   assert.match(result.output, /The rules would have run every job for these changes; nothing to compare\./);
 });
 
@@ -552,7 +628,7 @@ test('guard: every project a test project compiles is in a rule that runs its jo
   assertCovered(dependencies);
 });
 
-test('guard: a file a project links from another folder is in a rule that runs every job', () => {
+test('guard: a file a project links from another folder is in a rule that runs both Windows jobs', () => {
   const links = [];
   for (const projectFile of projectFiles) {
     const text = fs.readFileSync(projectFile, 'utf8');
@@ -564,14 +640,14 @@ test('guard: a file a project links from another folder is in a rule that runs e
   }
   assert.ok(links.length > 0, 'expected the known link of the Wasla logo into Wasla.PrintBridge');
   const selections = jobsForPaths(links.map(l => l.target));
-  const narrowed = links.filter(l => selections.get(l.target).mode !== 'all');
-  assert.deepEqual(narrowed.map(l => `${l.project} links ${l.target}, whose rule does not run every job`), []);
+  const narrowed = links.filter(l => windowsJobs(selections.get(l.target)).length !== 2);
+  assert.deepEqual(narrowed.map(l => `${l.project} links ${l.target}, whose rule does not run both Windows jobs`), []);
 });
 
 // Paths the tests of a project read, found from string literals: "top", "folder" pairs (Path.Combine arguments),
 // "top/folder/..." and "top\folder\..." strings. A top-level folder named without a following literal folder is an
 // unbounded read: every rule under it must run the job.
-const topLevelFolders = ['src', 'tests', 'installer', 'deploy', 'scripts', '.github', '.claude'];
+const topLevelFolders = ['src', 'tests', 'installer', 'deploy', 'scripts', 'mobile', '.github', '.claude'];
 
 function literalReads(dir) {
   const reads = [];
@@ -697,7 +773,7 @@ test('guard: every project the deferred tests start, or that it builds on, is in
 });
 
 test('guard: every rule is well formed, only names jobs the workflow can skip and names its scope', () => {
-  assert.deepEqual(rules.skippableJobs, [UT, PB]);
+  assert.deepEqual(rules.skippableJobs, [UT, PB, CA, CI]);
   const ids = new Set();
   for (const rule of rules.rules) {
     assert.ok(rule.id && !ids.has(rule.id), `rule id ${rule.id}`);
@@ -705,6 +781,21 @@ test('guard: every rule is well formed, only names jobs the workflow can skip an
     assert.ok(rule.why && rule.paths.length > 0, rule.id);
     assert.ok(rule.jobs === 'all' || (Array.isArray(rule.jobs) && rule.jobs.every(job => rules.skippableJobs.includes(job))), rule.id);
     assert.ok(['fast', 'full'].includes(rule.scope), `rule ${rule.id} scope ${rule.scope}`);
+  }
+});
+
+test('guard: only the phone app\'s rule trusts a deletion or a rename, and the app\'s jobs belong to it alone', () => {
+  assert.deepEqual(rules.rules.filter(r => r.anyChange !== undefined).map(r => [r.id, r.anyChange, r.paths]), [['courier-app', true, ['mobile/courier/**']]]);
+  assert.deepEqual(rules.rules.filter(r => Array.isArray(r.jobs) && (r.jobs.includes(CA) || r.jobs.includes(CI))).map(r => r.id), ['courier-app']);
+});
+
+test('guard: the workflow has every job the plan can skip, started by the plan and required by the final job', () => {
+  const workflow = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'ci.yml'), 'utf8').replace(/\r\n/g, '\n');
+  const needs = workflow.match(/\n  test-accounting:\n[\s\S]*?\n    needs: \[([^\]]+)\]/)[1].split(',').map(job => job.trim());
+  for (const job of rules.skippableJobs) {
+    assert.ok(needs.includes(job), `test-accounting does not need ${job}`);
+    assert.match(workflow, new RegExp(`\\n      ${job}: \\$\\{\\{ steps\\.select\\.outputs\\.${job} \\}\\}\\n`));
+    assert.match(workflow, new RegExp(`\\n  ${job}:\\n(?:    .*\\n)*?    if: \\$\\{\\{ needs\\.plan\\.outputs\\.${job} == 'true' \\}\\}\\n`));
   }
 });
 

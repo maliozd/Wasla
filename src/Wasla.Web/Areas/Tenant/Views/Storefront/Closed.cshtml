@@ -1,13 +1,31 @@
 @using Wasla.Web.Models.OwnChannel
-@model StorefrontHeaderModel
+@model StorefrontClosedModel
 @{
     Layout = "_StorefrontLayout";
-    ViewData["Header"] = Model;
-    ViewData["Title"] = Model.RestaurantName;
+    ViewData["Header"] = Model.Header;
+    ViewData["Title"] = Model.Header.RestaurantName;
 }
 <main class="sf-main sf-message">
     <h1>@L["OwnChannel.Store.Closed.Title"]</h1>
-    <p>@L["OwnChannel.Store.Closed.Text"]</p>
-    @* An order that was placed before is still followed. *@
-    <p><a class="sf-link" href="@Url.Storefront("Status")">@L["OwnChannel.Store.LastOrder"]</a></p>
+    @if (string.IsNullOrWhiteSpace(Model.Phone))
+    {
+        <p>@L["OwnChannel.Store.Closed.Text"]</p>
+    }
+    else
+    {
+        <p>@L["OwnChannel.Store.Closed.Call"]</p>
+        <partial name="_CallButton" model="Model.Phone" />
+    }
+    @if (!Model.IsPreview)
+    {
+        @* An order that was placed before is still followed. *@
+        <p><a class="sf-link" href="@Url.Storefront("Status")">@L["OwnChannel.Store.LastOrder"]</a></p>
+    }
 </main>
+@section Scripts {
+    @if (Model.IsPreview)
+    {
+        @* A link in the preview, such as a language, must not change the panel around it. *@
+        <script src="~/js/storefront/storefront-preview.js" asp-append-version="true"></script>
+    }
+}

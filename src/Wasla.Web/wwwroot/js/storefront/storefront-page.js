@@ -7,7 +7,10 @@
   const page = document.querySelector("[data-storefront]");
   if (!page || !Cart) return;
 
-  const CART_KEY = "Wasla.order.cart";
+  // The restaurant looks at its own page (storefront-preview.js): a basket of this tab only, and no order.
+  const preview = window.WaslaStorefrontPreview || null;
+  const CART_STORE = preview ? "sessionStorage" : "localStorage";
+  const CART_KEY = preview ? "Wasla.preview.cart" : "Wasla.order.cart";
   const LAST_KEY = "Wasla.order.last";
   const DRAFT_KEY = "Wasla.order.draft";
   const LAST_LIFETIME_MS = 3 * 24 * 60 * 60 * 1000;
@@ -69,11 +72,11 @@
 
   // --- Cart ---
 
-  const restored = Cart.restore(menu, read("localStorage", CART_KEY), window.crypto);
+  const restored = Cart.restore(menu, read(CART_STORE, CART_KEY), window.crypto);
   let cart = restored.cart;
 
   function saveCart() {
-    write("localStorage", CART_KEY, cart.lines.length || cart.unsure ? cart : null);
+    write(CART_STORE, CART_KEY, cart.lines.length || cart.unsure ? cart : null);
   }
 
   function mode() {
@@ -334,27 +337,35 @@
     };
   }
 
-  /** What was typed, kept only while the page loads the menu again. */
-  function keepDraft(message) {
-    const draft = { message: message, fields: {} };
+  function typedFields() {
+    const fields = {};
     form.querySelectorAll("input[name], select[name], textarea[name]").forEach(function (input) {
       if (input.type === "hidden") return;
-      if (input.type === "radio") { if (input.checked) draft.fields[input.name] = input.value; }
-      else draft.fields[input.name] = input.value;
+      if (input.type === "radio") { if (input.checked) fields[input.name] = input.value; }
+      else fields[input.name] = input.value;
     });
-    write("sessionStorage", DRAFT_KEY, draft);
+    return fields;
+  }
+
+  function fillFields(fields) {
+    Object.keys(fields).forEach(function (name) {
+      form.querySelectorAll("[name=\"" + name + "\"]").forEach(function (input) {
+        if (input.type === "radio") input.checked = input.value === fields[name] || (input.checked && !fields[name]);
+        else input.value = fields[name];
+      });
+    });
+  }
+
+  /** What was typed, kept only while the page loads the menu again. */
+  function keepDraft(message) {
+    write("sessionStorage", DRAFT_KEY, { message: message, fields: typedFields() });
   }
 
   function restoreDraft() {
     const draft = read("sessionStorage", DRAFT_KEY);
     write("sessionStorage", DRAFT_KEY, null);
     if (!draft || !draft.fields) return null;
-    Object.keys(draft.fields).forEach(function (name) {
-      form.querySelectorAll("[name=\"" + name + "\"]").forEach(function (input) {
-        if (input.type === "radio") input.checked = input.value === draft.fields[name];
-        else input.value = draft.fields[name];
-      });
-    });
+    fillFields(draft.fields);
     return draft.message;
   }
 
@@ -377,6 +388,23 @@
     say(body && body.message ? body.message : text("tooOften"));
   }
 
+  /** The preview's order: what the page shows, answered with the status page a customer would see. */
+  async function sendPreview(body) {
+    sending = true;
+    drawCart();
+    const lines = cart.lines.map(function (line) {
+      const item = Cart.findProduct(menu, line.productId);
+      return {
+        name: item.name, quantity: line.quantity, total: Cart.unitCents(item, line.optionIds) * line.quantity / 100,
+        options: Cart.chosenOptions(item, line.optionIds).map(function (o) { return o.name; })
+      };
+    });
+    const shown = await preview.order(body, lines, Cart.totals(menu, cart, mode()).fee / 100, field("__RequestVerificationToken").value, form.action);
+    sending = false;
+    if (!shown) say(text("noAnswer"));
+    drawCart();
+  }
+
   async function send(event) {
     event.preventDefault();
     if (sending) return;
@@ -390,6 +418,10 @@
     }
 
     const body = orderBody();
+    if (preview) {
+      await sendPreview(body);
+      return;
+    }
     const wasUnsure = cart.unsure;
     sending = true;
     // Before sending: should the page go away now, the next one knows that the answer is missing.
@@ -502,6 +534,36 @@
     show(lastLink, true);
   }
 
+  if (preview) {
+    drawMode();
+    drawPayment();
+    followCategories();
+    preview.start({
+      field: field, fields: typedFields,
+      setFields: function (fields) { fillFields(fields); drawMode(); drawPayment(); },
+      isEmpty: function () { return cart.lines.length === 0; },
+      /** The product with the first options it needs. */
+      addFirst: function (id) {
+        const item = Cart.findProduct(menu, id);
+        const optionIds = item.groups.flatMap(function (group) { return group.options.slice(0, group.min).map(function (option) { return option.id; }); });
+        const added = Cart.add(menu, cart, { productId: id, quantity: 1, optionIds: optionIds, note: "" });
+        saveCart();
+        return added;
+      },
+      clear: function () {
+        cart = Cart.restore(menu, null, window.crypto).cart;
+        saveCart();
+        cartDialog.close();
+        drawCart();
+      },
+      openCart: function () { drawMode(); drawPayment(); if (!cartDialog.open) cartDialog.showModal(); },
+      openProduct: openProduct,
+      openedProduct: function () { return product && product.id; },
+      redraw: function () { drawMode(); drawPayment(); }
+    });
+    return;
+  }
+
   const message = restoreDraft() || (restored.dropped ? text("dropped") : "");
   if (restored.dropped) saveCart();
   drawMode();
@@ -518,7 +580,7 @@
   // Another tab of this page changed or sent the cart.
   window.addEventListener("storage", function (event) {
     if (event.key !== CART_KEY || sending) return;
-    cart = Cart.restore(menu, read("localStorage", CART_KEY), window.crypto).cart;
+    cart = Cart.restore(menu, read(CART_STORE, CART_KEY), window.crypto).cart;
     drawCart();
   });
 })();

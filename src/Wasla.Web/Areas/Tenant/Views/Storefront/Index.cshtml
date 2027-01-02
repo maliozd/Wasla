@@ -3,6 +3,7 @@
 @using System.Text.Json
 @using Wasla.Application.Orders
 @using Wasla.Application.OwnChannel
+@using Wasla.Web.OwnChannel
 @model StorefrontPageModel
 @{
     Layout = "_StorefrontLayout";
@@ -14,9 +15,10 @@
     var takesMealCards = settings.MealCards.Count > 0;
     var onlyPayment = new[] { settings.AcceptsCash, settings.AcceptsCard, takesMealCards }.Count(way => way) == 1;
     string T(string key) => L["OwnChannel.Store." + key].Value;
-    // The restaurant's own look at the page (WAS-410): the panel serves its photos and refuses its order.
-    string PhotoUrl(StorefrontPhoto photo, bool large) => Model.IsPreview
-        ? Url.Action("ProductPhoto", "OwnChannelMenu", new { id = photo.ProductId, picture = large ? ProductPhotoPicture.Large : ProductPhotoPicture.Small, v = photo.Version })!
+    // The restaurant's own look at the page (WAS-410): the panel serves its photos and stores no order. A photo that is only in
+    // the open form is put in by setup.js.
+    string PhotoUrl(StorefrontPhoto photo, bool large) => Model.IsPreview && photo.Version == OwnChannelPreviewPage.DraftPhoto ? OwnChannelPreviewPage.DraftPhotoUrl(large)
+        : Model.IsPreview ? Url.Action("ProductPhoto", "OwnChannelMenu", new { id = photo.ProductId, picture = large ? ProductPhotoPicture.Large : ProductPhotoPicture.Small, v = photo.Version })!
         : Url.StorefrontPhoto(photo, large);
     var texts = new Dictionary<string, string>
     {
@@ -31,17 +33,14 @@
         texts["field" + field] = T("Error.Field." + field);
     }
 }
-<main class="sf-main" data-storefront>
+@if (Model.IsPreview)
+{
+    <link rel="stylesheet" href="~/css/wasla-storefront-preview.css" asp-append-version="true" />
+    <div data-preview data-target="@Model.Preview?.Target" data-example="@JsonSerializer.Serialize(new { CustomerName = L["OwnChannel.Preview.Example.Name"].Value, CustomerPhone = "532 000 00 00", Address = L["OwnChannel.Preview.Example.Address"].Value })" hidden></div>
+}
+<main class="sf-main@(Model.Preview?.AreFirst == true ? " sf-main--first" : null)" data-storefront>
     <h1 class="sf-hidden">@Model.Header.RestaurantName</h1>
-    @if (Model.IsPreview)
-    {
-        <p class="sf-hint" data-preview>@L["OwnChannel.Preview.Note"]</p>
-        if (Model.Page.Menu.Count == 0)
-        {
-            <p class="sf-notice">@L["OwnChannel.Preview.NoProduct"]</p>
-        }
-    }
-    else
+    @if (!Model.IsPreview)
     {
         <p class="sf-notice" data-last-order hidden><a class="sf-link" href="@Url.Storefront("Status")">@T("LastOrder")</a></p>
     }
@@ -69,14 +68,14 @@
             <ul class="sf-products">
                 @foreach (var product in category.Products)
                 {
-                    <partial name="_StorefrontProduct" model="@(new StorefrontProductRow(product, Model.PhotoOf(product.Id) is { } photo ? PhotoUrl(photo, large: false) : null, Model.Page.IsOpen))" />
+                    <partial name="_StorefrontProduct" model="@(new StorefrontProductRow(product, Model.PhotoOf(product.Id) is { } photo ? PhotoUrl(photo, large: false) : null, Model.Page.IsOpen, Model.Preview?.Pale.Contains(product.Id) == true, Model.Preview?.HasPrice(product.Id) != false))" />
                 }
             </ul>
         </section>
     }
 
     <footer class="sf-footer">
-        @if (settings.OffersPickup)
+        @if (settings.OffersPickup && !string.IsNullOrWhiteSpace(settings.PickupAddress))
         {
             <p>@T("PickupAddress"): <span dir="auto">@settings.PickupAddress</span></p>
         }
@@ -257,5 +256,9 @@
     <script src="~/js/wasla-locale.js" asp-append-version="true"></script>
     <script src="~/js/signup/signup-phone-format.js" asp-append-version="true"></script>
     <script src="~/js/storefront/storefront-cart.js" asp-append-version="true"></script>
+    @if (Model.IsPreview)
+    {
+        <script src="~/js/storefront/storefront-preview.js" asp-append-version="true"></script>
+    }
     <script src="~/js/storefront/storefront-page.js" asp-append-version="true"></script>
 }

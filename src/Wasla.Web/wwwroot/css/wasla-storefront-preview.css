@@ -1,0 +1,22 @@
+/* The order page in the preview beside the setup (WAS-410): what its customers do not see yet is pale and cannot be ordered. */
+
+html, .sf *, .sf-dialog .sf-dialog__body { scrollbar-width: none; }
+
+/* A choice that is not made on the setup page yet. */
+.sf-group:not(:has(input)) { display: none; }
+
+.sf-product--pale,
+.sf-category:has(.sf-product--pale):not(:has(.sf-product:not(.sf-product--pale))) > h2 { opacity: 0.4; }
+.sf-main:has(.sf-product--pale):not(:has(.sf-product:not(.sf-product--pale))) .sf-categories a { color: var(--sf-dim); opacity: 0.5; }
+.sf-product--pale .sf-add { display: none; }
+
+/* The places of the first products fade towards the end of the page. */
+.sf-main--first .sf-product--pale:nth-child(2) { opacity: 0.24; }
+.sf-main--first .sf-product--pale:nth-child(3) { opacity: 0.13; }
+
+.sf-main--first .sf-footer { border: 0; }
+
+.sf-has-status > :not([data-preview-status]) { display: none !important; }
+/* As the status page itself: [data-content] in wasla-storefront.css. */
+[data-preview-status] { display: grid; gap: 1rem; padding-block-start: 0.5rem; }
+.sf-preview-note { color: var(--sf-dim); font-size: 0.9375rem; }

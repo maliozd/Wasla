@@ -27,14 +27,22 @@ public sealed class DashboardPresenter(IStringLocalizer localizer, DashboardUser
     private const int LastHour = 23;
 
     /// <param name="refunds">The waiting refund requests; null when they could not be read.</param>
+    /// <param name="ownPage">Set while the restaurant's own order page is stopped (WAS-410); it comes before the work.</param>
     public DashboardViewModel Build(
         DashboardPanel panel,
         DashboardStartStep? startStep,
         IReadOnlyList<OrderRefundNotice>? refunds,
-        IReadOnlyDictionary<Guid, OrderRefundState>? refundStates)
+        IReadOnlyDictionary<Guid, OrderRefundState>? refundStates,
+        OwnChannelStoppedNotice? ownPage = null)
     {
         var now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(panel.ReadAtUtc, DateTimeKind.Utc), TimeZoneHelper.ResolveTurkeyTimeZone());
         var work = Work(panel, refunds, startStep is not null);
+        if (ownPage is not null)
+        {
+            var closed = new DashboardWorkItem("bi-pause-circle", DashboardTone.Off, L("OwnChannel.Stopped"), ReopensOwnPage: ownPage.MayReopen);
+            work = work is null ? new DashboardWork(DashboardTone.Off, [closed], ActionText: null, ActionIsPrimary: false) : work with { Items = [closed, .. work.Items] };
+        }
+
         var hasOrders = panel.RecentOrders is not { Count: 0 };
         return new DashboardViewModel
         {

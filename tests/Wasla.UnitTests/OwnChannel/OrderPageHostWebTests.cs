@@ -208,7 +208,7 @@ public sealed class OrderPageHostWebTests : IAsyncLifetime
         await owner.LoginAsync("owner@alpha.test");
 
         var setup = await BodyAsync(await owner.GetAsync("/own-channel"));
-        Assert.Contains("href=\"http://alpha.wasla.local\"", setup);
+        Assert.Contains("data-order-page-link>alpha<span>.wasla.local</span>", setup);
         Assert.Contains("data-copy=\"http://alpha.wasla.local\"", setup);
         Assert.DoesNotContain("app.wasla.local/order", setup);
         Assert.DoesNotContain("app.wasla.local/order", await BodyAsync(await owner.GetAsync("/own-channel/preview")));

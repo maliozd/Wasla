@@ -10,9 +10,55 @@ namespace Wasla.Web.Models.OwnChannel;
 /// <param name="Hours">Today's opening hours in words; only the menu shows them.</param>
 public sealed record StorefrontHeaderModel(string RestaurantName, string? LogoUrl, string? Hours = null);
 
-/// <param name="IsPreview">The restaurant looks at its own page: no order leaves it, and its photos come from the panel.</param>
-public sealed record StorefrontPageModel(StorefrontHeaderModel Header, StorefrontView Page, bool IsPreview = false)
+/// <summary>
+/// The restaurant looks at its own page beside the setup (WAS-410): no order leaves it, its basket is the preview's own, and its
+/// photos come from the panel.
+/// </summary>
+public sealed record StorefrontPreview
 {
+    /// <summary>The products customers do not see yet.</summary>
+    public IReadOnlySet<Guid> Pale { get; init; } = new HashSet<Guid>();
+
+    /// <summary>The pale products only hold the places of the restaurant's first ones.</summary>
+    public bool AreFirst { get; init; }
+
+    /// <summary>The product that is being edited; the page scrolls to it.</summary>
+    public Guid? Target { get; init; }
+
+    /// <summary>The product whose price is not typed yet.</summary>
+    public Guid? Priceless { get; init; }
+
+    public bool HasPrice(Guid product) => Priceless != product && (!AreFirst || Target == product);
+}
+
+/// <summary>What the closed page shows: the page was stopped, or it was never there.</summary>
+/// <param name="Phone">The restaurant's number while it is a page the restaurant stopped.</param>
+public sealed record StorefrontClosedModel(StorefrontHeaderModel Header, string? Phone, bool IsPreview = false);
+
+/// <summary>An order from the preview, as its status page shows it. Nothing of it is stored.</summary>
+public sealed class StorefrontPreviewOrder
+{
+    public string? Mode { get; init; }
+    public string? Payment { get; init; }
+    public string? Brand { get; init; }
+    public string? CashGiven { get; init; }
+    public decimal DeliveryFee { get; init; }
+    public IReadOnlyList<Line> Lines { get; init; } = [];
+
+    public sealed class Line
+    {
+        public string? Name { get; init; }
+        public int Quantity { get; init; }
+        public decimal Total { get; init; }
+        public IReadOnlyList<string> Options { get; init; } = [];
+    }
+}
+
+/// <param name="Preview">Null on the customers' page.</param>
+public sealed record StorefrontPageModel(StorefrontHeaderModel Header, StorefrontView Page, StorefrontPreview? Preview = null)
+{
+    public bool IsPreview => Preview is not null;
+
     private readonly Dictionary<Guid, StorefrontPhoto> _photos = Page.Photos.ToDictionary(p => p.ProductId);
 
     public StorefrontPhoto? PhotoOf(Guid productId) => _photos.GetValueOrDefault(productId);
@@ -48,9 +94,11 @@ public sealed record StorefrontPageModel(StorefrontHeaderModel Header, Storefron
     };
 }
 
-/// <summary>A product's row on the order page (_StorefrontProduct.cshtml), also shown in the product form as a preview.</summary>
+/// <summary>A product's row on the order page (_StorefrontProduct.cshtml).</summary>
 /// <param name="PhotoUrl">Null for a product without a photo.</param>
-public sealed record StorefrontProductRow(CatalogProductView Product, string? PhotoUrl, bool IsOpen);
+/// <param name="IsPale">In a preview: customers do not see it yet.</param>
+/// <param name="HasPrice">In a preview: false while the price is not typed.</param>
+public sealed record StorefrontProductRow(CatalogProductView Product, string? PhotoUrl, bool IsOpen, bool IsPale = false, bool HasPrice = true);
 
 /// <summary>An order as the page's script sends it. The words for the choices are the page's own, not enum names.</summary>
 public sealed class StorefrontOrderInput

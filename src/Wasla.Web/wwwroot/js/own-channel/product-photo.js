@@ -9,7 +9,8 @@
 
   const api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
-  if (root && root.document) api.bind(root.document);
+  // The setup page binds the field whenever a product is opened (setup.js).
+  if (root && root.document) root.WaslaProductPhoto = api;
 })(typeof window !== "undefined" ? window : globalThis, function (root) {
   "use strict";
 
@@ -251,9 +252,8 @@
       show(part("remove"), !!src);
       show(part("undo"), !!settings.stored && (isNew || isRemoved));
       state.textContent = isNew ? settings.pending : isRemoved ? settings.pendingRemoval : "";
-      // The preview of the order page's row (product-preview.js) shows the small picture, as that page does.
-      const small = isNew ? jpeg(values.small.value) : src && settings.small;
-      field.dispatchEvent(new root.CustomEvent("productphoto", { bubbles: true, detail: small }));
+      // The preview of the order page follows (setup.js).
+      field.dispatchEvent(new root.CustomEvent("productphoto", { bubbles: true }));
     }
 
     function say(message) {
@@ -347,8 +347,6 @@
     // The empty place is the button's as well, for a mouse or a finger.
     part("place").addEventListener("click", function () { if (part("shown").hidden) choose.click(); });
     drawField();
-    // "Add a photo" in the menu leads here. No element has this id: the browser would move the focus to it afterwards.
-    if (root.location.hash === "#photo") choose.focus();
   }
 
   return { fit: fit, square: square, cover: cover, move: move, zoomTo: zoomTo, bind: bind };

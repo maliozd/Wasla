@@ -25,12 +25,31 @@ public sealed class TenantOperationalModeService : ITenantOperationalModeService
     public async Task<TenantAutomationStatus> GetAutomationStatusAsync(Guid tenantId, CancellationToken ct)
     {
         await using var db = await _tenantDbs.CreateAsync(tenantId, ct).ConfigureAwait(false);
-        var saved = await TenantOperationalModes.ReadAutomationStatusAsync(db, ct).ConfigureAwait(false);
+        var saved = await ReadWithOwnPageAsync(db, ct).ConfigureAwait(false);
         return saved.AutoApproveConfigured
             && !await _packages.IncludesAsync(tenantId, PackageFeature.AutomaticApproval, ct).ConfigureAwait(false)
                 ? saved with { AutoApproveConfigured = false }
                 : saved;
     }
+
+    /// <summary>
+    /// The saved flags, and in the same query whether the restaurant's own order page is off, which the Live Screen shows
+    /// (WAS-410). Order intake reads only the flags (<see cref="TenantOperationalModes.ReadAutomationStatusAsync"/>).
+    /// </summary>
+    private static async Task<TenantAutomationStatus> ReadWithOwnPageAsync(TenantDbContext db, CancellationToken ct) =>
+        await db.TenantOperationalSettings
+            .AsNoTracking()
+            .Where(settings => settings.Id == TenantOperationalModes.SettingsId)
+            .Select(settings => new TenantAutomationStatus(settings.AutoApproveNewOrders, settings.AutoPrintReceiptOnAutoApprove)
+            {
+                OwnPageIsOff = db.OwnChannelSettings.Any(page => !page.IsPublished)
+            })
+            .FirstOrDefaultAsync(ct)
+            .ConfigureAwait(false)
+        ?? TenantAutomationStatus.WithoutSettings with
+        {
+            OwnPageIsOff = await db.OwnChannelSettings.AnyAsync(page => !page.IsPublished, ct).ConfigureAwait(false)
+        };
 }
 
 /// <summary>The tenant's settings row: what a new tenant starts with, and one read of its automations.</summary>

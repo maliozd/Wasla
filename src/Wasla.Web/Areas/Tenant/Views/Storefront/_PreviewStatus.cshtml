@@ -1,0 +1,5 @@
+@model Wasla.Application.Abstractions.OwnChannel.StorefrontOrderStatus
+@* The status page after an order from the preview. storefront-preview.js puts it in the place of the menu. *@
+<p class="sf-preview-note" role="status">@L["OwnChannel.Preview.NotSent"]</p>
+<partial name="~/Areas/Tenant/Views/Storefront/_OrderStatus.cshtml" model="Model" />
+<button type="button" class="sf-button sf-button--wide" data-preview-again>@L["OwnChannel.Preview.Again"]</button>

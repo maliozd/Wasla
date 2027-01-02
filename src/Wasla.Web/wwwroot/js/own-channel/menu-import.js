@@ -212,7 +212,7 @@
       const added = boxes.filter(function (box) { return box.checked; }).length;
       form.querySelector("[data-import-approve]").textContent = text("approve", added);
       form.querySelector("[data-import-left-out]").textContent = added < boxes.length ? text("leftOut", boxes.length - added) : "";
-      categories.forEach(function (c) { mark(c.section, "data-empty", c.boxes.every(function (box) { return !box.checked; })); });
+      categories.forEach(function (c) { mark(c.section, "data-empty", c.boxes.length > 0 && c.boxes.every(function (box) { return !box.checked; })); });
     }
 
     /** The list shows what was typed. */
@@ -256,7 +256,7 @@
     form.addEventListener("input", function (event) {
       const input = event.target;
       if (input.hasAttribute("data-rule-number")) input.closest("[data-rule]").querySelector("[value='other']").checked = true;
-      if (input.matches("[data-answer], [data-item] input[type='text']")) showTyped(input);
+      if (input.matches("[data-answer], [data-item] input[type='text'], [data-import-rename]")) showTyped(input);
       if (input.closest("[data-question], [data-item]")) showQuestions(false);
     });
     // After a moment: a press on something else that ended the typing must still find it in its place.
@@ -266,7 +266,11 @@
       const button = event.target.closest("button, a");
       if (!button) return;
       if (button.hasAttribute("data-toggle")) toggle(button.getAttribute("data-toggle"), !field(button.getAttribute("data-toggle")).checked, button);
-      else if (button.hasAttribute("data-leave")) toggle(button.getAttribute("data-leave"), false, button);
+      else if (button.hasAttribute("data-import-edit")) {
+        const row = button.closest("[data-item]").querySelector("details");
+        row.open = !row.open;
+        if (row.open) row.querySelector("input, textarea").focus();
+      } else if (button.hasAttribute("data-leave")) toggle(button.getAttribute("data-leave"), false, button);
       else if (button.hasAttribute("data-import-all")) {
         const category = categories.find(function (c) { return c.section.contains(button); });
         const add = category.boxes.every(function (box) { return !box.checked; });
@@ -292,6 +296,11 @@
       event.preventDefault();
       if (input.hasAttribute("data-import-percent")) {
         form.querySelector("[data-import-percent-button]").click();
+        return;
+      }
+      // In a new product or category Enter adds it.
+      if (input.closest("[data-import-new]")) {
+        input.closest("[data-import-new]").querySelector("[type='submit']").click();
         return;
       }
       show(true);

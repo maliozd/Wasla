@@ -87,5 +87,5 @@ else
 }
 @if (!string.IsNullOrEmpty(Model.RestaurantPhone))
 {
-    <a class="sf-button sf-button--quiet sf-button--wide" href="tel:@(new string(Model.RestaurantPhone.Where(c => char.IsAsciiDigit(c) || c == '+').ToArray()))"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.7l1.5 4.2-2 1.5a12 12 0 0 0 6 6l1.5-2 4.2 1.5v2.7a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" /></svg><span class="sf-hidden">@T("Phone"):</span> <bdi dir="ltr">@Model.RestaurantPhone</bdi></a>
+    <partial name="_CallButton" model="Model.RestaurantPhone" />
 }

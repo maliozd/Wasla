@@ -11,8 +11,11 @@ public interface IOwnChannelSettingsService
 {
     Task<OwnChannelSettingsView> GetAsync(Guid tenantId, CancellationToken ct);
 
-    /// <summary>Stores the settings. A published page must stay complete: a change that would break it is refused.</summary>
-    Task<OwnChannelSettingsResult> SaveAsync(Guid tenantId, OwnChannelSettingsInput input, CancellationToken ct);
+    /// <summary>
+    /// Stores what one step of the setup page holds (<see cref="OwnChannelSetupStep"/>) and nothing else of
+    /// <paramref name="input"/>, so that two people on two steps do not undo each other. Refused while the step misses something.
+    /// </summary>
+    Task<OwnChannelSettingsResult> SaveAsync(Guid tenantId, OwnChannelSetupStep step, OwnChannelSettingsInput input, CancellationToken ct);
 }
 
 /// <param name="MealCards">The brands taken, of <see cref="OwnChannelMealCards.Brands"/>; none means no meal card.</param>

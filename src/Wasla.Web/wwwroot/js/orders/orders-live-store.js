@@ -3539,6 +3539,7 @@ function attachBrowser(O, global, api) {
         refunds: snapshot.refunds || null,
         automation: snapshot.automation || null,
         sync: snapshot.sync || null,
+        ownPageStopped: snapshot.ownPageStopped,
         serverTimeUtc: snapshot.serverTimeUtc
       }
     }));

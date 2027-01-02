@@ -236,13 +236,20 @@ function stepOutputs(changes) {
 test('on GitHub Actions the plan, the unit-test matrix and the Print Bridge filter are written as step outputs', () => {
   const { bytes, outputs, summary } = stepOutputs([allJobsFastChange]);
   assert.notDeepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf], 'no byte-order mark before the first output name');
-  assert.deepEqual(Object.keys(outputs), ['scope', 'plan', 'unit-shards', 'print-bridge-filter', 'unit-tests', 'print-bridge', 'dotnet-tests']);
+  assert.deepEqual(Object.keys(outputs), ['scope', 'plan', 'unit-shards', 'print-bridge-filter', 'unit-tests', 'print-bridge', 'courier-android', 'courier-ios', 'dotnet-tests']);
   assert.equal(outputs.scope, 'fast');
   assert.deepEqual(JSON.parse(outputs.plan), fastPlan);
   assert.deepEqual(JSON.parse(outputs['unit-shards']), fastPlan.projects[0].shards.map(({ id, title, filter, maxParallelThreads }) => ({ id, title, filter, maxParallelThreads })));
   assert.equal(outputs['print-bridge-filter'], 'Category!=WebView2Runtime');
   assert.deepEqual([outputs['unit-tests'], outputs['print-bridge'], outputs['dotnet-tests']], ['true', 'true', 'true']);
+  assert.deepEqual([outputs['courier-android'], outputs['courier-ios']], ['false', 'false']);
   assert.match(summary, /\*\*Test scope: fast\*\*/);
+});
+
+test('a pull request into dev that changes only the phone app starts its two jobs and no .NET job', () => {
+  const { outputs } = stepOutputs(['M\tmobile/courier/lib/main.dart', 'D\tmobile/courier/lib/old.dart']);
+  assert.deepEqual([outputs['courier-android'], outputs['courier-ios']], ['true', 'true']);
+  assert.deepEqual([outputs['unit-tests'], outputs['print-bridge'], outputs['dotnet-tests']], ['false', 'false', 'false']);
 });
 
 test('a pull request into dev that changes the planner or the workflow gets the full scope in its step outputs: every unit shard, the browser shards included, and no Print Bridge filter', () => {

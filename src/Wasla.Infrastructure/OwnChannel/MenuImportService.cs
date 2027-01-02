@@ -115,7 +115,8 @@ internal sealed class MenuImportService(
         var categories = menu.Categories.DistinctBy(c => MenuImportNames.Key(c.Name)).ToDictionary(c => MenuImportNames.Key(c.Name), StringComparer.Ordinal);
         var lastCategory = menu.Categories.Select(c => c.Sequence).DefaultIfEmpty(-1).Max();
         var added = 0;
-        for (var place = 0; place < list.Products.Count; place++)
+        // By category, because a product that was typed into the list stands at its end.
+        foreach (var place in Enumerable.Range(0, list.Products.Count).OrderBy(p => list.Products[p].Category))
         {
             var product = list.Products[place];
             if (!product.Add)
@@ -130,7 +131,7 @@ internal sealed class MenuImportService(
             }
 
             var input = new CatalogProductInput(
-                ids[place], 0, category.Id, product.Name, product.Description, product.Price.Value, IsHidden: false,
+                ids[place], 0, category.Id, product.Name, product.Description, product.Price.Value,
                 product.Groups.Select(g => list.Groups[g]).Where(g => g.Add).Select(g => new CatalogOptionGroupInput(
                     null, g.Name, g.Min ?? -1, g.Max ?? -1,
                     g.Options.Where(o => o.Add).Select(o => new CatalogOptionInput(null, o.Name, o.ExtraPrice.Value)).ToList())).ToList());

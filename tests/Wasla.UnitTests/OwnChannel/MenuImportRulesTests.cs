@@ -177,7 +177,7 @@ public sealed class MenuImportRulesTests
         {
             var mine = MenuImportRules.Check(List(product, group), new HashSet<string>()).Any(i => i.Blocks);
             var theirs = CatalogService.AddNewProduct(db, new CatalogProductInput(
-                Guid.NewGuid(), 0, Guid.NewGuid(), product.Name, product.Description, product.Price.Value, IsHidden: false,
+                Guid.NewGuid(), 0, Guid.NewGuid(), product.Name, product.Description, product.Price.Value,
                 product.Groups.Select(_ => new CatalogOptionGroupInput(null, group.Name, group.Min ?? -1, group.Max ?? -1,
                     group.Options.Select(o => new CatalogOptionInput(null, o.Name, o.ExtraPrice.Value)).ToList())).ToList()), 0, isSoldOut: false);
             var extraMissing = product.Groups.Count > 0 && group.Options.Any(o => o.ExtraPrice.IsMissing);

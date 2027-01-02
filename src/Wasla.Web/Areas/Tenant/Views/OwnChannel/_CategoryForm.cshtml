@@ -1,0 +1,31 @@
+@model Wasla.Web.Models.OwnChannel.CategoryFormModel
+@using Wasla.Application.OwnChannel
+@using Wasla.Web.OwnChannel
+@* A category's name: a new one, whose first product is asked for next, or another name for one that exists. *@
+@{
+    var isNew = Model.Id is null;
+    var isFirst = ViewData["IsFirst"] is true;
+    string Move() => Url.Action("MoveCategory", "OwnChannelMenu", new { id = Model.Id })!;
+}
+<form class="wasla-setup__name" method="post" action="@(isNew ? Url.Action("AddCategory", "OwnChannelMenu") : Url.Action("RenameCategory", "OwnChannelMenu", new { id = Model.Id }))" novalidate
+      aria-label="@L[isNew ? "OwnChannel.Menu.AddCategory" : "OwnChannel.Menu.Rename"]" data-setup-form="category-@(Model.Id?.ToString() ?? "new")" data-save-on-leave data-back="@(isNew ? "add-category" : $"category-{Model.Id}-edit")">
+    @Html.AntiForgeryToken()
+    <label class="wasla-account-field__label" for="categoryName">@L["OwnChannel.Menu.CategoryName"]</label>
+    <div>
+        <input type="text" class="form-control wasla-account-input" id="categoryName" name="name" value="@Model.Name" maxlength="@OwnChannelLimits.CategoryName" autocomplete="off" placeholder="@L["OwnChannel.Menu.CategoryExample"]"
+               aria-invalid="@(Model.Error is null ? null : "true")" aria-describedby="categoryNameError" data-setup-focus />
+        <button type="submit" class="btn btn-primary wasla-settings-primary">@L[isNew ? "OwnChannel.Menu.Add" : "Common.Save"]</button>
+        @if (!isFirst)
+        {
+            <a class="wasla-setup__quiet" href="@Url.OwnChannelStep(OwnChannelSetupStep.Menu)" data-setup-cancel>@L["Confirm.Cancel"]</a>
+        }
+        @if (!isNew)
+        {
+            <span class="wasla-setup__move">
+                <button type="submit" form="setupActions" class="wasla-own-channel__icon" formaction="@Move()" name="up" value="true" aria-label="@L["OwnChannel.Menu.MoveUp", Model.Name ?? ""]" title="@L["OwnChannel.Menu.MoveUp", Model.Name ?? ""]" data-from="move-up"><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
+                <button type="submit" form="setupActions" class="wasla-own-channel__icon" formaction="@Move()" name="up" value="false" aria-label="@L["OwnChannel.Menu.MoveDown", Model.Name ?? ""]" title="@L["OwnChannel.Menu.MoveDown", Model.Name ?? ""]" data-from="move-down"><i class="bi bi-arrow-down" aria-hidden="true"></i></button>
+            </span>
+        }
+    </div>
+    <partial name="_OwnChannelFieldError" model="@(("categoryNameError", Model.Error))" />
+</form>

@@ -31,6 +31,12 @@ public sealed partial record LiveScreenSnapshotResult(
     /// not be read; the page then keeps what it showed.
     /// </summary>
     public IReadOnlyList<OrderRefundNotice>? Refunds { get; init; }
+
+    /// <summary>
+    /// Whether the restaurant's own order page is closed although it was public before (WAS-410), for every Live Screen user.
+    /// Null, and serialized as null, only when it could not be read; the page then keeps what it showed.
+    /// </summary>
+    public bool? OwnPageStopped { get; init; }
 }
 
 /// <summary>

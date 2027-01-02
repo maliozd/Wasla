@@ -1,0 +1,104 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelProductViewModel
+@using System.Globalization
+@using Wasla.Application.OwnChannel
+@using Wasla.Web.Models.OwnChannel
+@using Wasla.Web.OwnChannel
+@*
+    One product with its photo and option groups (WAS-415), opened in its place in the list. The fields are named by hand and not
+    with asp-for: the browser adds and removes groups, so after a refusal the posted indexes no longer fit, and every value must
+    come from the posted form itself.
+*@
+@{
+    var isNew = Model.ProductId is null;
+    var form = Model.Form;
+    string? ErrorOf(string field) => Model.Errors.GetValueOrDefault(field);
+    string? Invalid(string field) => ErrorOf(field) is null ? null : "true";
+    static string Index(int i) => i.ToString(CultureInfo.InvariantCulture);
+    var optionsRefused = Model.Errors.Keys.Any(key => key.StartsWith(nameof(form.Groups), StringComparison.Ordinal));
+    string Act(string action) => Url.Action(action, "OwnChannelMenu", new { id = Model.ProductId })!;
+    var (up, down) = (L["OwnChannel.Menu.MoveUp", form.Name ?? ""].Value, L["OwnChannel.Menu.MoveDown", form.Name ?? ""].Value);
+}
+<div class="wasla-setup__form">
+    @if (Model.ChangedMeanwhile)
+    {
+        <div class="alert alert-warning" role="alert" tabindex="-1" data-form-refused data-product-changed>
+            <p class="mb-2">@L["OwnChannel.Product.Changed"]</p>
+            <a href="@Url.OwnChannelStep(OwnChannelSetupStep.Menu, new { product = Model.ProductId })" target="_blank" rel="noopener">@L["OwnChannel.Product.OpenCurrent"]<span class="visually-hidden"> (@L["Common.OpensInNewTab"])</span></a>
+        </div>
+    }
+    <form method="post" action="@(isNew ? Url.Action("AddProduct", "OwnChannelMenu") : Act("SaveProduct"))" novalidate aria-label="@L[isNew ? "OwnChannel.Product.NewTitle" : "OwnChannel.Product.EditTitle"]"
+          data-setup-form="product-@(Model.ProductId?.ToString() ?? "new")" data-save-on-leave data-back="@(isNew ? $"add-{form.CategoryId}" : $"product-{Model.ProductId}-edit")">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Version" value="@Index(form.Version)" />
+        <div class="wasla-setup__form-top">
+            <partial name="_ProductPhoto.cshtml" model="new ProductPhotoFieldModel(Model.ProductId, Model.Photo, form.Photo, ErrorOf(nameof(form.Photo)))" />
+            <div class="wasla-setup__fields">
+                <div class="wasla-account-field">
+                    <label class="wasla-account-field__label" for="productName">@L["OwnChannel.Product.Name"]</label>
+                    <input type="text" class="form-control wasla-account-input" id="productName" name="Name" value="@form.Name" maxlength="@OwnChannelLimits.ProductName" autocomplete="off"
+                           aria-invalid="@Invalid("Name")" aria-describedby="productNameError" data-setup-focus />
+                    <partial name="_OwnChannelFieldError" model="@(("productNameError", ErrorOf("Name")))" />
+                </div>
+                <div class="wasla-setup__price-category">
+                    <div class="wasla-account-field">
+                        <label class="wasla-account-field__label" for="productPrice">@L["OwnChannel.Product.Price"]</label>
+                        <input type="text" class="form-control wasla-account-input" id="productPrice" name="Price" value="@form.Price" inputmode="decimal" autocomplete="off" dir="ltr" maxlength="12"
+                               aria-invalid="@Invalid("Price")" aria-describedby="productPriceError" />
+                    </div>
+                    <div class="wasla-account-field">
+                        <label class="wasla-account-field__label" for="productCategory">@L["OwnChannel.Product.Category"]</label>
+                        <select class="form-select form-control wasla-account-input" id="productCategory" name="CategoryId" aria-invalid="@Invalid("CategoryId")" aria-describedby="productCategoryError">
+                            @foreach (var category in Model.Categories)
+                            {
+                                <option value="@category.Id" selected="@(category.Id == form.CategoryId)">@category.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <partial name="_OwnChannelFieldError" model="@(("productPriceError", ErrorOf("Price")))" />
+                    <partial name="_OwnChannelFieldError" model="@(("productCategoryError", ErrorOf("CategoryId")))" />
+                </div>
+                <div class="wasla-account-field">
+                    <label class="wasla-account-field__label" for="productDescription">@L["OwnChannel.Product.Description"] <span class="wasla-setup__optional">@L["OwnChannel.Setup.Optional"]</span></label>
+                    <textarea class="form-control wasla-account-input" id="productDescription" name="Description" rows="2" maxlength="@OwnChannelLimits.ProductDescription"
+                              aria-invalid="@Invalid("Description")" aria-describedby="productDescriptionError">@form.Description</textarea>
+                    <partial name="_OwnChannelFieldError" model="@(("productDescriptionError", ErrorOf("Description")))" />
+                </div>
+            </div>
+        </div>
+
+        <details class="wasla-setup__options" open="@optionsRefused" data-option-groups>
+            <summary><b>@L["OwnChannel.Setup.Options"] <span class="wasla-setup__optional">@L["OwnChannel.Setup.Optional"]</span></b><span><bdi>@string.Join(", ", form.Groups.Select(g => g.Name).Where(name => !string.IsNullOrWhiteSpace(name)))</bdi></span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+            <p class="form-text">@L["OwnChannel.Options.Description"]</p>
+            <partial name="_OwnChannelFieldError" model="@(("productGroupsError", ErrorOf("Groups")))" />
+            <div class="wasla-own-channel__groups" data-groups>
+                @for (var g = 0; g < form.Groups.Count; g++)
+                {
+                    var group = g;
+                    <partial name="_OptionGroup.cshtml" model="new OptionGroupFieldsModel(Index(g), form.Groups[g], ErrorOf(OwnChannelProductViewModel.GroupKey(g)), o => ErrorOf(OwnChannelProductViewModel.OptionKey(group, o)))" />
+                }
+            </div>
+            <button type="button" class="wasla-settings-action" data-add-group><i class="bi bi-plus-lg" aria-hidden="true"></i><span>@L["OwnChannel.Options.AddGroup"]</span></button>
+        </details>
+
+        @if (ErrorOf(string.Empty) is { } refused)
+        {
+            <p class="wasla-setup__error" role="alert">@refused</p>
+        }
+        <div class="wasla-setup__form-end">
+            <button type="submit" class="btn btn-primary wasla-settings-primary">@L["Common.Save"]</button>
+            <a class="wasla-setup__quiet" href="@Url.OwnChannelStep(OwnChannelSetupStep.Menu)" data-setup-cancel>@L["Confirm.Cancel"]</a>
+            @if (!isNew)
+            {
+                <span class="wasla-setup__move">
+                    <button type="submit" form="setupActions" class="wasla-own-channel__icon" formaction="@Act("MoveProduct")" name="up" value="true" aria-label="@up" title="@up" data-from="move-up"><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
+                    <button type="submit" form="setupActions" class="wasla-own-channel__icon" formaction="@Act("MoveProduct")" name="up" value="false" aria-label="@down" title="@down" data-from="move-down"><i class="bi bi-arrow-down" aria-hidden="true"></i></button>
+                </span>
+                <button type="submit" form="setupActions" class="wasla-setup__quiet wasla-setup__remove" formaction="@Act("RemoveProduct")" data-product-remove="@form.Name" data-back="add-@form.CategoryId">@L["OwnChannel.Product.Remove"]</button>
+            }
+        </div>
+    </form>
+    <partial name="_ProductPhotoEditor.cshtml" />
+    @* What product-form.js copies for a new group or option; the placeholders are its keys. *@
+    <template data-group-template><partial name="_OptionGroup.cshtml" model="@(new OptionGroupFieldsModel("__group__", new CatalogOptionGroupForm { Min = 0, Max = 1, Options = [new CatalogOptionForm()] }, null, _ => null))" /></template>
+    <template data-option-template><partial name="_Option.cshtml" model="@(new OptionFieldsModel("__group__", "__option__", new CatalogOptionForm(), null))" /></template>
+</div>
