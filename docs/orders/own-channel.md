@@ -42,7 +42,7 @@ A filtered unique index allows one open request per tenant and kind, so two pres
 
 Free from the first publishing until the business's next monthly payment; that payment is the first one that holds the price. There are no part-month amounts (owner, 2027-01-02). The day of the first publishing is the approval's `DecidedAtUtc`, and stopping the page or publishing it again does not move it. A business that pays its plan once a year has no monthly payment to add the price to: its page is free for the first month and then charged monthly, apart from the plan.
 
-`OwnChannelCharge.StartsAt` calculates the day. Central Admin shows it on the business's page, or that the payment day is not known. The restaurant reads the rule beside "Yayına al", without a date. Nothing collects the amount.
+`OwnChannelCharge.StartsAt` calculates the day. Central Admin shows it on the business's page, or that the payment day is not known. The restaurant reads the rule without a date, in the words for its plan (monthly or yearly): under the introduction's button, beside "Yayına al" and in the email once the page is public. Nothing collects the amount.
 
 ### The introduction (WAS-410)
 

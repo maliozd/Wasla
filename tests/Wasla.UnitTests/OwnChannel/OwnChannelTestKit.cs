@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -113,6 +114,16 @@ internal static class OwnChannelTestKit
             Id = Guid.NewGuid(), TenantId = tenantId, Kind = OwnChannelRequestKind.Publish, Status = status, Payment = OwnChannelPaymentState.NotCollected,
             RequestedByUserId = userId ?? Guid.NewGuid(), RequestedAtUtc = at, DecidedAtUtc = status == OwnChannelRequestStatus.Open ? null : at
         };
+    }
+
+    public static async Task PayYearlyAsync(TenantSessionWebHost host, Guid tenantId)
+    {
+        await using var central = host.Central.CreateContext();
+        if (await central.TenantMemberships.FirstOrDefaultAsync(m => m.TenantId == tenantId) is { } membership)
+            membership.BillingPeriod = BillingSubscription.YearlyPeriod;
+        else
+            central.TenantMemberships.Add(new TenantMembership { TenantId = tenantId, BillingPeriod = BillingSubscription.YearlyPeriod });
+        await central.SaveChangesAsync();
     }
 
     public static async Task SetRightAsync(TenantSessionWebHost host, Guid tenantId, bool granted)

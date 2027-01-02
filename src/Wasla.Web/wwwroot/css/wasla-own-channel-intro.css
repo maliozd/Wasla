@@ -29,7 +29,7 @@ body.wasla-tenant.wasla-app .wasla-own-intro .wasla-own-intro__title { margin: 0
 .wasla-own-intro__price span { color: var(--wasla-text-secondary); font-size: 0.9375rem; }
 body.wasla-tenant.wasla-app .wasla-own-intro .wasla-own-intro__send { width: 100%; min-height: 3.125rem; margin-block: 0.875rem 0.75rem; padding-inline: 1.75rem; font-size: 1rem; }
 .wasla-own-intro__small,
-.wasla-own-intro__note { color: var(--wasla-text-secondary); font-size: 0.8125rem; line-height: 1.5; }
+.wasla-own-intro__note { color: var(--wasla-text-secondary); font-size: 0.8125rem; line-height: 1.5; text-wrap: balance; }
 .wasla-own-intro__price + .wasla-own-intro__small { margin-top: 0.5rem; }
 body.wasla-tenant.wasla-app .wasla-own-intro__note a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .wasla-own-intro__beside { display: none; }
