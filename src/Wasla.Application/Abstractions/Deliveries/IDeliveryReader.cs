@@ -1,3 +1,4 @@
+using Wasla.Application.Orders;
 using Wasla.Domain.Enums;
 
 namespace Wasla.Application.Abstractions.Deliveries;
@@ -56,6 +57,7 @@ public sealed record DeliveryOrder(
     PaymentStatus PaymentStatus,
     MealCardBrand? MealCardBrand,
     MealCardForm? MealCardForm,
+    CashHandover? Cash,
     DeliveryRecord? Last,
     DeliveryRecord? Undelivered,
     PlatformGap Gap);

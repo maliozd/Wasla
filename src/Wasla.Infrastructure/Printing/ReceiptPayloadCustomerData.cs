@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Wasla.Application.Printing;
 
 namespace Wasla.Infrastructure.Printing;
 
@@ -40,7 +41,7 @@ internal static class ReceiptPayloadCustomerData
             if (JsonNode.Parse(payloadJson, IgnoreCase) is not JsonObject receipt)
                 return EmptyPayload;
 
-            var removed = RemoveFrom(receipt, OrderProperties);
+            var removed = RemoveFrom(receipt, OrderProperties) | RemoveCash(receipt);
             if (receipt["items"] is JsonArray items)
             {
                 foreach (var item in items.OfType<JsonObject>())
@@ -54,6 +55,19 @@ internal static class ReceiptPayloadCustomerData
         {
             return EmptyPayload;
         }
+    }
+
+    /// <summary>
+    /// The way to pay stays. The lines under it say what the customer hands over in cash (<see cref="ReceiptPaymentTexts"/>)
+    /// and go, as <c>Order.CashGiven</c> does.
+    /// </summary>
+    private static bool RemoveCash(JsonObject receipt)
+    {
+        if (receipt["paymentMethod"] is not JsonValue value || !value.TryGetValue<string>(out var payment) || payment.IndexOf('\n') is not (>= 0 and var end))
+            return false;
+
+        receipt["paymentMethod"] = payment[..end];
+        return true;
     }
 
     private static bool RemoveFrom(JsonObject target, string[] properties)

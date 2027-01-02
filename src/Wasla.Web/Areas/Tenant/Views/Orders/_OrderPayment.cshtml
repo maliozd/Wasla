@@ -16,3 +16,7 @@ else
 {
     @label
 }
+@if (Model.Cash is { } cash)
+{
+    <span class="wasla-payment__cash"><span>@L["Orders.Payment.CashGiven"]: <bdi>@OrderUiHelper.FormatMoney(cash.Given)</bdi></span> <span>@L["Orders.Payment.Change"]: <bdi>@OrderUiHelper.FormatMoney(cash.Change)</bdi></span></span>
+}

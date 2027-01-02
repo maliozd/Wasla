@@ -1,6 +1,7 @@
 using System.Globalization;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.OwnChannel;
+using Wasla.Domain.Enums;
 using Wasla.Web.OwnChannel;
 
 namespace Wasla.Web.Models.OwnChannel;
@@ -45,6 +46,7 @@ public sealed class OwnChannelSettingsForm
     public bool OffersDelivery { get; set; }
     public bool AcceptsCash { get; set; }
     public bool AcceptsCard { get; set; }
+    public List<MealCardBrand> MealCards { get; set; } = [];
     public string? ContactPhone { get; set; }
     public string? PickupAddress { get; set; }
     public string? DeliveryFee { get; set; }
@@ -64,6 +66,7 @@ public sealed class OwnChannelSettingsForm
             OffersDelivery = s.OffersDelivery,
             AcceptsCash = s.AcceptsCash,
             AcceptsCard = s.AcceptsCard,
+            MealCards = s.MealCards.ToList(),
             ContactPhone = s.ContactPhone,
             PickupAddress = s.PickupAddress,
             DeliveryFee = OwnChannelAmount.Format(s.DeliveryFee),

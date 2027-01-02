@@ -188,9 +188,11 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         AssertRedirect(Page, await owner.PostFormAsync(Page, Form(token, new()
         {
             ["Days[4].IsClosed"] = "false", ["Days[4].Opens"] = "11:00", ["Days[4].Closes"] = "02:00",
-            ["Days[6].IsClosed"] = "false", ["Days[6].Opens"] = "00:00", ["Days[6].Closes"] = "00:00"
+            ["Days[6].IsClosed"] = "false", ["Days[6].Opens"] = "00:00", ["Days[6].Closes"] = "00:00",
+            ["MealCards[0]"] = "Edenred", ["MealCards[1]"] = "Multinet"
         })));
         var saved = (await SettingsAsync()).Settings;
+        Assert.Equal([MealCardBrand.Multinet, MealCardBrand.Edenred], saved.MealCards);
         Assert.Equal((true, true, true, false), (saved.OffersPickup, saved.OffersDelivery, saved.AcceptsCash, saved.AcceptsCard));
         Assert.Equal(("0212 000 00 00", "Kurgu Caddesi 1", 24.90m, 150.5m), (saved.ContactPhone, saved.PickupAddress, saved.DeliveryFee, saved.MinimumDeliveryAmount));
         Assert.Equal(["Kurgu Mahallesi", "Deneme Mahallesi"], saved.DeliveryAreas);
@@ -200,6 +202,8 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         Assert.Contains("data-own-channel-state=\"ready\"", page, StringComparison.Ordinal);
         Assert.Equal("24.90", ValueOf(page, "DeliveryFee"));
         Assert.Equal("02:00", ValueOf(page, "Days[4].Closes"));
+        Assert.Equal(["Multinet", "Edenred"], Regex.Matches(page, "<input[^>]*name=\"MealCards\"[^>]*>").Select(m => m.Value).Where(i => i.Contains(" checked", StringComparison.Ordinal))
+            .Select(i => Regex.Match(i, " value=\"(\\w+)\"").Groups[1].Value));
         // A closed day offers the hours of an open one.
         Assert.Equal("11:00", ValueOf(page, "Days[0].Opens"));
     }

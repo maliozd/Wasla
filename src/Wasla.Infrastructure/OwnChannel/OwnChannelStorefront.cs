@@ -100,6 +100,8 @@ internal sealed class OwnChannelStorefront(
             return new StorefrontOrderResult(StorefrontOrderOutcome.MenuChanged);
         if (customer.Mode == OrderFulfillmentMode.RestaurantCourier && goods < settings.MinimumDeliveryAmount)
             return new StorefrontOrderResult(StorefrontOrderOutcome.BelowMinimum);
+        if (customer.CashGiven < goods + fee || customer.CashGiven > OwnChannelLimits.CashGiven)
+            return new StorefrontOrderResult(StorefrontOrderOutcome.Invalid, InvalidFields: [StorefrontField.CashGiven]);
 
         var waiting = db.Orders.Where(o => o.Platform == FoodPlatform.OwnChannel && o.InternalStatus == OrderStatus.New);
         if (await waiting.CountAsync(o => o.CustomerPhone == customer.Phone, ct).ConfigureAwait(false) >= OwnChannelLimits.WaitingOrdersPerPhone
@@ -145,6 +147,8 @@ internal sealed class OwnChannelStorefront(
             order.InternalStatus,
             order.FulfillmentMode,
             order.PaymentMethod,
+            order.MealCardBrand,
+            CashHandover.For(order.PaymentMethod, order.PaymentStatus, order.CashGiven, order.TotalAmount),
             OrderAcceptDeadline.For(order.Platform, order.InternalStatus, autoApproveUnconfirmed: false, isPreOrder: false, order.CreatedAtPlatform, order.ReceivedAt)?.DueAtUtc,
             order.CancellationOrigin,
             order.CancellationReasonPlatform == FoodPlatform.OwnChannel ? order.CancellationReasonCode : null,
@@ -223,6 +227,8 @@ internal sealed class OwnChannelStorefront(
             TotalAmount = total,
             DeliveryFee = fee,
             PaymentMethod = customer.Payment,
+            MealCardBrand = customer.MealCard,
+            CashGiven = customer.CashGiven,
             PaymentStatus = PaymentStatus.Pending,
             CreatedAtPlatform = nowUtc,
             ReceivedAt = nowUtc,
@@ -247,7 +253,8 @@ internal sealed class OwnChannelStorefront(
 
     /// <summary>What the customer typed, checked and as it is stored.</summary>
     private sealed record Customer(
-        OrderFulfillmentMode Mode, PaymentMethod Payment, string Name, string Phone, string? Area, string? Address, string? Directions, string? Note)
+        OrderFulfillmentMode Mode, PaymentMethod Payment, MealCardBrand? MealCard, decimal? CashGiven,
+        string Name, string Phone, string? Area, string? Address, string? Directions, string? Note)
     {
         public static Customer? Read(StorefrontOrderRequest request, OwnChannelSettingsInput settings, out List<StorefrontField> invalid)
         {
@@ -255,7 +262,14 @@ internal sealed class OwnChannelStorefront(
             var delivery = request.Mode == OrderFulfillmentMode.RestaurantCourier;
             if (!(delivery && settings.OffersDelivery) && !(request.Mode == OrderFulfillmentMode.CustomerPickup && settings.OffersPickup))
                 invalid.Add(StorefrontField.Mode);
-            if (!(request.Payment == PaymentMethod.Cash && settings.AcceptsCash) && !(request.Payment == PaymentMethod.CreditCard && settings.AcceptsCard))
+            MealCardBrand? mealCard = null;
+            if (request.Payment == PaymentMethod.MealCard && settings.MealCards.Count > 0)
+            {
+                mealCard = request.MealCard;
+                if (mealCard is not { } brand || !settings.MealCards.Contains(brand))
+                    invalid.Add(StorefrontField.MealCard);
+            }
+            else if (!(request.Payment == PaymentMethod.Cash && settings.AcceptsCash) && !(request.Payment == PaymentMethod.CreditCard && settings.AcceptsCard))
                 invalid.Add(StorefrontField.Payment);
 
             var name = Text(request.CustomerName);
@@ -285,7 +299,9 @@ internal sealed class OwnChannelStorefront(
 
             return invalid.Count > 0
                 ? null
-                : new Customer(request.Mode!.Value, request.Payment!.Value, name!, phone, area, address, directions, note);
+                : new Customer(
+                    request.Mode!.Value, request.Payment!.Value, mealCard, request.Payment == PaymentMethod.Cash ? request.CashGiven : null,
+                    name!, phone, area, address, directions, note);
         }
 
         private static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -108,6 +108,19 @@
                     <input class="form-check-input" asp-for="AcceptsCard" />
                     <span>@L["OwnChannel.Payment.Card"]</span>
                 </label>
+                <div class="wasla-own-channel__meal-cards" role="group" aria-labelledby="MealCardsTitle" aria-describedby="MealCardsHint">
+                    <p class="wasla-own-channel__meal-cards-title" id="MealCardsTitle">@L["OwnChannel.Payment.MealCards"]</p>
+                    <p class="form-text" id="MealCardsHint">@L["OwnChannel.Payment.MealCardsHint"]</p>
+                    <div class="wasla-own-channel__brands">
+                        @foreach (var brand in OwnChannelMealCards.Brands)
+                        {
+                            <label class="wasla-own-channel__check">
+                                <input class="form-check-input" type="checkbox" name="@nameof(Model.MealCards)" value="@brand" checked="@Model.MealCards.Contains(brand)" />
+                                <partial name="_MealCardLogo" model="brand" />
+                            </label>
+                        }
+                    </div>
+                </div>
                 <partial name="_OwnChannelFieldError" model="@(("AcceptsCashError", ErrorOf(nameof(Model.AcceptsCash))))" />
             </div>
         </div>

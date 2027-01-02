@@ -133,6 +133,27 @@ public sealed class OwnChannelMigrationsSqlServerTests(SqlServerCentralDatabase 
         Assert.Equal((0, 0), (await db.CatalogOptionGroups.CountAsync(Ct), await db.CatalogOptions.CountAsync(Ct)));
     }
 
+    /// <summary>WAS-410 over settings and an order that are there already: no meal card is taken, and nobody said an amount.</summary>
+    [Fact]
+    public async Task TheMealCardMigration_LeavesTheSettingsAndTheOrders()
+    {
+        await using var db = tenant.Open();
+        await db.OwnChannelSettings.ExecuteDeleteAsync(Ct);
+        var settings = OwnChannelTestKit.Settings();
+        settings.MealCards = OwnChannelMealCards.Join(OwnChannelMealCards.Brands);
+        var order = Wasla.UnitTests.Realtime.PrintServices.Order(Guid.NewGuid(), Guid.NewGuid(), "OWN-CASH");
+        order.CashGiven = 500m;
+        db.AddRange(settings, order);
+        await db.SaveChangesAsync(Ct);
+
+        await ReapplyAsync(db, "AddOwnChannelMealCardsAndCash");
+
+        db.ChangeTracker.Clear();
+        var kept = await db.OwnChannelSettings.AsNoTracking().SingleAsync(Ct);
+        Assert.Equal((true, true, string.Empty), (kept.IsPublished, kept.AcceptsCard, kept.MealCards));
+        Assert.Null((await db.Orders.AsNoTracking().SingleAsync(o => o.Id == order.Id, Ct)).CashGiven);
+    }
+
     /// <summary>
     /// WAS-427 over a menu and an order that are there already. The photo service runs here as well, because it writes and adds
     /// up the pictures in SQL Server.

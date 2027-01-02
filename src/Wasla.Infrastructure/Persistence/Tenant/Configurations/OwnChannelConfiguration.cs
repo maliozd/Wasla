@@ -11,6 +11,7 @@ public sealed class OwnChannelSettingsConfiguration : IEntityTypeConfiguration<O
     {
         builder.ToTable("OwnChannelSettings");
         builder.HasKey(s => s.Id);
+        builder.Property(s => s.MealCards).IsRequired().HasMaxLength(50);
         builder.Property(s => s.ContactPhone).IsRequired().HasMaxLength(OwnChannelLimits.ContactPhone);
         builder.Property(s => s.PickupAddress).IsRequired().HasMaxLength(OwnChannelLimits.PickupAddress);
         builder.Property(s => s.DeliveryFee).HasPrecision(18, 2);

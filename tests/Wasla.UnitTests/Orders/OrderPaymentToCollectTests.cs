@@ -145,6 +145,54 @@ public sealed class OrderPaymentToCollectTests
             payload.RootElement.GetProperty("template").GetProperty("showPaymentMethod").GetBoolean());
     }
 
+    /// <summary>
+    /// WAS-410: under the payment, what the customer will hand over and the change, in every language. A Print Bridge from
+    /// before WAS-354 cuts the text at the paper's width; no half of an amount may stand there.
+    /// </summary>
+    [Theory]
+    [InlineData("tr", "Müşterinin vereceği: ₺1.500,00", "Para üstü: ₺400,00")]
+    [InlineData("en", "The customer gives: ₺1,500.00", "Change: ₺400.00")]
+    [InlineData("ar", "المبلغ الذي سيدفعه: ₺1,500.00", "الباقي له: ₺400.00")]
+    [InlineData("ru", "Клиент заплатит: ₺1\u00A0500,00", "Сдача: ₺400,00")]
+    public void TheReceipt_SaysTheCashAndTheChange(string language, string given, string change)
+    {
+        var room = ReceiptPreOrderBlock.ReceiptWidth - (ReceiptLabelLocalizer.GetLabel(language, ReceiptLabelLocalizer.Payment) + ": ").Length;
+        foreach (var mode in new[] { Own, Pickup })
+        {
+            var order = NewOrder(PaymentMethod.Cash, PaymentStatus.Pending, mode);
+            order.TotalAmount = 1100m;
+            var (method, _) = Receipt(order, setting: false, language);
+            order.CashGiven = 1500m;
+
+            var (words, printed) = Receipt(order, setting: false, language);
+
+            Assert.True(printed);
+            Assert.Equal([method!, given, change], words!.Split('\n'));
+            Assert.All(words.Split('\n'), line => Assert.True(line.Length <= ReceiptPreOrderBlock.ReceiptWidth, line));
+            Assert.DoesNotContain(words[..room], char.IsDigit);
+        }
+    }
+
+    /// <summary>Nothing is said about change when the order is paid, is not paid in cash, or costs more than the customer said, or what it costs is not known.</summary>
+    [Fact]
+    public void WithoutCashToCollect_OrAKnownChange_TheReceiptSaysOnlyTheMethod()
+    {
+        Order Cash(Action<Order> change)
+        {
+            var order = NewOrder(PaymentMethod.Cash, PaymentStatus.Pending, Own);
+            order.CashGiven = 200m;
+            change(order);
+            return order;
+        }
+
+        Assert.Equal("Kapıda nakit\nMüşterinin vereceği: ₺200,00\nPara üstü: ₺100,00", Receipt(Cash(_ => { }), setting: false).Words);
+        Assert.Equal("Kapıda nakit", Receipt(Cash(o => o.CashGiven = null), setting: false).Words);
+        Assert.Equal("Kapıda nakit", Receipt(Cash(o => o.TotalAmount = 200.01m), setting: false).Words);
+        Assert.Equal("Kapıda nakit", Receipt(Cash(o => o.ItemRemovalState = OrderItemRemovalState.AmountsUnknown), setting: false).Words);
+        Assert.Equal("Nakit", Receipt(Cash(o => o.PaymentStatus = PaymentStatus.Paid), setting: false).Words);
+        Assert.Equal("Kapıda kredi/banka kartı", Receipt(Cash(o => o.PaymentMethod = PaymentMethod.CreditCard), setting: false).Words);
+    }
+
     private static string Label(Order order, string culture) => OrderUiHelper.PaymentMethodLabel(View(order), new Texts(culture));
 
     private static OrderDetailViewModel View(Order order) => new()

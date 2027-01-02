@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Orders;
+using Wasla.Application.Printing;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.CustomerData;
@@ -249,6 +250,24 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
     [InlineData("", "{}")]
     public void AnUnusualReceipt_NeverKeepsTheCustomer(string payload, string? expected) =>
         Assert.Equal(expected, ReceiptPayloadCustomerData.Remove(payload));
+
+    /// <summary>What the customer said they would hand over in cash goes from a stored receipt, the way to pay stays (WAS-410).</summary>
+    [Fact]
+    public void TheCashTheCustomerHandsOver_IsRemovedFromTheReceipt()
+    {
+        var order = new Order
+        {
+            PaymentMethod = PaymentMethod.Cash, PaymentStatus = PaymentStatus.Pending, FulfillmentMode = OrderFulfillmentMode.RestaurantCourier,
+            TotalAmount = 315m, CashGiven = 500m
+        };
+        var payment = ReceiptPaymentTexts.For(order, ReceiptLanguageCodes.Turkish);
+        Assert.Contains("500,00", payment, StringComparison.Ordinal);
+
+        var cleaned = ReceiptPayloadCustomerData.Remove(JsonSerializer.Serialize(new { paymentMethod = payment, totalAmount = 315m }));
+
+        Assert.Equal("Kapıda nakit", JsonDocument.Parse(cleaned!).RootElement.GetProperty("paymentMethod").GetString());
+        Assert.Null(ReceiptPayloadCustomerData.Remove(cleaned!));
+    }
 
     /// <summary>A reprint is built from the order, so the paper of a cleaned order carries no customer either.</summary>
     [Fact]
@@ -646,6 +665,7 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
             DeliveryFee = 5m,
             ServiceFee = 1m,
             TotalBeforeItemsChanged = 200m,
+            CashGiven = 200m,
             VatAmount = 14m,
             DiscountAmount = 10m,
             CustomerAddressLatitude = 41.015137m,

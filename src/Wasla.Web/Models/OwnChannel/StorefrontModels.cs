@@ -1,6 +1,8 @@
 using Wasla.Application.Abstractions.OwnChannel;
+using Wasla.Application.Orders;
 using Wasla.Application.OwnChannel;
 using Wasla.Domain.Enums;
+using Wasla.Web.OwnChannel;
 
 namespace Wasla.Web.Models.OwnChannel;
 
@@ -57,10 +59,17 @@ public sealed class StorefrontOrderInput
     public const string Delivery = "delivery";
     public const string Cash = "cash";
     public const string Card = "card";
+    public const string MealCard = "mealcard";
 
     public string? Key { get; init; }
     public string? Mode { get; init; }
     public string? Payment { get; init; }
+
+    /// <summary>The meal card's name as the page writes it (<see cref="MealCardNames"/>).</summary>
+    public string? Brand { get; init; }
+
+    /// <summary>As the customer typed it.</summary>
+    public string? CashGiven { get; init; }
     public string? CustomerName { get; init; }
     public string? CustomerPhone { get; init; }
     public string? Area { get; init; }
@@ -81,7 +90,10 @@ public sealed class StorefrontOrderInput
     public StorefrontOrderRequest ToRequest() => new(
         Key,
         Mode switch { Pickup => OrderFulfillmentMode.CustomerPickup, Delivery => OrderFulfillmentMode.RestaurantCourier, _ => null },
-        Payment switch { Cash => PaymentMethod.Cash, Card => PaymentMethod.CreditCard, _ => null },
+        Payment switch { Cash => PaymentMethod.Cash, Card => PaymentMethod.CreditCard, MealCard => PaymentMethod.MealCard, _ => null },
+        OwnChannelMealCards.Brands.Where(b => MealCardNames.Get(b) == Brand).Select(b => (MealCardBrand?)b).FirstOrDefault(),
+        // What is no amount goes on as one below every total, so the order is refused at this field.
+        string.IsNullOrWhiteSpace(CashGiven) ? null : OwnChannelAmount.TryParse(CashGiven, out var given) ? given : decimal.MinusOne,
         CustomerName,
         CustomerPhone,
         Area,

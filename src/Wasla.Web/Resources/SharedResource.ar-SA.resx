@@ -738,6 +738,8 @@
   <data name="PaymentMethod.OnlinePayment.Logo" xml:space="preserve">
     <value>دفع إلكتروني {0}</value>
   </data>
+  <data name="Orders.Payment.CashGiven" xml:space="preserve"><value>المبلغ الذي سيدفعه</value></data>
+  <data name="Orders.Payment.Change" xml:space="preserve"><value>الباقي له</value></data>
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>غير معروف</value>
   </data>
@@ -4419,6 +4421,8 @@
   <data name="OwnChannel.Store.Error.Field.Mode" xml:space="preserve"><value>اختر طريقة الاستلام.</value></data>
   <data name="OwnChannel.Store.Error.Field.Note" xml:space="preserve"><value>اختصر ملاحظتك.</value></data>
   <data name="OwnChannel.Store.Error.Field.Payment" xml:space="preserve"><value>اختر طريقة الدفع.</value></data>
+  <data name="OwnChannel.Store.Error.Field.MealCard" xml:space="preserve"><value>اختر بطاقة الطعام.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CashGiven" xml:space="preserve"><value>اكتب مبلغًا لا يقل عن إجمالي الطلب، مثل 500. ويمكنك ترك الحقل فارغًا.</value></data>
   <data name="OwnChannel.Store.Error.Invalid" xml:space="preserve"><value>لم يُرسل طلبك. راجع البيانات أدناه.</value></data>
   <data name="OwnChannel.Store.Error.MenuChanged" xml:space="preserve"><value>تغيّرت القائمة أو الأسعار ولم يُرسل طلبك. راجع سلتك وأرسلها من جديد.</value></data>
   <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>المطعم مغلق الآن. لم يُسجَّل طلبك.</value></data>
@@ -4436,9 +4440,15 @@
   <data name="OwnChannel.Store.OutsideHours" xml:space="preserve"><value>المطعم مغلق الآن. يمكنك تصفح القائمة، لكن لا تُستقبل الطلبات.</value></data>
   <data name="OwnChannel.Store.PageOld" xml:space="preserve"><value>بقيت الصفحة مفتوحة طويلًا فلم يُرسل طلبك. راجعه وأرسله من جديد.</value></data>
   <data name="OwnChannel.Store.Payment" xml:space="preserve"><value>الدفع</value></data>
-  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>بطاقة</value></data>
+  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>بطاقة بنكية</value></data>
   <data name="OwnChannel.Store.Payment.Cash" xml:space="preserve"><value>نقدًا</value></data>
   <data name="OwnChannel.Store.Payment.Hint" xml:space="preserve"><value>تدفع عند استلام طلبك.</value></data>
+  <data name="OwnChannel.Store.Payment.MealCard" xml:space="preserve"><value>بطاقة طعام</value></data>
+  <data name="OwnChannel.Store.Payment.MealCard.Which" xml:space="preserve"><value>أي بطاقة طعام؟</value></data>
+  <data name="OwnChannel.Store.CashGiven" xml:space="preserve"><value>بكم ليرة ستدفع؟</value></data>
+  <data name="OwnChannel.Store.CashGiven.Hint" xml:space="preserve"><value>اختياري، ليكون الباقي جاهزًا لك.</value></data>
+  <data name="OwnChannel.Store.CashGiven.Yours" xml:space="preserve"><value>المبلغ الذي ستدفعه</value></data>
+  <data name="OwnChannel.Store.Change" xml:space="preserve"><value>الباقي لك</value></data>
   <data name="OwnChannel.Store.Phone" xml:space="preserve"><value>الهاتف</value></data>
   <data name="OwnChannel.Store.PickupAddress" xml:space="preserve"><value>عنوان الاستلام</value></data>
   <data name="OwnChannel.Store.Privacy" xml:space="preserve"><value>يُرسل اسمك ورقم هاتفك وعنوانك إن وُجد إلى المطعم من أجل طلبك.</value></data>
@@ -6193,7 +6203,9 @@
   <data name="OwnChannel.Payment.Title" xml:space="preserve"><value>الدفع عند الاستلام</value></data>
   <data name="OwnChannel.Payment.Description" xml:space="preserve"><value>تستلم المبلغ بنفسك عند تسليم الطلب.</value></data>
   <data name="OwnChannel.Payment.Cash" xml:space="preserve"><value>نقدًا</value></data>
-  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>بطاقة</value></data>
+  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>بطاقة بنكية</value></data>
+  <data name="OwnChannel.Payment.MealCards" xml:space="preserve"><value>بطاقات الطعام</value></data>
+  <data name="OwnChannel.Payment.MealCardsHint" xml:space="preserve"><value>ضع علامة على البطاقات التي تقبلها. لا يمكن لعملائك اختيار غيرها.</value></data>
   <data name="OwnChannel.Contact.Title" xml:space="preserve"><value>التواصل</value></data>
   <data name="OwnChannel.Contact.Phone" xml:space="preserve"><value>الهاتف</value></data>
   <data name="OwnChannel.Contact.PhoneHint" xml:space="preserve"><value>يتصل العميل بهذا الرقم بشأن طلبه.</value></data>
